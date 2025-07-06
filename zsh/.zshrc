@@ -37,7 +37,6 @@ export HOMEBREW_NO_ANALYTICS=1
 export CONFIG_DIR="$HOME/.config/lazygit"
 
 path=(
-  "$HOME/.tmux/plugins/tmuxifier/bin" 
   "$HOME/.local/bin"
   $path
 )
@@ -66,7 +65,6 @@ fi
 # ------------------
 # eval
 # ------------------
-eval "$(tmuxifier init -)"
 eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
 
 # PATH deduplication
