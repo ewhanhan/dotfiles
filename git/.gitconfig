@@ -24,6 +24,16 @@
 
 [merge]
   conflictstyle = zdiff3
+  tool = code
+
+[diff]
+    tool = default-difftool
+
+[difftool "default-difftool"]
+    cmd = code --wait --diff $LOCAL $REMOTE
+
+[mergetool "code"]
+    cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED
 
 [rebase]
   autosquash = true
