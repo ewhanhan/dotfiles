@@ -8,9 +8,9 @@ This is a **production-ready, sophisticated personal dotfiles repository** that 
 
 **Scale & Sophistication Indicators:**
 
-- **1,800+ git aliases** covering comprehensive git workflows
-- **287-line alias file** with advanced development automation
-- **167+ managed packages** (CLI tools, GUI apps, VS Code extensions)
+- **1,807 git aliases** covering comprehensive git workflows
+- **310-line alias file** with advanced development automation
+- **165+ managed packages** (CLI tools, GUI apps, VS Code extensions)
 - **6+ modular tmux configuration files** for maintainable complexity
 - **Cross-tool theme coordination** with performance optimizations
 - **Production-grade workflows** with automated updates and environment management
@@ -42,13 +42,13 @@ Tmux uses a sophisticated modular approach with separate config files:
 ### Git Configuration Complexity
 
 - **Main Config**: `git/.gitconfig` with 1Password SSH signing integration
-- **Comprehensive Aliases**: `git/.gitalias.txt` contains 1,800+ git aliases covering all operations
+- **Comprehensive Aliases**: `git/.gitalias.txt` contains 1,807 git aliases covering all operations
 - **Global Ignore**: `git/.gitignore_global` for consistent ignore patterns
 
 ### Zsh Framework Integration
 
 - **Core**: `zsh/.zshrc` with Zim framework, fzf-tab, syntax highlighting
-- **Aliases**: `zsh/.zsh_aliases` (287 lines) with development workflows, file operations, and utility functions
+- **Aliases**: `zsh/.zsh_aliases` (310 lines) with development workflows, file operations, and utility functions
 - **Lazy Loading**: pyenv initialization deferred until first use for performance
 
 ## Common Commands
@@ -70,6 +70,7 @@ Tmux uses a sophisticated modular approach with separate config files:
 - `nvimU` - Update Neovim plugins headlessly
 - `zimU` - Update Zim framework
 - `tpmU` - Update tmux plugins (via tmux plugin manager)
+- `claude` - Launch Claude Code CLI
 
 ### System Utilities
 
@@ -204,9 +205,9 @@ uuu="brewup; npmU; zimU; mas upgrade; nvimU; macU; tpmU; s"
 
 ## File Structure Notes
 
-- **Package Management**: `homebrew/Brewfile` manages 167+ packages (CLI tools, GUI apps, VS Code extensions)
-- **Git Aliases**: `git/.gitalias.txt` contains 1,800+ comprehensive git aliases for all operations
-- **Zsh Aliases**: `zsh/.zsh_aliases` (287 lines) includes development workflows, file operations, automation
+- **Package Management**: `homebrew/Brewfile` manages 165+ packages (CLI tools, GUI apps, VS Code extensions)
+- **Git Aliases**: `git/.gitalias.txt` contains 1,807 comprehensive git aliases for all operations
+- **Zsh Aliases**: `zsh/.zsh_aliases` (310 lines) includes development workflows, file operations, automation
 - **Tmux Configuration**: Modular split across 6+ files in `tmux/config/` and `tmux/plugins/` subdirectories
 - **Theme Consistency**: Gruvbox theme coordinated across WezTerm, tmux, Neovim, and system tools
 - **Performance**: Conditional loading and lazy initialization patterns throughout configurations
@@ -218,6 +219,11 @@ The `.stowrc` file configures Stow to ignore certain files:
 
 - `.stowrc` itself
 - `.DS_Store` files
+- `.git` directories
+- `.gitignore` and `.gitmodules` files
+- `*.backup` files
+- `CLAUDE.md` file
+- `.claude` directory
 
 This ensures clean symlink installation without cluttering the home directory.
 
