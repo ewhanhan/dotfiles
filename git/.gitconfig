@@ -1,7 +1,7 @@
 [user]
+  name = ewhanhan
   email = 40779221+ewhanhan@users.noreply.github.com
   signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJzxzOUH8tObX0Gr6lVNQ1dZo+ss3kY4HrrBmayfouNB
-  name = ewhanhan
 
 [core]
   whitespace = fix,-indent-with-non-tab,trailing-space,space-before-tab,blank-at-eof,cr-at-eol
@@ -10,8 +10,8 @@
   attributesfile = ~/.gitattributes
   precomposeUnicode = true
 
-[include]
-  path = ~/.gitalias.txt
+[commit]
+  gpgsign = true
 
 [gpg]
   format = ssh
@@ -19,21 +19,12 @@
 [gpg "ssh"]
   program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
 
-[commit]
-  gpgsign = true
-
 [merge]
   conflictstyle = zdiff3
   tool = code
 
 [diff]
-    tool = default-difftool
-
-[difftool "default-difftool"]
-    cmd = code --wait --diff $LOCAL $REMOTE
-
-[mergetool "code"]
-    cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED
+  tool = default-difftool
 
 [rebase]
   autosquash = true
@@ -50,8 +41,14 @@
 [interactive]
   diffFilter = delta --color-only
 
-[credential "https://dev.azure.com"]
-  useHttpPath = true
+[difftool "default-difftool"]
+  cmd = code --wait --diff $LOCAL $REMOTE
+
+[mergetool "code"]
+  cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED
+
+[credential]
+  helper = /usr/local/bin/git-credential-manager
 
 [credential "https://github.com"]
   helper = !/opt/homebrew/bin/gh auth git-credential
@@ -59,5 +56,8 @@
 [credential "https://gist.github.com"]
   helper = !/opt/homebrew/bin/gh auth git-credential
 
-[credential]
-  helper = /usr/local/bin/git-credential-manager
+[credential "https://dev.azure.com"]
+  useHttpPath = true
+
+[include]
+  path = ~/.gitalias.txt
