@@ -1,21 +1,58 @@
 local wezterm = require("wezterm")
 local act = wezterm.action
 local config = wezterm.config_builder()
-config.term = "wezterm"
 
+-- Helper functions to reduce duplication
+local function tmux_prefix()
+	return act.SendKey({ key = "a", mods = "CTRL" })
+end
+
+local function tmux_cmd(key)
+	return act.Multiple({ tmux_prefix(), act.SendKey({ key = key }) })
+end
+
+local function send_key(key, mods)
+	return act.SendKey({ key = key, mods = mods })
+end
+
+local function generate_number_keys()
+	local keys = {}
+	for i = 1, 9 do
+		table.insert(keys, {
+			key = tostring(i),
+			mods = "CMD",
+			action = tmux_cmd(tostring(i)),
+		})
+	end
+	return keys
+end
+
+local function merge_keys(...)
+	local result = {}
+	for _, key_table in ipairs({ ... }) do
+		for _, key in ipairs(key_table) do
+			table.insert(result, key)
+		end
+	end
+	return result
+end
+
+-- Terminal configuration
+config.term = "wezterm"
 config.default_prog = {
 	"/bin/zsh",
 	"--login",
 	"-c",
 	[[
-		if command -v tmux >/dev/null 2>&1; then
-			tmux attach || tmux new;
-		else
-			exec zsh;
-		fi
-	]],
+    if command -v tmux >/dev/null 2>&1; then
+        tmux attach || tmux new;
+    else
+        exec zsh;
+    fi
+  ]],
 }
 
+-- Appearance
 config.color_scheme = "Gruvbox Dark (Gogh)"
 config.enable_scroll_bar = false
 config.use_fancy_tab_bar = false
@@ -29,103 +66,51 @@ config.window_padding = {
 	bottom = "12px",
 }
 
+-- Font configuration
 config.font_size = 14
 config.line_height = 1.2
 config.font = wezterm.font("JetBrains Mono")
 
-config.keys = {
-	{ key = "a", mods = "CTRL", action = act.SendKey({ key = "a", mods = "CTRL" }) },
-	{ key = "K", mods = "CTRL|SHIFT", action = act.ClearScrollback("ScrollbackAndViewport") },
-	{ mods = "CMD", key = "Backspace", action = act.SendKey({ mods = "CTRL", key = "u" }) },
-	{ mods = "OPT", key = "LeftArrow", action = act.SendKey({ mods = "ALT", key = "b" }) },
-	{ mods = "OPT", key = "RightArrow", action = act.SendKey({ mods = "ALT", key = "f" }) },
-	{ mods = "CMD", key = "LeftArrow", action = act.SendKey({ mods = "CTRL", key = "a" }) },
-	{ mods = "CMD", key = "RightArrow", action = act.SendKey({ mods = "CTRL", key = "e" }) },
+-- Key bindings organized by category
+local tmux_control_keys = {
+	-- Tmux prefix forwarding
+	{ key = "a", mods = "CTRL", action = tmux_prefix() },
+
+	-- Tmux window management
+	{ key = "t", mods = "CMD", action = tmux_cmd("c") },
+	{ key = "w", mods = "CMD", action = tmux_cmd("x") },
+	{ key = "d", mods = "CMD", action = tmux_cmd("-") },
+	{ key = "d", mods = "CMD|SHIFT", action = tmux_cmd("\\") },
+
+	-- Tmux search (copy-mode)
 	{
-		key = "t",
-		mods = "CMD",
-		action = wezterm.action.Multiple({
-			wezterm.action.SendKey({ key = "a", mods = "CTRL" }),
-			wezterm.action.SendKey({ key = "c" }),
-		}),
-	},
-	{
-		key = "w",
-		mods = "CMD",
-		action = wezterm.action.Multiple({
-			wezterm.action.SendKey({ key = "a", mods = "CTRL" }),
-			wezterm.action.SendKey({ key = "x" }),
-		}),
-	},
-	{
-		key = "d",
+		key = "f",
 		mods = "CMD",
 		action = act.Multiple({
-			act.SendKey({ key = "a", mods = "CTRL" }),
-			act.SendKey({ key = "-" }),
+			tmux_prefix(),
+			send_key("[", nil),
+			send_key("?", nil),
 		}),
-	},
-	{
-		key = "d",
-		mods = "CMD|SHIFT",
-		action = act.Multiple({
-			act.SendKey({ key = "a", mods = "CTRL" }),
-			act.SendKey({ key = "\\" }),
-		}),
-	},
-	{
-		key = "/",
-		mods = "CTRL",
-		action = act.Search({ CaseInSensitiveString = "" }),
-	},
-	-- Tmux-aware navigation
-	{
-		key = "1",
-		mods = "CMD",
-		action = act.Multiple({ act.SendKey({ key = "a", mods = "CTRL" }), act.SendKey({ key = "1" }) }),
-	},
-	{
-		key = "2",
-		mods = "CMD",
-		action = act.Multiple({ act.SendKey({ key = "a", mods = "CTRL" }), act.SendKey({ key = "2" }) }),
-	},
-	{
-		key = "3",
-		mods = "CMD",
-		action = act.Multiple({ act.SendKey({ key = "a", mods = "CTRL" }), act.SendKey({ key = "3" }) }),
-	},
-	{
-		key = "4",
-		mods = "CMD",
-		action = act.Multiple({ act.SendKey({ key = "a", mods = "CTRL" }), act.SendKey({ key = "4" }) }),
-	},
-	{
-		key = "5",
-		mods = "CMD",
-		action = act.Multiple({ act.SendKey({ key = "a", mods = "CTRL" }), act.SendKey({ key = "5" }) }),
-	},
-	{
-		key = "6",
-		mods = "CMD",
-		action = act.Multiple({ act.SendKey({ key = "a", mods = "CTRL" }), act.SendKey({ key = "6" }) }),
-	},
-	{
-		key = "7",
-		mods = "CMD",
-		action = act.Multiple({ act.SendKey({ key = "a", mods = "CTRL" }), act.SendKey({ key = "7" }) }),
-	},
-	{
-		key = "8",
-		mods = "CMD",
-		action = act.Multiple({ act.SendKey({ key = "a", mods = "CTRL" }), act.SendKey({ key = "8" }) }),
-	},
-	{
-		key = "9",
-		mods = "CMD",
-		action = act.Multiple({ act.SendKey({ key = "a", mods = "CTRL" }), act.SendKey({ key = "9" }) }),
 	},
 }
 
+local terminal_shortcuts = {
+	-- Terminal navigation
+	{ key = "K", mods = "CTRL|SHIFT", action = act.ClearScrollback("ScrollbackAndViewport") },
+	{ key = "Backspace", mods = "CMD", action = send_key("u", "CTRL") },
+	{ key = "LeftArrow", mods = "OPT", action = send_key("b", "ALT") },
+	{ key = "RightArrow", mods = "OPT", action = send_key("f", "ALT") },
+	{ key = "LeftArrow", mods = "CMD", action = send_key("a", "CTRL") },
+	{ key = "RightArrow", mods = "CMD", action = send_key("e", "CTRL") },
+}
+
+-- Generate number keys (1-9) for tmux window navigation
+local number_keys = generate_number_keys()
+
+-- Combine all key bindings
+config.keys = merge_keys(tmux_control_keys, terminal_shortcuts, number_keys)
+
+-- Config reload watching
 wezterm.add_to_config_reload_watch_list(wezterm.config_file)
 
 return config
