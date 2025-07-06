@@ -12,17 +12,17 @@ style = "bright-black"
 [git_status]
 format = '[ $all_status]($style)'
 style = "bright-black"
-conflicted = "󰳤 $count"
-ahead = "󰜷 $count"
-behind = "󰜮 $count"
-diverged = "󰇿 $count"
+conflicted = "󰳤 $count "
+ahead = "󰜷 $count "
+behind = "󰜮 $count "
+diverged = "󰇿 $count "
 up_to_date = ""
-untracked = "󰌋 $count"
-stashed = "󰘓 $count"
-modified = "󰷈 $count"
-staged = "󰐗 $count"
-renamed = "󰼇 $count"
-deleted = "󰒅 $count"
+untracked = "󰌋 $count "
+stashed = "󰘓 $count "
+modified = "󰷈 $count "
+staged = "󰐗 $count "
+renamed = "󰼇 $count "
+deleted = "󰒅 $count "
 
 [cmd_duration]
 format = '\[[⏱ $duration]($style)\]'
