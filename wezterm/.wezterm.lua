@@ -37,6 +37,8 @@ local function merge_keys(...)
 	return result
 end
 
+config.audible_bell = "Disabled"
+
 -- Terminal configuration
 config.term = "wezterm"
 config.default_prog = {
