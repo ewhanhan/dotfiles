@@ -3,6 +3,16 @@
   signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJzxzOUH8tObX0Gr6lVNQ1dZo+ss3kY4HrrBmayfouNB
   name = ewhanhan
 
+[core]
+  whitespace = fix,-indent-with-non-tab,trailing-space,space-before-tab,blank-at-eof,cr-at-eol
+  pager = delta
+  excludesfile = ~/.gitignore_global
+  attributesfile = ~/.gitattributes
+  precomposeUnicode = true
+
+[include]
+  path = ~/.gitalias.txt
+
 [gpg]
   format = ssh
 
@@ -12,9 +22,6 @@
 [commit]
   gpgsign = true
 
-[branch]
-  sort = -committerdate
-
 [merge]
   conflictstyle = zdiff3
 
@@ -22,43 +29,16 @@
   autosquash = true
   autostash = true
 
-[init]
-  defaultBranch = main
-
-[fetch]
-  prune = true
-  pruneTags = true
-
-[push]
-  autoSetupRemove = true
-  followTags = true
-
-[core]
-  whitespace = fix,-indent-with-non-tab,trailing-space,space-before-tab,blank-at-eof,cr-at-eol
-  pager = delta
-  excludesfile = ~/.gitignore_global
-  attributesfile = ~/.gitattributes
-  precomposeUnicode = true
-  editor = code --wait
-
 [delta]
   navigate = true
   line-numbers = true
   true-color = always
   colorMoved = default
+  side-by-side = true
+  syntax-theme = "gruvbox-dark"
 
 [interactive]
   diffFilter = delta --color-only
-
-
-[column]
-  ui = auto
-
-[help]
-  autocorrect = prompt
-
-[include]
-  path = ~/.gitalias.txt
 
 [credential "https://dev.azure.com"]
   useHttpPath = true
