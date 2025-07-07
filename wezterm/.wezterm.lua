@@ -98,7 +98,6 @@ local tmux_control_keys = {
 
 local terminal_shortcuts = {
 	-- Terminal navigation
-	{ key = "K", mods = "CTRL|SHIFT", action = act.ClearScrollback("ScrollbackAndViewport") },
 	{ key = "Backspace", mods = "CMD", action = send_key("u", "CTRL") },
 	{ key = "LeftArrow", mods = "OPT", action = send_key("b", "ALT") },
 	{ key = "RightArrow", mods = "OPT", action = send_key("f", "ALT") },
