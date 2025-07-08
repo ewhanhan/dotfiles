@@ -7,6 +7,7 @@ gui:
   border: rounded
   showBottomLine: false
   nerdFontsVersion: "3"
+  showCommandLog: false
 os:
   editPreset: "nvim"
 
