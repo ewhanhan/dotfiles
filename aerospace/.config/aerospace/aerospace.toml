@@ -77,8 +77,8 @@ alt-shift-ctrl-k = ['join-with up']
 alt-shift-ctrl-l = ['join-with right']
 
 [workspace-to-monitor-force-assignment]
-main = ['main', 'studio.', 'built-in.*']
-secondary = ['secondary', 'lg.*']
+main = ['studio.*', 'built-in.*']
+secondary = ['lg.*']
 
 [[on-window-detected]]
 if.app-id = 'com.1password.1password'
