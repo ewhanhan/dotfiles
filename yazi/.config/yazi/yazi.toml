@@ -1,0 +1,10 @@
+[mgr]
+# Always show hidden files (files starting with .)
+show_hidden = true
+# Sort directories first
+sort_dir_first = true
+# Sort method
+sort_by = "alphabetical"
+
+[opener]
+edit = [{ run = 'nvim "$@"', desc = "Edit with nvim", block = true }]
