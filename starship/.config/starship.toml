@@ -43,7 +43,7 @@ display = [
 format = '\[[$symbol$context]($style)\]'
 
 [python]
-format = '\[[${symbol}${pyenv_prefix}(${version})(\($virtualenv\))]($style)\]'
+format = '\[[${symbol}(${version})(\($virtualenv\))]($style)\]'
 
 [rust]
 format = '\[[$symbol($version)]($style)\]'

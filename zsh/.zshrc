@@ -35,32 +35,13 @@ zstyle ':fzf-tab:*' show-group full
 export HOMEBREW_NO_ENV_HINTS=1
 export HOMEBREW_NO_ANALYTICS=1
 export CONFIG_DIR="$HOME/.config/lazygit"
+export STARSHIP_CONFIG=${HOME}/.config/starship.toml
 
 path=(
   "$HOME/.local/bin"
   $path
 )
 
-# ------------------
-# Lazy loading pyenv
-# ------------------
-export PYENV_ROOT="${PYENV_ROOT:=${HOME}/.pyenv}"
-if ! type pyenv > /dev/null && [ -f "${PYENV_ROOT}/bin/pyenv" ]; then
-    export PATH="${PYENV_ROOT}/bin:${PATH}"
-fi
-
-# Lazy load pyenv
-if type pyenv > /dev/null; then
-    export PATH="${PYENV_ROOT}/bin:${PYENV_ROOT}/shims:${PATH}"
-    function pyenv() {
-        unset -f pyenv
-        eval "$(command pyenv init -)"
-        if [[ -n "${ZSH_PYENV_LAZY_VIRTUALENV}" ]]; then
-            eval "$(command pyenv virtualenv-init -)"
-        fi
-        pyenv $@
-    }
-fi
 
 # ------------------
 # eval

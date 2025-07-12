@@ -23,7 +23,7 @@ This is a **production-ready, sophisticated personal dotfiles repository** that 
 - **Homebrew-centric**: All package management through Homebrew, including GUI apps
 - **Multi-file Configurations**: Complex tools split across multiple files (tmux uses 6+ config files)
 - **Conditional Loading**: Tools loaded only when available to prevent errors across systems
-- **Performance Optimizations**: Lazy loading of heavy tools (pyenv) for faster shell startup
+- **Performance Optimizations**: Fast startup with modern tooling (uv for Python)
 
 ## Modular Configuration Architecture
 
@@ -49,7 +49,7 @@ Tmux uses a sophisticated modular approach with separate config files:
 
 - **Core**: `zsh/.zshrc` with Zim framework, fzf-tab, syntax highlighting
 - **Aliases**: `zsh/.zsh_aliases` (310 lines) with development workflows, file operations, and utility functions
-- **Lazy Loading**: pyenv initialization deferred until first use for performance
+- **Modern Tooling**: uv for fast Python dependency and environment management
 
 ## Common Commands
 
@@ -100,7 +100,7 @@ Tmux uses a sophisticated modular approach with separate config files:
 
 ### Python Development
 
-- `pyenv` - Lazy-loaded Python version management
+- `uv` - Fast Python version and dependency management
 - Virtual environment activation on directory change
 - Package cleanup utilities for pip and conda environments
 
@@ -136,7 +136,8 @@ When stowed, configurations are symlinked to:
 
 ### Key Features
 
-- **Lazy-loaded pyenv** for Python development
+- **uv toolchain** for Python development
+- **Dedicated Neovim Python environment** with isolated neovim module via uv
 - **Node.js management** via fnm with auto-switching
 - **Clipboard integration** between tmux and macOS
 - **SSH signing** with 1Password integration
@@ -145,7 +146,7 @@ When stowed, configurations are symlinked to:
 ### Performance Optimization Patterns
 
 - **Conditional Loading**: Tools and aliases only load when commands are available (`if (( ${+commands[tool]} ))`)
-- **Lazy Initialization**: Heavy tools (pyenv, language managers) deferred until first use
+- **Fast Initialization**: Modern tools (uv, language managers) optimized for speed
 - **PATH Optimization**: Automatic PATH deduplication and careful ordering for performance
 - **Shell Startup**: Optimized initialization order to minimize shell startup time
 - **Plugin Management**: Efficient plugin loading with conditional checks to prevent errors
@@ -158,11 +159,10 @@ if (( ${+commands[ncu]} )); then
   alias ncu-patch="ncu -i --target patch --concurrency 12"
 fi
 
-# Lazy load pyenv to avoid startup penalty
-function pyenv() {
-  eval "$(command pyenv init -)"
-  pyenv "$@"
-}
+# uv provides fast Python management without startup penalty
+# uv python install 3.12    # Install Python versions
+# uv venv                   # Create virtual environments
+# uv add requests          # Add dependencies
 ```
 
 ### Cross-Tool Integration & Automation
@@ -194,7 +194,7 @@ uuu="brewup; npmU; zimU; mas upgrade; nvimU; macU; tpmU; s"
 #### Development Environment Auto-switching
 
 - **Node.js**: fnm automatically switches versions based on `.nvmrc` files
-- **Python**: pyenv integration with virtual environment auto-activation
+- **Python**: uv integration with fast dependency resolution and environment management
 - **Git**: Context-aware aliases and 1Password SSH signing integration
 
 #### Theme Consistency
@@ -266,4 +266,28 @@ This is a **mature, production-ready development environment** with sophisticate
 - `tmux/config/` - Modular tmux configuration structure
 - `git/.gitalias.txt` - Comprehensive git workflow shortcuts
 - `homebrew/Brewfile` - Complete package dependency management
+
+### Neovim Python Environment Management
+
+The Neovim configuration uses a dedicated Python environment managed by uv to ensure the Python provider works correctly:
+
+**Environment Location**: `~/.config/nvim-python/`
+
+**Setup Commands** (run if needed):
+```bash
+# Create dedicated environment
+uv venv ~/.config/nvim-python
+
+# Install neovim module
+uv pip install --python ~/.config/nvim-python/bin/python neovim
+```
+
+**Configuration**: The environment is automatically configured in `nvim/.config/nvim/lua/config/options.lua`:
+```lua
+vim.g.python3_host_prog = vim.fn.expand("~/.config/nvim-python/bin/python")
+```
+
+**Verification**: Check health with `:checkhealth provider.python` in Neovim
+
+This approach keeps the Neovim Python dependencies isolated from system Python while using the modern uv toolchain for management.
 
