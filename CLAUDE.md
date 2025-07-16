@@ -274,6 +274,7 @@ The Neovim configuration uses a dedicated Python environment managed by uv to en
 **Environment Location**: `~/.config/nvim-python/`
 
 **Setup Commands** (run if needed):
+
 ```bash
 # Create dedicated environment
 uv venv ~/.config/nvim-python
@@ -283,6 +284,7 @@ uv pip install --python ~/.config/nvim-python/bin/python neovim
 ```
 
 **Configuration**: The environment is automatically configured in `nvim/.config/nvim/lua/config/options.lua`:
+
 ```lua
 vim.g.python3_host_prog = vim.fn.expand("~/.config/nvim-python/bin/python")
 ```
@@ -290,4 +292,3 @@ vim.g.python3_host_prog = vim.fn.expand("~/.config/nvim-python/bin/python")
 **Verification**: Check health with `:checkhealth provider.python` in Neovim
 
 This approach keeps the Neovim Python dependencies isolated from system Python while using the modern uv toolchain for management.
-
