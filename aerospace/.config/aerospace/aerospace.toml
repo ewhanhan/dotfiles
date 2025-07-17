@@ -80,38 +80,3 @@ alt-shift-ctrl-l = ['join-with right']
 main = ['studio.*', 'built-in.*']
 secondary = ['lg.*']
 
-[[on-window-detected]]
-if.app-id = 'com.1password.1password'
-run = 'move-node-to-workspace secondary'
-
-[[on-window-detected]]
-if.app-id = 'com.apple.mail'
-run = 'move-node-to-workspace secondary'
-
-[[on-window-detected]]
-if.app-id = 'com.tinyspeck.slackmacgap'
-run = 'move-node-to-workspace secondary'
-
-[[on-window-detected]]
-if.app-id = 'com.apple.MobileSMS'
-run = 'move-node-to-workspace secondary'
-
-[[on-window-detected]]
-if.app-id = 'com.apple.iCal'
-run = 'move-node-to-workspace secondary'
-
-[[on-window-detected]]
-if.app-id = 'com.apple.ActivityMonitor'
-run = 'move-node-to-workspace secondary'
-
-[[on-window-detected]]
-if.app-id = 'com.openai.chat'
-run = 'move-node-to-workspace secondary'
-
-[[on-window-detected]]
-if.app-id = 'com.facebook.archon.developerID'
-run = 'move-node-to-workspace secondary'
-
-[[on-window-detected]]
-if.app-id = 'net.whatsapp.WhatsApp'
-run = 'move-node-to-workspace secondary'
