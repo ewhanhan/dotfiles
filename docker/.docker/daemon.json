@@ -1,0 +1,74 @@
+{
+  "builder": {
+    "gc": {
+      "enabled": true,
+      "defaultKeepStorage": "20GB",
+      "policy": [
+        {
+          "keepStorage": "10GB",
+          "filters": [
+            "unused-for=2200h"
+          ]
+        },
+        {
+          "keepStorage": "50GB",
+          "filters": [
+            "unused-for=3300h"
+          ]
+        },
+        {
+          "keepStorage": "100GB",
+          "all": true
+        }
+      ]
+    }
+  },
+  "features": {
+    "buildkit": true,
+    "containerd-snapshotter": true
+  },
+  "experimental": false,
+  "debug": false,
+  "log-driver": "json-file",
+  "log-opts": {
+    "max-size": "100m",
+    "max-file": "3",
+    "cache-disabled": "false",
+    "cache-max-file": "5",
+    "cache-max-size": "20m",
+    "cache-compress": "true"
+  },
+  "storage-driver": "overlay2",
+  "default-address-pools": [
+    {
+      "base": "172.30.0.0/16",
+      "size": 24
+    }
+  ],
+  "default-runtime": "runc",
+  "live-restore": true,
+  "max-concurrent-downloads": 3,
+  "max-concurrent-uploads": 3,
+  "max-download-attempts": 3,
+  "shutdown-timeout": 15,
+  "default-ulimits": {
+    "nofile": {
+      "Hard": 64000,
+      "Name": "nofile",
+      "Soft": 64000
+    }
+  },
+  "default-shm-size": "64M",
+  "userland-proxy": false,
+  "icc": true,
+  "ip-forward": true,
+  "ip-masq": true,
+  "iptables": true,
+  "ipv6": false,
+  "insecure-registries": [],
+  "registry-mirrors": [],
+  "dns": [],
+  "mtu": 1500,
+  "selinux-enabled": false,
+  "log-level": "info"
+}
