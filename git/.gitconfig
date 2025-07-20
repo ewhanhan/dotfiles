@@ -50,17 +50,14 @@
 [mergetool "code"]
   cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED
 
-[credential]
-  helper = /usr/local/bin/git-credential-manager
-
 [credential "https://github.com"]
-  helper = !/opt/homebrew/bin/gh auth git-credential
-
+	helper = 
+	helper = !gh auth git-credential
 [credential "https://gist.github.com"]
-  helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = 
+	helper = !gh auth git-credential
 
-[credential "https://dev.azure.com"]
-  useHttpPath = true
-
+[credential]
+	azreposCredentialType = oauth
 [include]
   path = ~/.gitalias.txt
