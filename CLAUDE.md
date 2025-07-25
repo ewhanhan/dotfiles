@@ -267,6 +267,51 @@ This is a **mature, production-ready development environment** with sophisticate
 - `git/.gitalias.txt` - Comprehensive git workflow shortcuts
 - `homebrew/Brewfile` - Complete package dependency management
 
+## Neovim Configuration Architecture
+
+### LazyVim-based Configuration
+
+This Neovim setup is built on **LazyVim**, a Neovim configuration framework that provides:
+
+- **Plugin Management**: Uses lazy.nvim for efficient plugin loading
+- **Modular Structure**: Configuration split between `config/` and `plugins/` directories
+- **Extensive Language Support**: 20+ languages configured via LazyVim extras
+- **Performance Optimizations**: Disabled unused runtime plugins, lazy loading
+
+### Core Configuration Structure
+
+```
+nvim/.config/nvim/
+├── init.lua                    # Entry point, loads lazy configuration
+├── lua/
+│   ├── config/
+│   │   ├── lazy.lua           # Lazy.nvim setup and plugin specifications
+│   │   ├── options.lua        # Vim options and Python host configuration
+│   │   ├── keymaps.lua        # Custom key mappings
+│   │   └── autocmds.lua       # Auto commands
+│   └── plugins/
+│       ├── colourscheme.lua   # Gruvbox theme configuration
+│       ├── snacks.lua         # Snacks.nvim picker/explorer settings
+│       ├── lualine.lua        # Status line customization
+│       ├── tabout.lua         # Tab completion enhancements
+│       ├── vim-tmux-navigator.lua # Tmux integration
+│       └── disabled.lua       # Plugin disabling (currently empty)
+├── lazyvim.json               # LazyVim extras configuration
+├── lazy-lock.json             # Plugin version lockfile
+├── selene.toml                # Lua linting configuration
+└── stylua.toml                # Lua formatting configuration
+```
+
+### Language Support & LazyVim Extras
+
+The configuration includes comprehensive language support through LazyVim extras:
+
+**Languages**: Angular, C/C++, CMake, Docker, Git, Go, Java, JSON, Markdown, Prisma, Python, Rust, SQL, Svelte, Tailwind, LaTeX, TOML, TypeScript, Vue, YAML
+
+**Development Tools**: DAP debugging, ESLint linting, testing framework, inc-rename, refactoring tools
+
+**Editor Enhancements**: Mini-comment, mini-surround, yanky, mini-move, Snacks explorer/picker
+
 ### Neovim Python Environment Management
 
 The Neovim configuration uses a dedicated Python environment managed by uv to ensure the Python provider works correctly:
@@ -292,3 +337,46 @@ vim.g.python3_host_prog = vim.fn.expand("~/.config/nvim-python/bin/python")
 **Verification**: Check health with `:checkhealth provider.python` in Neovim
 
 This approach keeps the Neovim Python dependencies isolated from system Python while using the modern uv toolchain for management.
+
+### Neovim-Specific Commands
+
+**Plugin Management**:
+- `:Lazy` - Open Lazy.nvim plugin manager interface
+- `:Lazy update` - Update all plugins
+- `:Lazy sync` - Synchronize plugins (install missing, update existing)
+- `:Lazy clean` - Remove unused plugins
+- `nvimU` (shell alias) - Update Neovim plugins headlessly
+
+**Health Checks**:
+- `:checkhealth` - Run comprehensive health checks
+- `:checkhealth provider.python` - Check Python provider specifically
+- `:checkhealth lazy` - Check Lazy.nvim status
+
+**LazyVim Specific**:
+- `:LazyExtras` - Manage LazyVim extras (language support, tools)
+- `:LazyVim` - Access LazyVim information and utilities
+
+### Theme and Visual Integration
+
+**Gruvbox Theme**: Coordinated with terminal (WezTerm) and tmux for visual consistency
+
+**Key Features**:
+- Tmux integration via vim-tmux-navigator for seamless pane navigation
+- Snacks.nvim for enhanced file picker and explorer with hidden file support
+- Custom lualine configuration for consistent status line styling
+- Disabled animations (`vim.g.snacks_animate = false`) for performance
+
+### Working with Neovim Configuration
+
+**Modification Patterns**:
+- **Plugin additions**: Add to `lua/plugins/` directory as separate files
+- **Options changes**: Modify `lua/config/options.lua`
+- **Keybinding changes**: Modify `lua/config/keymaps.lua`
+- **Language support**: Use `:LazyExtras` to add/remove LazyVim language extras
+
+**Performance Considerations**:
+- Configuration optimized for fast startup with disabled unused plugins
+- Lazy loading enabled for most plugins
+- Uses modern Lua APIs (`vim.uv` over deprecated `vim.loop`)
+
+**VSCode Integration**: Configuration includes VSCode compatibility mode via LazyVim extras for consistent experience across editors.
