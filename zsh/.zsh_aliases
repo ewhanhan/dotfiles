@@ -72,10 +72,9 @@ alias ${gprefix}='git'
 alias tmuxS="tmux source-file ~/.tmux.conf"
 
 local tpmPrefix="tpm"
-alias ${tpmPrefix}I='~/.tmux/plugins/tpm/bin/install_plugins'
-alias ${tpmPrefix}C='~/.tmux/plugins/tpm/bin/clean_plugins'
-alias ${tpmPrefix}U='~/.tmux/plugins/tpm/bin/update_plugins all'
-
+alias ${tpmPrefix}I='/opt/homebrew/opt/tpm/share/tpm/bin/install_plugins'
+alias ${tpmPrefix}C='/opt/homebrew/opt/tpm/share/tpm/bin/clean_plugins'
+alias ${tpmPrefix}U='/opt/homebrew/opt/tpm/share/tpm/bin/update_plugins all'
 ############################ Node.js & npm ############################
 
 # Basic npm shortcuts
