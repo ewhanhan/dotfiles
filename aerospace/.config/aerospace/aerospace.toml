@@ -46,8 +46,6 @@ alt-shift-ctrl-j = 'move down'
 alt-shift-ctrl-k = 'move up'
 alt-shift-ctrl-l = 'move right'
 
-alt-shift-ctrl-quote = 'resize smart -50'
-alt-shift-ctrl-backslash = 'resize smart +50'
 alt-shift-ctrl-minus = 'resize smart -50'
 alt-shift-ctrl-equal = 'resize smart +50'
 
@@ -79,4 +77,3 @@ alt-shift-ctrl-l = ['join-with right']
 [workspace-to-monitor-force-assignment]
 main = ['studio.*', 'built-in.*']
 secondary = ['lg.*']
-
