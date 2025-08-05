@@ -133,7 +133,6 @@ builtin which py > /dev/null || alias py='python3'
 
 # Python utilities
 alias pygrep='grep -nr --include="*.py"'  # Find python files
-alias pyserver="python3 -m http.server"   # Quick HTTP server
 
 # pip package management
 alias pipi="pip3 install"                  # Install package
@@ -152,137 +151,13 @@ function pyclean() {
   find "${@:-.}" -depth -type d -name ".pytest_cache" -exec rm -r "{}" +
 }
 
-# Python user paths function
-function pyuserpaths() {
-  setopt localoptions extendedglob
-
-  # Check for a non-standard install directory.
-  local user_base="${PYTHONUSERBASE:-"${HOME}/.local"}"
-
-  local python version site_pkgs
-  for python in python2 python3; do
-    # Check if command exists
-    (( ${+commands[$python]} )) || continue
-
-    # Get minor release version.
-    # The patch version is variable length, truncate it.
-    version=${(M)${"$($python -V 2>&1)":7}#[^.]##.[^.]##}
-
-    # Add version specific path, if:
-    # - it exists in the filesystem
-    # - it isn't in $PYTHONPATH already.
-    site_pkgs="${user_base}/lib/python${version}/site-packages"
-    [[ -d "$site_pkgs" && ! "$PYTHONPATH" =~ (^|:)"$site_pkgs"(:|$) ]] || continue
-    export PYTHONPATH="${site_pkgs}${PYTHONPATH+":${PYTHONPATH}"}"
-  done
-}
-
-# Python virtual environment utilities
-: ${PYTHON_VENV_NAME:=venv}
-
-# Activate virtual environment
-function vrun() {
-  local name="${1:-$PYTHON_VENV_NAME}"
-  local venvpath="${name:P}"
-
-  if [[ ! -d "$venvpath" ]]; then
-    echo >&2 "Error: no such venv in current directory: $name"
-    return 1
-  fi
-
-  if [[ ! -f "${venvpath}/bin/activate" ]]; then
-    echo >&2 "Error: '${name}' is not a proper virtual environment"
-    return 1
-  fi
-
-  . "${venvpath}/bin/activate" || return $?
-  echo "Activated virtual environment ${name}"
-}
-
-# Create virtual environment
-function mkv() {
-  local name="${1:-$PYTHON_VENV_NAME}"
-  local venvpath="${name:P}"
-
-  python3 -m venv "${name}" || return
-  echo >&2 "Created venv in '${venvpath}'"
-  vrun "${name}"
-}
-
-# Auto-activate virtual environment on directory change
-if [[ "$PYTHON_AUTO_VRUN" == "true" ]]; then
-  function auto_vrun() {
-    # deactivate if we're on a different dir than VIRTUAL_ENV states
-    # we don't deactivate subdirectories!
-    if (( $+functions[deactivate] )) && [[ $PWD != ${VIRTUAL_ENV:h}* ]]; then
-      deactivate > /dev/null 2>&1
-    fi
-
-    if [[ $PWD != ${VIRTUAL_ENV:h} ]]; then
-      for _file in "${PYTHON_VENV_NAME}"*/bin/activate(N.); do
-        # make sure we're not in a venv already
-        (( $+functions[deactivate] )) && deactivate > /dev/null 2>&1
-        source $_file > /dev/null 2>&1
-        break
-      done
-    fi
-  }
-  add-zsh-hook chpwd auto_vrun
-  auto_vrun
-fi
-
 ############################ Network & File Transfer ############################
 
 # rsync shortcuts
-alias rsync-copy="rsync -avz --progress -h"
-alias rsync-move="rsync -avz --progress -h --remove-source-files"
-alias rsync-update="rsync -avzu --progress -h"
-alias rsync-synchronize="rsync -avzu --delete --progress -h"
-
-# SSH host completion setup
-_ssh_configfile="$HOME/.ssh/config"
-if [[ -f "$_ssh_configfile" ]]; then
-  _ssh_hosts=($(
-    egrep '^Host.*' "$_ssh_configfile" |\
-    awk '{for (i=2; i<=NF; i++) print $i}' |\
-    sort |\
-    uniq |\
-    grep -v '^*' |\
-    sed -e 's/\.*\*$//'
-  ))
-  zstyle ':completion:*:hosts' hosts $_ssh_hosts
-  unset _ssh_hosts
-fi
-unset _ssh_configfile
-
-# SSH key management functions
-function ssh_rmhkey {
-  local ssh_configfile="$HOME/.ssh/config"
-  local ssh_host="$1"
-  if [[ -z "$ssh_host" ]]; then return; fi
-  ssh-keygen -R $(grep -A10 "$ssh_host" "$ssh_configfile" | grep -i HostName | head -n 1 | awk '{print $2}')
-}
-compctl -k hosts ssh_rmhkey
-
-function ssh_load_key() {
-  local key="$1"
-  if [[ -z "$key" ]]; then return; fi
-  local keyfile="$HOME/.ssh/$key"
-  local keysig=$(ssh-keygen -l -f "$keyfile")
-  if ( ! ssh-add -l | grep -q "$keysig" ); then
-    ssh-add "$keyfile"
-  fi
-}
-
-function ssh_unload_key {
-  local key="$1"
-  if [[ -z "$key" ]]; then return; fi
-  local keyfile="$HOME/.ssh/$key"
-  local keysig=$(ssh-keygen -l -f "$keyfile")
-  if ( ssh-add -l | grep -q "$keysig" ); then
-    ssh-add -d "$keyfile"
-  fi
-}
+alias copy="rsync -avz --progress -h"
+alias move="rsync -avz --progress -h --remove-source-files"
+alias update="rsync -avzu --progress -h"
+alias synchronize="rsync -avzu --delete --progress -h"
 
 ############################ Master Update Function ############################
 
