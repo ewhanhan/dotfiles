@@ -44,6 +44,7 @@ format = '\[[$symbol$context]($style)\]'
 
 [python]
 format = '\[[${symbol}(${version})(\($virtualenv\))]($style)\]'
+python_binary = ['.venv/bin/python', 'python', 'python3', 'python2']
 
 [rust]
 format = '\[[$symbol($version)]($style)\]'
