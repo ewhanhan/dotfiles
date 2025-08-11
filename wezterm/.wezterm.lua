@@ -80,8 +80,6 @@ local tmux_control_keys = {
 	-- Tmux window management
 	{ key = "t", mods = "CMD", action = tmux_cmd("c") },
 	{ key = "w", mods = "CMD", action = tmux_cmd("x") },
-	{ key = "d", mods = "CMD", action = tmux_cmd("-") },
-	{ key = "d", mods = "CMD|SHIFT", action = tmux_cmd("\\") },
 
 	-- Tmux search (copy-mode)
 	{
