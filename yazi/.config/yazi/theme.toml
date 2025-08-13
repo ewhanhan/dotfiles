@@ -1,0 +1,5 @@
+# ya pack -a bennyyip/gruvbox-dark
+
+[flavor]
+dark = "gruvbox-dark"
+
