@@ -2,9 +2,9 @@
   // markdownlint-cli2 configuration
   // The "config" key holds markdownlint rule settings
   "config": {
-    "MD013": {
-      "line_length": 80,
-      "heading_line_length": 80
-    }
+    "MD013": false,
+    "MD033": false,
+    "MD041": false,
+    "MD012": false
   }
 }
