@@ -124,6 +124,9 @@ When stowed, configurations are symlinked to:
 - **Git**: SSH signing via 1Password, delta pager, comprehensive aliases
 - **Editor**: Neovim as primary, VS Code with extensive extensions
 - **Window Management**: Aerospace tiling WM, Karabiner for keyboard customization
+- **System Enhancement**: Borders for window visual enhancement
+- **File Management**: Yazi terminal file manager with advanced features
+- **Directory Tools**: Aerospace (.config/aerospace/), Karabiner (.config/karabiner/), Borders (.config/borders/)
 
 ## Development Workflow
 
@@ -131,8 +134,23 @@ When stowed, configurations are symlinked to:
 
 1. Clone repository to `~/.dotfiles`
 2. Install Homebrew packages: `brew bundle --file=~/.dotfiles/homebrew/Brewfile`
-3. Initialize git submodules for Neovim
-4. Stow configurations: `cd ~/.dotfiles && stow */`
+3. Initialize git submodules for Neovim: `git submodule update --init --recursive`
+4. Setup Neovim Python environment: `./scripts/setup-neovim-python.sh`
+5. Stow configurations: `cd ~/.dotfiles && stow */`
+
+### Essential Development Commands
+
+**Initial Setup**:
+- `brew bundle --file=homebrew/Brewfile` - Install all dependencies
+- `git submodule update --init --recursive` - Initialize Neovim submodule
+- `./scripts/setup-neovim-python.sh` - Setup Neovim Python environment
+- `stow */` - Symlink all configurations
+
+**Daily Development**:
+- `uuu` - Master update command (all tools, packages, and configurations)
+- `lg` - Launch Lazygit for interactive git operations
+- `claude` - Launch Claude Code CLI
+- `nvimU` - Update Neovim plugins headlessly
 
 ### Key Features
 
@@ -293,8 +311,10 @@ nvim/.config/nvim/
 │       ├── colourscheme.lua   # Gruvbox theme configuration
 │       ├── snacks.lua         # Snacks.nvim picker/explorer settings
 │       ├── lualine.lua        # Status line customization
+│       ├── smart-splits.lua   # Window navigation and tmux integration
 │       ├── tabout.lua         # Tab completion enhancements
-│       ├── vim-tmux-navigator.lua # Tmux integration
+│       ├── wakatime.lua       # Time tracking integration
+│       ├── yaml.lua           # YAML formatting with single quotes
 │       └── disabled.lua       # Plugin disabling (currently empty)
 ├── lazyvim.json               # LazyVim extras configuration
 ├── lazy-lock.json             # Plugin version lockfile
@@ -321,6 +341,10 @@ The Neovim configuration uses a dedicated Python environment managed by uv to en
 **Setup Commands** (run if needed):
 
 ```bash
+# Use the provided setup script (recommended)
+./scripts/setup-neovim-python.sh
+
+# Or manually:
 # Create dedicated environment
 uv venv ~/.config/nvim-python
 
@@ -341,6 +365,7 @@ This approach keeps the Neovim Python dependencies isolated from system Python w
 ### Neovim-Specific Commands
 
 **Plugin Management**:
+
 - `:Lazy` - Open Lazy.nvim plugin manager interface
 - `:Lazy update` - Update all plugins
 - `:Lazy sync` - Synchronize plugins (install missing, update existing)
@@ -348,11 +373,13 @@ This approach keeps the Neovim Python dependencies isolated from system Python w
 - `nvimU` (shell alias) - Update Neovim plugins headlessly
 
 **Health Checks**:
+
 - `:checkhealth` - Run comprehensive health checks
 - `:checkhealth provider.python` - Check Python provider specifically
 - `:checkhealth lazy` - Check Lazy.nvim status
 
 **LazyVim Specific**:
+
 - `:LazyExtras` - Manage LazyVim extras (language support, tools)
 - `:LazyVim` - Access LazyVim information and utilities
 
@@ -361,22 +388,45 @@ This approach keeps the Neovim Python dependencies isolated from system Python w
 **Gruvbox Theme**: Coordinated with terminal (WezTerm) and tmux for visual consistency
 
 **Key Features**:
-- Tmux integration via vim-tmux-navigator for seamless pane navigation
+
+- Smart-splits for tmux integration and seamless pane navigation (Ctrl+hjkl)
 - Snacks.nvim for enhanced file picker and explorer with hidden file support
-- Custom lualine configuration for consistent status line styling
+- Custom lualine configuration with location section and consistent styling
+- WakaTtime integration for development time tracking
+- YAML LSP configured for single-quote formatting
 - Disabled animations (`vim.g.snacks_animate = false`) for performance
 
 ### Working with Neovim Configuration
 
 **Modification Patterns**:
+
 - **Plugin additions**: Add to `lua/plugins/` directory as separate files
 - **Options changes**: Modify `lua/config/options.lua`
 - **Keybinding changes**: Modify `lua/config/keymaps.lua`
 - **Language support**: Use `:LazyExtras` to add/remove LazyVim language extras
 
 **Performance Considerations**:
+
 - Configuration optimized for fast startup with disabled unused plugins
-- Lazy loading enabled for most plugins
+- Lazy loading enabled for most plugins (except smart-splits for immediate tmux integration)
 - Uses modern Lua APIs (`vim.uv` over deprecated `vim.loop`)
+- Disabled unused runtime plugins (gzip, tarPlugin, etc.) for faster startup
 
 **VSCode Integration**: Configuration includes VSCode compatibility mode via LazyVim extras for consistent experience across editors.
+
+### Key Plugin Configurations
+
+**Smart-splits**: Critical for tmux integration with comprehensive configuration:
+
+- Navigation: `Ctrl+h/j/k/l` for seamless pane/split movement
+- Resizing: `Alt+h/j/k/l` for window resizing
+- Wrap behavior at edges for tmux users
+- Optimized for LazyVim ecosystem with ignored filetypes/buftypes
+
+**Snacks.nvim**: Enhanced file management with hidden file support:
+
+- File picker shows hidden and ignored files by default
+- Explorer auto-closes and displays hidden files
+- Replaces default telescope for better performance
+
+**WakaTtime**: Development time tracking loaded immediately (not lazy-loaded)
