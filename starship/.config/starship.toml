@@ -1,71 +1,252 @@
-"$schema" = 'https://starship.rs/config-schema.json'
-
 [character]
-success_symbol = "[➜](green)"
-error_symbol = "[✕](red)"
+success_symbol = "[>](bold green)"
+error_symbol = "[x](bold red)"
+vimcmd_symbol = "[<](bold green)"
 
-[package]
-disabled = true
+[aws]
+symbol = "aws "
 
-[git_branch]
-format = '[$symbol$branch]($style)'
-symbol = "󰊢 "
-style = "bright-black"
+[azure]
+symbol = "az "
 
-[git_status]
-format = '[ $all_status]($style)'
-style = "bright-black"
-conflicted = "󰳤 $count "
-ahead = "󰜷 $count "
-behind = "󰜮 $count "
-diverged = "󰇿 $count "
-up_to_date = ""
-untracked = "󰌋 $count "
-stashed = "󰘓 $count "
-modified = "󰷈 $count "
-staged = "󰐗 $count "
-renamed = "󰼇 $count "
-deleted = "󰒅 $count "
+[buf]
+symbol = "buf "
 
-[cmd_duration]
-format = '\[[⏱ $duration]($style)\]'
-style = "yellow"
-min_time = 2_000
-disabled = true
-
-[nodejs]
-format = '\[[$symbol($version)]($style)\]'
-
-[battery]
-display = [
-  { threshold = 20, style = "bold red" },
-  { threshold = 50, style = "bold yellow" },
-]
-
-[docker_context]
-format = '\[[$symbol$context]($style)\]'
-
-[python]
-format = '\[[${symbol}(${version})(\($virtualenv\))]($style)\]'
-python_binary = ['.venv/bin/python', 'python', 'python3', 'python2']
-
-[rust]
-format = '\[[$symbol($version)]($style)\]'
-
-[golang]
-format = '\[[$symbol($version)]($style)\]'
+[bun]
+symbol = "bun "
 
 [c]
-format = '\[[$symbol($version(-$name))]($style)\]'
+symbol = "C "
 
 [cpp]
-format = '\[[$symbol($version(-$name))]($style)\]'
+symbol = "C++ "
+
+[cobol]
+symbol = "cobol "
+
+[conda]
+symbol = "conda "
+
+[container]
+symbol = "container "
+
+[crystal]
+symbol = "cr "
 
 [cmake]
-format = '\[[$symbol($version)]($style)\]'
+symbol = "cmake "
+
+[daml]
+symbol = "daml "
+
+[dart]
+symbol = "dart "
+
+[deno]
+symbol = "deno "
+
+[dotnet]
+symbol = ".NET "
+
+[directory]
+read_only = " ro"
+
+[docker_context]
+symbol = "docker "
+
+[elixir]
+symbol = "exs "
+
+[elm]
+symbol = "elm "
+
+[fennel]
+symbol = "fnl "
+
+[fossil_branch]
+symbol = "fossil "
+
+[gcloud]
+symbol = "gcp "
+
+[git_branch]
+symbol = ""
+
+[gleam]
+symbol = "gleam "
+
+[golang]
+symbol = "go "
+
+[gradle]
+symbol = "gradle "
+
+[guix_shell]
+symbol = "guix "
+
+[haskell]
+symbol = "haskell "
+
+[helm]
+symbol = "helm "
+
+[hg_branch]
+symbol = "hg "
 
 [java]
-format = '\[[$symbol($version)]($style)\]'
+symbol = "java "
+
+[julia]
+symbol = "jl "
+
+[kotlin]
+symbol = "kt "
 
 [lua]
-format = '\[[$symbol($version)]($style)\]'
+symbol = "lua "
+
+[nodejs]
+symbol = "nodejs "
+
+[memory_usage]
+symbol = "memory "
+
+[meson]
+symbol = "meson "
+
+[nats]
+symbol = "nats "
+
+[nim]
+symbol = "nim "
+
+[nix_shell]
+symbol = "nix "
+
+[ocaml]
+symbol = "ml "
+
+[opa]
+symbol = "opa "
+
+[os.symbols]
+AIX = "aix "
+Alpaquita = "alq "
+AlmaLinux = "alma "
+Alpine = "alp "
+Amazon = "amz "
+Android = "andr "
+Arch = "rch "
+Artix = "atx "
+Bluefin = "blfn "
+CachyOS = "cach "
+CentOS = "cent "
+Debian = "deb "
+DragonFly = "dfbsd "
+Emscripten = "emsc "
+EndeavourOS = "ndev "
+Fedora = "fed "
+FreeBSD = "fbsd "
+Garuda = "garu "
+Gentoo = "gent "
+HardenedBSD = "hbsd "
+Illumos = "lum "
+Kali = "kali "
+Linux = "lnx "
+Mabox = "mbox "
+Macos = "mac "
+Manjaro = "mjo "
+Mariner = "mrn "
+MidnightBSD = "mid "
+Mint = "mint "
+NetBSD = "nbsd "
+NixOS = "nix "
+Nobara = "nbra "
+OpenBSD = "obsd "
+OpenCloudOS = "ocos "
+openEuler = "oeul "
+openSUSE = "osuse "
+OracleLinux = "orac "
+Pop = "pop "
+Raspbian = "rasp "
+Redhat = "rhl "
+RedHatEnterprise = "rhel "
+RockyLinux = "rky "
+Redox = "redox "
+Solus = "sol "
+SUSE = "suse "
+Ubuntu = "ubnt "
+Ultramarine = "ultm "
+Unknown = "unk "
+Uos = "uos "
+Void = "void "
+Windows = "win "
+
+[package]
+symbol = "pkg "
+
+[perl]
+symbol = "pl "
+
+[php]
+symbol = "php "
+
+[pijul_channel]
+symbol = "pijul "
+
+[pixi]
+symbol = "pixi "
+
+[pulumi]
+symbol = "pulumi "
+
+[purescript]
+symbol = "purs "
+
+[python]
+symbol = "py "
+
+[quarto]
+symbol = "quarto "
+
+[raku]
+symbol = "raku "
+
+[rlang]
+symbol = "r "
+
+[ruby]
+symbol = "rb "
+
+[rust]
+symbol = "rs "
+
+[scala]
+symbol = "scala "
+
+[spack]
+symbol = "spack "
+
+[solidity]
+symbol = "solidity "
+
+[status]
+symbol = "[x](bold red) "
+
+[sudo]
+symbol = "sudo "
+
+[swift]
+symbol = "swift "
+
+[typst]
+symbol = "typst "
+
+[terraform]
+symbol = "terraform "
+
+[zig]
+symbol = "zig "
+
+[cmd_duration]
+disabled = true
