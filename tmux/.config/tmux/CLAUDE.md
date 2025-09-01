@@ -54,12 +54,12 @@ The configuration follows a specific loading order defined in `.tmux.conf`:
 - **TPM** (`tmux-plugins/tpm`) - Plugin manager for installation and updates
 - **tmux-sensible** (`tmux-plugins/tmux-sensible`) - Sensible default configurations
 - **smart-splits.nvim** (`mrjones2014/smart-splits.nvim`) - Seamless vim/tmux navigation
-- **tmux-fzf-url** (`wfxr/tmux-fzf-url`) - URL extraction and opening with fzf
+- **tmux-fzf** (`sainnhe/tmux-fzf`) - Enhanced fzf integration for tmux
 - **tmux-gruvbox** (`egel/tmux-gruvbox`) - Gruvbox color scheme integration
 
 #### Plugin Configuration (`plugins/configs.conf`)
 
-- **FZF URL**: Bound to `prefix + u` for quick URL opening
+- **FZF Integration**: Enhanced fzf functionality for tmux operations
 - **Gruvbox Theme**: Transparent statusbar configuration
 - **TPM Initialization**: Auto-installation and update management
 
@@ -84,10 +84,10 @@ The configuration follows a specific loading order defined in `.tmux.conf`:
 - **Search**: `prefix + /` (forward), `prefix + ?` (backward)
 - **Rectangle Selection**: `Ctrl+v` in copy mode
 
-#### URL Management
+#### Enhanced Operations
 
-- **Extract URLs**: `prefix + u` opens fzf with all visible URLs
-- **Quick Opening**: Select and open URLs directly from terminal output
+- **FZF Integration**: Enhanced fuzzy finding capabilities for tmux operations
+- **Theme Management**: Consistent Gruvbox theming with transparency support
 
 ### Integration Points
 
