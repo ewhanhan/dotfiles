@@ -3,6 +3,7 @@ brew "ast-grep"
 brew "bat"
 brew "bfs"
 brew "btop"
+brew "cocoapods"
 brew "coreutils"
 brew "eza"
 brew "fd"
@@ -62,6 +63,7 @@ cask "alfred"
 cask "appcleaner"
 cask "basictex"
 cask "bettertouchtool"
+cask "chatgpt"
 cask "claude"
 cask "devtunnel"
 cask "discord"
@@ -87,6 +89,7 @@ mas "Refined GitHub", id: 1519867270
 mas "Sink It", id: 6449873635
 mas "Velja", id: 1607635845
 mas "Wipr", id: 1662217862
+mas "Xcode", id: 497799835
 vscode "alefragnani.bookmarks"
 vscode "alefragnani.project-manager"
 vscode "amodio.tsl-problem-matcher"
