@@ -9,8 +9,8 @@ This is a **production-ready, sophisticated personal dotfiles repository** that 
 **Scale & Sophistication Indicators:**
 
 - **1,807 git aliases** covering comprehensive git workflows
-- **310-line alias file** with advanced development automation
-- **165+ managed packages** (CLI tools, GUI apps, VS Code extensions)
+- **279-line alias file** with advanced development automation
+- **153+ managed packages** (CLI tools, GUI apps, VS Code extensions)
 - **6+ modular tmux configuration files** for maintainable complexity
 - **Cross-tool theme coordination** with performance optimizations
 - **Production-grade workflows** with automated updates and environment management
@@ -223,9 +223,9 @@ uuu="brewup; npmU; zimU; mas upgrade; nvimU; macU; tpmU; s"
 
 ## File Structure Notes
 
-- **Package Management**: `homebrew/Brewfile` manages 165+ packages (CLI tools, GUI apps, VS Code extensions)
+- **Package Management**: `homebrew/Brewfile` manages 153+ packages (CLI tools, GUI apps, VS Code extensions)
 - **Git Aliases**: `git/.gitalias.txt` contains 1,807 comprehensive git aliases for all operations
-- **Zsh Aliases**: `zsh/.zsh_aliases` (310 lines) includes development workflows, file operations, automation
+- **Zsh Aliases**: `zsh/.zsh_aliases` (279 lines) includes development workflows, file operations, automation
 - **Tmux Configuration**: Modular split across 6+ files in `tmux/config/` and `tmux/plugins/` subdirectories
 - **Theme Consistency**: Gruvbox theme coordinated across WezTerm, tmux, Neovim, and system tools
 - **Performance**: Conditional loading and lazy initialization patterns throughout configurations
