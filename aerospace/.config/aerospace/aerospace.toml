@@ -9,7 +9,7 @@ enable-normalization-opposite-orientation-for-nested-containers = true
 
 accordion-padding = 30
 default-root-container-layout = 'tiles'
-default-root-container-orientation = 'auto'
+default-root-container-orientation = 'horizontal'
 key-mapping.preset = 'qwerty'
 
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
@@ -29,8 +29,11 @@ cmd-h = []
 cmd-alt-h = []
 
 alt-ctrl-shift-slash = 'layout tiles horizontal vertical'
+alt-ctrl-shift-comma = 'layout accordion horizontal vertical'
+
 
 cmd-alt-ctrl-shift-f = 'fullscreen'
+cmd-alt-ctrl-shift-b = 'balance-sizes'
 
 cmd-alt-ctrl-shift-p = 'workspace-back-and-forth'
 cmd-alt-ctrl-shift-n = 'workspace-back-and-forth'
@@ -62,6 +65,19 @@ alt-shift-ctrl-o = 'move-node-to-workspace overflow'
 
 alt-shift-ctrl-semicolon = 'mode service'
 
+cmd-alt-ctrl-shift-r= 'mode resize'
+
+[mode.resize.binding]
+h = 'resize width -50'
+j = 'resize height +50'
+k = 'resize height -50'
+l = 'resize width +50'
+b = 'balance-sizes'
+f = 'fullscreen'
+enter = 'mode main'
+esc = 'mode main'
+backspace = 'mode main'
+
 [mode.service.binding]
 esc = ['reload-config', 'mode main']
 r = ['flatten-workspace-tree', 'mode main']
@@ -76,3 +92,15 @@ alt-shift-ctrl-l = ['join-with right']
 [workspace-to-monitor-force-assignment]
 main = ['studio.*', 'built-in.*']
 secondary = ['lg.*']
+
+# float finder
+[[on-window-detected]]
+if.app-id = 'com.apple.finder'
+check-further-callbacks = true
+run = ['layout floating']
+
+# float Preview
+[[on-window-detected]]
+if.app-id = 'com.apple.Preview'
+check-further-callbacks = true
+run = ['layout floating']
