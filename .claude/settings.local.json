@@ -10,7 +10,8 @@
       "mcp__context7__get-library-docs",
       "mcp__context7__resolve-library-id",
       "Bash(chmod:*)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "WebSearch"
     ],
     "deny": []
   }
