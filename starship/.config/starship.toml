@@ -248,5 +248,9 @@ symbol = "terraform "
 [zig]
 symbol = "zig "
 
+[git_status]
+stashed = ""
+modified = "✎"
+
 [cmd_duration]
 disabled = true
