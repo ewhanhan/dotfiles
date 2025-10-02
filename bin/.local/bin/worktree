@@ -49,13 +49,28 @@ function cleanup_background_processes {
 
   # Report background processes only on successful exit
   if [ $exit_code -eq 0 ] && [ ${#BG_PIDS[@]} -gt 0 ]; then
-    printf '%bBackground Processes:%b\n' "$GREEN" "$CLEAR"
+    printf '\n%b━━━ Background Copies ━━━%b\n' "$GREEN" "$CLEAR"
     for i in "${!BG_PIDS[@]}"; do
-      printf '  [%d] %s (PID: %s)\n' "$((i + 1))" "${BG_NAMES[$i]}" "${BG_PIDS[$i]}"
-      printf '      Log: %s\n' "${BG_LOGS[$i]}"
+      local status_icon="⏳"
+      local status_text="running"
+
+      # Check if process still exists
+      if ! kill -0 "${BG_PIDS[$i]}" 2>/dev/null; then
+        # Check exit status from log
+        if grep -q "Copy completed successfully" "${BG_LOGS[$i]}" 2>/dev/null; then
+          status_icon="✓"
+          status_text="completed"
+        else
+          status_icon="✗"
+          status_text="failed"
+        fi
+      fi
+
+      printf '  %s %s: %s\n' "$status_icon" "${BG_NAMES[$i]}" "$status_text"
       printf '      Monitor: tail -f %s\n' "${BG_LOGS[$i]}"
     done
-    printf '\n%bThese processes will continue in the background.%b\n' "$YELLOW" "$CLEAR"
+    printf '%b━━━━━━━━━━━━━━━━━━━━━━━━%b\n\n' "$GREEN" "$CLEAR"
+    printf '%bNote: Background copies continue after script exits%b\n' "$YELLOW" "$CLEAR"
   fi
 }
 
@@ -149,6 +164,28 @@ function info {
   printf '%b%s%b\n' "$GREEN" "$1" "$CLEAR"
 }
 
+# Show spinner while a command runs in background
+# Usage: show_spinner pid "message"
+function show_spinner {
+  local pid=$1
+  local message=$2
+  local spinner='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+  local i=0
+
+  # Hide cursor if supported
+  tput civis 2>/dev/null || true
+
+  while kill -0 "$pid" 2>/dev/null; do
+    printf '\r%b%s %s...%b' "$GREEN" "${spinner:$i:1}" "$message" "$CLEAR"
+    i=$(((i + 1) % ${#spinner}))
+    sleep 0.1
+  done
+
+  # Show cursor and clear line with proper spacing
+  tput cnorm 2>/dev/null || true
+  printf '\r%b✓ %-60s%b\n' "$GREEN" "$message" "$CLEAR"
+}
+
 # Check if a branch exists locally
 # Usage: branch_exists_locally "branch-name"
 # Returns: 0 if exists, 1 if not
@@ -171,17 +208,43 @@ function validate_branchname {
 
   # Layer 1: Empty string check
   if [ -z "$branch" ]; then
-    die "Branch name cannot be empty"
+    die "Branch name cannot be empty
+
+Usage: worktree <branch-name>
+
+Examples:
+  worktree feature/auth
+  worktree bugfix/login-error
+  worktree user/experiment"
   fi
 
   # Layer 2: Path traversal protection
   if [[ "$branch" =~ \.\. ]]; then
-    die "Branch name cannot contain '..' (path traversal detected)"
+    die "Branch name cannot contain '..' (path traversal detected)
+
+Invalid: $branch
+
+Path traversal sequences (..) are security risks.
+
+Valid alternatives:
+  • Replace with dash:  ${branch//\.\./\-}
+  • Use underscores:    ${branch//\.\./\_}
+  • Simplify name:      ${branch##*/}"
   fi
 
   # Layer 3: Control character protection
   if [[ "$branch" =~ [[:cntrl:]] ]]; then
-    die "Branch name cannot contain control characters"
+    die "Branch name contains control characters
+
+Branch names cannot include:
+  • Null bytes (\\0)
+  • Tabs (\\t)
+  • Newlines (\\n)
+  • Other control characters
+
+Please use only:
+  • Letters, numbers, dash, underscore
+  • Forward slashes for grouping (feature/name)"
   fi
 
   # Layer 4: Shell metacharacter warnings
@@ -192,7 +255,23 @@ function validate_branchname {
 
   # Layer 5: Git's authoritative validation (most reliable)
   if ! git check-ref-format "refs/heads/$branch" 2>/dev/null; then
-    die "Invalid git branch name: '$branch' (fails git check-ref-format)"
+    die "Invalid git branch name: '$branch'
+
+Git validation failed (git check-ref-format)
+
+Common issues:
+  • Cannot start/end with slash (/)
+  • Cannot contain double dots (..)
+  • Cannot contain spaces
+  • Cannot contain: ~, ^, :, ?, *, [, \\
+
+Valid examples:
+  feature/add-login
+  bugfix/fix-crash
+  release/v1.2.3
+  user/john/experiment
+
+Reference: git check-ref-format --help"
   fi
 
   return 0
@@ -263,6 +342,18 @@ function cp_cow {
     return 0
   else
     return 1
+  fi
+}
+
+# Get human-readable directory size
+# Usage: get_dir_size "path"
+# Returns: Size string like "142M" or "1.2G"
+function get_dir_size {
+  local dir=$1
+  if [ -d "$dir" ]; then
+    du -sh "$dir" 2>/dev/null | awk '{print $1}'
+  else
+    echo "unknown"
   fi
 }
 
@@ -345,11 +436,28 @@ function _worktree {
   fi
 
   # Verify required commands are available
+  local missing_cmds=()
   for cmd in git fd shasum; do
     if ! command -v "$cmd" &>/dev/null; then
-      die "$cmd command not found. Install with: brew install $cmd"
+      missing_cmds+=("$cmd")
     fi
   done
+
+  if [ ${#missing_cmds[@]} -gt 0 ]; then
+    die "Missing required commands: ${missing_cmds[*]}
+
+Installation:
+  macOS:    brew install ${missing_cmds[*]}
+  Linux:    apt install git fd-find coreutils
+
+Required for:
+  git     - Git worktree operations
+  fd      - Fast file pattern matching
+  shasum  - Directory name collision detection
+
+After installing, try again:
+  worktree $branchname"
+  fi
 
   branchname="$1"
 
@@ -478,10 +586,14 @@ function _worktree {
   if [ -d "node_modules" ]; then
     tmpfile=$(mktemp)
     TEMP_FILES+=("$tmpfile")
-    cp_node_modules="cp -Rc node_modules ../$dirname/node_modules ||
-            cp -R --reflink node_modules ../$dirname/node_modules"
+    cp_node_modules="(cp -Rc node_modules ../$dirname/node_modules ||
+            cp -R --reflink node_modules ../$dirname/node_modules) &&
+            echo 'Copy completed successfully' ||
+            echo 'Copy failed with exit code \$?'"
 
-    warn "copying node_modules in the background"
+    local node_size
+    node_size=$(get_dir_size "node_modules")
+    info "⏳Copying node_modules ($node_size) in background..."
     nohup bash -c "($cp_node_modules)" &>"$tmpfile" &
     bg_pid=$!
 
@@ -497,10 +609,14 @@ function _worktree {
     if [ -d "$large_dir" ]; then
       tmpfile=$(mktemp)
       TEMP_FILES+=("$tmpfile")
-      cp_large_dir="cp -Rc $large_dir ../$dirname/$large_dir ||
-                cp -R --reflink $large_dir ../$dirname/$large_dir"
+      cp_large_dir="(cp -Rc $large_dir ../$dirname/$large_dir ||
+                cp -R --reflink $large_dir ../$dirname/$large_dir) &&
+                echo 'Copy completed successfully' ||
+                echo 'Copy failed with exit code \$?'"
 
-      warn "copying $large_dir in the background"
+      local dir_size
+      dir_size=$(get_dir_size "$large_dir")
+      info "⏳Copying $large_dir ($dir_size) in background..."
       nohup bash -c "($cp_large_dir)" &>"$tmpfile" &
       bg_pid=$!
 
@@ -524,19 +640,43 @@ function _worktree {
   # and has better regex support. We exclude node_modules since it's copied
   # separately in the background.
   #
-  # Capture fd output and check for errors (bash 3.2 compatible)
-  fd_output=$(fd -u "$untracked_file_re" -E node_modules 2>&1)
-  fd_exit=$?
+  # Run fd with visual feedback
+  tmpfile_fd=$(mktemp)
+  TEMP_FILES+=("$tmpfile_fd")
+
+  if [ -z "$VERBOSE" ]; then
+    # Normal mode: show spinner
+    fd -u "$untracked_file_re" -E node_modules >"$tmpfile_fd" 2>&1 &
+    fd_pid=$!
+    show_spinner "$fd_pid" "Searching for configuration files"
+    wait "$fd_pid"
+    fd_exit=$?
+    fd_output=$(cat "$tmpfile_fd")
+  else
+    # Verbose mode: show command and full output
+    info "Searching for config files with pattern:"
+    printf '  %s\n' "$untracked_file_re"
+    fd_output=$(fd -u "$untracked_file_re" -E node_modules 2>&1)
+    fd_exit=$?
+  fi
 
   if [ $fd_exit -ne 0 ]; then
     IFS="$old_ifs" # Restore IFS before exit
-    die "fd command failed with exit code $fd_exit. Please check the pattern: $untracked_file_re"
-  fi
+    die "Configuration file search failed
 
-  # Show pattern in verbose mode for debugging
-  if [ -n "$VERBOSE" ]; then
-    info "Searching for config files with pattern:"
-    printf '  %s\n' "$untracked_file_re"
+Command:  fd -u '$untracked_file_re' -E node_modules
+Exit:     $fd_exit
+
+Possible causes:
+  1. Invalid regex pattern in custom config
+  2. Permission denied on directories
+  3. Command interrupted
+
+Troubleshooting:
+  • Check pattern:  git config --get-all worktree.untrackedfiles
+  • Test manually:  fd -u '$untracked_file_re' -E node_modules
+  • Run verbose:    worktree -v $branchname
+  • Reset config:   git config --unset-all worktree.untrackedfiles"
   fi
 
   # Convert fd output to array (bash 3.2 compatible)
@@ -555,24 +695,27 @@ function _worktree {
   local copy_count=0
   local warn_count=0
 
-  for f in "${files_to_copy[@]}"; do
-    # Skip empty strings and non-existent files (defense-in-depth)
-    if [ -z "$f" ] || [ ! -e "$f" ]; then
-      continue
-    fi
+  # Only iterate if files found (set -u compatible)
+  if [ ${#files_to_copy[@]} -gt 0 ]; then
+    for f in "${files_to_copy[@]}"; do
+      # Skip empty strings and non-existent files (defense-in-depth)
+      if [ -z "$f" ] || [ ! -e "$f" ]; then
+        continue
+      fi
 
-    if [ -n "$VERBOSE" ]; then
-      info "  → Copying: $f"
-    fi
+      if [ -n "$VERBOSE" ]; then
+        info "  → Copying: $f"
+      fi
 
-    # Attempt copy and track success
-    if cp_cow "$f" "../$dirname/$f" 2>/dev/null; then
-      ((copy_count++)) || true
-    else
-      ((warn_count++)) || true
-      warn "Unable to copy $f - parent directory may not exist"
-    fi
-  done
+      # Attempt copy and track success
+      if cp_cow "$f" "../$dirname/$f" 2>/dev/null; then
+        ((copy_count++)) || true
+      else
+        ((warn_count++)) || true
+        warn "Unable to copy $f - parent directory may not exist"
+      fi
+    done
+  fi
 
   # Report copy statistics
   if [ $copy_count -gt 0 ] || [ $warn_count -gt 0 ]; then
@@ -603,16 +746,21 @@ function _worktree {
   cd "../$dirname" || return
 
   # Show success summary
-  printf '\n%b✓ Successfully created worktree%b\n' "$GREEN" "$CLEAR"
-  printf '  Directory:  %s\n' "../$dirname"
-  printf '  Branch:     %s\n' "$branchname"
-  if [ ${#files_to_copy[@]} -gt 0 ]; then
-    printf '  Config files copied: %d\n' "$copy_count"
+  printf '\n%b━━━ Worktree Created ━━━%b\n' "$GREEN" "$CLEAR"
+  printf '  %b✓%b Directory:  %s\n' "$GREEN" "$CLEAR" "../$dirname"
+  printf '  %b✓%b Branch:     %s\n' "$GREEN" "$CLEAR" "$branchname"
+
+  if [ $copy_count -gt 0 ]; then
+    printf '  %b✓%b Config:     %d file(s) copied' "$GREEN" "$CLEAR" "$copy_count"
+    [ $warn_count -gt 0 ] && printf ' (%d failed)' "$warn_count"
+    printf '\n'
   fi
+
   if [ ${#BG_PIDS[@]} -gt 0 ]; then
-    printf '  Background copies:   %d running\n' "${#BG_PIDS[@]}"
+    printf '  %b⏳%bBackground: %d operation(s) running\n' "$YELLOW" "$CLEAR" "${#BG_PIDS[@]}"
   fi
-  printf '\n'
+
+  printf '%b━━━━━━━━━━━━━━━━━━━━━━━━━%b\n' "$GREEN" "$CLEAR"
 }
 
 while true; do
