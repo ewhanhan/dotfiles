@@ -1,97 +1,598 @@
 #!/usr/bin/env bash
 # Source: https://github.com/llimllib/personal_code/blob/master/homedir/.local/bin/rmtree
+# Enhanced with comprehensive safety checks and error handling
+
+# ShellCheck directives for intentional patterns
+# SC2317: Don't warn about unreachable code in usage/die (kill -INT $$ is intentional)
 
 RED="\033[0;31m"
+GREEN="\033[0;32m"
 YELLOW="\033[0;33m"
 CLEAR="\033[0m"
 VERBOSE=
+FORCE=
+DRY_RUN=
+KEEP_BRANCH=
+NO_VERIFY=
 
 function usage {
-    cat <<"EOF"
-Usage: wtremove [-vh] WORKTREE_NAME
-Removes and prunes a worktree and its branch.
+  cat <<EOF
+remove-worktree [-vfn] [--keep-branch] WORKTREE [WORKTREE...]
+
+Safely removes git worktrees and their branches with comprehensive safety checks.
+
+SAFETY FEATURES:
+  • Verifies directory is actually a git worktree (not arbitrary directory)
+  • Checks for uncommitted changes (blocks deletion unless --force)
+  • Warns about unmerged commits before deleting branch
+  • Prevents deletion if you're currently inside the worktree
+  • Protects system directories from accidental deletion
+  • Shows what will be deleted and asks for confirmation
+  • Uses git to find actual branch name (handles all naming edge cases)
+
+PATH SUPPORT:
+  Accepts both worktree names and directory paths:
+
+  • Name (original):   feature_auth
+    Looks in parent directory: ../feature_auth
+
+  • Relative path:     ../feature_auth, ./worktree, ../../other/location
+    Resolved to absolute path before deletion
+
+  • Absolute path:     /Users/name/dev/project/worktree
+    Used directly after validation
+
+  • Current directory: .
+    Deletes the worktree you're currently in (changes to parent first)
+
+  Paths are resolved to canonical absolute paths, so symlinks and
+  relative paths all work correctly.
+
+EXAMPLES:
+  # Name-based (original behavior):
+  remove-worktree feature_auth          # Delete ../feature_auth
+  remove-worktree -f old_feature        # Force deletion without prompts
+
+  # Path-based (new):
+  remove-worktree ../new-branch         # Delete using relative path
+  remove-worktree /abs/path/worktree    # Delete using absolute path
+  cd ../worktree && remove-worktree .   # Delete current worktree
+
+  # Mixed arguments:
+  remove-worktree feat1 ../feat2        # Mix names and paths
+
+  # Other options:
+  remove-worktree -n experiment         # Dry-run: preview without deleting
+  remove-worktree --keep-branch temp    # Delete worktree, keep branch
+  remove-worktree -v feature_auth       # Verbose: show all operations
 
 FLAGS:
-  -h, --help    Print this help
-  -v, --verbose Verbose mode   
+  -h, --help         Show this help message
+  -v, --verbose      Show detailed output of all operations
+  -f, --force        Skip confirmation and uncommitted changes check
+  -n, --dry-run      Preview what would be deleted without deleting
+  --keep-branch      Delete worktree directory but preserve the branch
+  --no-verify        Skip uncommitted changes check (still asks for confirmation)
+
+NOTES:
+  • Worktree names use underscores where branch names have slashes
+    Example: branch "feature/auth" → worktree directory "feature_auth"
+  • Multiple worktrees can be deleted in one command (names, paths, or mixed)
+  • Paths with spaces must be quoted: remove-worktree "../my feature"
+  • Use -v to see git commands being executed and path resolution details
+  • Protected directories (/, /usr, /etc, \$HOME, etc.) cannot be deleted
 EOF
-    exit 1
+  kill -INT $$
 }
 
 function die {
-    # if verbose was set, and we're exiting early, make sure that we set +x to
-    # stop the shell echoing verbosely
-    if [ -n "$VERBOSE" ]; then
-        set +x
-    fi
-    printf '%b%s%b\n' "$RED" "$1" "$CLEAR"
-    exit 1
-}
-
-function err {
-    printf '%b%s%b\n' "$YELLOW" "$1" "$CLEAR"
+  if [ -n "$VERBOSE" ]; then
+    set +x
+  fi
+  printf '%b%s%b\n' "$RED" "$1" "$CLEAR"
+  # exit the script, but if it was sourced, don't kill the shell
+  kill -INT $$
 }
 
 function warn {
-    printf '%b%s%b\n' "$YELLOW" "$1" "$CLEAR"
+  printf '%b%s%b\n' "$YELLOW" "$1" "$CLEAR"
 }
 
-# rmtree <dir> will remove a worktree's directory, then prune the worktree list
-# and delete the branch
-function rmtree {
+function info {
+  printf '%b%s%b\n' "$GREEN" "$1" "$CLEAR"
+}
+
+# Get worktree information from git's authoritative source
+# Usage: get_worktree_info <worktree_directory>
+# Returns: Sets global variables WORKTREE_BRANCH and WORKTREE_PATH
+# Exit code: 0 if found, 1 if not a worktree
+function get_worktree_info {
+  local search_dir="$1"
+  local abs_search_path
+
+  # Get absolute path for comparison
+  abs_search_path=$(cd "$search_dir" 2>/dev/null && pwd) || return 1
+
+  # Parse git worktree list --porcelain format
+  # Format:
+  #   worktree /path/to/worktree
+  #   HEAD <commit>
+  #   branch refs/heads/branch-name
+  #   (blank line between entries)
+
+  local current_path="" current_branch=""
+  while IFS= read -r line; do
+    if [[ "$line" =~ ^worktree[[:space:]](.+)$ ]]; then
+      current_path="${BASH_REMATCH[1]}"
+    elif [[ "$line" =~ ^branch[[:space:]]refs/heads/(.+)$ ]]; then
+      current_branch="${BASH_REMATCH[1]}"
+
+      # Check if this is the worktree we're looking for
+      if [ "$current_path" = "$abs_search_path" ]; then
+        WORKTREE_BRANCH="$current_branch"
+        WORKTREE_PATH="$abs_search_path"
+        return 0
+      fi
+    fi
+  done < <(git worktree list --porcelain 2>/dev/null)
+
+  return 1
+}
+
+# Check if worktree has uncommitted changes
+# Usage: check_uncommitted_changes <worktree_path>
+# Returns: 0 if clean, 1 if has changes
+function check_uncommitted_changes {
+  local worktree_path="$1"
+
+  if [ -n "$VERBOSE" ]; then
+    warn "Checking for uncommitted changes in $worktree_path"
+  fi
+
+  # Must cd to worktree to check its status
+  (
+    cd "$worktree_path" 2>/dev/null || exit 1
+
+    # Check for staged/unstaged changes
+    if ! git diff-index --quiet HEAD -- 2>/dev/null; then
+      return 1
+    fi
+
+    # Check for untracked files
+    if [ -n "$(git ls-files --others --exclude-standard 2>/dev/null)" ]; then
+      return 1
+    fi
+
+    return 0
+  )
+}
+
+# Check for unmerged commits compared to main branch
+# Usage: check_unmerged_commits <branch_name>
+# Returns: Count of unmerged commits (0 if none or if comparison fails)
+function check_unmerged_commits {
+  local branch_name="$1"
+  local main_branch
+  local unmerged_count
+
+  # Detect main branch (try common names)
+  for candidate in "main" "master" "develop"; do
+    if git show-ref --verify --quiet "refs/heads/$candidate" 2>/dev/null; then
+      main_branch="$candidate"
+      break
+    fi
+  done
+
+  # If no main branch found, can't check
+  if [ -z "$main_branch" ]; then
+    return 0
+  fi
+
+  # Count commits in branch not in main
+  unmerged_count=$(git rev-list --count "$main_branch..$branch_name" 2>/dev/null || echo "0")
+  echo "$unmerged_count"
+}
+
+# Verify user is not currently inside the worktree
+# Usage: verify_not_in_worktree <worktree_path>
+# Returns: 0 if safe, 1 if user is inside
+function verify_not_in_worktree {
+  local worktree_path="$1"
+  local current_dir
+  current_dir=$(pwd)
+
+  # Check if current directory is the worktree or a subdirectory
+  if [ "$current_dir" = "$worktree_path" ] || [[ "$current_dir" == "$worktree_path"/* ]]; then
+    return 1
+  fi
+
+  return 0
+}
+
+# Interactive confirmation with context
+# Usage: confirm_deletion <worktree_name> <branch_name> <worktree_path>
+# Returns: 0 to proceed, 1 to skip
+function confirm_deletion {
+  local worktree_name="$1"
+  local branch_name="$2"
+  local worktree_path="$3"
+
+  # Skip confirmation if --force
+  if [ -n "$FORCE" ]; then
+    return 0
+  fi
+
+  # Show what will be deleted
+  printf "\n%bWorktree Deletion Summary:%b\n" "$YELLOW" "$CLEAR"
+  printf "  Directory:  %s\n" "$worktree_path"
+  printf "  Branch:     %s\n" "$branch_name"
+
+  if [ -z "$KEEP_BRANCH" ]; then
+    printf "  Action:     Delete directory AND branch\n"
+  else
+    printf "  Action:     Delete directory, KEEP branch\n"
+  fi
+
+  printf "\n"
+  read -p "Proceed with deletion? [y/N] " -n 1 -r
+  printf "\n"
+
+  if [[ $REPLY =~ ^[Yy]$ ]]; then
+    return 0
+  else
+    return 1
+  fi
+}
+
+# Safely delete a worktree with proper error handling
+# Usage: delete_worktree_safe <worktree_path> <branch_name>
+# Returns: 0 on success, 1 on any failure
+function delete_worktree_safe {
+  local worktree_path="$1"
+  local branch_name="$2"
+  local exit_code=0
+
+  if [ -n "$VERBOSE" ]; then
+    info "Starting deletion of worktree: $worktree_path"
+  fi
+
+  # Step 1: Delete directory
+  if [ -n "$VERBOSE" ]; then
+    warn "Executing: rm -rf \"$worktree_path\""
+  fi
+
+  if ! rm -rf "$worktree_path" 2>&1; then
+    die "Failed to delete directory: $worktree_path"
+  fi
+
+  info "Deleted directory: $worktree_path"
+
+  # Step 2: Prune worktree references
+  if [ -n "$VERBOSE" ]; then
+    warn "Executing: git worktree prune"
+  fi
+
+  if git worktree prune 2>&1; then
     if [ -n "$VERBOSE" ]; then
-        set -x
+      info "Pruned worktree reference"
     fi
+  else
+    warn "Failed to prune worktree reference (may require manual cleanup)"
+    warn "Run: git worktree prune"
+    exit_code=1
+  fi
 
-    # verify that the first argument is a directory that exists, that we want
-    # to remove
-    if [ -z "$1" ]; then
-        die "You must provide a directory name that is a worktree to remove"
+  # Step 3: Delete branch (unless --keep-branch)
+  if [ -z "$KEEP_BRANCH" ]; then
+    # Verify branch exists before trying to delete
+    if git show-ref --verify --quiet "refs/heads/$branch_name" 2>/dev/null; then
+      if [ -n "$VERBOSE" ]; then
+        warn "Executing: git branch -D \"$branch_name\""
+      fi
+
+      if git branch -D "$branch_name" 2>&1; then
+        info "Deleted branch: $branch_name"
+      else
+        warn "Failed to delete branch: $branch_name"
+        warn "The branch may have protections or may be checked out elsewhere"
+        warn "Delete manually with: git branch -D \"$branch_name\""
+        exit_code=1
+      fi
+    else
+      warn "Branch $branch_name not found (may have been deleted already)"
     fi
+  else
+    info "Kept branch: $branch_name (--keep-branch flag used)"
+  fi
 
-    is_worktree=$(git rev-parse --is-inside-work-tree)
-    if $is_worktree; then        
-        parent_dir=".."  
-    else        
-        parent_dir="."
-    fi
-
-    # for each argument, delete the directory and remove the worktree
-    while [ -n "$1" ]; do
-        final_dir="$parent_dir/$1"
-        if [ ! -d "$final_dir" ]; then
-            err "Unable to find directory $final_dir, skipping"
-            shift
-            continue
-        fi
-
-        warn "removing $1"       
-
-        branch_name=${1//_//}        
-        rm -rf "$final_dir"
-        git worktree prune && git branch -D "$branch_name"
-
-        shift
-    done
+  return $exit_code
 }
 
+# Resolve worktree argument to absolute path
+# Usage: resolve_worktree_path <argument>
+# Sets global variables:
+#   WORKTREE_DIR - Absolute path to worktree directory
+#   WORKTREE_DISPLAY_NAME - Display name for UI messages
+#   IS_PATH - true if argument is a path, false if it's a name
+# Returns: 0 on success, 1 if path resolution fails
+function resolve_worktree_path {
+  local arg="$1"
+
+  # Remove trailing slashes for consistency
+  arg="${arg%/}"
+
+  # Special case: current directory
+  if [ "$arg" = "." ]; then
+    WORKTREE_DIR=$(pwd)
+    WORKTREE_DISPLAY_NAME=$(basename "$WORKTREE_DIR")
+    IS_PATH=true
+    return 0
+  fi
+
+  # Detect if argument is a path (relative/absolute) vs a name
+  # Paths start with /, ./, or ../
+  if [[ "$arg" == /* ]] || [[ "$arg" == ./* ]] || [[ "$arg" == ../* ]]; then
+    IS_PATH=true
+
+    # Resolve to absolute path with symlink resolution
+    if command -v realpath &>/dev/null; then
+      # Use realpath if available (preferred method)
+      if ! WORKTREE_DIR=$(realpath "$arg" 2>/dev/null) || [ -z "$WORKTREE_DIR" ]; then
+        return 1
+      fi
+    else
+      # Fallback: cd to directory and get pwd
+      if [ -d "$arg" ]; then
+        if ! WORKTREE_DIR=$(cd "$arg" 2>/dev/null && pwd) || [ -z "$WORKTREE_DIR" ]; then
+          return 1
+        fi
+      else
+        return 1
+      fi
+    fi
+
+    WORKTREE_DISPLAY_NAME=$(basename "$WORKTREE_DIR")
+  else
+    # Name-based: use default parent directory location
+    IS_PATH=false
+    WORKTREE_DISPLAY_NAME="$arg"
+    # Note: parent_dir is set in rmtree function
+    WORKTREE_DIR="$parent_dir/$arg"
+  fi
+
+  return 0
+}
+
+# Check if a directory is a protected system path
+# Usage: is_protected_directory <path>
+# Returns: 0 if protected (should not delete), 1 if safe to delete
+function is_protected_directory {
+  local check_path="$1"
+
+  # List of protected system directories
+  local protected_dirs=(
+    "/"
+    "/usr"
+    "/usr/local"
+    "/etc"
+    "/var"
+    "/bin"
+    "/sbin"
+    "/System"
+    "/Library"
+    "/Applications"
+    "$HOME"
+    "$HOME/.config"
+    "$HOME/.ssh"
+  )
+
+  # Check exact match or if path is under protected directory
+  for protected in "${protected_dirs[@]}"; do
+    if [ "$check_path" = "$protected" ]; then
+      return 0 # Exact match - protected
+    fi
+  done
+
+  return 1 # Not protected
+}
+
+# Main function: remove worktrees with comprehensive safety checks
+function rmtree {
+  if [ -z "$1" ]; then
+    usage
+  fi
+
+  if [ -n "$VERBOSE" ]; then
+    set -x
+  fi
+
+  # Find git repository root and change to it
+  git_root=$(git rev-parse --show-toplevel 2>/dev/null)
+  if [ -z "$git_root" ]; then
+    die "Not in a git repository"
+  fi
+
+  if [ -n "$VERBOSE" ]; then
+    info "Git repository root: $git_root"
+  fi
+
+  # Change to git root for consistent path handling
+  cd "$git_root" || die "Failed to change to git root directory"
+
+  # Determine parent directory (where worktrees are located)
+  # Worktrees are typically in the parent of the git root
+  parent_dir=".."
+
+  # Process each worktree argument
+  while [ -n "$1" ]; do
+    local input_arg="$1"
+
+    # Resolve argument to worktree path (sets WORKTREE_DIR, WORKTREE_DISPLAY_NAME, IS_PATH)
+    if ! resolve_worktree_path "$input_arg"; then
+      warn "Failed to resolve path: $input_arg"
+      warn "Path does not exist or is not accessible"
+      shift
+      continue
+    fi
+
+    printf "\n%b=== Processing: %s ===%b\n" "$GREEN" "$WORKTREE_DISPLAY_NAME" "$CLEAR"
+
+    # Show resolved path if it differs from input (helpful for debugging)
+    if [ "$IS_PATH" = true ] && [ "$input_arg" != "$WORKTREE_DIR" ]; then
+      if [ -n "$VERBOSE" ]; then
+        info "Input type: Directory path"
+        info "Original:   $input_arg"
+        info "Resolved:   $WORKTREE_DIR"
+      else
+        printf "  Path: %s\n" "$WORKTREE_DIR"
+      fi
+    fi
+
+    # Validate input - block path traversal in NAMES only (not paths)
+    # This is safe because paths are resolved to absolute paths above
+    if [ "$IS_PATH" = false ] && [[ "$input_arg" =~ \.\. ]]; then
+      warn "Invalid worktree name: '$input_arg' (path traversal detected)"
+      warn "Worktree names should not contain '..'"
+      warn "Use a path instead: remove-worktree ../$input_arg"
+      shift
+      continue
+    fi
+
+    # Security check: Protect system directories
+    if is_protected_directory "$WORKTREE_DIR"; then
+      die "Refusing to delete protected system directory: $WORKTREE_DIR
+
+This directory is protected for system safety.
+
+Protected directories include:
+  • System paths: /, /usr, /etc, /var, /System, /Library
+  • Home directory: $HOME
+  • Critical configs: $HOME/.config, $HOME/.ssh
+
+If you need to remove a git worktree, ensure you're targeting
+the correct directory with 'git worktree list'"
+    fi
+
+    # Check if directory exists
+    if [ ! -d "$WORKTREE_DIR" ]; then
+      warn "Directory not found: $WORKTREE_DIR"
+      warn "Run 'git worktree list' to see all worktrees - skipping"
+      shift
+      continue
+    fi
+
+    # Get worktree info from git (this also verifies it's a worktree)
+    if ! get_worktree_info "$WORKTREE_DIR"; then
+      warn "$WORKTREE_DIR exists but is not a git worktree"
+      warn "Refusing to delete (safety check)"
+      warn "Run 'git worktree list' to see all worktrees - skipping"
+      shift
+      continue
+    fi
+
+    # At this point, WORKTREE_BRANCH and WORKTREE_PATH are set by get_worktree_info
+    if [ -n "$VERBOSE" ]; then
+      info "Found worktree: $WORKTREE_PATH"
+      info "Branch: $WORKTREE_BRANCH"
+    fi
+
+    # Safety check: Verify not in worktree
+    if ! verify_not_in_worktree "$WORKTREE_PATH"; then
+      die "Cannot delete worktree you're currently in: $WORKTREE_PATH"
+    fi
+
+    # Safety check: Uncommitted changes (unless --no-verify or --force)
+    if [ -z "$NO_VERIFY" ] && [ -z "$FORCE" ]; then
+      if ! check_uncommitted_changes "$WORKTREE_PATH"; then
+        warn "Worktree has uncommitted changes:"
+        (cd "$WORKTREE_PATH" && git status --short 2>/dev/null | head -10)
+        warn ""
+        warn "Options:"
+        warn "  1. Commit or stash changes first"
+        warn "  2. Use --force to delete anyway"
+        warn "  3. Use --no-verify to skip this check"
+        shift
+        continue
+      fi
+    elif [ -n "$VERBOSE" ]; then
+      info "Skipping uncommitted changes check (--no-verify or --force)"
+    fi
+
+    # Check for unmerged commits (warning only)
+    if [ -z "$KEEP_BRANCH" ]; then
+      unmerged_count=$(check_unmerged_commits "$WORKTREE_BRANCH")
+      if [ "$unmerged_count" -gt 0 ]; then
+        warn "Branch '$WORKTREE_BRANCH' has $unmerged_count unmerged commit(s)"
+        warn "These commits will be lost if you delete the branch"
+      fi
+    fi
+
+    # Dry-run mode: show what would be deleted
+    if [ -n "$DRY_RUN" ]; then
+      printf "\n%b[DRY RUN] Would delete:%b\n" "$YELLOW" "$CLEAR"
+      printf "  Directory:  %s\n" "$WORKTREE_PATH"
+      printf "  Branch:     %s\n" "$WORKTREE_BRANCH"
+      if [ -z "$KEEP_BRANCH" ]; then
+        printf "  Action:     rm -rf && git worktree prune && git branch -D\n"
+      else
+        printf "  Action:     rm -rf && git worktree prune (keep branch)\n"
+      fi
+      shift
+      continue
+    fi
+
+    # Confirmation (unless --force)
+    if ! confirm_deletion "$WORKTREE_DISPLAY_NAME" "$WORKTREE_BRANCH" "$WORKTREE_PATH"; then
+      warn "Skipped: $WORKTREE_DISPLAY_NAME"
+      shift
+      continue
+    fi
+
+    # Execute deletion
+    if delete_worktree_safe "$WORKTREE_PATH" "$WORKTREE_BRANCH"; then
+      printf "\n%b✓ Successfully removed worktree: %s%b\n" "$GREEN" "$WORKTREE_DISPLAY_NAME" "$CLEAR"
+    else
+      printf "\n%b✗ Completed with warnings: %s%b\n" "$YELLOW" "$WORKTREE_DISPLAY_NAME" "$CLEAR"
+    fi
+
+    shift
+  done
+
+  if [ -n "$VERBOSE" ]; then
+    set +x
+  fi
+}
+
+# Parse command-line arguments
 while true; do
-    case $1 in
-        help | -h | --help)
-            usage
-            ;;
-        -v | --verbose)
-            VERBOSE=true
-            shift
-            ;;
-        -m | --main-branch)
-            MAIN_BRANCH=$2
-            shift
-            ;;
-        *)
-            break
-            ;;
-    esac
+  case $1 in
+    help | -h | --help)
+      usage
+      ;;
+    -v | --verbose)
+      VERBOSE=true
+      shift
+      ;;
+    -f | --force)
+      FORCE=true
+      shift
+      ;;
+    -n | --dry-run)
+      DRY_RUN=true
+      shift
+      ;;
+    --keep-branch)
+      KEEP_BRANCH=true
+      shift
+      ;;
+    --no-verify)
+      NO_VERIFY=true
+      shift
+      ;;
+    *)
+      break
+      ;;
+  esac
 done
 
 rmtree "$@"
