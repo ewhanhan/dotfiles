@@ -1,6 +1,6 @@
 ---
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git log:*), Bash(git ls-files:*), Bash(git config:*), Bash(git rev-list:*), Bash(git add:*), Bash(git commit:*), Bash(git reset:*), Bash(git push:*), Bash(git rebase:*), Bash(git tag:*), Bash(wc -l:*), Bash(grep -E:*), Bash(grep -iE:*), Bash(grep -oE:*), Bash(grep -q:*), Bash(du -h:*), Bash(xargs -I:*), Bash(sort -rn:*), Bash(sort -rh:*), Bash(sort -u:*), Bash(head -1:*), Bash(head -5:*), Bash(head -10:*), Bash(ls -1:*), Bash(cat:*), Bash(echo:*), Bash([:*), Bash(tail -5:*), Bash(uniq -c:*), Read
-description: Create professional git commits with intelligent analysis, conventional format, and quality validation
+allowed-tools: Bash(git:*), Bash(wc:*), Bash(grep:*), Bash(du:*), Bash(gh:*), Bash(xargs:*), Bash(sort:*), Bash(head:*), Bash(ls:*), Bash(pwd:*), Bash(cat:*), Bash(echo:*), Bash([:*), Bash(test:*), Bash(tail:*), Bash(uniq:*), Read
+description: Create git commits with intelligent analysis, conventional format, and quality validation
 argument-hint: [--no-verify] [type[(scope)]] [description]
 model: claude-sonnet-4-5-20250929
 ---
@@ -86,9 +86,14 @@ Analyze staged files (or all changes if none staged):
 
 **Complexity Analysis:** Changes detected:
 
-Source files: X files, Y+ Z- lines Test files: X files, Y+ Z- lines Docs: X files, Y+ Z- lines Config: X files, Y+ Z- lines Dependencies: X packages modified
+- Source files: X files, Y+ Z- lines
+- Test files: X files, Y+ Z- lines
+- Docs: X files, Y+ Z- lines
+- Config: X files, Y+ Z- lines
+- Dependencies: X packages modified
 
-Cohesion: [High|Medium|Low] Reason: [Detailed explanation]
+Cohesion: [High|Medium|Low]
+Reason: [Detailed explanation]
 
 ### Commit Strategy Decision
 
@@ -102,11 +107,18 @@ Recommendation: [Split|Single] Commit(s)
 
 Reasoning:
 
-Multiple change types detected: [list] Blast radius: [X] modules affected Review complexity: [Easy|Moderate|High] Best practice: [explanation]
+- Multiple change types detected: [list]
+- Blast radius: [X] modules affected
+- Review complexity: [Easy|Moderate|High]
+- Best practice: [explanation]
 
 [IF SPLIT] Proposed commit sequence:
 
-type(scope): description [files list] type(scope): description [files list] ...
+1. type(scope): description
+   - [files list]
+2. type(scope): description
+   - [files list]
+3. ...
 
 Proceed with this strategy? [Y/n]
 
@@ -147,9 +159,13 @@ Proceed with this strategy? [Y/n]
 
 ### Staging Assistance (if needed)
 
-**For split commits:** Staging for commit 1/3: chore(deps): add jsonwebtoken Files to stage:
+**For split commits:**
 
-package.json package-lock.json
+Staging for commit 1/3: chore(deps): add jsonwebtoken
+
+Files to stage:
+- package.json
+- package-lock.json
 
 Execute: git reset && git add package.json package-lock.json
 
@@ -224,7 +240,10 @@ Suggested type: feat
 
 Reasoning:
 
-New files added in src/auth/ New exported functions detected Branch name contains "feature" Pattern matches 85% of team's feature commits
+- New files added in src/auth/
+- New exported functions detected
+- Branch name contains "feature"
+- Pattern matches 85% of team's feature commits
 
 Accept this type? [Y/n] or specify different type:
 
@@ -257,7 +276,10 @@ Detected scope: auth
 
 Based on:
 
-80% of changes in src/auth/ Branch name: feature/auth-system Team uses scopes in 95% of commits Common scopes: auth, api, ui, db, docs
+- 80% of changes in src/auth/
+- Branch name: feature/auth-system
+- Team uses scopes in 95% of commits
+- Common scopes: auth, api, ui, db, docs
 
 Use this scope? [Y/n] or specify different:
 
@@ -283,9 +305,13 @@ Analyze changes to suggest descriptions:
 4. **50 chars or less** for subject
 5. **Clear and specific**: not "fix stuff" or "updates"
 
-**Generate 3 options:** Suggested commit messages:
+**Generate 3 options:**
 
-feat(auth): implement JWT authentication system feat(auth): add user authentication with JWT tokens feat(auth): create JWT-based authentication flow
+Suggested commit messages:
+
+1. feat(auth): implement JWT authentication system
+2. feat(auth): add user authentication with JWT tokens
+3. feat(auth): create JWT-based authentication flow
 
 Select [1-3] or provide custom message:
 
@@ -300,7 +326,10 @@ Select [1-3] or provide custom message:
 
 **Body structure:**
 
-Explain motivation for change Describe approach/implementation Note any gotchas or important details Keep lines wrapped at 72 chars
+- Explain motivation for change
+- Describe approach/implementation
+- Note any gotchas or important details
+- Keep lines wrapped at 72 chars
 
 ### Footer Construction
 
@@ -313,9 +342,14 @@ Explain motivation for change Describe approach/implementation Note any gotchas 
 **Breaking Changes:**
 
 - IF breaking changes detected (from Phase 2)
-- Format: BREAKING CHANGE: Brief description of what broke Migration:
+- Format:
+  ```
+  BREAKING CHANGE: Brief description of what broke
 
-Step 1 Step 2
+  Migration:
+  1. Step 1
+  2. Step 2
+  ```
 
 **Co-authors:**
 
@@ -358,11 +392,13 @@ Refs: PROJ-123 Co-authored-by: Jane Doe <jane@example.com> ━━━━━━━
 
 Message Validation:
 
-Format: All format rules passed Content: 1 suggestion
+- Format: All format rules passed
+- Content: 1 suggestion
 
 Suggestions:
 
-Consider: "implement JWT authentication" → more specific than "add auth" Subject line: 48 chars (optimal: <50)
+- Consider: "implement JWT authentication" → more specific than "add auth"
+- Subject line: 48 chars (optimal: <50)
 
 Quality Score: 9/10
 
@@ -393,13 +429,17 @@ Consistency Score: 92% - Excellent
 
 Security Alert! Potential secrets detected:
 
-Line 42: const API_KEY = "sk_live_abc123..." Line 67: password = "admin123"
+- Line 42: const API_KEY = "sk_live_abc123..."
+- Line 67: password = "admin123"
 
 DO NOT COMMIT SECRETS!
 
 Actions:
 
-Remove secrets from code Use environment variables Add to .gitignore: .env, secrets/ Rotate exposed credentials
+1. Remove secrets from code
+2. Use environment variables
+3. Add to .gitignore: .env, secrets/
+4. Rotate exposed credentials
 
 Cannot proceed with commit.
 
@@ -413,9 +453,13 @@ Cannot proceed with commit.
 
 Debug Code Detected: Found 3 instances:
 
-src/auth.ts:42: console.log("User data:", user) src/api.ts:15: // TODO: Add error handling src/utils.ts:88: debugger;
+- src/auth.ts:42: console.log("User data:", user)
+- src/api.ts:15: // TODO: Add error handling
+- src/utils.ts:88: debugger;
 
-Recommendation: Clean up before committing Proceed anyway? [y/N]
+Recommendation: Clean up before committing
+
+Proceed anyway? [y/N]
 
 ### Hook Handling
 
@@ -429,9 +473,16 @@ Recommendation: Clean up before committing Proceed anyway? [y/N]
 
 ### Single Commit Mode
 
-Creating commit... Executing: git commit -m "feat(auth): implement JWT authentication system"
+Creating commit...
 
-Commit created successfully! Commit: a1b2c3d4 Author: John Doe <john@example.com> Date: 2025-09-29 10:30:00 -0700 Files: 3 changed, 250 insertions(+), 10 deletions(-)
+Executing: git commit -m "feat(auth): implement JWT authentication system"
+
+Commit created successfully!
+
+- Commit: a1b2c3d4
+- Author: John Doe <john@example.com>
+- Date: 2025-09-29 10:30:00 -0700
+- Files: 3 changed, 250 insertions(+), 10 deletions(-)
 
 View commit: git show a1b2c3d4
 
@@ -439,13 +490,21 @@ View commit: git show a1b2c3d4
 
 Creating 3 commits...
 
-[1/3] chore(deps): add jsonwebtoken and bcrypt Staged 2 files Committed: e1f2g3h4
+[1/3] chore(deps): add jsonwebtoken and bcrypt
+- Staged 2 files
+- Committed: e1f2g3h4
 
-[2/3] feat(auth): implement JWT authentication system Staged 4 files Committed: i5j6k7l8
+[2/3] feat(auth): implement JWT authentication system
+- Staged 4 files
+- Committed: i5j6k7l8
 
-[3/3] test(auth): add authentication test suite Staged 3 files Committed: m9n0o1p2
+[3/3] test(auth): add authentication test suite
+- Staged 3 files
+- Committed: m9n0o1p2
 
-All commits created successfully! Review: git log --oneline -3
+All commits created successfully!
+
+Review: git log --oneline -3
 
 ### Error Handling
 
@@ -455,23 +514,31 @@ All commits created successfully! Review: git log --oneline -3
 
 Commit failed: Pre-commit hook rejected
 
-Hook output: ESLint: 3 errors, 2 warnings
+Hook output:
+- ESLint: 3 errors, 2 warnings
 
-src/auth.ts:42:3: 'user' is not defined src/api.ts:15:5: Missing semicolon
+Errors:
+- src/auth.ts:42:3: 'user' is not defined
+- src/api.ts:15:5: Missing semicolon
 
-Fix errors and try again, or use --no-verify to skip hooks. Run linter? [Y/n]
+Fix errors and try again, or use --no-verify to skip hooks.
+
+Run linter? [Y/n]
 
 2. **Merge conflict:**
 
 Cannot commit: Unresolved merge conflicts
 
 Conflicts in:
-
-src/auth.ts src/api.ts
+- src/auth.ts
+- src/api.ts
 
 Resolve conflicts first:
 
-git status (see conflicts) Edit files and remove markers git add <resolved-files> Try commit again
+1. git status (see conflicts)
+2. Edit files and remove markers
+3. git add <resolved-files>
+4. Try commit again
 
 3. **Empty commit:**
 
@@ -479,7 +546,9 @@ Cannot commit: No changes staged
 
 Options:
 
-Stage changes: git add <files> Stage all: git add . Allow empty: git commit --allow-empty
+1. Stage changes: git add <files>
+2. Stage all: git add .
+3. Allow empty: git commit --allow-empty
 
 ## Phase 9: Post-Commit Actions
 
@@ -499,7 +568,9 @@ Commit created on branch: feature/auth-system
 
 Recommended actions:
 
-Continue development (make more changes) Push to remote: git push origin feature/auth-system Create pull request: gh pr create --title "Add JWT authentication"
+1. Continue development (make more changes)
+2. Push to remote: git push origin feature/auth-system
+3. Create pull request: gh pr create --title "Add JWT authentication"
 
 Branch is 3 commits ahead of origin/main
 
@@ -509,7 +580,11 @@ Breaking Change Committed
 
 Required follow-up:
 
-Update CHANGELOG.md Bump version (semver): 1.2.3 → 2.0.0 Update migration guide: docs/migration.md Tag release: git tag -a v2.0.0 -m "Release v2.0.0" Coordinate with team on deployment
+1. Update CHANGELOG.md
+2. Bump version (semver): 1.2.3 → 2.0.0
+3. Update migration guide: docs/migration.md
+4. Tag release: git tag -a v2.0.0 -m "Release v2.0.0"
+5. Coordinate with team on deployment
 
 **IF issue closed:**
 
@@ -519,7 +594,10 @@ This commit closes: PROJ-123
 
 Don't forget:
 
-Update issue status on [Jira/GitHub] Add comment linking commit Notify stakeholders Update documentation if needed
+1. Update issue status on [Jira/GitHub]
+2. Add comment linking commit
+3. Notify stakeholders
+4. Update documentation if needed
 
 **IF multiple commits:**
 
@@ -527,11 +605,17 @@ Commit Series Created
 
 Summary:
 
-3 commits created 12 files changed 450 insertions(+), 45 deletions(-)
+- 3 commits created
+- 12 files changed
+- 450 insertions(+), 45 deletions(-)
 
-Review: git log --oneline --graph -3 Options:
+Review: git log --oneline --graph -3
 
-Push all: git push Squash later: git rebase -i HEAD~3 Amend last: git commit --amend
+Options:
+
+1. Push all: git push
+2. Squash later: git rebase -i HEAD~3
+3. Amend last: git commit --amend
 
 ### Repository Status
 
@@ -539,11 +623,15 @@ Repository Status:
 
 Local:
 
-Branch: feature/auth-system Commits ahead: 3 Commits behind: 0 Uncommitted: 0 files
+- Branch: feature/auth-system
+- Commits ahead: 3
+- Commits behind: 0
+- Uncommitted: 0 files
 
 Remote:
 
-Tracking: origin/feature/auth-system Status: Not pushed (3 commits to push)
+- Tracking: origin/feature/auth-system
+- Status: Not pushed (3 commits to push)
 
 Action: Ready to push when ready
 
@@ -579,9 +667,12 @@ Overall: Excellent commit!
 
 Warning: You're in detached HEAD state
 
-Current: a1b2c3d4 Commits made here will be lost unless you create a branch.
+- Current: a1b2c3d4
+- Commits made here will be lost unless you create a branch.
 
-Create branch now? [Y/n] Branch name: [suggest from context]
+Create branch now? [Y/n]
+
+Branch name: [suggest from context]
 
 ### Empty Repository
 
@@ -595,7 +686,8 @@ Suggested: "chore: initial commit"
 
 Amending last commit
 
-Previous: feat(auth): add login New: feat(auth): add login and logout
+- Previous: feat(auth): add login
+- New: feat(auth): add login and logout
 
 Warning: If already pushed, this will rewrite history. Only amend commits that haven't been shared.
 
@@ -609,7 +701,9 @@ Stats: 50 files, 5000+ lines changed
 
 Recommendations:
 
-Split into logical commits (strongly recommended) Review if all changes are intentional Consider if some changes should be separate PRs
+1. Split into logical commits (strongly recommended)
+2. Review if all changes are intentional
+3. Consider if some changes should be separate PRs
 
 Proceed with single commit anyway? [y/N]
 
@@ -619,6 +713,9 @@ Proceed with single commit anyway? [y/N]
 
 Summary:
 
-Mode: [Interactive/Quick/Split] Commits: [1/3] Quality: [Excellent/Good/Acceptable] Team consistency: [95%]
+- Mode: [Interactive/Quick/Split]
+- Commits: [1/3]
+- Quality: [Excellent/Good/Acceptable]
+- Team consistency: [95%]
 
-Pro tip: Maintain this quality standard for a clean, professional git history that your team will appreciate! ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
