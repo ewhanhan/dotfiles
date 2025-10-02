@@ -4,44 +4,230 @@
 #
 # source this command if you want to have it change directories for you
 
-RED="\033[0;31m"
-GREEN="\033[0;32m"
-YELLOW="\033[0;33m"
-CLEAR="\033[0m"
+# ShellCheck directives for intentional patterns
+# SC2317: Don't warn about unreachable code in usage/die (kill -INT $$ is intentional)
+
+# Bash strict mode - treat undefined variables as errors
+set -u
+
+readonly RED="\033[0;31m"
+readonly GREEN="\033[0;32m"
+readonly YELLOW="\033[0;33m"
+readonly CLEAR="\033[0m"
 VERBOSE=
+NO_PULL=false
+
+# Background process tracking
+declare -a BG_PIDS=()
+declare -a BG_NAMES=()
+declare -a BG_LOGS=()
+
+# Temp file tracking for cleanup
+declare -a TEMP_FILES=()
+
+# Cleanup function to report background processes
+function cleanup_background_processes {
+  local exit_code=$?
+
+  # If exiting with error, kill background processes
+  if [ $exit_code -ne 0 ] && [ $exit_code -ne 130 ]; then
+    if [ ${#BG_PIDS[@]} -gt 0 ]; then
+      for pid in "${BG_PIDS[@]}"; do
+        if kill -0 "$pid" 2>/dev/null; then
+          kill "$pid" 2>/dev/null || true
+        fi
+      done
+    fi
+  fi
+
+  # Always clean up temp files
+  if [ ${#TEMP_FILES[@]} -gt 0 ]; then
+    for tmp in "${TEMP_FILES[@]}"; do
+      rm -f "$tmp" 2>/dev/null || true
+    done
+  fi
+
+  # Report background processes only on successful exit
+  if [ $exit_code -eq 0 ] && [ ${#BG_PIDS[@]} -gt 0 ]; then
+    printf '%bBackground Processes:%b\n' "$GREEN" "$CLEAR"
+    for i in "${!BG_PIDS[@]}"; do
+      printf '  [%d] %s (PID: %s)\n' "$((i + 1))" "${BG_NAMES[$i]}" "${BG_PIDS[$i]}"
+      printf '      Log: %s\n' "${BG_LOGS[$i]}"
+      printf '      Monitor: tail -f %s\n' "${BG_LOGS[$i]}"
+    done
+    printf '\n%bThese processes will continue in the background.%b\n' "$YELLOW" "$CLEAR"
+  fi
+}
+
+# Register cleanup function to run on exit
+# Note: INT and TERM traps must allow usage/die functions to exit via kill -INT $$
+trap cleanup_background_processes EXIT
+trap 'cleanup_background_processes; exit 130' INT TERM
 
 function usage {
-    cat <<EOF
+  cat <<EOF
 worktree [-v] <branch name>
 
-create a git worktree with <branch name>. Will create a worktree if one isn't
-found that matches the given name.
+Creates a git worktree with <branch name> and copies local configuration files.
 
-Will copy over some untracked files to the new worktree. By default, this includes
-.env, .envrc, .env.local, .tool-versions, mise.toml, and local.settings.json files.
+DEFAULT FILES COPIED (organized by category):
 
-To customize the list of untracked files to copy for a particular repository:
+  Environment Variables:
+    .env, .env.local, .env.development, .env.test, .env.production
+    .env.*.local (any environment-specific local override)
+
+  direnv:
+    .envrc, .envrc.local, .envrc.private
+
+  Language Version Managers:
+    .ruby-version, .python-version, .node-version, .java-version, .go-version
+    .nvmrc, .terraform-version, .tool-versions, mise.toml, .mise.toml
+
+  Docker:
+    docker-compose.override.yml, docker-compose.local.yml
+
+  Package Managers:
+    .npmrc, .gemrc, .yarnrc, Gemfile.local, composer.local.json
+    pip.conf, pip.ini, .cargo/config.toml
+
+  Framework Configs:
+    local.settings.json (Azure Functions)
+    *.config.local.ts/js/mjs (Vite, Nuxt, etc.)
+    .air.toml (Go live reload)
+
+  Framework Directories:
+    .vercel/, .turbo/ (copied in background if large)
+
+  Large Directories (copied in background):
+    node_modules/, .turbo/, vendor/
+
+CUSTOMIZATION:
+
+  Per-repository (overrides ALL defaults):
     git config --add worktree.untrackedfiles ".env"
-    git config --add worktree.untrackedfiles "mise.toml"
+    git config --add worktree.untrackedfiles ".env.local"
+    git config --add worktree.untrackedfiles "docker-compose.override.yml"
 
-To set a global configuration for all repositories:
+  Global for all repositories:
     git config --global --add worktree.untrackedfiles ".env"
-    git config --global --add worktree.untrackedfiles "mise.toml"
+    git config --global --add worktree.untrackedfiles ".envrc"
 
-If you have any custom configuration set, it will override the defaults
-completely, so add all files you want copied.
+  ⚠️  Custom configuration completely REPLACES defaults (doesn't add to them)
+      Make sure to list all files you want copied!
+
+EXAMPLES:
+  worktree feature/auth              # Create new branch "feature/auth"
+  worktree -v existing-branch        # Verbose output, checkout existing branch
+  worktree --no-pull feature/test    # Create without pulling latest changes
+  worktree user/experiment           # Creates dir "user_experiment" (/ → _)
+
+OPTIONS:
+  -v, --verbose    Show detailed output of all operations
+  --no-pull        Skip automatic git pull (use current local state)
+  -h, --help       Show this help message
+
+EXIT CODES:
+  0   - Success, worktree created
+  130 - User interrupt (Ctrl-C) or validation error
+  1   - General error (git operation failed, missing dependencies, etc.)
+
 EOF
-    kill -INT $$
+  kill -INT $$
 }
 
 function die {
-    printf '%b%s%b\n' "$RED" "$1" "$CLEAR"
-    # exit the script, but if it was sourced, don't kill the shell
-    kill -INT $$
+  printf '%b%s%b\n' "$RED" "$1" "$CLEAR"
+  # exit the script, but if it was sourced, don't kill the shell
+  kill -INT $$
 }
 
 function warn {
-    printf '%b%s%b\n' "$YELLOW" "$1" "$CLEAR"
+  printf '%b%s%b\n' "$YELLOW" "$1" "$CLEAR"
+}
+
+function info {
+  printf '%b%s%b\n' "$GREEN" "$1" "$CLEAR"
+}
+
+# Check if a branch exists locally
+# Usage: branch_exists_locally "branch-name"
+# Returns: 0 if exists, 1 if not
+function branch_exists_locally {
+  git rev-parse --verify "refs/heads/$1" >/dev/null 2>&1
+}
+
+# Check if a branch exists on the origin remote
+# Usage: branch_exists_on_remote "branch-name"
+# Returns: 0 if exists, 1 if not
+function branch_exists_on_remote {
+  git rev-parse --verify "refs/remotes/origin/$1" >/dev/null 2>&1
+}
+
+# Validate branch name with defense-in-depth approach
+# Usage: validate_branchname "branch-name"
+# Returns: 0 if valid, exits script if invalid
+function validate_branchname {
+  local branch="$1"
+
+  # Layer 1: Empty string check
+  if [ -z "$branch" ]; then
+    die "Branch name cannot be empty"
+  fi
+
+  # Layer 2: Path traversal protection
+  if [[ "$branch" =~ \.\. ]]; then
+    die "Branch name cannot contain '..' (path traversal detected)"
+  fi
+
+  # Layer 3: Control character protection
+  if [[ "$branch" =~ [[:cntrl:]] ]]; then
+    die "Branch name cannot contain control characters"
+  fi
+
+  # Layer 4: Shell metacharacter warnings
+  if [[ "$branch" =~ [\$\`\;] ]]; then
+    warn "Warning: Branch name contains shell metacharacters: $branch"
+    warn "This may cause issues with shell expansion"
+  fi
+
+  # Layer 5: Git's authoritative validation (most reliable)
+  if ! git check-ref-format "refs/heads/$branch" 2>/dev/null; then
+    die "Invalid git branch name: '$branch' (fails git check-ref-format)"
+  fi
+
+  return 0
+}
+
+# Validate user-provided file patterns for safety
+# Usage: validate_pattern "pattern"
+# Returns: 0 if safe, exits script if dangerous
+function validate_pattern {
+  local pattern="$1"
+
+  # Block patterns that could cause catastrophic backtracking or security issues
+  # These patterns are from OWASP recommendations and real-world incidents
+
+  # Check for overly broad patterns
+  if [[ "$pattern" == ".*" ]] || [[ "$pattern" == ".+" ]]; then
+    die "Pattern '$pattern' is too broad and would match all files (security risk)"
+  fi
+
+  # Check for unbounded repetition that could cause regex DoS
+  if [[ "$pattern" =~ \(\.\*\)\+ ]] || [[ "$pattern" =~ \(\.\+\)\+ ]]; then
+    die "Pattern '$pattern' contains unbounded repetition (.*)+|(.+)+ which can cause performance issues"
+  fi
+
+  # Check for nested quantifiers (catastrophic backtracking)
+  if [[ "$pattern" =~ \*\* ]] || [[ "$pattern" =~ \+\+ ]] || [[ "$pattern" =~ \*\+ ]]; then
+    die "Pattern '$pattern' contains nested quantifiers which can cause performance issues"
+  fi
+
+  # Warn about very long patterns (potential complexity issue)
+  if [ ${#pattern} -gt 200 ]; then
+    warn "Pattern '$pattern' is very long (${#pattern} chars) - this may cause performance issues"
+  fi
+
+  return 0
 }
 
 # If at all possible, use copy-on-write to copy files. This is especially
@@ -59,166 +245,393 @@ function warn {
 # I tried to figure out how to actually determine the filesystem support for
 # copy-on-write, but did not find any good references, so I'm falling back on
 # "try and see if it fails"
+#
+# Returns 0 on success, 1 on failure
 function cp_cow {
-    if ! /bin/cp -Rc "$1" "$2"; then
-        if ! /bin/cp -R --reflink "$1" "$2"; then
-            if ! /bin/cp -R "$1" "$2"; then
-                warn "Unable to copy file $1 to $2 - folder may not exist"
-            fi
-        fi
-    fi
+  local src="$1"
+  local dest="$2"
+
+  # Create parent directory if it doesn't exist
+  mkdir -p "$(dirname "$dest")" 2>/dev/null || true
+
+  # Try copy-on-write methods in order of preference
+  if /bin/cp -Rc "$src" "$dest" 2>/dev/null; then
+    return 0
+  elif /bin/cp -R --reflink "$src" "$dest" 2>/dev/null; then
+    return 0
+  elif /bin/cp -R "$src" "$dest" 2>/dev/null; then
+    return 0
+  else
+    return 1
+  fi
 }
 
 # Get the list of untracked files to copy from git config. If no config is
-# found, return the default list
+# found, return the default pattern
 function get_untracked_files_pattern {
-    # Default file patterns
-    local default_patterns="\.env|\.envrc|\.env.local|\.mise.toml|\.tool-versions|mise.toml|local\.settings\.json"
+  # Check for custom patterns in git config - custom config overrides all defaults
+  if git config --get-all worktree.untrackedfiles >/dev/null 2>&1; then
+    # Validate each user-provided pattern for safety
+    while IFS= read -r pattern; do
+      validate_pattern "$pattern"
+    done < <(git config --get-all worktree.untrackedfiles)
 
-    # Check if we have custom patterns in git config
-    if git config --get-all worktree.untrackedfiles > /dev/null 2>&1; then
-        local custom_patterns=""
-        custom_patterns=$(git config --get-all worktree.untrackedfiles | tr '\n' '|' | sed 's/|$//')
-        echo "^($custom_patterns)$"
-    else
-        echo "^($default_patterns)$"
-    fi
+    local custom_patterns=""
+    custom_patterns=$(git config --get-all worktree.untrackedfiles | tr '\n' '|' | sed 's/|$//')
+    echo "^($custom_patterns)$"
+    return
+  fi
+
+  # Build default pattern from logical groups for maintainability
+  local patterns=()
+
+  # Environment files: .env, .env.local, .env.development, .env.*.local, etc.
+  # Matches: .env, .env.local, .env.development, .env.production.local, etc.
+  patterns+=("\.env(\.([a-zA-Z0-9_-]+))?(\.local)?")
+
+  # direnv configurations
+  # Matches: .envrc, .envrc.local, .envrc.private
+  patterns+=("\.envrc(\.local|\.private)?")
+
+  # Version manager files - language version pinning
+  # Matches: .ruby-version, .python-version, .node-version, etc.
+  patterns+=("\.(ruby|python|node|java|go|terraform|elixir|erlang)-version")
+  patterns+=("\.nvmrc")         # nvm
+  patterns+=("\.tool-versions") # asdf/mise
+  patterns+=("\.?mise\.toml")   # mise (with or without leading dot)
+
+  # Docker Compose local overrides
+  # Matches: docker-compose.override.yml, docker-compose.local.yaml, etc.
+  patterns+=("docker-compose\.(override|local)\.(yml|yaml)")
+
+  # Package manager configs - often contain auth tokens or local settings
+  # Matches: .npmrc, .gemrc, Gemfile.local, etc.
+  patterns+=("\.npmrc")
+  patterns+=("\.gemrc")
+  patterns+=("Gemfile\.local")
+  patterns+=("composer\.local\.json")
+  patterns+=("pip\.(conf|ini)")
+  patterns+=("\.yarnrc")
+  patterns+=("\.cargo/config\.toml")
+
+  # Framework-specific local configuration files
+  # Matches: local.settings.json, vite.config.local.ts, etc.
+  patterns+=("local\.settings\.json")                      # Azure Functions
+  patterns+=("[^/]*\.config\.local\.(ts|js|mjs|cjs|json)") # Framework local configs
+  patterns+=("\.air\.toml")                                # Go live reload
+
+  # Framework local directories (usually small, copied recursively)
+  # Matches: .vercel/, .turbo/ (will be copied with cp -Rc)
+  patterns+=("\.vercel")
+  patterns+=("\.turbo")
+
+  # Build final regex with anchors for exact filename matching
+  local joined
+  joined=$(
+    IFS='|'
+    echo "${patterns[*]}"
+  )
+  echo "^($joined)$"
 }
 
 # Create a worktree from a given branchname, in exactly the way I like it.
 function _worktree {
-    if [ -z "$1" ]; then
-        usage
+  if [ -z "$1" ]; then
+    usage
+  fi
+
+  if [ -n "$VERBOSE" ]; then
+    set -x
+  fi
+
+  # Verify required commands are available
+  for cmd in git fd shasum; do
+    if ! command -v "$cmd" &>/dev/null; then
+      die "$cmd command not found. Install with: brew install $cmd"
+    fi
+  done
+
+  branchname="$1"
+
+  # Validate branch name with comprehensive security checks
+  validate_branchname "$branchname"
+
+  # Show operation header
+  printf '\n%b=== Creating worktree: %s ===%b\n\n' "$GREEN" "$branchname" "$CLEAR"
+
+  # Replace slashes with underscores. If there's no slash, dirname will equal
+  # branchname. So "alu/something-other" becomes "alu_something-other", but
+  # "quick-fix" stays unchanged
+  # https://www.tldp.org/LDP/abs/html/parameter-substitution.html
+  dirname=${branchname//\//_}
+
+  # Check for directory name collisions
+  # Two different branch names can map to the same directory name:
+  # Example: "feature/test" and "feature_test" both → "feature_test"
+  if [ -d "../$dirname" ]; then
+    # Get the branch this directory currently represents (if it's a worktree)
+    existing_branch=$(git -C "../$dirname" rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+
+    if [ -n "$existing_branch" ] && [ "$existing_branch" != "$branchname" ]; then
+      # Collision detected! Add unique suffix based on branch name hash
+      branch_hash=$(echo -n "$branchname" | shasum -a 256 | cut -c1-8)
+      original_dirname="$dirname"
+      dirname="${dirname}_${branch_hash}"
+
+      printf '\n%bDirectory Name Collision Detected:%b\n' "$YELLOW" "$CLEAR"
+      printf '  Conflicting branch:  %s\n' "$existing_branch"
+      printf '  Original directory:  %s\n' "$original_dirname"
+      printf '  Using unique name:   %s\n\n' "$dirname"
+    elif [ -n "$existing_branch" ]; then
+      # Same branch - worktree already exists
+      die "Worktree for branch '$branchname' already exists at: ../$dirname"
+    else
+      # Directory exists but is not a worktree - safety check
+      die "Directory ../$dirname exists but is not a git worktree (safety check)"
+    fi
+  fi
+
+  # Find the git repository root and change to it; if you run this command
+  # from a directory within the repository this will make sure it still does
+  # the right thing
+  git_root=$(git rev-parse --show-toplevel)
+  if [ -z "$git_root" ]; then
+    die "Not in a git repository"
+  fi
+
+  # Change to the git root directory
+  cd "$git_root" || die "Failed to change to git root directory"
+
+  # Pull latest changes from upstream (if configured and safe)
+  if [ "$NO_PULL" = false ]; then
+    # Safety check: Don't pull if there are uncommitted changes
+    if ! git diff-index --quiet HEAD 2>/dev/null; then
+      warn "Current branch has uncommitted changes - skipping git pull"
+      warn "Commit or stash changes, then run manually, or use --no-pull flag"
+    else
+      # Check if upstream branch exists
+      if git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+        if [ -n "$VERBOSE" ]; then
+          info "Pulling latest changes from upstream..."
+          warn "Executing: git pull"
+        fi
+
+        if ! git pull 2>&1; then
+          warn "git pull failed - continuing anyway"
+          warn "Check network connection and upstream configuration"
+        fi
+      else
+        if [ -n "$VERBOSE" ]; then
+          info "No upstream branch configured - skipping pull"
+        fi
+      fi
+    fi
+  else
+    if [ -n "$VERBOSE" ]; then
+      info "Skipping git pull (--no-pull flag used)"
+    fi
+  fi
+
+  # Check if branch exists and create worktree appropriately
+  # Uses git rev-parse for safe, injection-proof branch verification
+  # instead of grep -E which is vulnerable to regex injection
+  #
+  # Case 1: Branch exists locally - checkout into new worktree
+  if branch_exists_locally "$branchname"; then
+    if [ -n "$VERBOSE" ]; then
+      warn "Executing: git worktree add \"../$dirname\" \"$branchname\""
+    fi
+    if ! git worktree add "../$dirname" "$branchname"; then
+      die "Failed to create git worktree: $branchname"
+    fi
+    info "Created worktree from existing local branch"
+  # Case 2: Branch exists on origin remote - create local tracking branch
+  elif branch_exists_on_remote "$branchname"; then
+    if [ -n "$VERBOSE" ]; then
+      warn "Executing: git worktree add \"../$dirname\" \"$branchname\""
+    fi
+    if ! git worktree add "../$dirname" "$branchname"; then
+      die "Failed to create git worktree: $branchname"
+    fi
+    info "Created worktree from remote branch"
+  # Case 3: New branch - create with -b flag
+  else
+    if [ -n "$VERBOSE" ]; then
+      warn "Executing: git worktree add -b \"$branchname\" \"../$dirname\""
+    fi
+    if ! git worktree add -b "$branchname" "../$dirname"; then
+      die "Failed to create git worktree: $branchname"
+    fi
+    info "Created worktree with new branch"
+  fi
+
+  # Find untracked files that we want to copy to the new worktree
+
+  # packages in node_modules packages can have sub-node-modules packages, and
+  # we don't want to copy them; only copy the root node_modules directory
+  #
+  # Because this can be so slow, we launch it as a process in the background,
+  # and we can't use the cp_cow function, so use a similar command
+  #
+  # I tried running `npm i` after copying the packages, but it doesn't seem
+  # to work for reasons that are unclear to me.
+  if [ -d "node_modules" ]; then
+    tmpfile=$(mktemp)
+    TEMP_FILES+=("$tmpfile")
+    cp_node_modules="cp -Rc node_modules ../$dirname/node_modules ||
+            cp -R --reflink node_modules ../$dirname/node_modules"
+
+    warn "copying node_modules in the background"
+    nohup bash -c "($cp_node_modules)" &>"$tmpfile" &
+    bg_pid=$!
+
+    # Track background process
+    BG_PIDS+=("$bg_pid")
+    BG_NAMES+=("node_modules copy")
+    BG_LOGS+=("$tmpfile")
+  fi
+
+  # Copy large framework cache directories in background to avoid blocking
+  # These can be hundreds of MB and significantly slow down worktree creation
+  for large_dir in ".turbo" "vendor"; do
+    if [ -d "$large_dir" ]; then
+      tmpfile=$(mktemp)
+      TEMP_FILES+=("$tmpfile")
+      cp_large_dir="cp -Rc $large_dir ../$dirname/$large_dir ||
+                cp -R --reflink $large_dir ../$dirname/$large_dir"
+
+      warn "copying $large_dir in the background"
+      nohup bash -c "($cp_large_dir)" &>"$tmpfile" &
+      bg_pid=$!
+
+      # Track background process
+      BG_PIDS+=("$bg_pid")
+      BG_NAMES+=("$large_dir copy")
+      BG_LOGS+=("$tmpfile")
+    fi
+  done
+
+  # get a list of untracked files to copy, either from "git config" or a
+  # default list
+  untracked_file_re=$(get_untracked_files_pattern)
+
+  # this will fail for any files with \n in their names. don't do that.
+  # Save and restore IFS to prevent pollution on error
+  local old_ifs="$IFS"
+  local IFS=$'\n'
+
+  # Use fd to find files matching our pattern. fd is much faster than find
+  # and has better regex support. We exclude node_modules since it's copied
+  # separately in the background.
+  #
+  # Capture fd output and check for errors (bash 3.2 compatible)
+  fd_output=$(fd -u "$untracked_file_re" -E node_modules 2>&1)
+  fd_exit=$?
+
+  if [ $fd_exit -ne 0 ]; then
+    IFS="$old_ifs" # Restore IFS before exit
+    die "fd command failed with exit code $fd_exit. Please check the pattern: $untracked_file_re"
+  fi
+
+  # Show pattern in verbose mode for debugging
+  if [ -n "$VERBOSE" ]; then
+    info "Searching for config files with pattern:"
+    printf '  %s\n' "$untracked_file_re"
+  fi
+
+  # Convert fd output to array (bash 3.2 compatible)
+  # Skip empty lines to avoid adding empty strings when fd returns no results
+  files_to_copy=()
+  while IFS= read -r file; do
+    [ -n "$file" ] && files_to_copy+=("$file")
+  done <<<"$fd_output"
+
+  # Show file count in verbose mode
+  if [ -n "$VERBOSE" ]; then
+    info "Found ${#files_to_copy[@]} config file(s) to copy"
+  fi
+
+  # Track copy statistics for user feedback
+  local copy_count=0
+  local warn_count=0
+
+  for f in "${files_to_copy[@]}"; do
+    # Skip empty strings and non-existent files (defense-in-depth)
+    if [ -z "$f" ] || [ ! -e "$f" ]; then
+      continue
     fi
 
     if [ -n "$VERBOSE" ]; then
-        set -x
-    fi
-    branchname="$1"
-
-    # Replace slashes with underscores. If there's no slash, dirname will equal
-    # branchname. So "alu/something-other" becomes "alu_something-other", but
-    # "quick-fix" stays unchanged
-    # https://www.tldp.org/LDP/abs/html/parameter-substitution.html
-    dirname=${branchname//\//_}
-
-    # Find the git repository root and change to it; if you run this command
-    # from a directory within the repository this will make sure it still does
-    # the right thing
-    git_root=$(git rev-parse --show-toplevel)
-    if [ -z "$git_root" ]; then
-        die "Not in a git repository"
+      info "  → Copying: $f"
     fi
 
-    # Change to the git root directory
-    cd "$git_root" || die "Failed to change to git root directory"
-
-    # pull the most recent version of the remote
-    if ! git pull; then
-        warn "Unable to run git pull, there may not be an upstream"
-    fi
-
-    # if the branch name already exists, we want to check it out. Otherwise,
-    # create a new branch. I'm sure there's probably a way to do that in one
-    # command, but I'm done fiddling with git at this point
-    #
-    # As far as I can tell, we have to check locally and remotely separately if
-    # we want to be accurate. See https://stackoverflow.com/a/75040377 for the
-    # reasoning here. Also this has some caveats, but probably works well
-    # enough :shrug:
-    #
-    # if the branch exists locally:
-    if git for-each-ref --format='%(refname:lstrip=2)' refs/heads | grep -E "^$branchname$" > /dev/null 2>&1; then
-        if ! git worktree add "../$dirname" "$branchname"; then
-            die "failed to create git worktree $branchname"
-        fi
-    # if the branch exists on a remote:
-    elif git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin | grep -E "^$branchname$" > /dev/null 2>&1; then
-        if ! git worktree add "../$dirname" "$branchname"; then
-            die "failed to create git worktree $branchname"
-        fi
+    # Attempt copy and track success
+    if cp_cow "$f" "../$dirname/$f" 2>/dev/null; then
+      ((copy_count++)) || true
     else
-        # otherwise, create a new branch
-        if ! git worktree add -b "$branchname" "../$dirname"; then
-            die "failed to create git worktree $branchname"
-        fi
+      ((warn_count++)) || true
+      warn "Unable to copy $f - parent directory may not exist"
     fi
+  done
 
-    # Find untracked files that we want to copy to the new worktree
-
-    # packages in node_modules packages can have sub-node-modules packages, and
-    # we don't want to copy them; only copy the root node_modules directory
-    #
-    # Because this can be so slow, we launch it as a process in the background,
-    # and we can't use the cp_cow function, so use a similar command
-    #
-    # I tried running `npm i` after copying the packages, but it doesn't seem
-    # to work for reasons that are unclear to me.
-    if [ -d "node_modules" ]; then
-        tmpfile=$(mktemp)
-        cp_node_modules="cp -Rc node_modules ../$dirname/node_modules ||
-            cp -R --reflink node_modules ../$dirname/node_modules"
-
-        warn "copying node_modules in the background"
-        warn "logging to $tmpfile"
-        nohup bash -c "($cp_node_modules)" &> "$tmpfile" &
+  # Report copy statistics
+  if [ $copy_count -gt 0 ] || [ $warn_count -gt 0 ]; then
+    printf '%bCopied %d configuration file(s)' "$GREEN" "$copy_count"
+    if [ $warn_count -gt 0 ]; then
+      printf ' (%d warning(s))' "$warn_count"
     fi
+    printf '%b\n' "$CLEAR"
+  fi
 
-    # get a list of untracked files to copy, either from "git config" or a
-    # default list
-    untracked_file_re=$(get_untracked_files_pattern)
+  # Restore IFS to original value
+  IFS="$old_ifs"
 
-    # this will fail for any files with \n in their names. don't do that.
-    IFS=$'\n'
-
-    # this is the best of a bunch of bad options for reading the files into an
-    # array. We're often executing in bash or zsh, so we're going to let them
-    # use their file splitting rules, with an explicit IFS. We can't use find's
-    # exec because we want to use cp_cow to copy files copy-on-write when
-    # possible.
-    #
-    # Skip any of these files if they're found within node_modules.
-    #
-    # Putting the `-not -path` argument first is a great deal faster than the
-    # other way around
-    #
-    # files_to_copy=( $(find -E . -not -path '*node_modules*' -and \
-    #     -iregex '.*\/\.(envrc|env|env.local|tool-versions|mise.toml)' ) )
-    #
-    # if `fd` is available, this is _much_ faster than the find command above:
-
-    # shellcheck disable=SC2207
-    files_to_copy=( $(fd -u "$untracked_file_re" -E node_modules) )
-    for f in "${files_to_copy[@]}"; do
-        cp_cow "$f" ../"$dirname"/"$f"
-    done
-
-    # return the shell to normal splitting mode
-    unset IFS
-
-    # if there was an envrc file, tell direnv that it's ok to run it
-    if [ -f "../$dirname/.envrc" ]; then
-        direnv allow "../$dirname"
+  # if there was an envrc file, tell direnv that it's ok to run it
+  if [ -f "../$dirname/.envrc" ]; then
+    if command -v direnv &>/dev/null; then
+      if ! direnv allow "../$dirname" 2>&1; then
+        warn "direnv allow failed - you may need to manually approve .envrc"
+        warn "Run: direnv allow ../$dirname"
+      fi
+    else
+      warn "direnv not installed - .envrc file copied but not approved"
+      warn "Install direnv: brew install direnv"
     fi
+  fi
 
-    # now change to the new tree and enable the root envrc if present
-    cd "../$dirname" || return
-    printf "%bcreated worktree %s%b\n" "$GREEN" "../$dirname" "$CLEAR"
+  # now change to the new tree and enable the root envrc if present
+  cd "../$dirname" || return
+
+  # Show success summary
+  printf '\n%b✓ Successfully created worktree%b\n' "$GREEN" "$CLEAR"
+  printf '  Directory:  %s\n' "../$dirname"
+  printf '  Branch:     %s\n' "$branchname"
+  if [ ${#files_to_copy[@]} -gt 0 ]; then
+    printf '  Config files copied: %d\n' "$copy_count"
+  fi
+  if [ ${#BG_PIDS[@]} -gt 0 ]; then
+    printf '  Background copies:   %d running\n' "${#BG_PIDS[@]}"
+  fi
+  printf '\n'
 }
 
 while true; do
-    case $1 in
-        help | -h | --help)
-            usage
-            ;;
-        -v | --verbose)
-            VERBOSE=true
-            shift
-            ;;
-        *)
-            break
-            ;;
-    esac
+  case $1 in
+  help | -h | --help)
+    usage
+    ;;
+  -v | --verbose)
+    VERBOSE=true
+    shift
+    ;;
+  --no-pull | --skip-pull)
+    NO_PULL=true
+    shift
+    ;;
+  *)
+    break
+    ;;
+  esac
 done
 
 _worktree "$@"
