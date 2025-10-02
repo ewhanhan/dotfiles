@@ -716,6 +716,6 @@ Summary:
 - Mode: [Interactive/Quick/Split]
 - Commits: [1/3]
 - Quality: [Excellent/Good/Acceptable]
-- Team consistency: [95%]
+- Team consistency: [0-100%]
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
