@@ -694,12 +694,17 @@ Troubleshooting:
   # Track copy statistics for user feedback
   local copy_count=0
   local warn_count=0
+  local -a failed_files=()
+  local -a skipped_files=()
 
   # Only iterate if files found (set -u compatible)
   if [ ${#files_to_copy[@]} -gt 0 ]; then
     for f in "${files_to_copy[@]}"; do
-      # Skip empty strings and non-existent files (defense-in-depth)
+      # Track files that don't exist in source
       if [ -z "$f" ] || [ ! -e "$f" ]; then
+        if [ -n "$f" ]; then
+          skipped_files+=("$f")
+        fi
         continue
       fi
 
@@ -707,12 +712,15 @@ Troubleshooting:
         info "  → Copying: $f"
       fi
 
-      # Attempt copy and track success
+      # Attempt copy and track success/failure with details
       if cp_cow "$f" "../$dirname/$f" 2>/dev/null; then
         ((copy_count++)) || true
       else
         ((warn_count++)) || true
-        warn "Unable to copy $f - parent directory may not exist"
+        failed_files+=("$f")
+        if [ -n "$VERBOSE" ]; then
+          warn "Unable to copy $f - parent directory may not exist"
+        fi
       fi
     done
   fi
@@ -721,9 +729,42 @@ Troubleshooting:
   if [ $copy_count -gt 0 ] || [ $warn_count -gt 0 ]; then
     printf '%bCopied %d configuration file(s)' "$GREEN" "$copy_count"
     if [ $warn_count -gt 0 ]; then
-      printf ' (%d warning(s))' "$warn_count"
+      printf ' (%d failed)' "$warn_count"
     fi
     printf '%b\n' "$CLEAR"
+  elif [ ${#files_to_copy[@]} -eq 0 ]; then
+    # No configuration files found at all - provide explicit feedback
+    printf '%b✓ No configuration files found (fresh repository)%b\n' "$GREEN" "$CLEAR"
+  fi
+
+  # Show detailed list of files that were NOT copied
+  if [ ${#failed_files[@]} -gt 0 ] || [ ${#skipped_files[@]} -gt 0 ]; then
+    printf '\n%b━━━ Files Not Copied ━━━%b\n' "$YELLOW" "$CLEAR"
+
+    # Files that failed to copy
+    if [ ${#failed_files[@]} -gt 0 ]; then
+      printf '%bFailed to copy (%d file(s)):%b\n' "$YELLOW" "${#failed_files[@]}" "$CLEAR"
+      for f in "${failed_files[@]}"; do
+        printf '  ✗ %s\n' "$f"
+      done
+      printf '\n%bReason: Parent directories may not exist in worktree%b\n' "$YELLOW" "$CLEAR"
+      printf '%bImpact: These files exist in source but were not copied%b\n' "$YELLOW" "$CLEAR"
+    fi
+
+    # Files that don't exist in source
+    if [ ${#skipped_files[@]} -gt 0 ]; then
+      if [ ${#failed_files[@]} -gt 0 ]; then
+        printf '\n'
+      fi
+      printf '%bNot found in source (%d file(s)):%b\n' "$YELLOW" "${#skipped_files[@]}" "$CLEAR"
+      for f in "${skipped_files[@]}"; do
+        printf '  ⊘ %s\n' "$f"
+      done
+      printf '\n%bReason: Pattern matched but files do not exist%b\n' "$YELLOW" "$CLEAR"
+      printf '%bImpact: No configuration to copy (expected for fresh repositories)%b\n' "$YELLOW" "$CLEAR"
+    fi
+
+    printf '%b━━━━━━━━━━━━━━━━━━━━━━━━%b\n' "$YELLOW" "$CLEAR"
   fi
 
   # Restore IFS to original value
@@ -765,20 +806,20 @@ Troubleshooting:
 
 while true; do
   case $1 in
-  help | -h | --help)
-    usage
-    ;;
-  -v | --verbose)
-    VERBOSE=true
-    shift
-    ;;
-  --no-pull | --skip-pull)
-    NO_PULL=true
-    shift
-    ;;
-  *)
-    break
-    ;;
+    help | -h | --help)
+      usage
+      ;;
+    -v | --verbose)
+      VERBOSE=true
+      shift
+      ;;
+    --no-pull | --skip-pull)
+      NO_PULL=true
+      shift
+      ;;
+    *)
+      break
+      ;;
   esac
 done
 
