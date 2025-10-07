@@ -26,24 +26,34 @@ Parse $ARGUMENTS:
 
 ### Git Repository State
 
-- Repository status: !`git status --short`
-- Staging status: !`git diff --staged --stat`
-- Unstaged changes: !`git diff --stat`
-- Current branch: !`git branch --show-current`
-- Branch upstream: !`git rev-parse --abbrev-ref @{u} 2>/dev/null || echo "No upstream"`
-- Recent commits: !`git log --pretty=format:"%h %s" -20`
-- Untracked files count: !`git ls-files --others --exclude-standard | wc -l`
+- Repository status: !`git status --porcelain=v2 --branch --untracked-files=all -z`
+  <!-- Porcelain v2 format: stable, machine-readable. Parse lines: '# branch.*' for metadata, '1/2 XY' for file status, '?' for untracked. Null-delimited for safe parsing. -->
+- Staging status: !`git diff --staged --numstat -z`
+  <!-- Numstat format: <additions><TAB><deletions><TAB><filename><NUL>. Binary files show '-\t-'. AI counts and analyzes. -->
+- Unstaged changes: !`git diff --numstat -z`
+  <!-- Same numstat format. Shows unstaged changes only. -->
+- Current branch: !`git rev-parse --abbrev-ref HEAD`
+  <!-- Returns branch name or 'HEAD' if detached. More reliable than --show-current. -->
+- Branch upstream: !`git rev-parse --verify --abbrev-ref @{u} 2>/dev/null`
+  <!-- Returns upstream branch or exits with error if none. AI handles empty output gracefully. -->
+- Recent commits: !`git log --format='%h%x00%s' -20`
+  <!-- Format: <short-hash><NUL><subject><NEWLINE> per commit. Split on newlines for commits, then split each on \0 for fields. -->
+- Untracked files: !`git ls-files --others --exclude-standard -z`
+  <!-- Null-delimited list of untracked files. AI counts entries by splitting on \0. -->
 
 ### Project Context
 
 - Project type: !`ls -1 package.json requirements.txt Cargo.toml go.mod pom.xml build.gradle 2>/dev/null | head -1`
 - Working directory: !`pwd`
-- Pre-commit hooks: !`[ -f .git/hooks/pre-commit ] && echo "Present" || echo "None"`
-- Commit template: !`git config --get commit.template || echo "None"`
+- Pre-commit hooks: !`git rev-parse --git-path hooks`
+  <!-- Returns path to hooks directory (respects core.hooksPath). Check for executable 'pre-commit' file in returned path. -->
+- Commit template: !`git config commit.template`
+  <!-- Returns template path or exits with error if not set. AI handles empty output. -->
 
 ### Team Pattern Analysis
 
-- Commit format analysis: !`git log --pretty=format:"%s" -20`
+- Commit format analysis: !`git log --format='%s' -100`
+  <!-- Newline-separated subject lines. AI analyzes patterns: conventional commits (feat:, fix:), scopes (type(scope):), issue refs (#123, ABC-123), message style, length statistics. Increased to 100 commits for better pattern detection. -->
 - Analyze for:
   - Conventional commits usage (type: description)
   - Scope patterns (type(scope): description)
@@ -57,7 +67,8 @@ Parse $ARGUMENTS:
 
 Analyze staged files (or all changes if none staged):
 
-- !`git diff --staged --name-only || git diff --name-only`
+- !`git diff --staged --name-status -z`
+  <!-- Status format: <status><NUL><filename><NUL>. Status codes: M (modified), A (added), D (deleted), R<score> (renamed), C (copied), T (type changed). For renames: <status><NUL><oldname><NUL><newname><NUL>. AI categorizes by extension and path. -->
 
 **Categorize by type:**
 
@@ -72,9 +83,11 @@ Analyze staged files (or all changes if none staged):
 
 ### Change Metrics
 
-- Total files modified: !`git diff --staged --name-only | wc -l`
-- Total lines changed: !`git diff --staged --shortstat`
-- Largest file changes: !`git diff --staged --numstat | sort -rn -k1 | head -5`
+- Complete change statistics: !`git diff --staged --numstat -z`
+  <!-- Tab-delimited format: <additions><TAB><deletions><TAB><filename><NUL>. Binary files: '-\t-\t<file>'. AI calculates: file count (split on \0), total changes (sum additions+deletions), largest files (sort by magnitude), binary detection. -->
+- Total files: AI counts entries
+- Total lines: AI sums additions + deletions
+- Largest changes: AI sorts by (additions + deletions) descending, takes top 5
 
 ### Cohesion Assessment
 
@@ -92,8 +105,7 @@ Analyze staged files (or all changes if none staged):
 - Config: X files, Y+ Z- lines
 - Dependencies: X packages modified
 
-Cohesion: [High|Medium|Low]
-Reason: [Detailed explanation]
+Cohesion: [High|Medium|Low] Reason: [Detailed explanation]
 
 ### Commit Strategy Decision
 
@@ -126,9 +138,11 @@ Proceed with this strategy? [Y/n]
 
 ### Current Staging Status
 
-- Staged: !`git diff --staged --name-only | wc -l` files
-- Unstaged: !`git diff --name-only | wc -l` files
-- Untracked: !`git ls-files --others --exclude-standard | wc -l` files
+- Complete repository state: !`git status --porcelain=v2 --untracked-files=all -z`
+  <!-- Porcelain v2 provides all status info in one call. AI counts: staged (lines with index status != '.'), unstaged (worktree status != '.'), untracked (lines starting with '?'), conflicts (lines starting with 'u'). -->
+- Staged files: AI counts entries where index column is not '.'
+- Unstaged files: AI counts entries where worktree column is not '.'
+- Untracked files: AI counts entries starting with '?'
 
 ### Staging Issues Detection
 
@@ -140,21 +154,26 @@ Proceed with this strategy? [Y/n]
    - Or show files for selective staging
 
 2. **Suspicious files staged:**
-   - Check for: `.env, *.log, *.tmp, node_modules/, .DS_Store, *.key, *.pem`
-   - !`git diff --staged --name-only | grep -E "\.env|\.log|\.tmp|node_modules|\.DS_Store|\.key|\.pem"`
+   - Get all staged files: !`git diff --staged --name-status -z`
+     <!-- AI checks filenames against patterns: \.env, \.log, \.tmp, node_modules/, \.DS_Store, \.key, \.pem, credentials, secret, private, token, password. More sophisticated than grep - can check full paths and context. -->
    - **Warning:** "Sensitive files detected in staging area"
    - Suggest unstaging: `git reset <files>`
 
 3. **Large files:**
-   - Check staged file sizes: !`git diff --staged --name-only | xargs -I {} du -h {} 2>/dev/null | sort -rh | head -5`
-   - Warn if files >1MB: "Large files detected. Consider Git LFS?"
+   - Get change magnitude: !`git diff --staged --numstat -z`
+     <!-- AI calculates change size from additions+deletions. Binary files marked as '-\t-'. Can identify files with >500 line changes or binary files for LFS consideration. More reliable than du which varies by platform. -->
+   - Warn if files >500 lines changed or binary: "Large files detected. Consider Git LFS?"
 
 4. **Debug code:**
-   - Scan for debug patterns: !`git diff --staged | grep -E "(console\.(log|debug|error|warn)|debugger|print\(|println\!|fmt\.Println|System\.out\.println)" | head -10`
+   - Get diff content for analysis: !`git diff --staged --unified=3 -z`
+     <!-- AI scans for multi-language debug patterns: console.log (JS), print() (Python), debugger, println! (Rust), fmt.Println (Go), System.out (Java), TODO, FIXME, XXX. Context-aware: ignores comments and strings. More intelligent than grep. -->
    - If found: "Debug statements detected. Remove before committing?"
 
 5. **Merge conflict markers:**
-   - Check for unresolved conflicts: !`git diff --staged | grep -E "^(<{7}|>{7}|={7})" || echo "No conflicts"`
+   - Check for unmerged files: !`git ls-files --unmerged -z`
+     <!-- Unmerged files have 3 entries (stages 1,2,3). Empty output = no conflicts. More reliable than grepping diff output. -->
+   - Or check markers: !`git diff --check --staged`
+     <!-- Explicitly detects conflict markers and reports line numbers. Direct and accurate. -->
    - If found: "Merge conflict markers detected! Resolve before committing."
 
 ### Staging Assistance (if needed)
@@ -164,6 +183,7 @@ Proceed with this strategy? [Y/n]
 Staging for commit 1/3: chore(deps): add jsonwebtoken
 
 Files to stage:
+
 - package.json
 - package-lock.json
 
@@ -263,11 +283,12 @@ Accept this type? [Y/n] or specify different type:
    - Extract from: `[type]/[scope]-[description]`
 
 3. **Team patterns:**
-   - Analyze recent commits for common scopes
-   - !`git log --pretty=format:"%s" -20 | grep -oE '\([a-z-]+\)' | sort | uniq -c | sort -rn`
+   - Analyze recent commits for common scopes: !`git log --format='%s' -100`
+     <!-- AI extracts scope patterns from subject lines using regex: '^\w+\(([a-z-]+)\):'. Counts frequency and suggests most common. -->
 
 4. **Project structure:**
-   - Check for monorepo: !`cat package.json | grep -q "workspaces" && echo "monorepo" || echo "standard"`
+   - Check for monorepo: !`git ls-files 'lerna.json' 'nx.json' 'pnpm-workspace.yaml' 'package.json'`
+     <!-- Returns list of found files. AI determines monorepo type: Lerna, Nx, pnpm, npm workspaces, or standard based on which files exist. -->
    - If monorepo, suggest package name as scope
 
 **Scope recommendation:**
@@ -336,13 +357,16 @@ Select [1-3] or provide custom message:
 **Issue References:**
 
 - Extract from branch: `feature/PROJ-123-description` → `Refs: PROJ-123`
-- Pattern matching: !`git branch --show-current | grep -oE '[A-Z]+-[0-9]+|#[0-9]+'`
-- Check recent commits for pattern consistency
+- Get branch name: !`git rev-parse --abbrev-ref HEAD`
+  <!-- AI extracts issue patterns: #123 (GitHub/GitLab), ABC-123 (JIRA), GH-123, AB#123 (Azure). Also checks recent commits for 'closes #123', 'fixes ABC-123' patterns. More intelligent than grep. -->
+- Check recent commits: !`git log --format='%s' -10`
+  <!-- AI extracts issue references from commit messages and detects closes/fixes keywords. -->
 
 **Breaking Changes:**
 
 - IF breaking changes detected (from Phase 2)
 - Format:
+
   ```
   BREAKING CHANGE: Brief description of what broke
 
@@ -354,7 +378,8 @@ Select [1-3] or provide custom message:
 **Co-authors:**
 
 - IF pair/mob programming
-- !`git log --pretty=format:"%an <%ae>" -20 | sort -u | tail -5`
+- Get recent contributors: !`git log --format='%an%x00%ae' -100`
+  <!-- Format: <name><NUL><email><NEWLINE> per commit. Split on newlines for commits, then \0 for fields. AI deduplicates, counts frequency, suggests top contributors (excluding self). Can also extract Co-authored-by trailers from commit bodies. Increased to 100 commits for better coverage. -->
 - Suggest adding: `Co-authored-by: Name <email>`
 
 **Complete message preview:** ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ Commit Message Preview: ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ feat(auth): implement JWT authentication system
@@ -421,9 +446,16 @@ Consistency Score: 92% - Excellent
 
 **Scan staged content:**
 
-- Secrets: !`git diff --staged | grep -iE "(password|secret|api[_-]?key|token|private[_-]?key)" | head -5`
-- Credentials: !`git diff --staged | grep -iE "(username.*password|user.*pass|credentials)" | head -5`
-- API endpoints: !`git diff --staged | grep -E "https?://.*api.*" | head -5`
+- Comprehensive security scan: !`git diff --staged --unified=3 -z`
+  <!-- AI performs sophisticated secret detection:
+       - Generic patterns: password, secret, api_key, token, private_key, access_key
+       - Format-specific: AWS keys (AKIA...), GitHub tokens (ghp_...), JWT (eyJ...), SSH keys (-----BEGIN)
+       - High entropy strings (potential random secrets): ['"][a-zA-Z0-9+/]{32,}['"]
+       - Credential pairs: username.*password patterns
+       - Connection strings: jdbc://, mongodb://, postgresql:// with credentials
+       - API endpoints with embedded keys
+       Context-aware: distinguishes variable names from actual values, detects base64 encoding.
+       Single diff call replaces 3 separate grep commands. More intelligent analysis. -->
 
 **If found:**
 
@@ -447,7 +479,17 @@ Cannot proceed with commit.
 
 **Debug code detection:**
 
-- !`git diff --staged | grep -E "(console\.(log|debug|warn|error)|debugger|print\(|TODO|FIXME|XXX)" | wc -l`
+- Analyze diff for debug code: !`git diff --staged --unified=3 -z`
+  <!-- AI detects multi-language debug patterns:
+       JavaScript: console.log/debug/warn/error, debugger
+       Python: print(), pdb.set_trace(), breakpoint()
+       Java: System.out.println, System.err.println
+       Go: fmt.Println, log.Print
+       Rust: println!(), dbg!()
+       Ruby: puts, p, binding.pry
+       Plus markers: TODO, FIXME, XXX, HACK, NOTE
+       Context-aware: ignores debug in comments/strings, distinguishes production logging from debug.
+       AI counts instances and provides specific line references. -->
 
 **If found:**
 
@@ -491,14 +533,17 @@ View commit: git show a1b2c3d4
 Creating 3 commits...
 
 [1/3] chore(deps): add jsonwebtoken and bcrypt
+
 - Staged 2 files
 - Committed: e1f2g3h4
 
 [2/3] feat(auth): implement JWT authentication system
+
 - Staged 4 files
 - Committed: i5j6k7l8
 
 [3/3] test(auth): add authentication test suite
+
 - Staged 3 files
 - Committed: m9n0o1p2
 
@@ -515,9 +560,11 @@ Review: git log --oneline -3
 Commit failed: Pre-commit hook rejected
 
 Hook output:
+
 - ESLint: 3 errors, 2 warnings
 
 Errors:
+
 - src/auth.ts:42:3: 'user' is not defined
 - src/api.ts:15:5: Missing semicolon
 
@@ -530,6 +577,7 @@ Run linter? [Y/n]
 Cannot commit: Unresolved merge conflicts
 
 Conflicts in:
+
 - src/auth.ts
 - src/api.ts
 
@@ -540,7 +588,7 @@ Resolve conflicts first:
 3. git add <resolved-files>
 4. Try commit again
 
-3. **Empty commit:**
+5. **Empty commit:**
 
 Cannot commit: No changes staged
 
@@ -554,9 +602,12 @@ Options:
 
 ### Commit Verification
 
-- Verify commit exists: !`git log -1 --oneline`
-- Check branch status: !`git status --short`
-- Compare with remote: !`git rev-list --left-right --count @{u}...HEAD 2>/dev/null || echo "No remote tracking"`
+- Verify commit created: !`git log -1 --format='%H%x00%h%x00%s%x00%an%x00%ae%x00%at'`
+  <!-- Format: <full-hash><NUL><short-hash><NUL><subject><NUL><author><NUL><email><NUL><timestamp><NEWLINE>. Split on \0 for fields. Single commit so no record separator needed. -->
+- Check repository status: !`git status --porcelain=v2 --branch -z`
+  <!-- Porcelain v2 with branch info. AI checks for uncommitted changes, ahead/behind counts. -->
+- Compare with remote: !`git rev-list --left-right --count @{u}...HEAD 2>/dev/null`
+  <!-- Output: <behind><TAB><ahead>. Empty if no upstream. AI handles gracefully. -->
 
 ### Context-Aware Next Steps
 
@@ -609,7 +660,9 @@ Summary:
 - 12 files changed
 - 450 insertions(+), 45 deletions(-)
 
-Review: git log --oneline --graph -3
+Review commits: !`git log --format='%H%x00%h%x00%s%x00%an%x00%at' -3`
+
+  <!-- Format: <hash><NUL><short><NUL><subject><NUL><author><NUL><timestamp><NEWLINE> per commit. Split on newlines for commits, then \0 for fields. AI formats for display. More reliable than --oneline --graph. -->
 
 Options:
 
