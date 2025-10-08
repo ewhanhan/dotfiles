@@ -34,9 +34,9 @@ Parse $ARGUMENTS:
   <!-- Same numstat format. Shows unstaged changes only. -->
 - Current branch: !`git rev-parse --abbrev-ref HEAD`
   <!-- Returns branch name or 'HEAD' if detached. More reliable than --show-current. -->
-- Branch upstream: !`git rev-parse --verify --abbrev-ref @{u} 2>/dev/null`
+- Branch upstream: !`git rev-parse --verify --abbrev-ref @{u} 2>/dev/null || true`
   <!-- Returns upstream branch or exits with error if none. AI handles empty output gracefully. -->
-- Recent commits: !`git log --format='%h%x00%s' -20`
+- Recent commits: !`git log --format='%h%x00%s' -20 2>/dev/null || true`
   <!-- Format: <short-hash><NUL><subject><NEWLINE> per commit. Split on newlines for commits, then split each on \0 for fields. -->
 - Untracked files: !`git ls-files --others --exclude-standard -z`
   <!-- Null-delimited list of untracked files. AI counts entries by splitting on \0. -->
@@ -47,12 +47,12 @@ Parse $ARGUMENTS:
 - Working directory: !`pwd`
 - Pre-commit hooks: !`git rev-parse --git-path hooks`
   <!-- Returns path to hooks directory (respects core.hooksPath). Check for executable 'pre-commit' file in returned path. -->
-- Commit template: !`git config commit.template`
+- Commit template: !`git config commit.template 2>/dev/null || true`
   <!-- Returns template path or exits with error if not set. AI handles empty output. -->
 
 ### Team Pattern Analysis
 
-- Commit format analysis: !`git log --format='%s' -100`
+- Commit format analysis: !`git log --format='%s' -100 2>/dev/null || true`
   <!-- Newline-separated subject lines. AI analyzes patterns: conventional commits (feat:, fix:), scopes (type(scope):), issue refs (#123, ABC-123), message style, length statistics. Increased to 100 commits for better pattern detection. -->
 - Analyze for:
   - Conventional commits usage (type: description)
@@ -283,7 +283,7 @@ Accept this type? [Y/n] or specify different type:
    - Extract from: `[type]/[scope]-[description]`
 
 3. **Team patterns:**
-   - Analyze recent commits for common scopes: !`git log --format='%s' -100`
+   - Analyze recent commits for common scopes: !`git log --format='%s' -100 2>/dev/null || true`
      <!-- AI extracts scope patterns from subject lines using regex: '^\w+\(([a-z-]+)\):'. Counts frequency and suggests most common. -->
 
 4. **Project structure:**
@@ -359,7 +359,7 @@ Select [1-3] or provide custom message:
 - Extract from branch: `feature/PROJ-123-description` → `Refs: PROJ-123`
 - Get branch name: !`git rev-parse --abbrev-ref HEAD`
   <!-- AI extracts issue patterns: #123 (GitHub/GitLab), ABC-123 (JIRA), GH-123, AB#123 (Azure). Also checks recent commits for 'closes #123', 'fixes ABC-123' patterns. More intelligent than grep. -->
-- Check recent commits: !`git log --format='%s' -10`
+- Check recent commits: !`git log --format='%s' -10 2>/dev/null || true`
   <!-- AI extracts issue references from commit messages and detects closes/fixes keywords. -->
 
 **Breaking Changes:**
@@ -378,7 +378,7 @@ Select [1-3] or provide custom message:
 **Co-authors:**
 
 - IF pair/mob programming
-- Get recent contributors: !`git log --format='%an%x00%ae' -100`
+- Get recent contributors: !`git log --format='%an%x00%ae' -100 2>/dev/null || true`
   <!-- Format: <name><NUL><email><NEWLINE> per commit. Split on newlines for commits, then \0 for fields. AI deduplicates, counts frequency, suggests top contributors (excluding self). Can also extract Co-authored-by trailers from commit bodies. Increased to 100 commits for better coverage. -->
 - Suggest adding: `Co-authored-by: Name <email>`
 
@@ -602,11 +602,11 @@ Options:
 
 ### Commit Verification
 
-- Verify commit created: !`git log -1 --format='%H%x00%h%x00%s%x00%an%x00%ae%x00%at'`
+- Verify commit created: !`git log -1 --format='%H%x00%h%x00%s%x00%an%x00%ae%x00%at' 2>/dev/null || true`
   <!-- Format: <full-hash><NUL><short-hash><NUL><subject><NUL><author><NUL><email><NUL><timestamp><NEWLINE>. Split on \0 for fields. Single commit so no record separator needed. -->
 - Check repository status: !`git status --porcelain=v2 --branch -z`
   <!-- Porcelain v2 with branch info. AI checks for uncommitted changes, ahead/behind counts. -->
-- Compare with remote: !`git rev-list --left-right --count @{u}...HEAD 2>/dev/null`
+- Compare with remote: !`git rev-list --left-right --count @{u}...HEAD 2>/dev/null || true`
   <!-- Output: <behind><TAB><ahead>. Empty if no upstream. AI handles gracefully. -->
 
 ### Context-Aware Next Steps
@@ -660,7 +660,7 @@ Summary:
 - 12 files changed
 - 450 insertions(+), 45 deletions(-)
 
-Review commits: !`git log --format='%H%x00%h%x00%s%x00%an%x00%at' -3`
+Review commits: !`git log --format='%H%x00%h%x00%s%x00%an%x00%at' -3 2>/dev/null || true`
 
   <!-- Format: <hash><NUL><short><NUL><subject><NUL><author><NUL><timestamp><NEWLINE> per commit. Split on newlines for commits, then \0 for fields. AI formats for display. More reliable than --oneline --graph. -->
 
