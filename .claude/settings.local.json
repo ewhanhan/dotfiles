@@ -11,8 +11,10 @@
       "mcp__context7__resolve-library-id",
       "Bash(chmod:*)",
       "Bash(grep:*)",
-      "WebSearch"
+      "WebSearch",
+      "WebFetch(domain:github.com)"
     ],
     "deny": []
-  }
+  },
+  "outputStyle": "Explanatory"
 }
