@@ -475,7 +475,7 @@ table.insert(keys, split_nav("resize", "l")) -- Alt-l: Resize right (smart)
 -- ══════════════════════════════════════════════════════════════════════════════
 -- macOS-specific keybindings for native feel
 
-table.insert(keys, { key = "w", mods = "CMD", action = act.CloseCurrentPane({ confirm = false }) }) -- CMD+W closes current pane only
+table.insert(keys, { key = "w", mods = "CMD", action = act.CloseCurrentPane({ confirm = true }) }) -- CMD+W closes current pane only
 
 -- Apply all keybindings to config
 config.keys = keys
