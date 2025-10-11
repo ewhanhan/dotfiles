@@ -34,7 +34,7 @@ config.leader = { key = "a", mods = "CTRL" }
 -- Visual configuration: colors, window decorations, tab bar, and plugin theming
 
 -- Color scheme (coordinated with tmux and Neovim)
-config.color_scheme = "Gruvbox Dark (Gogh)"
+config.color_scheme = "GruvboxDark"
 
 -- Tab bar configuration
 config.enable_scroll_bar = false
@@ -53,7 +53,15 @@ config.window_padding = {
 }
 
 -- Configure tabline.wez plugin for tmux-like status bar
-tabline.setup()
+tabline.setup({
+	sections = {
+		tabline_y = {}, -- Hide datetime and battery
+		tab_inactive = {
+			"index",
+			{ "cwd", padding = { left = 0, right = 1 } },
+		},
+	},
+})
 tabline.set_theme("GruvboxDark")
 
 -- ══════════════════════════════════════════════════════════════════════════════
