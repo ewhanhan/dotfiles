@@ -11,7 +11,7 @@ alias nvimU='nvim --headless "+Lazy! sync" "+TSUpdate all" +qa'
 alias codeU='code --update-extensions'
 
 # Shell utilities
-alias EDITOR="code --wait"
+alias EDITOR="nvim"
 alias c="clear"
 alias s="exec $SHELL -l"
 
