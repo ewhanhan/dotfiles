@@ -15,6 +15,8 @@ local act = wezterm.action
 -- Load tabline.wez plugin for enhanced tab bar
 local tabline = wezterm.plugin.require('https://github.com/michaelbrusegard/tabline.wez')
 
+-- Theme configuration constant (single source of truth)
+local THEME = 'GruvboxDark'
 local config = {}
 if wezterm.config_builder then
   config = wezterm.config_builder()
@@ -28,42 +30,108 @@ end
 -- Leader key for tmux-like keybindings (Ctrl-a, same as tmux)
 config.leader = { key = 'a', mods = 'CTRL' }
 
+-- Hyperlink detection and handling
+config.hyperlink_rules = {
+  -- Matches: a URL in parens: (URL)
+  {
+    regex = '\\((\\w+://\\S+)\\)',
+    format = '$1',
+    highlight = 1,
+  },
+  -- Matches: a URL in brackets: [URL]
+  {
+    regex = '\\[(\\w+://\\S+)\\]',
+    format = '$1',
+    highlight = 1,
+  },
+  -- Matches: a URL in curly braces: {URL}
+  {
+    regex = '\\{(\\w+://\\S+)\\}',
+    format = '$1',
+    highlight = 1,
+  },
+  -- Matches: a URL in angle brackets: <URL>
+  {
+    regex = '<(\\w+://\\S+)>',
+    format = '$1',
+    highlight = 1,
+  },
+  -- Then handle URLs not wrapped in brackets
+  {
+    regex = '[^(]\\b(\\w+://\\S+[)/a-zA-Z0-9-]+)',
+    format = '$1',
+    highlight = 1,
+  },
+}
+
+-- Performance: Increase frame rate for smoother animations
+config.max_fps = 120
+config.animation_fps = 120
+
 -- ══════════════════════════════════════════════════════════════════════════════
 -- █ APPEARANCE & THEMING
 -- ══════════════════════════════════════════════════════════════════════════════
 -- Visual configuration: colors, window decorations, tab bar, and plugin theming
 
 -- Color scheme (coordinated with tmux and Neovim)
-config.color_scheme = 'GruvboxDark'
+config.color_scheme = THEME
+-- Extract colors table for use in custom configurations
+config.colors = wezterm.color.get_builtin_schemes()[THEME]
 
 -- Tab bar configuration
 config.enable_scroll_bar = false
 config.use_fancy_tab_bar = false
 config.tab_max_width = 32
 config.hide_tab_bar_if_only_one_tab = false -- Show tabline always
+config.show_new_tab_button_in_tab_bar = false
 
 -- Window appearance
 config.window_decorations = 'RESIZE'
 config.window_close_confirmation = 'NeverPrompt'
-config.window_padding = {
-  left = '12px',
-  right = '12px',
-  top = '12px',
-  bottom = '12px',
-}
 
--- Configure tabline.wez plugin for tmux-like status bar
-tabline.setup({
+-- ──────────────────────────────────────────────────────────────────────────
+-- Tabline Plugin Configuration (tmux-like status bar)
+-- ──────────────────────────────────────────────────────────────────────────
+tabline.setup {
+  options = {
+    theme = THEME,
+    section_separators = {
+      left = wezterm.nerdfonts.ple_right_half_circle_thick,
+      right = wezterm.nerdfonts.ple_left_half_circle_thick,
+    },
+    component_separators = {
+      left = wezterm.nerdfonts.ple_right_half_circle_thin,
+      right = wezterm.nerdfonts.ple_left_half_circle_thin,
+    },
+    tab_separators = {
+      left = wezterm.nerdfonts.ple_right_half_circle_thick,
+      right = wezterm.nerdfonts.ple_left_half_circle_thick,
+    },
+    theme_overrides = {
+      tab = {
+        active = { fg = config.colors.background, bg = config.colors.foreground },
+      },
+    },
+  },
   sections = {
-    tabline_y = {}, -- Hide datetime and battery
     tab_inactive = {
       'index',
       { 'cwd', padding = { left = 0, right = 1 } },
     },
+    tabline_y = {},
   },
-})
-tabline.set_theme('GruvboxDark')
+}
 
+-- Apply tabline configuration to main config
+tabline.apply_to_config(config)
+
+-- Window padding (set after tabline.apply_to_config to prevent override)
+config.window_padding = {
+  left = 12,
+  right = 12,
+  top = 12,
+  bottom = 12,
+}
 -- ══════════════════════════════════════════════════════════════════════════════
 -- █ FONT CONFIGURATION
 -- ══════════════════════════════════════════════════════════════════════════════
@@ -78,6 +146,9 @@ config.window_frame = {
   font = wezterm.font('JetBrains Mono', { weight = 'Bold' }),
   font_size = 13.0,
 }
+
+-- Don't adjust window size because of tiling window manager
+config.adjust_window_size_when_changing_font_size = false
 
 -- ══════════════════════════════════════════════════════════════════════════════
 -- █ CUSTOM ACTIONS (TMUX FUNCTIONALITY)
