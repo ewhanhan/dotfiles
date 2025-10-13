@@ -15,11 +15,30 @@ local act = wezterm.action
 -- Load tabline.wez plugin for enhanced tab bar
 local tabline = wezterm.plugin.require('https://github.com/michaelbrusegard/tabline.wez')
 
--- Theme configuration constant (single source of truth)
+-- Configuration constants (single source of truth)
 local THEME = 'GruvboxDark'
+local DEFAULT_WORKSPACE = 'main'
+local SMART_SPLITS_CONFIG = {
+  direction_keys = { 'h', 'j', 'k', 'l' },
+  modifiers = {
+    move = 'CTRL',  -- Ctrl+hjkl for navigation
+    resize = 'ALT', -- Alt+hjkl for resizing (Alt = Meta on macOS)
+  },
+}
+
 local config = {}
 if wezterm.config_builder then
   config = wezterm.config_builder()
+end
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- █ HELPER FUNCTIONS
+-- ══════════════════════════════════════════════════════════════════════════════
+-- Utility functions used throughout the configuration
+
+-- Extract basename from a path (works with both forward and backslashes)
+local function basename(s)
+  return string.gsub(s, '(.*[/\\])(.*)', '%2')
 end
 
 -- ══════════════════════════════════════════════════════════════════════════════
@@ -64,33 +83,69 @@ config.hyperlink_rules = {
   },
 }
 
--- Performance: Increase frame rate for smoother animations
+-- Performance: Increase frame rate and enable high-performance GPU
 config.max_fps = 120
 config.animation_fps = 120
+config.webgpu_power_preference = 'HighPerformance'
+
+-- Workspace and tab behavior
+config.default_workspace = DEFAULT_WORKSPACE
+config.switch_to_last_active_tab_when_closing_tab = true
 
 -- ══════════════════════════════════════════════════════════════════════════════
--- █ APPEARANCE & THEMING
+-- █ PLUGIN LOADING & CONFIGURATION
 -- ══════════════════════════════════════════════════════════════════════════════
--- Visual configuration: colors, window decorations, tab bar, and plugin theming
-
--- Color scheme (coordinated with tmux and Neovim)
-config.color_scheme = THEME
--- Extract colors table for use in custom configurations
-config.colors = wezterm.color.get_builtin_schemes()[THEME]
-
--- Tab bar configuration
-config.enable_scroll_bar = false
-config.use_fancy_tab_bar = false
-config.tab_max_width = 32
-config.hide_tab_bar_if_only_one_tab = false -- Show tabline always
-config.show_new_tab_button_in_tab_bar = false
-
--- Window appearance
-config.window_decorations = 'RESIZE'
-config.window_close_confirmation = 'NeverPrompt'
+-- Plugin initialization, configuration, and event handlers
 
 -- ──────────────────────────────────────────────────────────────────────────
--- Tabline Plugin Configuration (tmux-like status bar)
+-- Modal Plugin (vim-like modal editing)
+-- ──────────────────────────────────────────────────────────────────────────
+local modal = wezterm.plugin.require('https://github.com/MLFlexer/modal.wezterm')
+modal.apply_to_config(config)
+
+-- Event handler: Update status when entering modal mode
+wezterm.on('modal.enter', function(name, window, pane)
+  modal.set_right_status(window, name)
+  modal.set_window_title(pane, name)
+end)
+
+-- Event handler: Reset status when exiting modal mode
+wezterm.on('modal.exit', function(_, window, pane)
+  local title = basename(window:active_workspace())
+  window:set_right_status(wezterm.format({
+    { Attribute = { Intensity = 'Bold' } },
+    { Foreground = { Color = config.colors.colors.ansi[5] } },
+    { Text = title .. '  ' },
+  }))
+  modal.reset_window_title(pane)
+end)
+
+-- ──────────────────────────────────────────────────────────────────────────
+-- Workspace Switcher Plugin (fuzzy workspace navigation)
+-- ──────────────────────────────────────────────────────────────────────────
+local workspace_switcher = wezterm.plugin.require('https://github.com/MLFlexer/smart_workspace_switcher.wezterm')
+workspace_switcher.apply_to_config({})
+
+-- Custom formatter for workspace labels
+workspace_switcher.workspace_formatter = function(label)
+  return wezterm.format({
+    { Attribute = { Italic = true } },
+    { Text = '󱂬 : ' .. label },
+  })
+end
+
+-- ──────────────────────────────────────────────────────────────────────────
+-- Smart-Splits Plugin (seamless Neovim + WezTerm navigation)
+-- ──────────────────────────────────────────────────────────────────────────
+-- Enables seamless navigation between WezTerm panes and Neovim splits
+-- Uses IS_NVIM user var to detect when Neovim is active and pass through keybinds
+local smart_splits = wezterm.plugin.require('https://github.com/mrjones2014/smart-splits.nvim')
+
+-- Apply smart-splits configuration (matches Neovim settings)
+smart_splits.apply_to_config(config, SMART_SPLITS_CONFIG)
+
+-- ──────────────────────────────────────────────────────────────────────────
+-- Tabline Plugin (tmux-like status bar)
 -- ──────────────────────────────────────────────────────────────────────────
 tabline.setup {
   options = {
@@ -125,7 +180,29 @@ tabline.setup {
 -- Apply tabline configuration to main config
 tabline.apply_to_config(config)
 
--- Window padding (set after tabline.apply_to_config to prevent override)
+-- ══════════════════════════════════════════════════════════════════════════════
+-- █ APPEARANCE & THEMING
+-- ══════════════════════════════════════════════════════════════════════════════
+-- Native visual configuration: colors, window decorations, and tab bar
+
+-- Color scheme (coordinated with tmux and Neovim)
+config.color_scheme = THEME
+-- Extract colors table for use in custom configurations
+config.colors = wezterm.color.get_builtin_schemes()[THEME]
+
+-- Tab bar configuration (native settings)
+config.enable_scroll_bar = false
+config.use_fancy_tab_bar = false
+config.tab_max_width = 32
+config.hide_tab_bar_if_only_one_tab = false -- Show tabline always
+config.show_new_tab_button_in_tab_bar = false
+
+-- Window appearance
+config.window_decorations = 'RESIZE'
+config.window_close_confirmation = 'NeverPrompt'
+config.native_macos_fullscreen_mode = false
+
+-- Window padding (set after plugin configuration to prevent override)
 config.window_padding = {
   left = 12,
   right = 12,
@@ -141,10 +218,10 @@ config.window_padding = {
 config.font_size = 14
 config.font = wezterm.font('JetBrains Mono')
 
--- Tab bar font (slightly smaller, bold weight)
+-- -- Tab bar font (slightly smaller, bold weight)
 config.window_frame = {
   font = wezterm.font('JetBrains Mono', { weight = 'Bold' }),
-  font_size = 13.0,
+  font_size = 14.0,
 }
 
 -- Don't adjust window size because of tiling window manager
@@ -367,8 +444,43 @@ local keys = {
   -- ──────────────────────────────────────────────────────────────────────────
   -- Workspace Operations (tmux session equivalents)
   -- ──────────────────────────────────────────────────────────────────────────
-  { key = '$', mods = 'LEADER', action = tmux_actions.RenameWorkspace },
-  { key = 's', mods = 'LEADER', action = tmux_actions.WorkspaceSelect },
+  -- Create new workspace (plugin-based)
+  {
+    key = 'C',
+    mods = 'LEADER|SHIFT',
+    action = act.PromptInputLine {
+      description = wezterm.format {
+        { Attribute = { Intensity = 'Bold' } },
+        { Foreground = { AnsiColor = 'Fuchsia' } },
+        { Text = 'Enter name for new workspace' },
+      },
+      action = wezterm.action_callback(function(window, pane, line)
+        if line then
+          window:perform_action(act.SwitchToWorkspace { name = line }, pane)
+        end
+      end),
+    },
+  },
+
+  -- Rename workspace (plugin-based)
+  {
+    key = '$',
+    mods = 'LEADER|SHIFT',
+    action = act.PromptInputLine {
+      description = 'Enter new name for session',
+      action = wezterm.action_callback(function(window, pane, line)
+        if line then
+          mux.rename_workspace(window:mux_window():get_workspace(), line)
+        end
+      end),
+    },
+  },
+
+  -- Switch workspace with fuzzy finder (plugin-based)
+  { key = 's', mods = 'LEADER', action = workspace_switcher.switch_workspace() },
+  { key = 'S', mods = 'LEADER', action = workspace_switcher.switch_to_prev_workspace() },
+
+  -- Navigate workspaces (native WezTerm)
   { key = '(', mods = 'LEADER', action = act.SwitchWorkspaceRelative(-1) },
   { key = ')', mods = 'LEADER', action = act.SwitchWorkspaceRelative(1) },
   { key = 'L', mods = 'LEADER', action = act.SwitchWorkspaceRelative(-1) }, -- Switch to last workspace (approximate)
@@ -486,60 +598,6 @@ local index_offset = tab_and_split_indices_are_zero_based and 0 or 1
 for i = index_offset, 9 do
   table.insert(keys, { key = tostring(i), mods = 'LEADER', action = act.ActivateTab(i - index_offset) })
 end
-
--- ══════════════════════════════════════════════════════════════════════════════
--- █ SMART NAVIGATION INTEGRATION
--- ══════════════════════════════════════════════════════════════════════════════
--- Seamless navigation between WezTerm panes and Neovim splits
--- Uses smart-splits.nvim integration to detect when Neovim is active
-
--- Detect if current pane is running Neovim
-local function is_vim(pane)
-  -- This is set by smart-splits.nvim, and unset on ExitPre in Neovim
-  return pane:get_user_vars().IS_NVIM == 'true'
-end
-
--- Direction key mapping for navigation
-local direction_keys = {
-  h = 'Left',
-  j = 'Down',
-  k = 'Up',
-  l = 'Right',
-}
-
--- Generate smart navigation keybinding (passes through to Neovim when active)
-local function split_nav(resize_or_move, key)
-  return {
-    key = key,
-    mods = resize_or_move == 'resize' and 'ALT' or 'CTRL',
-    action = wezterm.action_callback(function(win, pane)
-      if is_vim(pane) then
-        -- Pass the keys through to vim/nvim
-        win:perform_action({
-          SendKey = { key = key, mods = resize_or_move == 'resize' and 'ALT' or 'CTRL' },
-        }, pane)
-      else
-        if resize_or_move == 'resize' then
-          win:perform_action({ AdjustPaneSize = { direction_keys[key], 3 } }, pane)
-        else
-          win:perform_action({ ActivatePaneDirection = direction_keys[key] }, pane)
-        end
-      end
-    end),
-  }
-end
-
--- Add smart navigation bindings (Ctrl+hjkl for movement)
-table.insert(keys, split_nav('move', 'h')) -- Ctrl-h: Move left (smart)
-table.insert(keys, split_nav('move', 'j')) -- Ctrl-j: Move down (smart)
-table.insert(keys, split_nav('move', 'k')) -- Ctrl-k: Move up (smart)
-table.insert(keys, split_nav('move', 'l')) -- Ctrl-l: Move right (smart)
-
--- Add smart resize bindings (Alt+hjkl for resizing)
-table.insert(keys, split_nav('resize', 'h')) -- Alt-h: Resize left (smart)
-table.insert(keys, split_nav('resize', 'j')) -- Alt-j: Resize down (smart)
-table.insert(keys, split_nav('resize', 'k')) -- Alt-k: Resize up (smart)
-table.insert(keys, split_nav('resize', 'l')) -- Alt-l: Resize right (smart)
 
 -- ══════════════════════════════════════════════════════════════════════════════
 -- █ MACOS INTEGRATION
