@@ -84,7 +84,7 @@ end)
 -- Workspace Switcher Plugin (fuzzy workspace navigation)
 -- ──────────────────────────────────────────────────────────────────────────
 local workspace_switcher = wezterm.plugin.require('https://github.com/MLFlexer/smart_workspace_switcher.wezterm')
-workspace_switcher.apply_to_config({})
+workspace_switcher.apply_to_config(config)
 
 -- Custom formatter for workspace labels
 workspace_switcher.workspace_formatter = function(label)
@@ -140,6 +140,10 @@ tabline.setup {
       { 'cwd', padding = { left = 0, right = 1 } },
     },
     tabline_y = {},
+    tabline_z = {},
+  },
+  extensions = {
+    'smart_workspace_switcher',
   },
 }
 
