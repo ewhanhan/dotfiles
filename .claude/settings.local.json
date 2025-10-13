@@ -1,18 +1,22 @@
 {
   "permissions": {
     "allow": [
-      "Bash(mkdir:*)",
-      "Bash(tmux source-file:*)",
+      "Bash(brew list:*)",
+      "Bash(chmod:*)",
+      "Bash(fc-list:*)",
       "Bash(fd:*)",
       "Bash(find:*)",
-      "Bash(ls:*)",
-      "Bash(rg:*)",
-      "mcp__context7__get-library-docs",
-      "mcp__context7__resolve-library-id",
-      "Bash(chmod:*)",
       "Bash(grep:*)",
+      "Bash(ls:*)",
+      "Bash(mkdir:*)",
+      "Bash(rg:*)",
+      "Bash(selene:*)",
+      "Bash(tmux source-file:*)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:www.lazyvim.org)",
       "WebSearch",
-      "WebFetch(domain:github.com)"
+      "mcp__context7__get-library-docs",
+      "mcp__context7__resolve-library-id"
     ],
     "deny": []
   },
