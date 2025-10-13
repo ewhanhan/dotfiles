@@ -18,13 +18,7 @@ local tabline = wezterm.plugin.require('https://github.com/michaelbrusegard/tabl
 -- Configuration constants (single source of truth)
 local THEME = 'GruvboxDark'
 local DEFAULT_WORKSPACE = 'main'
-local SMART_SPLITS_CONFIG = {
-  direction_keys = { 'h', 'j', 'k', 'l' },
-  modifiers = {
-    move = 'CTRL', -- Ctrl+hjkl for navigation
-    resize = 'ALT', -- Alt+hjkl for resizing (Alt = Meta on macOS)
-  },
-}
+local MAX_FPS = 120
 
 local config = {}
 if wezterm.config_builder then
@@ -50,8 +44,8 @@ end
 config.leader = { key = 'a', mods = 'CTRL' }
 
 -- Performance: Increase frame rate and enable high-performance GPU
-config.max_fps = 120
-config.animation_fps = 120
+config.max_fps = MAX_FPS
+config.animation_fps = MAX_FPS
 config.webgpu_power_preference = 'HighPerformance'
 
 -- Workspace and tab behavior
@@ -108,7 +102,13 @@ end
 local smart_splits = wezterm.plugin.require('https://github.com/mrjones2014/smart-splits.nvim')
 
 -- Apply smart-splits configuration (matches Neovim settings)
-smart_splits.apply_to_config(config, SMART_SPLITS_CONFIG)
+smart_splits.apply_to_config(config, {
+  direction_keys = { 'h', 'j', 'k', 'l' },
+  modifiers = {
+    move = 'CTRL', -- Ctrl+hjkl for navigation
+    resize = 'ALT', -- Alt+hjkl for resizing (Alt = Meta on macOS)
+  },
+})
 
 -- ──────────────────────────────────────────────────────────────────────────
 -- Tabline Plugin (tmux-like status bar)
