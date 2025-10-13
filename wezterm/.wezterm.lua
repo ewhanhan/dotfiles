@@ -21,7 +21,7 @@ local DEFAULT_WORKSPACE = 'main'
 local SMART_SPLITS_CONFIG = {
   direction_keys = { 'h', 'j', 'k', 'l' },
   modifiers = {
-    move = 'CTRL',  -- Ctrl+hjkl for navigation
+    move = 'CTRL', -- Ctrl+hjkl for navigation
     resize = 'ALT', -- Alt+hjkl for resizing (Alt = Meta on macOS)
   },
 }
@@ -48,40 +48,6 @@ end
 
 -- Leader key for tmux-like keybindings (Ctrl-a, same as tmux)
 config.leader = { key = 'a', mods = 'CTRL' }
-
--- Hyperlink detection and handling
-config.hyperlink_rules = {
-  -- Matches: a URL in parens: (URL)
-  {
-    regex = '\\((\\w+://\\S+)\\)',
-    format = '$1',
-    highlight = 1,
-  },
-  -- Matches: a URL in brackets: [URL]
-  {
-    regex = '\\[(\\w+://\\S+)\\]',
-    format = '$1',
-    highlight = 1,
-  },
-  -- Matches: a URL in curly braces: {URL}
-  {
-    regex = '\\{(\\w+://\\S+)\\}',
-    format = '$1',
-    highlight = 1,
-  },
-  -- Matches: a URL in angle brackets: <URL>
-  {
-    regex = '<(\\w+://\\S+)>',
-    format = '$1',
-    highlight = 1,
-  },
-  -- Then handle URLs not wrapped in brackets
-  {
-    regex = '[^(]\\b(\\w+://\\S+[)/a-zA-Z0-9-]+)',
-    format = '$1',
-    highlight = 1,
-  },
-}
 
 -- Performance: Increase frame rate and enable high-performance GPU
 config.max_fps = 120
