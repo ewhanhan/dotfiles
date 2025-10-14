@@ -95,22 +95,6 @@ workspace_switcher.workspace_formatter = function(label)
 end
 
 -- ──────────────────────────────────────────────────────────────────────────
--- Smart-Splits Plugin (seamless Neovim + WezTerm navigation)
--- ──────────────────────────────────────────────────────────────────────────
--- Enables seamless navigation between WezTerm panes and Neovim splits
--- Uses IS_NVIM user var to detect when Neovim is active and pass through keybinds
-local smart_splits = wezterm.plugin.require('https://github.com/mrjones2014/smart-splits.nvim')
-
--- Apply smart-splits configuration (matches Neovim settings)
-smart_splits.apply_to_config(config, {
-  direction_keys = { 'h', 'j', 'k', 'l' },
-  modifiers = {
-    move = 'CTRL', -- Ctrl+hjkl for navigation
-    resize = 'ALT', -- Alt+hjkl for resizing (Alt = Meta on macOS)
-  },
-})
-
--- ──────────────────────────────────────────────────────────────────────────
 -- Tabline Plugin (tmux-like status bar)
 -- ──────────────────────────────────────────────────────────────────────────
 tabline.setup {
@@ -665,5 +649,21 @@ config.key_tables = {
     { key = 'Escape', mods = 'NONE', action = tmux_actions.ClearPattern },
   },
 }
+
+-- ──────────────────────────────────────────────────────────────────────────
+-- Smart-Splits Plugin (seamless Neovim + WezTerm navigation)
+-- ──────────────────────────────────────────────────────────────────────────
+-- Enables seamless navigation between WezTerm panes and Neovim splits
+-- Uses IS_NVIM user var to detect when Neovim is active and pass through keybinds
+local smart_splits = wezterm.plugin.require('https://github.com/mrjones2014/smart-splits.nvim')
+
+-- Apply smart-splits configuration (matches Neovim settings)
+smart_splits.apply_to_config(config, {
+  direction_keys = { 'h', 'j', 'k', 'l' },
+  modifiers = {
+    move = 'CTRL', -- Ctrl+hjkl for navigation
+    resize = 'ALT', -- Alt+hjkl for resizing (Alt = Meta on macOS)
+  },
+})
 
 return config
