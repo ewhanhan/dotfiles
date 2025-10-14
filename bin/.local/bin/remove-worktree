@@ -185,6 +185,7 @@ function check_unmerged_commits {
 
   # If no main branch found, can't check
   if [ -z "$main_branch" ]; then
+    echo "0"
     return 0
   fi
 
@@ -563,8 +564,9 @@ the correct directory with 'git worktree list'"
   fi
 }
 
-# Parse command-line arguments
-while true; do
+# Parse command-line arguments - scan all arguments and separate flags from worktree names
+worktree_args=()
+while [ $# -gt 0 ]; do
   case $1 in
     help | -h | --help)
       usage
@@ -589,10 +591,16 @@ while true; do
       NO_VERIFY=true
       shift
       ;;
+    -*)
+      die "Unknown flag: $1"
+      ;;
     *)
-      break
+      # Not a flag, treat as worktree argument
+      worktree_args+=("$1")
+      shift
       ;;
   esac
 done
 
-rmtree "$@"
+# Call rmtree with only the worktree arguments
+rmtree "${worktree_args[@]}"
