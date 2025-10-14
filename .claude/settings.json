@@ -1,4 +1,46 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(chmod:*)",
+      "Bash(fd:*)",
+      "Bash(grep:*)",
+      "Bash(ls:*)",
+      "Bash(mkdir:*)",
+      "Bash(rg:*)",
+      "Bash(selene:*)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:www.lazyvim.org)",
+      "WebSearch",
+      "mcp__context7__get-library-docs",
+      "mcp__context7__resolve-library-id"
+    ],
+    "deny": ["Read(./.env*)", "Bash(sudo:*)"]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "FOCUSED=$(osascript -e 'tell application \"System Events\" to get name of first application process whose frontmost is true' 2>/dev/null | tr '[:upper:]' '[:lower:]'); if [[ \"$FOCUSED\" != *\"wezterm\"* ]] && [[ \"$FOCUSED\" != *\"terminal\"* ]] && [[ \"$FOCUSED\" != *\"iterm\"* ]]; then terminal-notifier -message 'Response ready' -title 'Claude Code' -sound Ping -sender com.anthropic.claudefordesktop -group claude-stop -execute \"osascript -e 'tell application \\\"WezTerm\\\" to activate'\"; fi"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "FOCUSED=$(osascript -e 'tell application \"System Events\" to get name of first application process whose frontmost is true' 2>/dev/null | tr '[:upper:]' '[:lower:]'); if [[ \"$FOCUSED\" != *\"wezterm\"* ]] && [[ \"$FOCUSED\" != *\"terminal\"* ]] && [[ \"$FOCUSED\" != *\"iterm\"* ]]; then jq -r '.message // \"Claude notification\"' | terminal-notifier -title 'Claude Code' -sound Glass -sender com.anthropic.claudefordesktop -group claude-notification -execute \"osascript -e 'tell application \\\"WezTerm\\\" to activate'\"; fi"
+          }
+        ]
+      }
+    ]
+  },
   "env": {
     "DISABLE_TELEMETRY": "1",
     "USE_BUILTIN_RIPGREP": "1",

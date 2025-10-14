@@ -1,4 +1,5 @@
 tap "nikitabobko/tap"
+tap "oven-sh/bun"
 brew "ast-grep"
 brew "bat"
 brew "bfs"
@@ -41,9 +42,14 @@ brew "ripgrep"
 brew "rsync"
 brew "rust"
 brew "sd"
+brew "selene"
 brew "sevenzip"
+brew "shellcheck"
+brew "shfmt"
 brew "starship"
 brew "stow"
+brew "stylua"
+brew "terminal-notifier"
 brew "tlrc"
 brew "tmux"
 brew "tpm"
@@ -55,6 +61,7 @@ brew "yazi"
 brew "yq"
 brew "zimfw"
 brew "zoxide"
+brew "oven-sh/bun/bun"
 cask "1password"
 cask "1password-cli"
 cask "aerospace"
@@ -86,6 +93,7 @@ mas "1Password for Safari", id: 1569813296
 mas "Amphetamine", id: 937984704
 mas "Refined GitHub", id: 1519867270
 mas "Sink It", id: 6449873635
+mas "uBlock Origin Lite", id: 6745342698
 mas "Velja", id: 1607635845
 mas "Wipr", id: 1662217862
 mas "Xcode", id: 497799835
@@ -102,8 +110,6 @@ vscode "docker.docker"
 vscode "donjayamanne.githistory"
 vscode "esbenp.prettier-vscode"
 vscode "firefox-devtools.vscode-firefox-debug"
-vscode "github.copilot"
-vscode "github.copilot-chat"
 vscode "github.remotehub"
 vscode "github.vscode-github-actions"
 vscode "github.vscode-pull-request-github"

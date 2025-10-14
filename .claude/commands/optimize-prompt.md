@@ -1,5 +1,4 @@
 ---
-description: Optimize prompts for maximum effectiveness with Claude Sonnet 4.5
 argument-hint: [prompt or @file]
 allowed-tools: Read, Write, Edit
 ---

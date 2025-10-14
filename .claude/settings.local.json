@@ -17,18 +17,35 @@
       "WebSearch",
       "mcp__context7__get-library-docs",
       "mcp__context7__resolve-library-id",
-      "Bash(git reset:*)"
+      "Bash(git reset:*)",
+      "Bash(cat:*)"
     ],
-    "deny": []
+    "deny": [
+      "Read(./.env*)",
+      "Read(./secrets/**)",
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)"
+    ]
   },
   "hooks": {
-    "PostToolUse": [
+    "Stop": [
       {
         "matcher": "*",
         "hooks": [
           {
             "type": "command",
-            "command": "if command -v osascript >/dev/null 2>&1; then osascript -e 'display notification \"Tool: $CLAUDE_TOOL_NAME completed\" with title \"Claude Code\"'; elif command -v notify-send >/dev/null 2>&1; then notify-send 'Claude Code' \"Tool: $CLAUDE_TOOL_NAME completed\"; fi"
+            "command": "FOCUSED=$(osascript -e 'tell application \"System Events\" to get name of first application process whose frontmost is true' 2>/dev/null | tr '[:upper:]' '[:lower:]'); if [[ \"$FOCUSED\" != *\"wezterm\"* ]] && [[ \"$FOCUSED\" != *\"terminal\"* ]] && [[ \"$FOCUSED\" != *\"iterm\"* ]]; then terminal-notifier -message 'Response ready' -title 'Claude Code' -sound Ping -sender com.anthropic.claudefordesktop -group claude-stop -execute \"osascript -e 'tell application \\\"WezTerm\\\" to activate'\"; fi"
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "FOCUSED=$(osascript -e 'tell application \"System Events\" to get name of first application process whose frontmost is true' 2>/dev/null | tr '[:upper:]' '[:lower:]'); if [[ \"$FOCUSED\" != *\"wezterm\"* ]] && [[ \"$FOCUSED\" != *\"terminal\"* ]] && [[ \"$FOCUSED\" != *\"iterm\"* ]]; then jq -r '.message // \"Claude notification\"' | terminal-notifier -title 'Claude Code' -sound Glass -sender com.anthropic.claudefordesktop -group claude-notification -execute \"osascript -e 'tell application \\\"WezTerm\\\" to activate'\"; fi"
           }
         ]
       }
