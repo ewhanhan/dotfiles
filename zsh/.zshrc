@@ -36,6 +36,7 @@ export HOMEBREW_NO_ENV_HINTS=1
 export HOMEBREW_NO_ANALYTICS=1
 export CONFIG_DIR="$HOME/.config/lazygit"
 export STARSHIP_CONFIG=${HOME}/.config/starship.toml
+export EDITOR='nvim'
 
 path=(
   "$HOME/.local/bin"
