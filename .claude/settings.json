@@ -18,24 +18,22 @@
     "deny": ["Read(./.env*)", "Bash(sudo:*)"]
   },
   "hooks": {
-    "Stop": [
+    "Notification": [
       {
-        "matcher": "*",
         "hooks": [
           {
             "type": "command",
-            "command": "FOCUSED=$(osascript -e 'tell application \"System Events\" to get name of first application process whose frontmost is true' 2>/dev/null | tr '[:upper:]' '[:lower:]'); if [[ \"$FOCUSED\" != *\"wezterm\"* ]] && [[ \"$FOCUSED\" != *\"terminal\"* ]] && [[ \"$FOCUSED\" != *\"iterm\"* ]]; then terminal-notifier -message 'Response ready' -title 'Claude Code' -sound Ping -sender com.anthropic.claudefordesktop -group claude-stop -execute \"osascript -e 'tell application \\\"WezTerm\\\" to activate'\"; fi"
+            "command": "~/.local/bin/cc-notifier.sh"
           }
         ]
       }
     ],
-    "Notification": [
+    "Stop": [
       {
-        "matcher": "*",
         "hooks": [
           {
             "type": "command",
-            "command": "FOCUSED=$(osascript -e 'tell application \"System Events\" to get name of first application process whose frontmost is true' 2>/dev/null | tr '[:upper:]' '[:lower:]'); if [[ \"$FOCUSED\" != *\"wezterm\"* ]] && [[ \"$FOCUSED\" != *\"terminal\"* ]] && [[ \"$FOCUSED\" != *\"iterm\"* ]]; then jq -r '.message // \"Claude notification\"' | terminal-notifier -title 'Claude Code' -sound Glass -sender com.anthropic.claudefordesktop -group claude-notification -execute \"osascript -e 'tell application \\\"WezTerm\\\" to activate'\"; fi"
+            "command": "~/.local/bin/cc-notifier.sh"
           }
         ]
       }
