@@ -17,7 +17,7 @@ local tabline = wezterm.plugin.require('https://github.com/michaelbrusegard/tabl
 
 -- Configuration constants (single source of truth)
 local THEME = 'GruvboxDark'
-local DEFAULT_WORKSPACE = 'main'
+local DEFAULT_WORKSPACE = '~'
 local MAX_FPS = 120
 
 local config = {}
@@ -85,6 +85,7 @@ end)
 -- ──────────────────────────────────────────────────────────────────────────
 local workspace_switcher = wezterm.plugin.require('https://github.com/MLFlexer/smart_workspace_switcher.wezterm')
 workspace_switcher.apply_to_config(config)
+workspace_switcher.zoxide_path = '/opt/homebrew/bin/zoxide'
 
 -- Custom formatter for workspace labels
 workspace_switcher.workspace_formatter = function(label)
