@@ -1,6 +1,6 @@
 [mgr]
 # Layout ratio: [parent, current, preview] - optimized for focus on current directory
-ratio = [1, 4, 3]
+ratio = [1, 2, 4]
 # Always show hidden files (files starting with .)
 show_hidden = true
 # Sort directories first
@@ -19,32 +19,39 @@ linemode = "size"
 mouse_events = ["click", "scroll"]
 
 [preview]
-# Code preview settings
 tab_size = 2
-max_width = 800
-max_height = 600
-# Image preview optimizations
-image_delay = 30
-image_filter = "triangle"
-image_quality = 75
+max_width = 2000
+max_height = 1200
+cache_dir = ""
+ueberzug_scale = 1
+ueberzug_offset = [0, 0, 0, 0]
 
 [opener]
-# Text editor - using nvim from your dotfiles
-edit = [{ run = 'nvim "$@"', desc = "Edit with nvim", block = true }]
-# File opening with system defaults
-open = [{ run = 'open "$1"', desc = "Open", for = "macos" }]
-# Reveal in Finder (macOS)
-reveal = [{ run = 'open -R "$1"', desc = "Reveal in Finder", for = "macos" }]
-# Archive extraction using tar for performance
-extract = [
-  { run = 'tar -xf "$1"', desc = "Extract with tar" },
-  { run = 'unzip "$1"', desc = "Extract zip" },
+edit = [
+  { run = '$EDITOR "$@"', block = true, for = "unix" },
+  { run = 'code "%*"', orphan = true, for = "windows" },
 ]
-# Image viewing with Quick Look
-view = [{ run = 'qlmanage -p "$1"', desc = "Quick Look", for = "macos" }]
+open = [
+  { run = 'xdg-open "$@"', desc = "Open", for = "linux" },
+  { run = 'open "$@"', desc = "Open", for = "macos" },
+  { run = 'start "%1"', orphan = true, desc = "Open", for = "windows" },
+]
+reveal = [
+  { run = 'open -R "$1"', desc = "Reveal", for = "macos" },
+  { run = 'explorer /select,%1', orphan = true, desc = "Reveal", for = "windows" },
+  { run = '''exiftool "$1"; echo "Press enter to exit"; read''', block = true, desc = "Show EXIF", for = "unix" },
+]
+extract = [
+  { run = 'unar "$1"', desc = "Extract here", for = "unix" },
+  { run = 'unar "%1"', desc = "Extract here", for = "windows" },
+]
+play = [
+  { run = 'mpv "$@"', orphan = true, for = "unix" },
+  { run = 'mpv "%1"', orphan = true, for = "windows" },
+  { run = '''mediainfo "$1"; echo "Press enter to exit"; read''', block = true, desc = "Show media info", for = "unix" },
+]
 
 [tasks]
-# Performance tuning
-micro_workers = 10
-macro_workers = 25
-image_alloc = 536870912 # 512MB
+micro_workers = 5
+macro_workers = 10
+bizarre_retry = 5
