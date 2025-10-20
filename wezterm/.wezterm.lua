@@ -52,6 +52,9 @@ config.webgpu_power_preference = 'HighPerformance'
 config.default_workspace = DEFAULT_WORKSPACE
 config.switch_to_last_active_tab_when_closing_tab = true
 
+-- Bell configuration
+config.audible_bell = 'Disabled'
+
 -- ══════════════════════════════════════════════════════════════════════════════
 -- █ PLUGIN LOADING & CONFIGURATION
 -- ══════════════════════════════════════════════════════════════════════════════
@@ -506,7 +509,7 @@ local keys = {
   -- Zoom and close
   { key = 'z', mods = 'LEADER', action = act.TogglePaneZoomState },
   { key = 'x', mods = 'LEADER', action = act.CloseCurrentPane({ confirm = true }) },
-  { key = '!', mods = 'LEADER', action = tmux_actions.MovePaneToNewTab },
+  { key = '!', mods = 'LEADER|SHIFT', action = tmux_actions.MovePaneToNewTab },
 
   -- Quick select
   { key = ' ', mods = 'LEADER', action = act.QuickSelect },
