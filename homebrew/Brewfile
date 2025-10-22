@@ -4,6 +4,7 @@ brew "ast-grep"
 brew "bat"
 brew "bfs"
 brew "btop"
+brew "cmake"
 brew "cocoapods"
 brew "coreutils"
 brew "eza"
@@ -21,6 +22,7 @@ brew "gnu-sed"
 brew "gnupg"
 brew "go"
 brew "grep"
+brew "hyperfine"
 brew "imagemagick"
 brew "jpegoptim"
 brew "jq"
@@ -54,6 +56,7 @@ brew "tlrc"
 brew "tmux"
 brew "tpm"
 brew "tree"
+brew "tree-sitter-cli"
 brew "universal-ctags"
 brew "uv"
 brew "wget"
@@ -95,7 +98,6 @@ mas "Refined GitHub", id: 1519867270
 mas "Sink It", id: 6449873635
 mas "uBlock Origin Lite", id: 6745342698
 mas "Velja", id: 1607635845
-mas "Wipr", id: 1662217862
 mas "Xcode", id: 497799835
 vscode "alefragnani.bookmarks"
 vscode "alefragnani.project-manager"
