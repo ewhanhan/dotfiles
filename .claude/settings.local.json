@@ -2,23 +2,24 @@
   "permissions": {
     "allow": [
       "Bash(brew list:*)",
+      "Bash(cat:*)",
       "Bash(chmod:*)",
-      "Bash(fc-list:*)",
+      "Bash(echo:*)",
       "Bash(fd:*)",
-      "Bash(find:*)",
+      "Bash(git:*)",
       "Bash(grep:*)",
       "Bash(ls:*)",
       "Bash(mkdir:*)",
       "Bash(rg:*)",
       "Bash(selene:*)",
-      "Bash(tmux source-file:*)",
+      "Bash(tmux:*)",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:www.lazyvim.org)",
       "WebSearch",
       "mcp__context7__get-library-docs",
       "mcp__context7__resolve-library-id",
-      "Bash(git reset:*)",
-      "Bash(cat:*)"
+      "Bash(.specify/scripts/bash/check-prerequisites.sh:*)",
+      "Bash(.specify/scripts/bash/create-new-feature.sh:*)"
     ],
     "deny": [
       "Read(./.env*)",
