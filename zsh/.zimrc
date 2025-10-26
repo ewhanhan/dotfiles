@@ -33,6 +33,10 @@ zmodule joke/zim-starship
 # Completion
 #
 
+if [[ -d /opt/homebrew/share/zsh ]] ; then
+    zmodule /opt/homebrew/share/zsh --fpath site-functions
+fi
+
 zmodule zsh-users/zsh-completions --fpath src
 zmodule completion
 zmodule Aloxaf/fzf-tab
