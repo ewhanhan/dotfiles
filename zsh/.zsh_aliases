@@ -133,6 +133,9 @@ alias move="rsync -avz --progress -h --remove-source-files"
 alias update="rsync -avzu --progress -h"
 alias synchronize="rsync -avzu --delete --progress -h"
 
+# Public IP address (IPv4)
+alias myip="curl -4 -s ifconfig.me; echo"
+
 ############################ Master Update Function ############################
 
 # Master update command - defined at bottom after all dependencies
