@@ -77,7 +77,7 @@ wezterm.on('modal.exit', function(_, window, pane)
   local title = basename(window:active_workspace())
   window:set_right_status(wezterm.format({
     { Attribute = { Intensity = 'Bold' } },
-    { Foreground = { Color = config.colors.colors.ansi[5] } },
+    { Foreground = { Color = config.colors.ansi[5] } },
     { Text = title .. '  ' },
   }))
   modal.reset_window_title(pane)
@@ -98,6 +98,11 @@ workspace_switcher.workspace_formatter = function(label)
   })
 end
 
+-- Color scheme (coordinated with tmux and Neovim)
+-- NOTE: color_scheme disabled to allow custom color overrides (copy mode, etc.)
+-- config.color_scheme = THEME
+-- Extract colors table for use in custom configurations
+config.colors = wezterm.color.get_builtin_schemes()[THEME]
 -- ──────────────────────────────────────────────────────────────────────────
 -- Tabline Plugin (tmux-like status bar)
 -- ──────────────────────────────────────────────────────────────────────────
@@ -143,10 +148,21 @@ tabline.apply_to_config(config)
 -- ══════════════════════════════════════════════════════════════════════════════
 -- Native visual configuration: colors, window decorations, and tab bar
 
--- Color scheme (coordinated with tmux and Neovim)
-config.color_scheme = THEME
--- Extract colors table for use in custom configurations
-config.colors = wezterm.color.get_builtin_schemes()[THEME]
+-- Copy mode & search mode highlight colors (Gruvbox-themed)
+config.colors.copy_mode_active_highlight_bg = { Color = '#d65d0e' } -- Orange: active selection bg
+config.colors.copy_mode_active_highlight_fg = { Color = '#282828' } -- Dark: active selection fg
+config.colors.copy_mode_inactive_highlight_bg = { Color = '#458588' } -- Blue: inactive selection bg (all search matches)
+config.colors.copy_mode_inactive_highlight_fg = { Color = '#ebdbb2' } -- Light: inactive selection fg
+
+-- Selection colors (used for current search match when navigating with n/N)
+config.colors.selection_bg = '#fabd2f' -- Gruvbox yellow: current focused search match bg
+config.colors.selection_fg = '#282828' -- Gruvbox dark: current focused search match fg
+
+-- Quick select mode highlight colors (Gruvbox-themed)
+config.colors.quick_select_label_bg = { Color = '#b16286' } -- Purple: label background
+config.colors.quick_select_label_fg = { Color = '#fbf1c7' } -- Light: label foreground
+config.colors.quick_select_match_bg = { Color = '#689d6a' } -- Aqua: match background
+config.colors.quick_select_match_fg = { Color = '#282828' } -- Dark: match foreground
 
 -- Tab bar configuration (native settings)
 config.enable_scroll_bar = false
