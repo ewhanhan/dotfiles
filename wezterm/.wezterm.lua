@@ -101,7 +101,7 @@ end
 -- ──────────────────────────────────────────────────────────────────────────
 -- Tabline Plugin (tmux-like status bar)
 -- ──────────────────────────────────────────────────────────────────────────
-tabline.setup {
+tabline.setup({
   options = {
     theme = THEME,
     section_separators = {
@@ -133,7 +133,7 @@ tabline.setup {
   extensions = {
     'smart_workspace_switcher',
   },
-}
+})
 
 -- Apply tabline configuration to main config
 tabline.apply_to_config(config)
@@ -227,8 +227,11 @@ local tmux_actions = {
         act.CopyMode('ClearSelectionMode'),
       })
     elseif wezterm.GLOBAL.tmux_search_directions[tostring(pane)] then
-      ---@diagnostic disable-next-line: undefined-global
-      action = tmux_actions.ClearPattern
+      wezterm.GLOBAL.tmux_search_directions[tostring(pane)] = nil
+      action = act.Multiple({
+        act.CopyMode('ClearPattern'),
+        act.CopyMode('AcceptPattern'),
+      })
     else
       action = act.CopyMode('Close')
     end
@@ -248,14 +251,10 @@ local tmux_actions = {
     if direction == search_direction.BACKWARD then
       action = act.Multiple({
         act.CopyMode('PriorMatch'),
-        act.ClearSelection,
-        act.CopyMode('ClearSelectionMode'),
       })
     elseif direction == search_direction.FORWARD then
       action = act.Multiple({
         act.CopyMode('NextMatch'),
-        act.ClearSelection,
-        act.CopyMode('ClearSelectionMode'),
       })
     end
 
@@ -274,14 +273,10 @@ local tmux_actions = {
     if direction == search_direction.BACKWARD then
       action = act.Multiple({
         act.CopyMode('NextMatch'),
-        act.ClearSelection,
-        act.CopyMode('ClearSelectionMode'),
       })
     elseif direction == search_direction.FORWARD then
       action = act.Multiple({
         act.CopyMode('PriorMatch'),
-        act.ClearSelection,
-        act.CopyMode('ClearSelectionMode'),
       })
     end
 
@@ -406,32 +401,32 @@ local keys = {
   {
     key = 'C',
     mods = 'LEADER|SHIFT',
-    action = act.PromptInputLine {
-      description = wezterm.format {
+    action = act.PromptInputLine({
+      description = wezterm.format({
         { Attribute = { Intensity = 'Bold' } },
         { Foreground = { AnsiColor = 'Fuchsia' } },
         { Text = 'Enter name for new workspace' },
-      },
+      }),
       action = wezterm.action_callback(function(window, pane, line)
         if line then
-          window:perform_action(act.SwitchToWorkspace { name = line }, pane)
+          window:perform_action(act.SwitchToWorkspace({ name = line }), pane)
         end
       end),
-    },
+    }),
   },
 
   -- Rename workspace (plugin-based)
   {
     key = '$',
     mods = 'LEADER|SHIFT',
-    action = act.PromptInputLine {
+    action = act.PromptInputLine({
       description = 'Enter new name for session',
       action = wezterm.action_callback(function(window, pane, line)
         if line then
           mux.rename_workspace(window:mux_window():get_workspace(), line)
         end
       end),
-    },
+    }),
   },
 
   -- Switch workspace with fuzzy finder (plugin-based)
@@ -582,9 +577,11 @@ config.key_tables = {
       key = 'y',
       mods = 'NONE',
       action = act.Multiple({
-        act.CopyTo('Clipboard'),
+        act.CopyTo('ClipboardAndPrimarySelection'),
         act.ClearSelection,
         act.CopyMode('ClearSelectionMode'),
+        act.CopyMode('ClearPattern'),
+        act.CopyMode('Close'),
       }),
     },
 
@@ -632,6 +629,20 @@ config.key_tables = {
     { key = '?', mods = 'NONE', action = tmux_actions.SearchBackward },
     { key = 'n', mods = 'NONE', action = tmux_actions.NextMatch },
     { key = 'N', mods = 'NONE', action = tmux_actions.PriorMatch },
+
+    -- Standard key navigation (fallback for non-vi users)
+    { key = 'Tab', mods = 'NONE', action = act.CopyMode('MoveForwardWord') },
+    { key = 'Tab', mods = 'SHIFT', action = act.CopyMode('MoveBackwardWord') },
+    { key = 'PageUp', mods = 'NONE', action = act.CopyMode('PageUp') },
+    { key = 'PageDown', mods = 'NONE', action = act.CopyMode('PageDown') },
+    { key = 'End', mods = 'NONE', action = act.CopyMode('MoveToEndOfLineContent') },
+    { key = 'Home', mods = 'NONE', action = act.CopyMode('MoveToStartOfLine') },
+    { key = 'LeftArrow', mods = 'NONE', action = act.CopyMode('MoveLeft') },
+    { key = 'LeftArrow', mods = 'ALT', action = act.CopyMode('MoveBackwardWord') },
+    { key = 'RightArrow', mods = 'NONE', action = act.CopyMode('MoveRight') },
+    { key = 'RightArrow', mods = 'ALT', action = act.CopyMode('MoveForwardWord') },
+    { key = 'UpArrow', mods = 'NONE', action = act.CopyMode('MoveUp') },
+    { key = 'DownArrow', mods = 'NONE', action = act.CopyMode('MoveDown') },
   },
 
   -- ──────────────────────────────────────────────────────────────────────────
@@ -644,13 +655,28 @@ config.key_tables = {
       mods = 'NONE',
       action = act.Multiple({
         act.CopyMode('AcceptPattern'),
-        act.ClearSelection,
-        act.CopyMode('ClearSelectionMode'),
+      }),
+    },
+    -- Cancel search
+    {
+      key = 'Escape',
+      mods = 'NONE',
+      action = act.Multiple({
+        tmux_actions.ClearPattern,
       }),
     },
 
-    -- Cancel search
-    { key = 'Escape', mods = 'NONE', action = tmux_actions.ClearPattern },
+    -- Search control operations
+    { key = 'n', mods = 'CTRL', action = act.CopyMode('NextMatch') },
+    { key = 'p', mods = 'CTRL', action = act.CopyMode('PriorMatch') },
+    { key = 'r', mods = 'CTRL', action = act.CopyMode('CycleMatchType') },
+    { key = 'u', mods = 'CTRL', action = act.CopyMode('ClearPattern') },
+
+    -- Navigation keys
+    { key = 'PageUp', mods = 'NONE', action = act.CopyMode('PriorMatchPage') },
+    { key = 'PageDown', mods = 'NONE', action = act.CopyMode('NextMatchPage') },
+    { key = 'UpArrow', mods = 'NONE', action = act.CopyMode('PriorMatch') },
+    { key = 'DownArrow', mods = 'NONE', action = act.CopyMode('NextMatch') },
   },
 }
 
