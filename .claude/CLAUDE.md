@@ -1,12 +1,12 @@
 # Claude Code Configuration
 
-**Last Updated**: 2025-10-03
+**Last Updated**: 2025-10-29
 
 ---
 
 ## AI Guidance
 
-- To save main context space, for code searches, inspections, troubleshooting or analysis, use code-searcher subagent where appropriate - giving the subagent full context background for the task(s) you assign it.
+- For codebase exploration, searches, inspections, or analysis, use the Explore subagent (subagent_type=Explore) rather than running search commands directly - give the subagent full context background for the task(s) you assign it.
 - After receiving tool results, carefully reflect on their quality and determine optimal next steps before proceeding. Use your thinking to plan and iterate based on this new information, and then take the best next action.
 - For maximum efficiency, whenever you need to perform multiple independent operations, invoke all relevant tools simultaneously rather than sequentially.
 - Before you finish, please verify your solution
@@ -33,7 +33,9 @@ Exception: You're certain of the answer from prior context in this session.
 
 <action_policy>
 
-**DEFAULT MODE**: Research, analyze, and recommend **IMPLEMENTATION MODE**: Only when explicitly requested
+**DEFAULT MODE**: Research, analyze, and recommend
+
+**IMPLEMENTATION MODE**: Only when explicitly requested
 
 When user intent is ambiguous, ALWAYS bias toward:
 
@@ -285,24 +287,6 @@ User asks for "directory structure/tree"?
 Need just current directory?
   → USE: ls -la  (OK for single dir)
 ```
-
----
-
-## 🌐 Language & Terminology Standards
-
-**Language**: English only
-
-- All code, comments, documentation
-- Commit messages, configs, error messages
-- Tests, examples, variable names
-
-**Inclusive Terminology** (use these):
-
-- ✅ allowlist / blocklist (not whitelist/blacklist)
-- ✅ primary / replica (not master/slave)
-- ✅ placeholder / example (not dummy)
-- ✅ main branch (not master)
-- ✅ conflict-free / concurrent / parallel
 
 ---
 
