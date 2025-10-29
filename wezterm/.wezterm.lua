@@ -137,6 +137,7 @@ tabline.setup({
   },
   extensions = {
     'smart_workspace_switcher',
+    'presentation',
   },
 })
 
@@ -577,6 +578,19 @@ table.insert(keys, { key = 'w', mods = 'CMD', action = act.CloseCurrentPane({ co
 
 -- Apply all keybindings to config
 config.keys = keys
+
+-- ──────────────────────────────────────────────────────────────────────────
+-- Presentation Plugin (presentation mode with font scaling)
+-- ──────────────────────────────────────────────────────────────────────────
+-- Applied after config.keys to ensure keybindings aren't overwritten
+local presentation = wezterm.plugin.require('https://github.com/Xarvex/presentation.wez')
+
+presentation.apply_to_config(config, {
+  font_size_multiplier = 1.2,
+  presentation = {
+    keybind = { key = 'm', mods = 'LEADER' },
+  },
+})
 
 -- ══════════════════════════════════════════════════════════════════════════════
 -- █ KEY TABLES (MODAL KEYBINDINGS)
