@@ -579,6 +579,22 @@ table.insert(keys, { key = 'w', mods = 'CMD', action = act.CloseCurrentPane({ co
 -- Apply all keybindings to config
 config.keys = keys
 
+-- macOS-specific mouse bindings for link handling
+config.mouse_bindings = {
+  -- CMD+Click to open links
+  {
+    event = { Up = { streak = 1, button = 'Left' } },
+    mods = 'CMD',
+    action = act.OpenLinkAtMouseCursor,
+  },
+  -- Disable the 'Down' event of CMD+Click to avoid weird program behaviors
+  {
+    event = { Down = { streak = 1, button = 'Left' } },
+    mods = 'CMD',
+    action = act.Nop,
+  },
+}
+
 -- ──────────────────────────────────────────────────────────────────────────
 -- Presentation Plugin (presentation mode with font scaling)
 -- ──────────────────────────────────────────────────────────────────────────
