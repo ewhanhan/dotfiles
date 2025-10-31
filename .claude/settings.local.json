@@ -19,7 +19,8 @@
       "mcp__context7__get-library-docs",
       "mcp__context7__resolve-library-id",
       "Bash(.specify/scripts/bash/check-prerequisites.sh:*)",
-      "Bash(.specify/scripts/bash/create-new-feature.sh:*)"
+      "Bash(.specify/scripts/bash/create-new-feature.sh:*)",
+      "Bash(hyperfine:*)"
     ],
     "deny": [
       "Read(./.env*)",

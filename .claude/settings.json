@@ -1,4 +1,10 @@
 {
+  "env": {
+    "DISABLE_TELEMETRY": "1",
+    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1",
+    "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "0"
+  },
+  "includeCoAuthoredBy": false,
   "permissions": {
     "allow": [
       "Bash(cat:*)",
@@ -15,9 +21,23 @@
       "mcp__context7__get-library-docs",
       "mcp__context7__resolve-library-id"
     ],
-    "deny": ["Read(./.env*)", "Bash(sudo:*)"]
+    "deny": [
+      "Read(./.env*)",
+      "Bash(sudo:*)"
+    ]
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.dotfiles/.claude/scripts/bash_command_validator.py"
+          }
+        ]
+      }
+    ],
     "Notification": [
       {
         "hooks": [
@@ -39,16 +59,13 @@
       }
     ]
   },
-  "env": {
-    "DISABLE_TELEMETRY": "1",
-    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1",
-    "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "0"
-  },
-  "includeCoAuthoredBy": false,
   "statusLine": {
     "type": "command",
     "command": "bunx -y ccstatusline@latest",
     "padding": 0
+  },
+  "enabledPlugins": {
+    "pr-review-toolkit@claude-code-plugins": true
   },
   "alwaysThinkingEnabled": true
 }
