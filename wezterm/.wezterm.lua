@@ -575,6 +575,7 @@ end
 -- macOS-specific keybindings for native feel
 
 table.insert(keys, { key = 'w', mods = 'CMD', action = act.CloseCurrentPane({ confirm = true }) }) -- CMD+W closes current pane only
+table.insert(keys, { key = 'Enter', mods = 'SHIFT', action = wezterm.action({ SendString = '\x1b\r' }) })
 
 -- Apply all keybindings to config
 config.keys = keys
