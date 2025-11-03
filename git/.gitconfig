@@ -34,12 +34,13 @@
   autostash = true
 
 [delta]
-  navigate = true
-  line-numbers = true
-  true-color = always
   colorMoved = default
+  hunk-header-style = omit
+  line-numbers = true
+  navigate = true
   side-by-side = true
   syntax-theme = "gruvbox-dark"
+  true-color = always
 
 [interactive]
   diffFilter = delta --color-only
