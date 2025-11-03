@@ -1,13 +1,14 @@
 git:
   overrideGpg: true
-  paging:
-    colorArg: always
-    pager: delta --dark --paging=never
+  pagers:
+    - pager: delta --dark --paging=never --line-numbers --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}"
 gui:
   border: rounded
-  showBottomLine: false
   nerdFontsVersion: "3"
+  showBottomLine: false
   showCommandLog: false
+  showListFooter: false
+  showRandomTip: false
 os:
   editPreset: "nvim"
 
