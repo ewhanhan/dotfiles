@@ -255,26 +255,26 @@ fi
 
 ## Feature Comparison
 
-| Feature | Original | Optimized | Improvement |
-| --- | --- | --- | --- |
-| **Structure** |
-| File organization | Single file | 7 files | Progressive disclosure |
-| Main file lines | 800+ | 264 | 67% reduction |
-| Total documentation | ~1000 lines | 4,183 lines | 4x more comprehensive |
-| **Performance** |
-| Git invocations | 15-20 | 6-8 | 60% reduction |
-| Parsing strategy | Mixed | Null-delimited | Safe & reliable |
-| Status command | 3 calls | 1 call | 66% reduction |
-| **Features** |
-| Cohesion analysis | Manual | Automatic | Score 0-100 |
-| Type detection | Manual | Auto + confidence | 70-85% accuracy |
-| Secret detection | Basic patterns | Context-aware | Multi-layer |
-| Split suggestions | None | Automatic | Score-based |
-| **Quality** |
-| Examples | Minimal | 40+ complete | Comprehensive |
-| Edge cases | Some | Extensive | Production-ready |
-| Error handling | Basic | Defensive | Robust |
-| Documentation | Inline | Reference files | Organized |
+| Feature              | Original       | Optimized         | Improvement            |
+|----------------------|----------------|-------------------|------------------------|
+| **Structure**        |                |                   |                        |
+| File organization    | Single file    | 7 files           | Progressive disclosure |
+| Main file lines      | 800+           | 264               | 67% reduction          |
+| Total documentation  | ~1000 lines    | 4,183 lines       | 4x more comprehensive  |
+| **Performance**      |                |                   |                        |
+| Git invocations      | 15-20          | 6-8               | 60% reduction          |
+| Parsing strategy     | Mixed          | Null-delimited    | Safe & reliable        |
+| Status command       | 3 calls        | 1 call            | 66% reduction          |
+| **Features**         |                |                   |                        |
+| Cohesion analysis    | Manual         | Automatic         | Score 0-100            |
+| Type detection       | Manual         | Auto + confidence | 70-85% accuracy        |
+| Secret detection     | Basic patterns | Context-aware     | Multi-layer            |
+| Split suggestions    | None           | Automatic         | Score-based            |
+| **Quality**          |                |                   |                        |
+| Examples             | Minimal        | 40+ complete      | Comprehensive          |
+| Edge cases           | Some           | Extensive         | Production-ready       |
+| Error handling       | Basic          | Defensive         | Robust                 |
+| Documentation        | Inline         | Reference files   | Organized              |
 
 ---
 

@@ -370,18 +370,18 @@ const categories = {
 
 ## Comparison: Original vs Optimized
 
-| Aspect | Original | Optimized | Improvement |
-|--------|----------|-----------|-------------|
-| Main file lines | 800+ | 264 | 67% reduction |
-| Git invocations | 15-20 | 6-8 | 60% reduction |
-| Structure | Single file | 6 files + references | Progressive disclosure |
-| Command format | Various | Null-delimited (`-z`) | Safe parsing |
-| Status command | 3 calls | 1 call | 66% reduction |
-| Secret detection | Basic | Context-aware | Advanced patterns |
-| Type detection | Manual | Auto + confidence | Intelligent |
-| Cohesion analysis | None | Automatic scoring | New feature |
-| Documentation | Inline comments | Reference files | Organized |
-| Examples | Minimal | Comprehensive | 40+ examples |
+| Aspect            | Original        | Optimized             | Improvement           |
+|-------------------|-----------------|---------------------- |-----------------------|
+| Main file lines   | 800+            | 264                   | 67% reduction         |
+| Git invocations   | 15-20           | 6-8                   | 60% reduction         |
+| Structure         | Single file     | 6 files + references  | Progressive disclosure|
+| Command format    | Various         | Null-delimited (`-z`) | Safe parsing          |
+| Status command    | 3 calls         | 1 call                | 66% reduction         |
+| Secret detection  | Basic           | Context-aware         | Advanced patterns     |
+| Type detection    | Manual          | Auto + confidence     | Intelligent           |
+| Cohesion analysis | None            | Automatic scoring     | New feature           |
+| Documentation     | Inline comments | Reference files       | Organized             |
+| Examples          | Minimal         | Comprehensive         | 40+ examples          |
 
 ## Best Practices
 

@@ -155,7 +155,9 @@ See [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) for examples.
 
 ## Phase 6: Quality Validation
 
-**Format:** type valid, scope format, subject ≤50 chars, lowercase, imperative, no period **Content:** Avoid vague ("WIP", "fix stuff"), use specific descriptions
+**Format:** type valid, scope format, subject ≤50 chars, lowercase, imperative, no period
+
+**Content:** Avoid vague ("WIP", "fix stuff"), use specific descriptions
 
 **Output:** Quality score (0-10), team consistency percentage
 
