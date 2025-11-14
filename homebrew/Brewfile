@@ -1,5 +1,7 @@
+tap "buo/cask-upgrade"
 tap "nikitabobko/tap"
 tap "oven-sh/bun"
+brew "asitop"
 brew "ast-grep"
 brew "bat"
 brew "bfs"
