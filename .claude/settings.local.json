@@ -20,7 +20,8 @@
       "mcp__context7__resolve-library-id",
       "Bash(.specify/scripts/bash/check-prerequisites.sh:*)",
       "Bash(.specify/scripts/bash/create-new-feature.sh:*)",
-      "Bash(hyperfine:*)"
+      "Bash(hyperfine:*)",
+      "Skill(git-commit-pro)"
     ],
     "deny": [
       "Read(./.env*)",
