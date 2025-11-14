@@ -85,25 +85,7 @@ const branchPatterns = {
 };
 ```
 
-### Step 4: Team Pattern Analysis
-
-```bash
-git log --format='%s' -100
-```
-
-**Learn from history:**
-```javascript
-const recentCommits = output.split('\n').filter(Boolean);
-const typePattern = /^(feat|fix|docs|style|refactor|perf|test|chore|ci|security|revert)(\(.+?\))?:/i;
-
-const typeFrequency = recentCommits.reduce((acc, msg) => {
-  const match = msg.match(typePattern);
-  if (match) acc[match[1].toLowerCase()] = (acc[match[1].toLowerCase()] || 0) + 1;
-  return acc;
-}, {});
-```
-
-### Step 5: Confidence Scoring
+### Step 4: Confidence Scoring
 
 Combine all signals with weights:
 ```javascript
@@ -125,8 +107,7 @@ function detectType(analysis) {
   applyFilePatterns(scores, analysis);
   applyContentPatterns(scores, analysis);
   applyBranchPatterns(scores, analysis);
-  applyTeamPatterns(scores, analysis);
-  
+
   // Find highest scoring type
   const sorted = Object.entries(scores)
     .sort((a, b) => b[1] - a[1]);
@@ -510,11 +491,10 @@ This reverts commit a1b2c3d4.
 
 ```javascript
 const weights = {
-  filePatterns: 0.3,      // 30% - what files changed
-  contentPatterns: 0.25,  // 25% - how content changed
+  filePatterns: 0.35,     // 35% - what files changed
+  contentPatterns: 0.30,  // 30% - how content changed
   branchName: 0.25,       // 25% - branch naming
-  teamPatterns: 0.15,     // 15% - team conventions
-  changeSize: 0.05        // 5% - magnitude
+  changeSize: 0.10        // 10% - magnitude
 };
 ```
 
@@ -525,7 +505,7 @@ const weights = {
 - Strong file pattern match
 - Clear content indicators
 - Branch name aligns
-- Team uses this type frequently
+- Multiple signals agree
 
 70-89: High Confidence
 - Good file pattern match
@@ -736,7 +716,7 @@ When detecting type:
 - [ ] Analyze file patterns first (strongest signal)
 - [ ] Check content for keywords and patterns
 - [ ] Consider branch naming convention
-- [ ] Learn from team's commit history
+- [ ] Evaluate change magnitude as a signal
 - [ ] Calculate weighted confidence score
 - [ ] Present clear recommendation or alternatives
 - [ ] Suggest splitting if multiple types apply

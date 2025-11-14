@@ -70,7 +70,7 @@ git add .
 ## Workflow Phases
 
 ```
-1. Repository Context    → Gather git state, team patterns
+1. Repository Context    → Gather git state and project info
 2. Change Analysis       → Assess cohesion, categorize files
 3. Staging Verification  → Check for issues, secrets, conflicts
 4. Type & Scope          → Auto-detect conventional commit type
@@ -102,7 +102,7 @@ Detects conventional commit type from:
 - File patterns (new files → feat, test files → test)
 - Content analysis (bug fix patterns → fix)
 - Branch naming (fix/... → fix, feature/... → feat)
-- Team patterns (learns from 100 recent commits)
+- Change magnitude (large changes → feat, small → fix)
 
 Confidence levels:
 - 90-100%: Very high confidence
@@ -124,15 +124,6 @@ Confidence scoring prevents false positives:
 - 60-79%: Strong warning, require confirmation
 - 40-59%: Suggestion, allow proceed
 - 0-39%: Ignore (likely false positive)
-
-### Team Pattern Learning
-
-Analyzes team's commit history to suggest:
-- Common scopes (auth, api, ui, db)
-- Conventional commit adoption rate
-- Issue reference patterns (#123, JIRA-456)
-- Message style preferences
-- Average subject length
 
 ### Message Quality Validation
 
@@ -399,7 +390,7 @@ const categories = {
 3. **Cache git results** when making multiple queries
 4. **Handle errors gracefully** with `|| true` pattern
 5. **Present clear choices** rather than auto-executing
-6. **Learn from team patterns** for consistency
+6. **Use confidence scoring** to guide type detection
 7. **Block on high-confidence secrets** to prevent leaks
 8. **Split logically** when cohesion is low
 9. **Provide context** in commit bodies for complex changes
@@ -441,11 +432,18 @@ Ideas for improvement:
 2. Enhance type detection accuracy
 3. Improve cohesion scoring algorithm
 4. Add language-specific file categorization
-5. Extend team pattern learning
+5. Add monorepo-specific scope detection
 
 ## Version History
 
-**v2.0.0** (Current)
+**v2.1.0** (Current)
+- Removed team pattern learning for simplification
+- Redistributed type detection weights for stronger signals
+- Faster execution (one less git command)
+- Works perfectly in new repositories
+- Clearer, more maintainable codebase
+
+**v2.0.0**
 - Complete rewrite following Anthropic best practices
 - 500-line rule compliance
 - Progressive disclosure pattern
@@ -466,7 +464,7 @@ This skill is provided as-is for use with Claude Code.
 
 ---
 
-**Status:** Production Ready ✅  
-**Version:** 2.0.0  
-**Last Updated:** 2025-11-13  
+**Status:** Production Ready ✅
+**Version:** 2.1.0
+**Last Updated:** 2025-11-14
 **Maintainer:** Skill optimization assistant
