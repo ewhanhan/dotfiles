@@ -16,12 +16,14 @@ Complete guide for analyzing change cohesion and deciding whether to split commi
 ### Single Responsibility
 
 **High Cohesion:** All changes serve ONE logical purpose
+
 - Easy to review: reviewer understands purpose immediately
 - Easy to revert: removing commit undoes exactly one thing
 - Easy to cherry-pick: can apply to other branches safely
 - Clear history: git log tells clear story
 
 **Low Cohesion:** Multiple unrelated changes mixed
+
 - Hard to review: reviewer must context-switch
 - Hard to revert: need some changes but not others
 - Dangerous to cherry-pick: brings unwanted changes
@@ -30,6 +32,7 @@ Complete guide for analyzing change cohesion and deciding whether to split commi
 ### Atomic Commits
 
 Each commit should be:
+
 - **Complete:** Works and builds independently
 - **Focused:** Single logical change
 - **Testable:** Can verify change in isolation
@@ -42,6 +45,7 @@ Each commit should be:
 ### File Category Analysis
 
 **Analyze staged files:**
+
 ```bash
 git diff --staged --name-status -z
 ```
@@ -50,70 +54,84 @@ git diff --staged --name-status -z
 
 ```javascript
 const categories = {
-  source: files.filter(f => /\.(ts|js|py|go|rs|java|cpp|c|rb|php|swift|kt)$/.test(f)),
-  tests: files.filter(f => /\.(test|spec)\.|__tests__|\/tests?\//.test(f)),
-  docs: files.filter(f => /\.(md|rst|adoc)$|\/docs\//.test(f)),
-  config: files.filter(f => /\.(json|ya?ml|toml|ini|env)$|^\./.test(f)),
-  styles: files.filter(f => /\.(css|scss|sass|less|styl)$/.test(f)),
-  build: files.filter(f => /Dockerfile|Makefile|\.github\/|\.gitlab-ci/.test(f)),
-  types: files.filter(f => /\.d\.ts$|\/types\//.test(f)),
-  deps: files.filter(f => /package\.json|requirements\.txt|Cargo\.toml|go\.mod/.test(f))
+  source: files.filter((f) =>
+    /\.(ts|js|py|go|rs|java|cpp|c|rb|php|swift|kt)$/.test(f),
+  ),
+  tests: files.filter((f) => /\.(test|spec)\.|__tests__|\/tests?\//.test(f)),
+  docs: files.filter((f) => /\.(md|rst|adoc)$|\/docs\//.test(f)),
+  config: files.filter((f) => /\.(json|ya?ml|toml|ini|env)$|^\./.test(f)),
+  styles: files.filter((f) => /\.(css|scss|sass|less|styl)$/.test(f)),
+  build: files.filter((f) =>
+    /Dockerfile|Makefile|\.github\/|\.gitlab-ci/.test(f),
+  ),
+  types: files.filter((f) => /\.d\.ts$|\/types\//.test(f)),
+  deps: files.filter((f) =>
+    /package\.json|requirements\.txt|Cargo\.toml|go\.mod/.test(f),
+  ),
 };
 ```
 
 **Calculate distribution:**
+
 ```javascript
 const total = files.length;
 const distribution = Object.entries(categories).map(([type, files]) => ({
   type,
   count: files.length,
-  percentage: (files.length / total * 100).toFixed(0)
+  percentage: ((files.length / total) * 100).toFixed(0),
 }));
 ```
 
 ### Change Magnitude Analysis
 
 **Get change statistics:**
+
 ```bash
 git diff --staged --numstat -z
 ```
 
 **Parse and analyze:**
+
 ```javascript
 // Format: additions\tdeletions\tfilename\0
-const stats = output.split('\0').map(entry => {
-  const [add, del, path] = entry.split('\t');
-  return {
-    path,
-    additions: parseInt(add) || 0,
-    deletions: parseInt(del) || 0,
-    total: (parseInt(add) || 0) + (parseInt(del) || 0)
-  };
-}).sort((a, b) => b.total - a.total);
+const stats = output
+  .split("\0")
+  .map((entry) => {
+    const [add, del, path] = entry.split("\t");
+    return {
+      path,
+      additions: parseInt(add) || 0,
+      deletions: parseInt(del) || 0,
+      total: (parseInt(add) || 0) + (parseInt(del) || 0),
+    };
+  })
+  .sort((a, b) => b.total - a.total);
 
 const totalChanges = stats.reduce((sum, s) => sum + s.total, 0);
 const largestFile = stats[0];
-const largestPercentage = (largestFile.total / totalChanges * 100).toFixed(0);
+const largestPercentage = ((largestFile.total / totalChanges) * 100).toFixed(0);
 ```
 
 ### Directory Scope Analysis
 
 **Blast radius calculation:**
+
 ```bash
 git diff --staged --name-only -z | xargs -0 dirname | sort -u
 ```
 
 **Analyze:**
+
 ```javascript
-const directories = [...new Set(files.map(f => path.dirname(f)))];
-const moduleCount = directories.filter(d => d.includes('src/')).length;
-const topLevelDirs = [...new Set(directories.map(d => d.split('/')[0]))];
+const directories = [...new Set(files.map((f) => path.dirname(f)))];
+const moduleCount = directories.filter((d) => d.includes("src/")).length;
+const topLevelDirs = [...new Set(directories.map((d) => d.split("/")[0]))];
 
 // High blast radius = likely low cohesion
 const blastRadius = {
   directories: directories.length,
   modules: moduleCount,
-  topLevel: topLevelDirs.length
+  topLevel: topLevelDirs.length,
 };
 ```
 
@@ -126,12 +144,13 @@ const blastRadius = {
 ```javascript
 function calculateCohesionScore(analysis) {
   let score = 100;
-  
+
   // Category diversity penalty
-  const activeCategories = Object.values(analysis.categories)
-    .filter(files => files.length > 0).length;
+  const activeCategories = Object.values(analysis.categories).filter(
+    (files) => files.length > 0,
+  ).length;
   if (activeCategories > 3) score -= (activeCategories - 3) * 15;
-  
+
   // Blast radius penalty
   if (analysis.blastRadius.topLevel > 2) {
     score -= (analysis.blastRadius.topLevel - 2) * 10;
@@ -139,21 +158,26 @@ function calculateCohesionScore(analysis) {
   if (analysis.blastRadius.modules > 5) {
     score -= (analysis.blastRadius.modules - 5) * 5;
   }
-  
+
   // Large change penalty
   if (analysis.totalChanges > 1000) {
-    score -= Math.min(30, Math.floor((analysis.totalChanges - 1000) / 500) * 10);
+    score -= Math.min(
+      30,
+      Math.floor((analysis.totalChanges - 1000) / 500) * 10,
+    );
   }
-  
+
   // Mixed concerns penalty
   const hasDeps = analysis.categories.deps.length > 0;
   const hasSource = analysis.categories.source.length > 0;
   const hasTests = analysis.categories.tests.length > 0;
   const hasDocs = analysis.categories.docs.length > 0;
-  
-  const concerns = [hasDeps, hasSource, hasTests, hasDocs].filter(Boolean).length;
+
+  const concerns = [hasDeps, hasSource, hasTests, hasDocs].filter(
+    Boolean,
+  ).length;
   if (concerns > 2) score -= (concerns - 2) * 10;
-  
+
   return Math.max(0, score);
 }
 ```
@@ -174,6 +198,7 @@ function calculateCohesionScore(analysis) {
 **Pattern:** Separate different types of changes
 
 **Example:**
+
 ```
 Changes detected:
 - deps: package.json (add jsonwebtoken)
@@ -189,6 +214,7 @@ Split into:
 ```
 
 **When to use:**
+
 - Clear separation between dep updates, features, tests, docs
 - Each type can be reviewed independently
 - Different reviewers for different types (e.g., security for deps)
@@ -198,6 +224,7 @@ Split into:
 **Pattern:** Separate changes by module/directory
 
 **Example:**
+
 ```
 Changes in multiple modules:
 - src/auth/ (authentication system)
@@ -213,6 +240,7 @@ Split into:
 ```
 
 **When to use:**
+
 - Changes span multiple distinct modules
 - Each module change is independent
 - Different module owners/experts
@@ -222,6 +250,7 @@ Split into:
 **Pattern:** Separate based on what depends on what
 
 **Example:**
+
 ```
 Dependency chain:
 1. Database schema (foundation)
@@ -237,6 +266,7 @@ Split into:
 ```
 
 **When to use:**
+
 - Clear dependency chain
 - Each commit builds on previous
 - Want reviewable progression
@@ -246,6 +276,7 @@ Split into:
 **Pattern:** Separate breaking vs non-breaking changes
 
 **Example:**
+
 ```
 Changes:
 - Breaking: Change auth API contract
@@ -261,6 +292,7 @@ Split into:
 ```
 
 **When to use:**
+
 - Mix of breaking and non-breaking changes
 - Want to isolate risky changes
 - Enables selective deployment/rollback
@@ -272,6 +304,7 @@ Split into:
 ### Example 1: Feature Implementation
 
 **Scenario:**
+
 ```
 Files changed:
 - package.json (+1, -0) - add express-validator
@@ -283,12 +316,14 @@ Files changed:
 ```
 
 **Analysis:**
+
 - 6 files, 296 additions, 22 deletions
 - 4 categories: deps, source, tests, docs
 - 1 module: api
 - Cohesion score: 75 (medium)
 
 **Recommendation:**
+
 ```
 Medium cohesion - consider splitting:
 
@@ -309,6 +344,7 @@ Recommended: Option A for small teams, Option B for large teams
 ### Example 2: Bug Fix Cascade
 
 **Scenario:**
+
 ```
 Files changed:
 - src/auth/jwt.ts (+5, -3) - fix token expiry bug
@@ -318,12 +354,14 @@ Files changed:
 ```
 
 **Analysis:**
+
 - 4 files, 36 additions, 5 deletions
 - 3 categories: source, tests, docs
 - 1 module: auth
 - Cohesion score: 88 (high)
 
 **Recommendation:**
+
 ```
 High cohesion - single atomic commit recommended:
 
@@ -339,6 +377,7 @@ Fixes: #456
 ### Example 3: Refactoring with Feature
 
 **Scenario:**
+
 ```
 Files changed:
 - src/auth/password.ts (+45, -120) - extract to bcrypt helper
@@ -351,11 +390,13 @@ Files changed:
 ```
 
 **Analysis:**
+
 - 7 files, 254 additions, 195 deletions
 - Mixed: refactor + new feature
 - Cohesion score: 45 (very low)
 
 **Recommendation:**
+
 ```
 Very low cohesion - MUST split:
 
@@ -380,6 +421,7 @@ Reasoning:
 ### Example 4: Emergency Hotfix
 
 **Scenario:**
+
 ```
 Files changed:
 - src/api/rate-limit.ts (+2, -1) - increase limit
@@ -388,22 +430,24 @@ Files changed:
 ```
 
 **Analysis:**
+
 - 3 files, 6 additions, 4 deletions
 - Multiple unrelated bugs
 - Cohesion score: 30 (very low)
 
 **Recommendation:**
+
 ```
 Very low cohesion - split for clarity:
 
 1. fix(api): resolve cache key collision bug
    - Prevents data corruption
    - Critical fix
-   
+
 2. fix(api): increase rate limit for bulk operations
    - Addresses customer complaints
    - Performance tuning
-   
+
 3. fix(config): update production timeout to 30s
    - Prevents false timeouts
    - Config adjustment
@@ -441,25 +485,28 @@ Count active categories
 
 ## Best Practices
 
-### DO:
+### DO
+
 ✅ Split when change types are clearly separable  
 ✅ Split when modules/directories are independent  
 ✅ Split when reviewer would benefit from separate context  
 ✅ Split when revert granularity matters  
-✅ Consider team size (larger teams = more splitting)  
+✅ Consider team size (larger teams = more splitting)
 
-### DON'T:
+### DON'T
+
 ❌ Split just to make small commits  
 ❌ Split when changes are tightly coupled  
 ❌ Split when it obscures the overall change  
 ❌ Over-split (20 micro-commits for one feature)  
-❌ Split just because score is medium  
+❌ Split just because score is medium
 
 ---
 
 ## Summary
 
 **Key Takeaway:** Cohesion analysis guides splitting, but use judgment:
+
 - High cohesion (90+) → almost always single commit
 - Medium cohesion (70-89) → depends on context and team
 - Low cohesion (50-69) → usually should split
