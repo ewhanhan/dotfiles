@@ -12,7 +12,7 @@ zmodule utility
 #
 
 zmodule homebrew
-zmodule ssh
+zmodule ssh --if '[[ ${OSTYPE} != darwin* ]]'
 
 #
 # Development Tools
