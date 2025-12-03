@@ -1,4 +1,10 @@
 # ------------------
+# Vi Mode
+# ------------------
+bindkey -v
+KEYTIMEOUT=1
+
+# ------------------
 # History Substring Search
 # ------------------
 
