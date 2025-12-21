@@ -113,6 +113,9 @@ DEFAULT FILES COPIED (organized by category):
   Framework Directories:
     .vercel/, .turbo/ (copied in background if large)
 
+  Claude Code:
+    CLAUDE.md (project instructions), .claude/ (settings directory)
+
   Large Directories (copied in background):
     node_modules/, .turbo/, vendor/
 
@@ -415,6 +418,11 @@ function get_untracked_files_pattern {
   # Matches: .vercel/, .turbo/ (will be copied with cp -Rc)
   patterns+=("\.vercel")
   patterns+=("\.turbo")
+
+  # Claude Code project configuration
+  # Matches: CLAUDE.md (project instructions), .claude/ (settings directory)
+  patterns+=("CLAUDE\.md")
+  patterns+=("\.claude")
 
   # Build final regex with anchors for exact filename matching
   local joined
