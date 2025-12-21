@@ -1,0 +1,22 @@
+{
+  // LLM-friendly markdownlint config for documentation repos
+  // Used by markdownlint-cli2 in LazyVim (nvim-lint)
+
+  // === LLM-FRIENDLY: Allow long lines for single-paragraph-per-line ===
+  "MD013": false,
+
+  // === DOCUMENTATION-FRIENDLY ===
+  "MD033": {
+    // Allow common HTML in docs (details/summary, keyboard shortcuts, etc.)
+    "allowed_elements": ["br", "details", "summary", "kbd", "sub", "sup", "img"]
+  },
+  "MD041": false, // First line doesn't need to be H1 (frontmatter, etc.)
+  "MD024": false, // Allow repeated headings (API docs: "Parameters", "Returns")
+
+  // === STRUCTURAL FLEXIBILITY ===
+  "MD012": false, // Allow multiple blank lines (visual grouping)
+
+  // === CODE BLOCK BEST PRACTICES ===
+  "MD040": true, // Require language tags on fenced code (helps LLMs!)
+  "MD046": { "style": "fenced" } // Consistent fenced code blocks
+}
