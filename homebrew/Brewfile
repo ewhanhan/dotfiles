@@ -74,7 +74,6 @@ cask "alfred"
 cask "appcleaner"
 cask "basictex"
 cask "bettertouchtool"
-cask "chatgpt"
 cask "claude"
 cask "claude-code"
 cask "devtunnel"
@@ -93,10 +92,11 @@ cask "protonvpn"
 cask "shottr"
 cask "visual-studio-code"
 cask "vlc"
-cask "wezterm"
+cask "wezterm@nightly"
 cask "whatsapp"
 mas "1Password for Safari", id: 1569813296
 mas "Amphetamine", id: 937984704
+mas "DaVinci Resolve", id: 571213070
 mas "Refined GitHub", id: 1519867270
 mas "Sink It", id: 6449873635
 mas "uBlock Origin Lite", id: 6745342698
