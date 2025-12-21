@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/skill-activation-prompt.sh"
+            "command": "~/.claude/hooks/skill-activation-prompt.ts"
           }
         ]
       }
