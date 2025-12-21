@@ -11,7 +11,6 @@
       "Bash(ls:*)",
       "Bash(mkdir:*)",
       "Bash(rg:*)",
-      "Bash(selene:*)",
       "Bash(tmux:*)",
       "WebFetch(domain:github.com)",
       "WebFetch(domain:www.lazyvim.org)",
@@ -22,7 +21,8 @@
       "Bash(.specify/scripts/bash/create-new-feature.sh:*)",
       "Bash(hyperfine:*)",
       "Skill(git-commit-pro)",
-      "Skill(hookify:writing-rules)"
+      "Skill(hookify:*)",
+      "mcp__MCP_DOCKER__mcp-find"
     ],
     "deny": [
       "Read(./.env*)",
