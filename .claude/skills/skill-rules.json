@@ -1,0 +1,57 @@
+{
+  "version": "1.0",
+  "description": "Skill activation triggers for Claude Code. Controls when skills automatically suggest actions.",
+  "skills": {
+    "skill-developer": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Meta-skill for creating and managing Claude Code skills",
+      "promptTriggers": {
+        "keywords": [
+          "skill system",
+          "create skill",
+          "add skill",
+          "skill triggers",
+          "skill rules",
+          "hook system",
+          "skill development",
+          "skill-rules.json"
+        ],
+        "intentPatterns": [
+          "(how do|how does|explain).*?skill",
+          "(create|add|modify|build).*?skill",
+          "skill.*?(work|trigger|activate|system)"
+        ]
+      }
+    },
+    "git-commit-pro": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Professional git commit workflow with intelligent analysis and conventional format validation",
+      "promptTriggers": {
+        "keywords": [
+          "git commit",
+          "commit message",
+          "conventional commit",
+          "commit quality",
+          "stage changes",
+          "staging",
+          "commit splitting",
+          "split commit",
+          "atomic commit",
+          "cohesion analysis",
+          "/commit"
+        ],
+        "intentPatterns": [
+          "(create|make|write|do).*?commit",
+          "commit.*?(changes|files|code)",
+          "(stage|add).*?(files|changes).*?commit",
+          "(check|validate|review).*?commit",
+          "(split|separate|atomic).*?commit"
+        ]
+      }
+    }
+  }
+}

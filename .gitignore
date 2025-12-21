@@ -31,3 +31,5 @@ alacritty/.config/alacritty/themes/
 lazygit/.config/lazygit/state.yml
 yazi/.config/yazi/flavors/
 yazi/.config/yazi/package.toml
+.claude/hooks/node_modules
+.claude/hooks/.claude/tsc-cache
