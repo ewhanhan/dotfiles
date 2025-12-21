@@ -40,9 +40,9 @@ async function main() {
     const data: HookInput = JSON.parse(input);
     const prompt = data.prompt.toLowerCase();
 
-    // Load skill rules
-    const projectDir = process.env.CLAUDE_PROJECT_DIR || "$HOME/project";
-    const rulesPath = join(projectDir, ".claude", "skills", "skill-rules.json");
+    // Load skill rules from user's home .claude directory
+    const homeDir = process.env.HOME || "";
+    const rulesPath = join(homeDir, ".claude", "skills", "skill-rules.json");
     const rules: SkillRules = JSON.parse(readFileSync(rulesPath, "utf-8"));
 
     const matchedSkills: MatchedSkill[] = [];
