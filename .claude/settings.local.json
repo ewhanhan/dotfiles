@@ -21,7 +21,8 @@
       "Bash(.specify/scripts/bash/check-prerequisites.sh:*)",
       "Bash(.specify/scripts/bash/create-new-feature.sh:*)",
       "Bash(hyperfine:*)",
-      "Skill(git-commit-pro)"
+      "Skill(git-commit-pro)",
+      "Skill(hookify:writing-rules)"
     ],
     "deny": [
       "Read(./.env*)",
