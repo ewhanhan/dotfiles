@@ -21,10 +21,7 @@
       "mcp__context7__get-library-docs",
       "mcp__context7__resolve-library-id"
     ],
-    "deny": [
-      "Read(./.env*)",
-      "Bash(sudo:*)"
-    ]
+    "deny": ["Read(./.env*)", "Bash(sudo:*)"]
   },
   "hooks": {
     "PreToolUse": [
@@ -65,17 +62,17 @@
     "padding": 0
   },
   "enabledPlugins": {
-    "pr-review-toolkit@claude-code-plugins": true,
-    "code-review@claude-code-plugins": true,
-    "feature-dev@claude-code-plugins": true,
-    "commit-commands@claude-code-plugins": true,
-    "agent-sdk-dev@claude-code-plugins": true,
-    "claude-opus-4-5-migration@claude-code-plugins": true,
-    "explanatory-output-style@claude-code-plugins": true,
-    "frontend-design@claude-code-plugins": true,
-    "hookify@claude-code-plugins": true,
-    "learning-output-style@claude-code-plugins": true,
-    "plugin-dev@claude-code-plugins": true
+    "typescript-lsp@claude-plugins-official": true,
+    "context7@claude-plugins-official": true,
+    "frontend-design@claude-plugins-official": true,
+    "feature-dev@claude-plugins-official": true,
+    "code-review@claude-plugins-official": true,
+    "commit-commands@claude-plugins-official": true,
+    "pr-review-toolkit@claude-plugins-official": true,
+    "explanatory-output-style@claude-plugins-official": true,
+    "plugin-dev@claude-plugins-official": true,
+    "hookify@claude-plugins-official": true,
+    "learning-output-style@claude-plugins-official": true
   },
   "alwaysThinkingEnabled": true
 }
