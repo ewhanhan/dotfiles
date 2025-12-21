@@ -5,7 +5,7 @@
     "": {
       "name": "claude-hooks",
       "dependencies": {
-        "@types/node": "^22.0.0",
+        "@types/node": "^22.19.3",
         "typescript": "^5.9.3",
       },
       "devDependencies": {
