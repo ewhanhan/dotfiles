@@ -1805,3 +1805,9 @@
 ########################################################################
 
   rename = "!moveit() { git push origin --delete `git branch --show-current` || true; git branch -m $1; git push --set-upstream origin $1; }; moveit"
+
+  # Worktree scripts - create worktrees with automatic file copying
+  wta = "!wtadd"
+  wtc = "!wtclone"
+  wtl = "!wtlist"
+  wtr = "!wtremove"

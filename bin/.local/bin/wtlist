@@ -1,0 +1,315 @@
+#!/usr/bin/env bash
+#            _   _ _     _
+#  __      _| |_| (_)___| |_
+#  \ \ /\ / / __| | / __| __|
+#   \ V  V /| |_| | \__ \ |_
+#    \_/\_/  \__|_|_|___/\__|
+#
+# List git worktrees with formatted output.
+#
+# Usage:
+#   wtlist [options]
+#
+# Depends on:
+#   git
+
+###############################################################################
+# Strict Mode
+###############################################################################
+
+set -o nounset
+set -o errexit
+set -o errtrace
+set -o pipefail
+
+IFS=$'\n\t'
+
+###############################################################################
+# Environment
+###############################################################################
+
+_ME="$(basename "${0}")"
+
+# Colors (ANSI codes for portability)
+_COLOR_RED="\033[0;31m"
+_COLOR_GREEN="\033[0;32m"
+_COLOR_YELLOW="\033[0;33m"
+_COLOR_BOLD="\033[1m"
+_COLOR_RESET="\033[0m"
+
+###############################################################################
+# Debug
+###############################################################################
+
+__DEBUG_COUNTER=0
+_debug() {
+  if ((${_USE_DEBUG:-0}))
+  then
+    __DEBUG_COUNTER=$((__DEBUG_COUNTER+1))
+    {
+      printf "🐛  %s " "${__DEBUG_COUNTER}"
+      "${@}"
+      printf "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――\\n"
+    } 1>&2
+  fi
+}
+
+###############################################################################
+# Error Messages
+###############################################################################
+
+_exit_1() {
+  {
+    printf "${_COLOR_RED}%s${_COLOR_RESET} " "!"
+    "${@}"
+  } 1>&2
+  exit 1
+}
+
+_warn() {
+  {
+    printf "${_COLOR_YELLOW}%s${_COLOR_RESET} " "!"
+    "${@}"
+  } 1>&2
+}
+
+_success() {
+  printf "${_COLOR_GREEN}%s${_COLOR_RESET}\n" "$*"
+}
+
+###############################################################################
+# Help
+###############################################################################
+
+_print_help() {
+  cat <<HEREDOC
+wtlist - List git worktrees with formatted output
+
+Usage:
+  ${_ME} [options]
+  ${_ME} -h | --help
+
+Options:
+  -h --help       Display this help information
+  -v --verbose    Show verbose git worktree information
+  --names-only    Output worktree names only (one per line)
+  --debug         Enable debug mode
+
+Output:
+  Displays a formatted table with:
+  - Worktree directory names
+  - Commit hash and branch information
+
+Notes:
+  - Must be run inside a git repository with worktrees
+  - Bare repository entries (.bare) are filtered from output
+HEREDOC
+}
+
+###############################################################################
+# Options
+###############################################################################
+
+_PRINT_HELP=0
+_USE_DEBUG=0
+_VERBOSE=0
+_NAMES_ONLY=0
+
+while ((${#}))
+do
+  __arg="${1:-}"
+
+  case "${__arg}" in
+    -h|--help)
+      _PRINT_HELP=1
+      ;;
+    --debug)
+      _USE_DEBUG=1
+      ;;
+    -v|--verbose)
+      _VERBOSE=1
+      ;;
+    --names-only)
+      _NAMES_ONLY=1
+      ;;
+    --endopts)
+      shift
+      break
+      ;;
+    -*)
+      _exit_1 printf "Unexpected option: %s\\n" "${__arg}"
+      ;;
+    *)
+      break
+      ;;
+  esac
+  shift
+done
+
+###############################################################################
+# Program Functions
+###############################################################################
+
+# _get_repo_name()
+#
+# Usage:
+#   _get_repo_name
+#
+# Description:
+#   Get repository name from remote.origin.url or directory name.
+_get_repo_name() {
+  local __repo_url
+  local __repo_name
+
+  __repo_url="$(git config --get remote.origin.url 2>/dev/null || true)"
+
+  if [[ -n "${__repo_url}" ]]; then
+    # Extract from URL, remove .git suffix
+    __repo_name="${__repo_url##*/}"
+    __repo_name="${__repo_name%.git}"
+  else
+    # Fallback to directory name
+    __repo_name="$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")"
+  fi
+
+  _debug printf "repo_name: %s\\n" "${__repo_name}"
+  printf "%s" "${__repo_name}"
+}
+
+# _print_table()
+#
+# Usage:
+#   _print_table <title> <row1> [row2] ...
+#
+# Description:
+#   Print data as aligned two-column table.
+#   Each row is formatted as "column1<TAB>column2".
+_print_table() {
+  local __title="${1:-}"
+  shift
+
+  local __col1=()
+  local __col2=()
+  local __max_width=0
+
+  # Parse rows into columns (tab-separated to handle commas in data)
+  local __row
+  local __c1
+  local __c2
+  for __row in "$@"; do
+    IFS=$'\t' read -r __c1 __c2 <<< "${__row}"
+    __col1+=("${__c1}")
+    __col2+=("${__c2}")
+
+    # Track max width of column 1
+    if (( ${#__c1} > __max_width )); then
+      __max_width=${#__c1}
+    fi
+  done
+
+  # Add padding
+  (( __max_width += 2 ))
+
+  # Print header
+  printf "\\n${_COLOR_GREEN}Worktrees for repository: ${_COLOR_BOLD}%s${_COLOR_RESET}\\n\\n" "${__title}"
+
+  # Print rows
+  local __i
+  local __num_rows=${#__col1[@]}
+  for (( __i=0; __i < __num_rows; __i++ )); do
+    printf "%-${__max_width}s %s\\n" "${__col1[__i]}" "${__col2[__i]}"
+  done
+}
+
+# _wtlist()
+#
+# Usage:
+#   _wtlist
+#
+# Description:
+#   List git worktrees with formatted table output.
+_wtlist() {
+  _debug printf ">> _wtlist started\\n"
+
+  # Verify we're in a git repository
+  if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    _exit_1 printf "Not a git repository\\n"
+  fi
+
+  # Get repository name
+  local __repo_name
+  __repo_name="$(_get_repo_name)"
+
+  # Get worktree list
+  local __worktrees
+  if ((_VERBOSE)); then
+    _debug printf "Using verbose mode\\n"
+    __worktrees="$(git worktree list --verbose 2>/dev/null || true)"
+  else
+    __worktrees="$(git worktree list 2>/dev/null || true)"
+  fi
+
+  _debug printf "worktrees output:\\n%s\\n" "${__worktrees}"
+
+  # Check if empty
+  if [[ -z "${__worktrees}" ]]; then
+    _warn printf "No worktrees found. Make sure you're inside a git worktree repository.\\n"
+    return 0
+  fi
+
+  # Parse worktree lines into table data
+  local __table_data=()
+  local __path
+  local __rest
+  local __dir_name
+
+  while IFS=$' \t' read -r __path __rest; do
+    # Skip empty lines
+    [[ -z "${__path}" ]] && continue
+
+    # Skip .bare entries
+    if [[ "${__path}" == *".bare"* ]]; then
+      _debug printf "Skipping bare entry: %s\\n" "${__path}"
+      continue
+    fi
+
+    # Extract directory name (basename)
+    __dir_name="${__path##*/}"
+
+    _debug printf "Adding: %s -> %s\\n" "${__dir_name}" "${__rest}"
+    __table_data+=("${__dir_name}"$'\t'"${__rest}")
+  done <<< "${__worktrees}"
+
+  # Check if any worktrees remain after filtering
+  if [[ ${#__table_data[@]} -eq 0 ]]; then
+    _warn printf "No worktrees found (only bare repository present).\\n"
+    return 0
+  fi
+
+  # Names-only mode: output just directory names
+  if ((_NAMES_ONLY)); then
+    for __row in "${__table_data[@]}"; do
+      printf "%s\n" "${__row%%$'\t'*}"
+    done
+    return 0
+  fi
+
+  # Print table
+  _print_table "${__repo_name}" "${__table_data[@]}"
+
+  printf "\\n"
+}
+
+###############################################################################
+# Main
+###############################################################################
+
+_main() {
+  if ((_PRINT_HELP)); then
+    _print_help
+  else
+    _wtlist
+  fi
+}
+
+_main "$@"

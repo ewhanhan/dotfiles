@@ -1,0 +1,403 @@
+#!/usr/bin/env bash
+#            _            _     _
+#  __      _| |_ __ _  __| | __| |
+#  \ \ /\ / / __/ _` |/ _` |/ _` |
+#   \ V  V /| || (_| | (_| | (_| |
+#    \_/\_/  \__\__,_|\__,_|\__,_|
+#
+# Create git worktrees with automatic file copying.
+#
+# Based on: https://github.com/tomups/worktrees-scripts/blob/main/wtadd.sh
+# Boilerplate: https://github.com/xwmx/bash-boilerplate
+#
+# Usage:
+#   wtadd [options] <branch-name>
+#
+# Depends on:
+#   git
+#   find
+#   cp
+#   direnv (optional)
+
+###############################################################################
+# Strict Mode
+###############################################################################
+
+set -o nounset
+set -o errexit
+set -o errtrace
+set -o pipefail
+
+IFS=$'\n\t'
+
+###############################################################################
+# Environment
+###############################################################################
+
+_ME="$(basename "${0}")"
+
+# Colors (ANSI codes for portability)
+_COLOR_RED="\033[0;31m"
+_COLOR_GREEN="\033[0;32m"
+_COLOR_YELLOW="\033[0;33m"
+_COLOR_RESET="\033[0m"
+
+###############################################################################
+# Configuration
+###############################################################################
+
+# Patterns to copy to new worktrees (supports shell globs)
+readonly _COPY_PATTERNS=(
+  '.env'
+  '.env.*'
+  '.envrc'
+  '.tool-versions'
+  'mise.toml'
+  '.claude'
+  'local.settings.json'
+)
+
+###############################################################################
+# Debug
+###############################################################################
+
+__DEBUG_COUNTER=0
+_debug() {
+  if ((${_USE_DEBUG:-0})); then
+    __DEBUG_COUNTER=$((__DEBUG_COUNTER + 1))
+    {
+      printf "🐛  %s " "${__DEBUG_COUNTER}"
+      "${@}"
+      printf "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――\\n"
+    } 1>&2
+  fi
+}
+
+###############################################################################
+# Error Messages
+###############################################################################
+
+_exit_1() {
+  {
+    printf "${_COLOR_RED}%s${_COLOR_RESET} " "!"
+    "${@}"
+  } 1>&2
+  exit 1
+}
+
+_warn() {
+  {
+    printf "${_COLOR_YELLOW}%s${_COLOR_RESET} " "!"
+    "${@}"
+  } 1>&2
+}
+
+_success() {
+  printf "${_COLOR_GREEN}%s${_COLOR_RESET}\n" "$*"
+}
+
+###############################################################################
+# Help
+###############################################################################
+
+_print_help() {
+  cat <<HEREDOC
+wtadd - Create git worktrees with automatic file copying
+
+Usage:
+  ${_ME} [options] <branch-name>
+  ${_ME} -h | --help
+
+Arguments:
+  branch-name    Git branch to checkout (required)
+
+Options:
+  -h --help      Display this help information
+  -v --verbose   Enable verbose output
+  --debug        Enable debug mode
+
+Behavior:
+  - Creates worktree in parent directory (slashes in branch → underscores)
+  - Copies untracked files matching: $(printf '%s, ' "${_COPY_PATTERNS[@]}" | sed 's/, $//')
+  - Copies node_modules with copy-on-write when supported
+  - Runs 'direnv allow' if .envrc is present
+  - Pulls latest changes from remote
+
+Branch handling:
+  - If branch exists locally or remotely: checks it out
+  - If branch doesn't exist: creates new branch
+HEREDOC
+}
+
+###############################################################################
+# Options
+###############################################################################
+
+_PRINT_HELP=0
+_USE_DEBUG=0
+
+# Positional argument
+_BRANCH_NAME=""
+
+while ((${#})); do
+  __arg="${1:-}"
+
+  case "${__arg}" in
+  -h | --help)
+    _PRINT_HELP=1
+    ;;
+  --debug)
+    _USE_DEBUG=1
+    ;;
+  -v | --verbose)
+    _USE_DEBUG=1
+    ;;
+  --endopts)
+    shift
+    break
+    ;;
+  -*)
+    _exit_1 printf "Unexpected option: %s\\n" "${__arg}"
+    ;;
+  *)
+    # First positional argument encountered, break to capture
+    break
+    ;;
+  esac
+  shift
+done
+
+# Capture positional argument
+_BRANCH_NAME="${1:-}"
+
+###############################################################################
+# Program Functions
+###############################################################################
+
+# _cp_cow()
+#
+# Usage:
+#   _cp_cow <source> <destination>
+#
+# Description:
+#   Copy files/directories using copy-on-write when available.
+#   Tries macOS CoW (-c), then GNU reflink, then regular copy.
+_cp_cow() {
+  local __src="${1:-}"
+  local __dst="${2:-}"
+
+  # Validate inputs
+  [[ -n "${__dst}" ]] || {
+    _warn printf "Destination required\\n"
+    return 1
+  }
+
+  [[ -e "${__src}" ]] || {
+    _warn printf "Source does not exist: %s\\n" "${__src}"
+    return 1
+  }
+
+  _debug printf "Copying: %s -> %s\\n" "${__src}" "${__dst}"
+
+  if [[ -d "${__src}" ]]; then
+    # Directory: use /. idiom to copy contents (avoids nesting if dst exists)
+    mkdir -p "${__dst}"
+    /bin/cp -Rc "${__src}/." "${__dst}/" 2>/dev/null ||
+      /bin/cp -R "${__src}/." "${__dst}/" 2>/dev/null
+  else
+    # File: CoW clone with fallback
+    mkdir -p "$(dirname "${__dst}")"
+    /bin/cp -c "${__src}" "${__dst}" 2>/dev/null ||
+      /bin/cp "${__src}" "${__dst}" 2>/dev/null
+  fi || {
+    _warn printf "Unable to copy %s to %s\\n" "${__src}" "${__dst}"
+    return 1
+  }
+}
+
+# _create_worktree()
+#
+# Usage:
+#   _create_worktree <branch-name> <target-path>
+#
+# Description:
+#   Create git worktree, handling existing vs new branches.
+_create_worktree() {
+  local __branch="${1:-}"
+  local __target="${2:-}"
+
+  _debug printf "Creating worktree: branch=%s target=%s\\n" "${__branch}" "${__target}"
+
+  # Check if branch exists locally or on remote (exact match, no regex)
+  if git show-ref --verify --quiet "refs/heads/${__branch}" 2>/dev/null ||
+     git show-ref --verify --quiet "refs/remotes/origin/${__branch}" 2>/dev/null; then
+    _debug printf "Branch exists, checking out\\n"
+    if ! git worktree add "${__target}" "${__branch}"; then
+      _exit_1 printf "Failed to create git worktree for branch: %s\\n" "${__branch}"
+    fi
+  else
+    _debug printf "Creating new branch\\n"
+    if ! git worktree add -b "${__branch}" "${__target}"; then
+      _exit_1 printf "Failed to create git worktree with new branch: %s\\n" "${__branch}"
+    fi
+  fi
+}
+
+# _copy_matching_files()
+#
+# Usage:
+#   _copy_matching_files <source-dir> <target-dir>
+#
+# Description:
+#   Copy files matching _COPY_PATTERNS from source to target directory.
+#   Excludes node_modules. Handles filenames with spaces/newlines safely.
+_copy_matching_files() {
+  local __src="${1:-}"
+  local __dst="${2:-}"
+  local __args=() __pattern __found __relpath
+
+  # Build find expression: ( -name X -o -name Y -o ... )
+  for __pattern in "${_COPY_PATTERNS[@]}"; do
+    ((${#__args[@]})) && __args+=(-o)
+    __args+=(-name "${__pattern}")
+  done
+
+  # Process files safely (handles spaces/newlines in names)
+  while IFS= read -r -d '' __found; do
+    __relpath="${__found#"${__src}"/}"
+    _debug printf "Copying: %s\\n" "${__relpath}"
+    _cp_cow "${__found}" "${__dst}/${__relpath}" || true
+  done < <(find "${__src}" -not -path '*node_modules*' \( "${__args[@]}" \) -print0 2>/dev/null)
+}
+
+# _copy_untracked_files()
+#
+# Usage:
+#   _copy_untracked_files <target-dir> <is-worktree>
+#
+# Description:
+#   Copy node_modules and environment files to new worktree.
+_copy_untracked_files() {
+  local __target_dir="${1:-}"
+  local __is_worktree="${2:-false}"
+  local __copy_source
+
+  # Determine source directory
+  if [[ "${__is_worktree}" == "true" ]]; then
+    __copy_source="."
+  else
+    # Bare repo: source is current branch directory
+    __copy_source="./$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo ".")"
+  fi
+
+  _debug printf "Copy source: %s\\n" "${__copy_source}"
+
+  # Copy node_modules if present (only root level)
+  if [[ -d "${__copy_source}/node_modules" ]]; then
+    _debug printf "Copying node_modules\\n"
+    _cp_cow "${__copy_source}/node_modules" "${__target_dir}/node_modules" || true
+  fi
+
+  # Copy matching config files
+  _copy_matching_files "${__copy_source}" "${__target_dir}"
+}
+
+# _pull_latest()
+#
+# Usage:
+#   _pull_latest <worktree-dir>
+#
+# Description:
+#   Pull latest changes from remote. Clears GIT_DIR/GIT_WORK_TREE env vars
+#   to handle bare repo scenarios.
+_pull_latest() {
+  local __worktree_dir="${1:-}"
+
+  _debug printf "Pulling latest in: %s\\n" "${__worktree_dir}"
+
+  # Clear inherited bare-repo env vars to avoid conflicts
+  if ! env -u GIT_DIR -u GIT_WORK_TREE git -C "${__worktree_dir}" pull >/dev/null 2>&1; then
+    _warn printf "Unable to run git pull - there may not be an upstream\\n"
+  fi
+}
+
+# _wtadd()
+#
+# Usage:
+#   _wtadd <branch-name>
+#
+# Description:
+#   Main function to create a git worktree and copy untracked files.
+_wtadd() {
+  local __branch_name="${1:-}"
+
+  _debug printf ">> _wtadd started\\n"
+  _debug printf "branch_name: %s\\n" "${__branch_name}"
+
+  # Validate branch name
+  [[ -n "${__branch_name}" ]] || \
+    _exit_1 printf "Branch name required\\n"
+  [[ "${__branch_name}" != *..* ]] || \
+    _exit_1 printf "Branch cannot contain '..' (path traversal)\\n"
+  [[ ! "${__branch_name}" =~ [[:cntrl:]] ]] || \
+    _exit_1 printf "Branch cannot contain control characters\\n"
+  [[ ! "${__branch_name}" =~ [\$\`\;] ]] || \
+    _warn printf "Branch contains shell metacharacters\\n"
+  git check-ref-format "refs/heads/${__branch_name}" 2>/dev/null || \
+    _exit_1 printf "Invalid git branch: '%s'\\n" "${__branch_name}"
+
+  # Replace slashes with underscores for directory name
+  local __dirname="${__branch_name//\//_}"
+  _debug printf "dirname: %s\\n" "${__dirname}"
+
+  # Determine if we're inside a worktree or bare repo
+  local __is_worktree
+  __is_worktree="$(git rev-parse --is-inside-work-tree 2>/dev/null || echo "false")"
+  _debug printf "is_worktree: %s\\n" "${__is_worktree}"
+
+  # Set parent directory based on repo type
+  local __parent_dir
+  if [[ "${__is_worktree}" == "true" ]]; then
+    __parent_dir=".."
+  else
+    __parent_dir="."
+  fi
+  _debug printf "parent_dir: %s\\n" "${__parent_dir}"
+
+  local __target_path="${__parent_dir}/${__dirname}"
+
+  # Create the worktree
+  _create_worktree "${__branch_name}" "${__target_path}"
+
+  # Copy untracked files
+  _copy_untracked_files "${__target_path}" "${__is_worktree}"
+
+  # Pull latest changes
+  _pull_latest "${__target_path}"
+
+  # Allow direnv if .envrc exists
+  if [[ -f "${__target_path}/.envrc" ]]; then
+    _debug printf "Running direnv allow\\n"
+    direnv allow "${__target_path}" 2>/dev/null || true
+  fi
+
+  _success "Created worktree ${__target_path}"
+}
+
+###############################################################################
+# Main
+###############################################################################
+
+_main() {
+  if ((_PRINT_HELP)); then
+    _print_help
+  elif [[ -z "${_BRANCH_NAME}" ]]; then
+    _print_help
+    printf "\\n"
+    _exit_1 printf "Error: branch-name is required.\\n"
+  else
+    _wtadd "${_BRANCH_NAME}"
+  fi
+}
+
+_main "$@"

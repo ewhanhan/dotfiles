@@ -1,0 +1,316 @@
+#!/usr/bin/env bash
+#            _
+#  __      _| |_ _ __ ___ _ __ ___   _____   _____
+#  \ \ /\ / / __| '__/ _ \ '_ ` _ \ / _ \ \ / / _ \
+#   \ V  V /| |_| | |  __/ | | | | | (_) \ V /  __/
+#    \_/\_/  \__|_|  \___|_| |_| |_|\___/ \_/ \___|
+#
+# Remove git worktrees and their branches.
+#
+# Usage:
+#   wtremove [options] <worktree-name> [worktree-name...]
+#
+# Depends on:
+#   git
+
+###############################################################################
+# Strict Mode
+###############################################################################
+
+set -o nounset
+set -o errexit
+set -o errtrace
+set -o pipefail
+
+IFS=$'\n\t'
+
+###############################################################################
+# Environment
+###############################################################################
+
+_ME="$(basename "${0}")"
+
+# Colors (ANSI codes for portability)
+_COLOR_RED="\033[0;31m"
+_COLOR_GREEN="\033[0;32m"
+_COLOR_YELLOW="\033[0;33m"
+_COLOR_RESET="\033[0m"
+
+###############################################################################
+# Debug
+###############################################################################
+
+__DEBUG_COUNTER=0
+_debug() {
+  if ((${_USE_DEBUG:-0}))
+  then
+    __DEBUG_COUNTER=$((__DEBUG_COUNTER+1))
+    {
+      printf "🐛  %s " "${__DEBUG_COUNTER}"
+      "${@}"
+      printf "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――\\n"
+    } 1>&2
+  fi
+}
+
+###############################################################################
+# Error Messages
+###############################################################################
+
+_exit_1() {
+  {
+    printf "${_COLOR_RED}%s${_COLOR_RESET} " "!"
+    "${@}"
+  } 1>&2
+  exit 1
+}
+
+_warn() {
+  {
+    printf "${_COLOR_YELLOW}%s${_COLOR_RESET} " "!"
+    "${@}"
+  } 1>&2
+}
+
+_success() {
+  printf "${_COLOR_GREEN}%s${_COLOR_RESET}\n" "$*"
+}
+
+###############################################################################
+# Help
+###############################################################################
+
+_print_help() {
+  cat <<HEREDOC
+wtremove - Remove git worktrees and their branches
+
+Usage:
+  ${_ME} [options] <worktree-name> [worktree-name...]
+  ${_ME} -h | --help
+
+Arguments:
+  worktree-name  Name(s) of worktree directories to remove (required)
+                 Multiple names can be provided to remove several worktrees
+
+Options:
+  -h --help      Display this help information
+  -v --verbose   Enable verbose output
+  --debug        Enable debug mode
+
+Behavior:
+  For each worktree name provided:
+  1. Removes the worktree directory (rm -rf)
+  2. Prunes the worktree from git's list
+  3. Force-deletes the associated branch (git branch -D)
+
+Branch name conversion:
+  Underscores in directory names are converted back to slashes.
+  Example: feature_test-branch → feature/test-branch
+  
+  Note: This conversion is lossy. If the original branch name contained
+  underscores, they cannot be distinguished from converted slashes.
+
+Protected branches:
+  The 'main' and 'master' branches cannot be removed.
+
+Warning:
+  This operation is DESTRUCTIVE and cannot be undone.
+  Branches are force-deleted even if not fully merged.
+HEREDOC
+}
+
+###############################################################################
+# Options
+###############################################################################
+
+_PRINT_HELP=0
+_USE_DEBUG=0
+
+# Positional arguments (multiple worktree names)
+_WORKTREE_NAMES=()
+
+while ((${#}))
+do
+  __arg="${1:-}"
+
+  case "${__arg}" in
+    -h|--help)
+      _PRINT_HELP=1
+      ;;
+    --debug)
+      _USE_DEBUG=1
+      ;;
+    -v|--verbose)
+      _USE_DEBUG=1
+      ;;
+    --endopts)
+      shift
+      break
+      ;;
+    -*)
+      _exit_1 printf "Unexpected option: %s\\n" "${__arg}"
+      ;;
+    *)
+      break
+      ;;
+  esac
+  shift
+done
+
+# Capture remaining positional arguments as worktree names
+_WORKTREE_NAMES=("$@")
+
+###############################################################################
+# Program Functions
+###############################################################################
+
+# _get_parent_dir()
+#
+# Usage:
+#   _get_parent_dir
+#
+# Description:
+#   Get parent directory for worktrees.
+#   Returns ".." if inside a worktree, "." if in bare repo root.
+_get_parent_dir() {
+  local __is_worktree
+  __is_worktree="$(git rev-parse --is-inside-work-tree 2>/dev/null || echo "false")"
+
+  if [[ "${__is_worktree}" == "true" ]]; then
+    printf ".."
+  else
+    printf "."
+  fi
+}
+
+# _get_branch_name()
+#
+# Usage:
+#   _get_branch_name <dir-name>
+#
+# Description:
+#   Convert directory name back to branch name.
+#   Replaces underscores with slashes (reverse of wtadd).
+#
+# Note:
+#   This conversion is lossy - original underscores in branch names
+#   are indistinguishable from converted slashes.
+_get_branch_name() {
+  local __dir_name="${1:-}"
+  # Convert underscores to slashes
+  printf "%s" "${__dir_name//_//}"
+}
+
+# _remove_single()
+#
+# Usage:
+#   _remove_single <dir-name> <parent-dir>
+#
+# Description:
+#   Remove a single worktree, prune it, and delete its branch.
+_remove_single() {
+  local __dir_name="${1:-}"
+  local __parent_dir="${2:-}"
+  local __full_path="${__parent_dir}/${__dir_name}"
+
+  _debug printf "Processing: %s\\n" "${__dir_name}"
+  _debug printf "Full path: %s\\n" "${__full_path}"
+
+  # Check if trying to remove current worktree
+  local __current_worktree
+  __current_worktree="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  if [[ -n "${__current_worktree}" ]] && [[ "$(basename "${__current_worktree}")" == "${__dir_name}" ]]; then
+    _warn printf "Cannot remove current worktree '%s', skipping\\n" "${__dir_name}"
+    return 0
+  fi
+
+  # Check directory exists
+  if [[ ! -d "${__full_path}" ]]; then
+    _warn printf "Directory not found: %s, skipping\\n" "${__full_path}"
+    return 0
+  fi
+
+  # Get branch name from directory name
+  local __branch_name
+  __branch_name="$(_get_branch_name "${__dir_name}")"
+  _debug printf "Branch name: %s\\n" "${__branch_name}"
+
+  # Block removal of main/master branches
+  if [[ "${__branch_name}" == "main" ]] || [[ "${__branch_name}" == "master" ]]; then
+    _warn printf "Cannot remove protected branch '%s', skipping\\n" "${__branch_name}"
+    return 0
+  fi
+
+  # Inform user
+  _warn printf "Removing %s\\n" "${__dir_name}"
+
+  # Remove directory
+  _debug printf "Removing directory: %s\\n" "${__full_path}"
+  if ! rm -rf "${__full_path}"; then
+    _warn printf "Failed to remove directory: %s\\n" "${__full_path}"
+    return 1
+  fi
+
+  # Prune worktree
+  _debug printf "Pruning worktree\\n"
+  if ! git worktree prune; then
+    _warn printf "Failed to prune worktree\\n"
+    return 1
+  fi
+
+  # Delete branch (force delete, may fail if branch doesn't exist)
+  _debug printf "Deleting branch: %s\\n" "${__branch_name}"
+  if ! git branch -D "${__branch_name}" 2>/dev/null; then
+    _warn printf "Could not delete branch '%s' (may not exist or is checked out elsewhere)\\n" "${__branch_name}"
+    # Don't return 1 - branch deletion failure is not fatal
+  fi
+
+  _success "Removed ${__dir_name}"
+  return 0
+}
+
+# _wtremove()
+#
+# Usage:
+#   _wtremove <worktree-name> [worktree-name...]
+#
+# Description:
+#   Remove one or more git worktrees and their branches.
+_wtremove() {
+  _debug printf ">> _wtremove started\\n"
+  _debug printf "Worktrees to remove: %s\\n" "$*"
+
+  # Verify we're in a git repository
+  if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    _exit_1 printf "Not a git repository\\n"
+  fi
+
+  # Get parent directory
+  local __parent_dir
+  __parent_dir="$(_get_parent_dir)"
+  _debug printf "Parent dir: %s\\n" "${__parent_dir}"
+
+  # Process each worktree
+  local __dir_name
+  for __dir_name in "$@"; do
+    _remove_single "${__dir_name}" "${__parent_dir}" || true
+  done
+}
+
+###############################################################################
+# Main
+###############################################################################
+
+_main() {
+  if ((_PRINT_HELP)); then
+    _print_help
+  elif [[ ${#_WORKTREE_NAMES[@]} -eq 0 ]]; then
+    _print_help
+    printf "\\n"
+    _exit_1 printf "Error: at least one worktree-name is required.\\n"
+  else
+    _wtremove "${_WORKTREE_NAMES[@]}"
+  fi
+}
+
+_main "$@"
