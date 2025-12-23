@@ -15,8 +15,8 @@ alias EDITOR="vim"
 alias c="clear"
 alias s="exec $SHELL -l"
 cpwd() {
-  local path=${(q)PWD}
-  print -r -- $path | pbcopy && echo "Copied path: $path"
+  local p=${(q)PWD}
+  print -r -- $p | pbcopy && echo "Copied path: $p"
 }
 
 ############################ File & Directory Operations ############################
