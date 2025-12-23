@@ -464,7 +464,7 @@ git add .
 
 ### Installation
 
-1. Copy all files to `.claude/skills/git-commit-pro/`
+1. Copy all files to `.claude/skills/git-commit-guidelines/`
 2. Ensure proper permissions
 3. Test with sample repository
 

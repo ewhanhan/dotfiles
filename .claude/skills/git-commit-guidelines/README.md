@@ -140,7 +140,7 @@ Enforces best practices:
 ### File Structure
 
 ```
-git-commit-pro/
+git-commit-guidelines/
 ├── SKILL.md                    # Main workflow (264 lines)
 ├── COHESION_PATTERNS.md        # Change analysis (468 lines)
 ├── TYPE_DETECTION.md           # Type detection (745 lines)

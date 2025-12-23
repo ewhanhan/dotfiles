@@ -1,5 +1,5 @@
 ---
-name: git-commit-pro
+name: git-commit-guidelines
 description: Professional git commit workflow with intelligent analysis, conventional format validation, and quality assurance. Activates for git commits, staging, conventional commits, commit messages, commit quality, git workflow, commit splitting, cohesion analysis, security scanning, and code quality checks. Supports interactive mode, quick commits, and split commits.
 ---
 
