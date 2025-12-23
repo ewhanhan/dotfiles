@@ -1,6 +1,3 @@
-import { readFileSync } from "fs";
-import { join } from "path";
-
 interface HookInput {
   session_id: string;
   transcript_path: string;
@@ -34,15 +31,15 @@ interface MatchedSkill {
 
 async function main() {
   try {
-    // Read input from stdin
-    const input = readFileSync(0, "utf-8");
+    // Read input from stdin using Bun's native API
+    const input = await Bun.stdin.text();
     const data: HookInput = JSON.parse(input);
     const prompt = data.prompt.toLowerCase();
 
     // Load skill rules from user's home .claude directory
-    const homeDir = process.env.HOME || "";
-    const rulesPath = join(homeDir, ".claude", "skills", "skill-rules.json");
-    const rules: SkillRules = JSON.parse(readFileSync(rulesPath, "utf-8"));
+    const homeDir = Bun.env.HOME || "";
+    const rulesPath = `${homeDir}/.claude/skills/skill-rules.json`;
+    const rules = (await Bun.file(rulesPath).json()) as SkillRules;
 
     const matchedSkills: MatchedSkill[] = [];
 
