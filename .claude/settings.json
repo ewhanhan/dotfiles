@@ -27,6 +27,7 @@
       "Bash(npx:*)",
       "Bash(pip3:*)",
       "Bash(pip:*)",
+      "Bash(pnpm:*)",
       "Bash(prettier:*)",
       "Bash(python3:*)",
       "Bash(python:*)",
@@ -47,10 +48,7 @@
       "mcp__context7__get-library-docs",
       "mcp__context7__resolve-library-id"
     ],
-    "deny": [
-      "Read(./.env*)",
-      "Bash(sudo:*)"
-    ]
+    "deny": ["Read(./.env*)", "Bash(sudo:*)"]
   },
   "hooks": {
     "UserPromptSubmit": [
