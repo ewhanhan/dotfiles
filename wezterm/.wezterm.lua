@@ -8,7 +8,7 @@
 -- █ INITIALIZATION
 -- ═════════════════════════════════════════════════════════════════════════════
 
-local wezterm = require('wezterm')
+local wezterm = require 'wezterm'
 local act = wezterm.action
 
 local config = {}
@@ -20,20 +20,13 @@ end
 -- █ PLATFORM DETECTION
 -- ═══════════════════════════════════════════════════════════════════════════
 
-local function is_macos()
-  return wezterm.target_triple:find('darwin') ~= nil
-end
+local target = wezterm.target_triple
+local is_macos = target:match 'darwin'
+local is_linux = target:match 'linux'
+local is_windows = target:match 'windows'
 
-local function is_linux()
-  return wezterm.target_triple:find('linux') ~= nil
-end
-
-local function is_windows()
-  return wezterm.target_triple:find('windows') ~= nil
-end
-
--- Platform-adaptive modifier key: CMD on macOS, ALT on others
-local MOD = is_macos() and 'CMD' or 'ALT'
+-- Platform-adaptive modifier key: CMD on macOS, SUPER on others
+local MOD = is_macos and 'CMD' or 'SUPER'
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- █ CONFIGURATION CONSTANTS
@@ -74,7 +67,7 @@ config.color_scheme = THEME
 -- Window appearance
 config.window_decorations = 'RESIZE'
 config.window_close_confirmation = 'NeverPrompt'
-if is_macos() then
+if is_macos then
   config.native_macos_fullscreen_mode = false
 end
 
@@ -98,7 +91,7 @@ config.audible_bell = 'Disabled'
 -- ═════════════════════════════════════════════════════════════════════════════
 
 config.font_size = 14
-config.font = wezterm.font('JetBrains Mono')
+config.font = wezterm.font 'JetBrains Mono'
 
 -- Window frame font (used for native tab bar - disabled but kept for consistency)
 config.window_frame = {
@@ -112,47 +105,76 @@ config.adjust_window_size_when_changing_font_size = false
 -- ═══════════════════════════════════════════════════════════════════════════
 -- █ KEYBINDINGS
 -- ═══════════════════════════════════════════════════════════════════════════
--- Platform-adaptive shortcuts: CMD on macOS, ALT on Linux/Windows
+-- Platform-adaptive shortcuts: CMD on macOS, SUPER on Linux/Windows
 
 config.keys = {
   -- MOD+N creates new tmux session (prefix + S)
-  { key = 'n', mods = MOD, action = act.SendString(TMUX_PREFIX .. 'S') },
+  {
+    key = 'n',
+    mods = MOD,
+    action = act.SendString(TMUX_PREFIX .. 'S'),
+  },
 
   -- MOD+W closes current tmux pane (prefix + x)
-  { key = 'w', mods = MOD, action = act.SendString(TMUX_PREFIX .. 'x') },
+  {
+    key = 'w',
+    mods = MOD,
+    action = act.SendString(TMUX_PREFIX .. 'x'),
+  },
 
   -- MOD+T creates new tmux window (inherits directory via tmux config)
-  { key = 't', mods = MOD, action = act.SendString(TMUX_PREFIX .. 'c') },
+  {
+    key = 't',
+    mods = MOD,
+    action = act.SendString(TMUX_PREFIX .. 'c'),
+  },
 
   -- MOD+Enter for fullscreen toggle
-  { key = 'Enter', mods = MOD, action = act.ToggleFullScreen },
+  {
+    key = 'Enter',
+    mods = MOD,
+    action = act.ToggleFullScreen,
+  },
 
   -- Shift+Enter sends Escape+Enter (useful for some terminal apps)
   {
     key = 'Enter',
     mods = 'SHIFT',
-    action = wezterm.action({ SendString = '\x1b\r' }),
+    action = act.SendString '\x1b\r',
   },
 
   -- Font size adjustments (MOD+Plus/Minus)
-  { key = '+', mods = MOD, action = act.IncreaseFontSize },
-  { key = '-', mods = MOD, action = act.DecreaseFontSize },
-  { key = '0', mods = MOD, action = act.ResetFontSize },
+  {
+    key = '+',
+    mods = MOD,
+    action = act.IncreaseFontSize,
+  },
+  {
+    key = '-',
+    mods = MOD,
+    action = act.DecreaseFontSize,
+  },
+  {
+    key = '0',
+    mods = MOD,
+    action = act.ResetFontSize,
+  },
 
   -- MOD+K clears scrollback (useful before entering tmux copy-mode)
   {
     key = 'k',
     mods = MOD,
-    action = act.ClearScrollback('ScrollbackAndViewport'),
+    action = act.ClearScrollback 'ScrollbackAndViewport',
   },
 }
 
 -- MOD+1-9 switches to tmux window N (like browser tabs)
 for i = 1, 9 do
+  local key = tostring(i)
   table.insert(config.keys, {
-    key = tostring(i),
+    key = key,
     mods = MOD,
-    action = act.SendString(TMUX_PREFIX .. tostring(i)),
+    action = act.SendString(TMUX_PREFIX .. key),
   })
 end
 
