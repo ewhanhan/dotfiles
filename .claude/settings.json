@@ -67,7 +67,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 ~/.claude/scripts/bash_command_validator.py"
+            "command": "~/.claude/hooks/bash_command_validator.ts"
           }
         ]
       }
