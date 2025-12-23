@@ -56,7 +56,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/skill-activation-prompt.ts"
+            "command": "bun ~/.claude/hooks/skill-activation-prompt.ts"
           }
         ]
       }
@@ -67,7 +67,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/bash_command_validator.ts"
+            "command": "bun ~/.claude/hooks/bash_command_validator.ts"
           }
         ]
       }

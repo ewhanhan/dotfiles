@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 /**
  * Claude Code Hook: Bash Command Validator
  * =========================================
