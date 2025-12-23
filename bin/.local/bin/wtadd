@@ -48,13 +48,22 @@ _COLOR_RESET="\033[0m"
 
 # Patterns to copy to new worktrees (supports shell globs)
 readonly _COPY_PATTERNS=(
+  # Environment and secrets
   '.env'
   '.env.*'
-  '.envrc'
+  # Version managers
   '.tool-versions'
   'mise.toml'
+  # IDE/editor configs
+  '.vscode'
+  '.lazy.lua'
+  '.nvim.lua'
+  # AI tools
   '.claude'
+  'CLAUDE.md'
+  # Local configs
   'local.settings.json'
+  'docker-compose.override.yml'
 )
 
 ###############################################################################
@@ -230,7 +239,7 @@ _create_worktree() {
 
   # Check if branch exists locally or on remote (exact match, no regex)
   if git show-ref --verify --quiet "refs/heads/${__branch}" 2>/dev/null ||
-     git show-ref --verify --quiet "refs/remotes/origin/${__branch}" 2>/dev/null; then
+    git show-ref --verify --quiet "refs/remotes/origin/${__branch}" 2>/dev/null; then
     _debug printf "Branch exists, checking out\\n"
     if ! git worktree add "${__target}" "${__branch}"; then
       _exit_1 printf "Failed to create git worktree for branch: %s\\n" "${__branch}"
@@ -335,15 +344,15 @@ _wtadd() {
   _debug printf "branch_name: %s\\n" "${__branch_name}"
 
   # Validate branch name
-  [[ -n "${__branch_name}" ]] || \
+  [[ -n "${__branch_name}" ]] ||
     _exit_1 printf "Branch name required\\n"
-  [[ "${__branch_name}" != *..* ]] || \
+  [[ "${__branch_name}" != *..* ]] ||
     _exit_1 printf "Branch cannot contain '..' (path traversal)\\n"
-  [[ ! "${__branch_name}" =~ [[:cntrl:]] ]] || \
+  [[ ! "${__branch_name}" =~ [[:cntrl:]] ]] ||
     _exit_1 printf "Branch cannot contain control characters\\n"
-  [[ ! "${__branch_name}" =~ [\$\`\;] ]] || \
+  [[ ! "${__branch_name}" =~ [\$\`\;] ]] ||
     _warn printf "Branch contains shell metacharacters\\n"
-  git check-ref-format "refs/heads/${__branch_name}" 2>/dev/null || \
+  git check-ref-format "refs/heads/${__branch_name}" 2>/dev/null ||
     _exit_1 printf "Invalid git branch: '%s'\\n" "${__branch_name}"
 
   # Replace slashes with underscores for directory name
