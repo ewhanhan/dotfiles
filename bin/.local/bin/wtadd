@@ -61,6 +61,7 @@ readonly _COPY_PATTERNS=(
   # AI tools
   '.claude'
   'CLAUDE.md'
+  '.specify'
   # Local configs
   'local.settings.json'
   'docker-compose.override.yml'
