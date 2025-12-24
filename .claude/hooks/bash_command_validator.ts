@@ -1,8 +1,8 @@
 /**
  * Claude Code Hook: Bash Command Validator
  * =========================================
- * PreToolUse hook for the Bash tool that validates commands against rules.
- * Suggests modern CLI alternatives (rg instead of grep, fd instead of find).
+ * PreToolUse hook for the Bash tool that blocks commands using legacy CLI tools.
+ * Enforces modern alternatives (rg instead of grep, fd instead of find).
  *
  * Registration in ~/.claude/settings.json:
  * {
@@ -11,67 +11,123 @@
  *       "matcher": "Bash",
  *       "hooks": [{
  *         "type": "command",
- *         "command": "~/.claude/scripts/bash_command_validator.ts"
+ *         "command": "bun ~/.claude/hooks/bash_command_validator.ts"
  *       }]
  *     }]
  *   }
  * }
  */
 
-import { readFileSync } from "fs";
+// --- Types ---
 
-interface HookInput {
-  tool_name: string;
-  tool_input: {
-    command?: string;
-  };
+interface BashToolInput {
+  readonly command?: string;
 }
 
-const VALIDATION_RULES: [RegExp, string][] = [
-  [
-    /^grep\b(?!.*\|)/,
-    "Use 'rg' (ripgrep) instead of 'grep' for better performance and features",
-  ],
-  [
-    /\|\s*grep\b/,
-    "Use 'rg' (ripgrep) instead of piped grep for better performance. Try: rg 'pattern' file",
-  ],
-  [
-    /^find\b/,
-    "Use 'fd' instead of 'find' for better performance and simpler syntax",
-  ],
+interface HookInput {
+  readonly tool_name: string;
+  readonly tool_input: BashToolInput;
+}
+
+interface ValidationRule {
+  readonly pattern: RegExp;
+  readonly message: string;
+}
+
+// --- Type Guard ---
+
+function isValidHookInput(obj: unknown): obj is HookInput {
+  if (typeof obj !== "object" || obj === null) return false;
+  const input = obj as Record<string, unknown>;
+  if (typeof input.tool_name !== "string") return false;
+  if (input.tool_input !== undefined && typeof input.tool_input !== "object")
+    return false;
+  return true;
+}
+
+// --- Validation Rules ---
+
+const VALIDATION_RULES: readonly ValidationRule[] = [
+  {
+    pattern: /^grep\b(?!.*\|)/,
+    message:
+      "Use 'rg' (ripgrep) instead of 'grep' for better performance and features",
+  },
+  {
+    pattern: /\|\s*grep\b/,
+    message:
+      "Use 'rg' (ripgrep) instead of piped grep for better performance. Try: rg 'pattern' file",
+  },
+  {
+    pattern: /^find\b/,
+    message:
+      "Use 'fd' instead of 'find' for better performance and simpler syntax",
+  },
 ];
 
+// --- Core Logic ---
+
 function validateCommand(command: string): string[] {
-  return VALIDATION_RULES.filter(([pattern]) => pattern.test(command)).map(
-    ([, message]) => message,
+  return VALIDATION_RULES.filter((rule) => rule.pattern.test(command)).map(
+    (rule) => rule.message,
   );
 }
 
-function main() {
-  let input: HookInput;
+// --- Main ---
+
+async function main(): Promise<void> {
+  // Read stdin - Claude Code hooks receive input via stdin as JSON
+  let rawInput: string;
   try {
-    input = JSON.parse(readFileSync(0, "utf-8"));
-  } catch {
-    console.error("Error: Invalid JSON input");
+    rawInput = (await Bun.stdin.text()).trim();
+  } catch (err) {
+    console.error(
+      `Error: Failed to read stdin: ${err instanceof Error ? err.message : String(err)}`,
+    );
     process.exit(1);
   }
 
-  if (input.tool_name !== "Bash") {
-    process.exit(0);
+  // Parse JSON
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawInput);
+  } catch (err) {
+    const preview =
+      rawInput.length > 100 ? `${rawInput.substring(0, 100)}...` : rawInput;
+    console.error(
+      `Error: Invalid JSON input: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    console.error(`  Received: ${preview}`);
+    process.exit(1);
   }
 
-  const command = input.tool_input?.command || "";
+  // Validate input structure
+  if (!isValidHookInput(parsed)) {
+    console.error("Error: Hook input does not match expected structure");
+    console.error(
+      `  Expected: { tool_name: string, tool_input: { command?: string } }`,
+    );
+    process.exit(1);
+  }
+
+  const input = parsed;
+  const command = input.tool_input?.command;
+
+  // No command to validate
   if (!command) {
     process.exit(0);
   }
 
+  // Validate command against rules
   const issues = validateCommand(command);
   if (issues.length > 0) {
-    issues.forEach((msg) => console.error(`• ${msg}`));
-    // Exit code 2 blocks tool call and shows stderr to Claude
+    // Exit code 0 = allow, 1 = error (printed but continues), 2 = block tool call
+    console.error(issues.map((msg) => `• ${msg}`).join("\n"));
     process.exit(2);
   }
 }
 
-main();
+main().catch((err) => {
+  console.error("Error in bash_command_validator hook:", err);
+  process.exit(1);
+});
