@@ -1,3 +1,10 @@
+/**
+ * Claude Code UserPromptSubmit Hook: Skill Activation
+ *
+ * Matches user prompts against skill rules and outputs activation suggestions.
+ * Exit codes: 0 = success (with or without output), 1 = error
+ */
+
 interface HookInput {
   session_id: string;
   transcript_path: string;
@@ -11,10 +18,12 @@ interface PromptTriggers {
   intentPatterns?: string[];
 }
 
+type Priority = "critical" | "high" | "medium" | "low";
+
 interface SkillRule {
   type: "guardrail" | "domain";
   enforcement: "block" | "suggest" | "warn";
-  priority: "critical" | "high" | "medium" | "low";
+  priority: Priority;
   promptTriggers?: PromptTriggers;
 }
 
@@ -29,104 +38,202 @@ interface MatchedSkill {
   config: SkillRule;
 }
 
-async function main() {
-  try {
-    // Read input from stdin using Bun's native API
-    const input = await Bun.stdin.text();
-    const data: HookInput = JSON.parse(input);
-    const prompt = data.prompt.toLowerCase();
+const PRIORITY_LABELS: Record<Priority, string> = {
+  critical: "⚠️ CRITICAL SKILLS (REQUIRED):",
+  high: "📚 RECOMMENDED SKILLS:",
+  medium: "💡 SUGGESTED SKILLS:",
+  low: "📌 OPTIONAL SKILLS:",
+};
 
-    // Load skill rules from user's home .claude directory
-    const homeDir = Bun.env.HOME || "";
-    const rulesPath = `${homeDir}/.claude/skills/skill-rules.json`;
-    const rules = (await Bun.file(rulesPath).json()) as SkillRules;
+const PRIORITY_ORDER: Priority[] = ["critical", "high", "medium", "low"];
 
-    const matchedSkills: MatchedSkill[] = [];
+// ─────────────────────────────────────────────────────────────
+// Validation Functions
+// ─────────────────────────────────────────────────────────────
 
-    // Check each skill for matches
-    for (const [skillName, config] of Object.entries(rules.skills)) {
-      const triggers = config.promptTriggers;
-      if (!triggers) {
-        continue;
-      }
-
-      // Keyword matching
-      if (triggers.keywords) {
-        const keywordMatch = triggers.keywords.some((kw) =>
-          prompt.includes(kw.toLowerCase()),
-        );
-        if (keywordMatch) {
-          matchedSkills.push({ name: skillName, matchType: "keyword", config });
-          continue;
-        }
-      }
-
-      // Intent pattern matching
-      if (triggers.intentPatterns) {
-        const intentMatch = triggers.intentPatterns.some((pattern) => {
-          const regex = new RegExp(pattern, "i");
-          return regex.test(prompt);
-        });
-        if (intentMatch) {
-          matchedSkills.push({ name: skillName, matchType: "intent", config });
-        }
-      }
-    }
-
-    // Generate output if matches found
-    if (matchedSkills.length > 0) {
-      let output = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-      output += "🎯 SKILL ACTIVATION CHECK\n";
-      output += "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n";
-
-      // Group by priority
-      const critical = matchedSkills.filter(
-        (s) => s.config.priority === "critical",
-      );
-      const high = matchedSkills.filter((s) => s.config.priority === "high");
-      const medium = matchedSkills.filter(
-        (s) => s.config.priority === "medium",
-      );
-      const low = matchedSkills.filter((s) => s.config.priority === "low");
-
-      if (critical.length > 0) {
-        output += "⚠️ CRITICAL SKILLS (REQUIRED):\n";
-        critical.forEach((s) => (output += `  → ${s.name}\n`));
-        output += "\n";
-      }
-
-      if (high.length > 0) {
-        output += "📚 RECOMMENDED SKILLS:\n";
-        high.forEach((s) => (output += `  → ${s.name}\n`));
-        output += "\n";
-      }
-
-      if (medium.length > 0) {
-        output += "💡 SUGGESTED SKILLS:\n";
-        medium.forEach((s) => (output += `  → ${s.name}\n`));
-        output += "\n";
-      }
-
-      if (low.length > 0) {
-        output += "📌 OPTIONAL SKILLS:\n";
-        low.forEach((s) => (output += `  → ${s.name}\n`));
-        output += "\n";
-      }
-
-      output += "ACTION: Use Skill tool BEFORE responding\n";
-      output += "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n";
-
-      console.log(output);
-    }
-
-    process.exit(0);
-  } catch (err) {
-    console.error("Error in skill-activation-prompt hook:", err);
-    process.exit(1);
-  }
+function isValidHookInput(data: unknown): data is HookInput {
+  if (typeof data !== "object" || data === null) return false;
+  const obj = data as Record<string, unknown>;
+  return typeof obj.prompt === "string";
 }
 
-main().catch((err) => {
-  console.error("Uncaught error:", err);
-  process.exit(1);
-});
+function isValidSkillRules(data: unknown): data is SkillRules {
+  if (typeof data !== "object" || data === null) return false;
+  const obj = data as Record<string, unknown>;
+  return (
+    typeof obj.version === "string" &&
+    typeof obj.skills === "object" &&
+    obj.skills !== null &&
+    !Array.isArray(obj.skills)
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Matching Functions (with safe regex handling)
+// ─────────────────────────────────────────────────────────────
+
+function matchesKeywords(prompt: string, keywords: string[]): boolean {
+  return keywords.some((kw) => prompt.includes(kw.toLowerCase()));
+}
+
+function matchesIntentPatterns(
+  prompt: string,
+  patterns: string[],
+  skillName: string,
+): boolean {
+  return patterns.some((pattern) => {
+    try {
+      return new RegExp(pattern, "i").test(prompt);
+    } catch (err) {
+      console.error(
+        `Warning: Invalid regex in skill '${skillName}': "${pattern}" - skipping`,
+      );
+      return false;
+    }
+  });
+}
+
+function findMatchingSkills(
+  prompt: string,
+  skills: Record<string, SkillRule>,
+): MatchedSkill[] {
+  const matched: MatchedSkill[] = [];
+
+  for (const [skillName, config] of Object.entries(skills)) {
+    const triggers = config.promptTriggers;
+    if (!triggers) continue;
+
+    // Keyword matching takes precedence over intent patterns
+    if (triggers.keywords && matchesKeywords(prompt, triggers.keywords)) {
+      matched.push({ name: skillName, matchType: "keyword", config });
+      continue;
+    }
+
+    if (
+      triggers.intentPatterns &&
+      matchesIntentPatterns(prompt, triggers.intentPatterns, skillName)
+    ) {
+      matched.push({ name: skillName, matchType: "intent", config });
+    }
+  }
+
+  return matched;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Output Formatting
+// ─────────────────────────────────────────────────────────────
+
+function formatOutput(matchedSkills: MatchedSkill[]): string {
+  const lines = [
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "🎯 SKILL ACTIVATION CHECK",
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "",
+  ];
+
+  for (const priority of PRIORITY_ORDER) {
+    const skillsAtPriority = matchedSkills.filter(
+      (s) => s.config.priority === priority,
+    );
+    if (skillsAtPriority.length > 0) {
+      lines.push(PRIORITY_LABELS[priority]);
+      for (const skill of skillsAtPriority) {
+        lines.push(`  → ${skill.name}`);
+      }
+      lines.push("");
+    }
+  }
+
+  lines.push("ACTION: Use Skill tool BEFORE responding");
+  lines.push("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+
+  return lines.join("\n");
+}
+
+// ─────────────────────────────────────────────────────────────
+// Main Entry Point
+// ─────────────────────────────────────────────────────────────
+
+async function main(): Promise<void> {
+  // 1. Read and parse stdin
+  let input: string;
+  try {
+    input = (await Bun.stdin.text()).trim();
+  } catch (err) {
+    console.error(
+      `Failed to read stdin: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    process.exit(1);
+  }
+
+  if (!input) {
+    console.error("Empty input received");
+    process.exit(1);
+  }
+
+  let data: unknown;
+  try {
+    data = JSON.parse(input);
+  } catch (err) {
+    console.error(
+      `Failed to parse stdin JSON: ${err instanceof Error ? err.message : String(err)}`,
+    );
+    process.exit(1);
+  }
+
+  // 2. Validate input structure
+  if (!isValidHookInput(data)) {
+    console.error(
+      `Invalid input: 'prompt' field required as string.\nReceived: ${JSON.stringify(data).slice(0, 200)}`,
+    );
+    process.exit(1);
+  }
+
+  const prompt = data.prompt.toLowerCase();
+
+  // 3. Determine rules file path
+  const homeDir = Bun.env.HOME;
+  if (!homeDir) {
+    // Cannot locate config without HOME - silent exit (not an error)
+    process.exit(0);
+  }
+
+  const rulesPath = `${homeDir}/.claude/skills/skill-rules.json`;
+
+  // 4. Check if rules file exists
+  const rulesFile = Bun.file(rulesPath);
+  if (!(await rulesFile.exists())) {
+    // No rules configured - silent exit
+    process.exit(0);
+  }
+
+  // 5. Load and validate rules
+  let rulesData: unknown;
+  try {
+    rulesData = await rulesFile.json();
+  } catch (err) {
+    console.error(
+      `Failed to parse ${rulesPath}: ${err instanceof Error ? err.message : String(err)}\nTip: Validate with 'jq . ${rulesPath}'`,
+    );
+    process.exit(1);
+  }
+
+  if (!isValidSkillRules(rulesData)) {
+    console.error(
+      `Invalid skill-rules.json: requires 'version' (string) and 'skills' (object).\nPath: ${rulesPath}`,
+    );
+    process.exit(1);
+  }
+
+  // 6. Find matches and output
+  const matchedSkills = findMatchingSkills(prompt, rulesData.skills);
+
+  if (matchedSkills.length > 0) {
+    console.log(formatOutput(matchedSkills));
+  }
+
+  process.exit(0);
+}
+
+main();
