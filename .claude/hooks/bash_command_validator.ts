@@ -30,6 +30,7 @@ interface HookInput {
 }
 
 interface ValidationRule {
+  readonly name: string;
   readonly pattern: RegExp;
   readonly message: string;
 }
@@ -49,17 +50,20 @@ function isValidHookInput(obj: unknown): obj is HookInput {
 
 const VALIDATION_RULES: readonly ValidationRule[] = [
   {
-    pattern: /^grep\b(?!.*\|)/,
+    name: "no-grep-standalone",
+    pattern: /^\s*grep\b(?!.*\|)/,
     message:
       "Use 'rg' (ripgrep) instead of 'grep' for better performance and features",
   },
   {
+    name: "no-grep-piped",
     pattern: /\|\s*grep\b/,
     message:
       "Use 'rg' (ripgrep) instead of piped grep for better performance. Try: rg 'pattern' file",
   },
   {
-    pattern: /^find\b/,
+    name: "no-find",
+    pattern: /^\s*find\b/,
     message:
       "Use 'fd' instead of 'find' for better performance and simpler syntax",
   },
@@ -67,10 +71,14 @@ const VALIDATION_RULES: readonly ValidationRule[] = [
 
 // --- Core Logic ---
 
-function validateCommand(command: string): string[] {
-  return VALIDATION_RULES.filter((rule) => rule.pattern.test(command)).map(
-    (rule) => rule.message,
-  );
+function validateCommand(command: string): ValidationRule[] {
+  return VALIDATION_RULES.filter((rule) => rule.pattern.test(command));
+}
+
+function formatViolations(violations: ValidationRule[]): string {
+  return violations
+    .map((rule) => `**[${rule.name}]**\n${rule.message}`)
+    .join("\n\n");
 }
 
 // --- Main ---
@@ -125,11 +133,21 @@ async function main(): Promise<void> {
   }
 
   // Validate command against rules
-  const issues = validateCommand(command);
-  if (issues.length > 0) {
-    // Exit code 0 = allow, 1 = error (printed but continues), 2 = block tool call
-    console.error(issues.map((msg) => `• ${msg}`).join("\n"));
-    process.exit(2);
+  const violations = validateCommand(command);
+  if (violations.length > 0) {
+    // Output JSON to stdout for Claude Code to parse and display nicely
+    // Exit 0 required for JSON parsing; permissionDecision: "deny" does the blocking
+    const message = formatViolations(violations);
+    const response = {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: message,
+      },
+      systemMessage: message,
+    };
+    console.log(JSON.stringify(response));
+    process.exit(0);
   }
 }
 
