@@ -72,6 +72,17 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun ~/.claude/hooks/auto-format.ts"
+          }
+        ]
+      }
+    ],
     "Notification": [
       {
         "hooks": [
