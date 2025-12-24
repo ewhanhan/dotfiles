@@ -1,13 +1,10 @@
 {
   "overrides": [
     {
-      "files": [
-        "*.md",
-        "*.mdx"
-      ],
+      "files": ["*.md", "*.mdx"],
       "options": {
         "printWidth": 80,
-        "proseWrap": "never"
+        "proseWrap": "preserve"
       }
     }
   ]
