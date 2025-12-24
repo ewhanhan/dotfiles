@@ -81,14 +81,13 @@ For detailed guidance on complex configurations, see:
 1. Clone repository to `~/.dotfiles`
 2. Install Homebrew packages: `brew bundle --file=~/.dotfiles/homebrew/Brewfile`
 3. Initialize git submodules: `git submodule update --init --recursive`
-4. Setup Neovim Python environment: `./scripts/setup-neovim-python.sh`
-5. Stow configurations: `cd ~/.dotfiles && stow */`
+4. Stow configurations: `cd ~/.dotfiles && stow */`
 
 ### Key Integrations
 
 - **Terminal multiplexing**: tmux (prefix: Ctrl-a), auto-starts in WezTerm
 - **Node.js management**: fnm with auto-switching based on `.nvmrc`
-- **Python management**: uv toolchain, dedicated Neovim Python environment
+- **Python management**: uv toolchain
 - **SSH signing**: 1Password integration for git commits
 - **Clipboard**: Seamless integration between tmux and macOS
 
@@ -139,4 +138,4 @@ This ensures clean symlink installation without cluttering the home directory.
 - **Maintain Conditional Loading**: Use `if (( ${+commands[tool]} ))` patterns
 - **Respect Performance**: Don't add heavy operations to shell startup
 - **Follow Existing Patterns**: Mimic established alias and function conventions
-- **Test Cross-Tool Impact**: Changes may affect integrated workflows (WezTerm→tmux→Neovim)
+- **Test Cross-Tool Impact**: Changes may affect integrated workflows (WezTerm → tmux → Neovim)
