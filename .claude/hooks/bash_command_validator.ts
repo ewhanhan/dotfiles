@@ -111,6 +111,12 @@ async function main(): Promise<void> {
   }
 
   const input = parsed;
+
+  // Early exit if not a Bash tool (defensive check - matcher should handle this)
+  if (input.tool_name !== "Bash") {
+    process.exit(0);
+  }
+
   const command = input.tool_input?.command;
 
   // No command to validate
