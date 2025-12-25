@@ -96,12 +96,12 @@ Task: "Find classes with > 10 methods or files with > 20 functions"
 
 **Generate Recommendations**: Based on the discovery, create a recommendation table:
 
-| Priority | File | Lines | Reason | Relationship to Target |
-| --- | --- | --- | --- | --- |
-| HIGH | file1.py | 2000 | God object, 30+ methods | Imports target heavily |
-| HIGH | file2.py | 1500 | Circular dependency | Mutual imports with target |
-| MEDIUM | file3.py | 800 | High coupling | Uses 10+ functions from target |
-| LOW | file4.py | 600 | Same module | Could be refactored together |
+| Priority | File     | Lines | Reason                  | Relationship to Target         |
+| -------- | -------- | ----- | ----------------------- | ------------------------------ |
+| HIGH     | file1.py | 2000  | God object, 30+ methods | Imports target heavily         |
+| HIGH     | file2.py | 1500  | Circular dependency     | Mutual imports with target     |
+| MEDIUM   | file3.py | 800   | High coupling           | Uses 10+ functions from target |
+| LOW      | file4.py | 600   | Same module             | Could be refactored together   |
 
 **Decision Point**:
 
@@ -656,11 +656,11 @@ timeit.timeit('function_name()', number=1000)
 
 ### Complexity Analysis
 
-| Function/Class | Lines | Cyclomatic | Cognitive | Parameters | Nesting | Risk |
-| --- | --- | --- | --- | --- | --- | --- |
-| calculate_total() | 125 | 45 | 68 | 8 | 6 | CRITICAL |
-| DataProcessor | 850 | - | - | - | - | HIGH |
-| validate_input() | 78 | 18 | 32 | 5 | 4 | HIGH |
+| Function/Class    | Lines | Cyclomatic | Cognitive | Parameters | Nesting | Risk     |
+| ----------------- | ----- | ---------- | --------- | ---------- | ------- | -------- |
+| calculate_total() | 125   | 45         | 68        | 8          | 6       | CRITICAL |
+| DataProcessor     | 850   | -          | -         | -          | -       | HIGH     |
+| validate_input()  | 78    | 18         | 32        | 5          | 4       | HIGH     |
 
 ### Dependency Analysis
 
@@ -706,12 +706,12 @@ timeit.timeit('function_name()', number=1000)
 
 ### Risk Matrix
 
-| Risk | Likelihood | Impact | Score | Mitigation |
-| --- | --- | --- | --- | --- |
-| Breaking API compatibility | Medium | High | 6 | Facade pattern, versioning |
-| Performance degradation | Low | Medium | 3 | Benchmark before/after |
-| Circular dependencies | Medium | High | 6 | Dependency analysis first |
-| Test coverage gaps | High | High | 9 | Write tests before refactoring |
+| Risk                       | Likelihood | Impact | Score | Mitigation                     |
+| -------------------------- | ---------- | ------ | ----- | ------------------------------ |
+| Breaking API compatibility | Medium     | High   | 6     | Facade pattern, versioning     |
+| Performance degradation    | Low        | Medium | 3     | Benchmark before/after         |
+| Circular dependencies      | Medium     | High   | 6     | Dependency analysis first      |
+| Test coverage gaps         | High       | High   | 9     | Write tests before refactoring |
 
 ### Technical Risks
 
@@ -881,7 +881,12 @@ Note: Circular dependency detected (highlighted in red)
 
 ### C. Test Plan Details
 
-**Test Coverage Requirements**: | Component | Current | Required | New Tests Needed | |-----------|---------|----------|------------------| | Module A | 45% | 85% | 15 unit, 5 integration | | Module B | 0% | 80% | 25 unit, 8 integration |
+**Test Coverage Requirements**:
+
+| Component | Current | Required | New Tests Needed       |
+| --------- | ------- | -------- | ---------------------- |
+| Module A  | 45%     | 85%      | 15 unit, 5 integration |
+| Module B  | 0%      | 80%      | 25 unit, 8 integration |
 
 ### D. Code Examples
 
