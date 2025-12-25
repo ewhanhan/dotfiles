@@ -56,10 +56,16 @@ const VALIDATION_RULES: readonly ValidationRule[] = [
       "Use 'rg' (ripgrep) instead of 'grep' for better performance and features",
   },
   {
-    name: "no-grep-piped",
+    name: "no-grep-piped-in",
     pattern: /\|\s*grep\b/,
     message:
       "Use 'rg' (ripgrep) instead of piped grep for better performance. Try: rg 'pattern' file",
+  },
+  {
+    name: "no-grep-piped-out",
+    pattern: /^\s*grep\b.*\|/,
+    message:
+      "Use 'rg' (ripgrep) instead of 'grep' for better performance and features",
   },
   {
     name: "no-find",
