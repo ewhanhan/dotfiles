@@ -35,6 +35,8 @@ local MOD = is_macos and 'CMD' or 'SUPER'
 local THEME = 'GruvboxDark'
 local MAX_FPS = 120
 local TMUX_PREFIX = '\x01' -- Ctrl-a
+local FONT_NAME = 'JetBrains Mono'
+local FONT_SIZE = 14
 
 -- ═════════════════════════════════════════════════════════════════════════════
 -- █ TMUX AUTO-START
@@ -90,13 +92,13 @@ config.audible_bell = 'Disabled'
 -- █ FONT CONFIGURATION
 -- ═════════════════════════════════════════════════════════════════════════════
 
-config.font_size = 14
-config.font = wezterm.font 'JetBrains Mono'
+config.font_size = FONT_SIZE
+config.font = wezterm.font(FONT_NAME)
 
 -- Window frame font (used for native tab bar - disabled but kept for consistency)
 config.window_frame = {
-  font = wezterm.font('JetBrains Mono', { weight = 'Bold' }),
-  font_size = 14.0,
+  font = wezterm.font(FONT_NAME, { weight = 'Bold' }),
+  font_size = FONT_SIZE,
 }
 
 -- Don't adjust window size because of tiling window manager
