@@ -13,3 +13,8 @@ os:
   editPreset: "nvim"
 
 disableStartupPopups: true
+
+keybinding:
+  commits:
+    moveDownCommit: "<c-n>" # move commit down one
+    moveUpCommit: "<c-p>" # move commit up one
