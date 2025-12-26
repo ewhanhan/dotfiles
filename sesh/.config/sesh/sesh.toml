@@ -20,7 +20,7 @@ path = "~/Downloads"
 startup_command = "yazi"
 
 [[session]]
-name = "neovim config"
+name = "nvim config"
 path = "~/.dotfiles/nvim/.config/nvim"
 startup_command = "nvim"
 
