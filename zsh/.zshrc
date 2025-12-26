@@ -1,4 +1,36 @@
 # ═══════════════════════════════════════════════════════════════════════════════
+# █ FZF CONFIGURATION
+# ═══════════════════════════════════════════════════════════════════════════════
+# Must be set before Zim initializes the fzf module
+
+export FZF_DEFAULT_OPTS='
+  --layout=reverse
+  --info=hidden
+  --ansi
+  --cycle
+  --pointer=▶
+  --marker=▶
+  --gutter=" "
+  --no-scrollbar
+  --highlight-line
+  --color=fg:-1
+  --color=fg+:15
+  --color=bg+:0
+  --color=hl:11
+  --color=hl+:11
+  --color=pointer:10
+  --color=prompt:12
+  --color=marker:10
+  --color=header:8
+  --color=border:8
+  --color=gutter:-1
+  --color=preview-border:8
+  --color=list-border:8
+  --color=input-border:8
+  --color=header-border:8
+'
+
+# ═══════════════════════════════════════════════════════════════════════════════
 # █ ZIM FRAMEWORK
 # ═══════════════════════════════════════════════════════════════════════════════
 

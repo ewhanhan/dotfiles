@@ -26,7 +26,7 @@ cpwd() {
 # ═══════════════════════════════════════════════════════════════════════════════
 
 # File listing with eza
-alias l="eza --icons --show-symlinks -a --group-directories-first"
+alias l="eza --icons --show-symlinks -a --group-directories-first --color=always"
 alias ls="l -l"
 alias ll="l -lF"
 alias lsa="l -lF"
