@@ -1,4 +1,10 @@
 {
+  "arrowParens": "avoid",
+  "printWidth": 80,
+  "quoteProps": "preserve",
+  "singleQuote": true,
+  "trailingComma": "all",
+  "experimentalTernaries": true,
   "overrides": [
     {
       "files": ["*.md", "*.mdx"],
