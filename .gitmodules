@@ -2,3 +2,4 @@
 	path = nvim/.config/nvim
   url = https://github.com/ewhanhan/nvim.git
   branch = main
+  update = rebase
