@@ -48,7 +48,7 @@ config.default_prog = {
   '/bin/zsh',
   '-l',
   '-c',
-  'tmux attach || tmux new-session -A -s "~"',
+  'tmux attach || tmux new-session -A -s "home (~)"',
 }
 
 -- ═════════════════════════════════════════════════════════════════════════════

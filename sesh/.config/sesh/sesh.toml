@@ -1,0 +1,41 @@
+strict_mode = false
+dir_length = 3
+
+sort_order = ["tmux", "config", "zoxide"]
+
+[[session]]
+name = "home (~)"
+path = "~"
+disable_startup_command = true
+
+
+[[session]]
+name = "dotfiles"
+path = "~/.dotfiles"
+startup_command = "nvim"
+
+[[session]]
+name = "Downloads"
+path = "~/Downloads"
+startup_command = "yazi"
+
+[[session]]
+name = "neovim config"
+path = "~/.dotfiles/nvim/.config/nvim"
+startup_command = "nvim"
+
+[[session]]
+name = "tmux config"
+path = "~/.dotfiles/tmux/.config/tmux"
+startup_command = "nvim"
+
+[[session]]
+name = "wezterm config"
+path = "~/.dotfiles/wezterm"
+startup_command = "nvim .wezterm.lua"
+
+
+[[session]]
+name = "claude config"
+path = "~/.dotfiles/.claude"
+startup_command = "nvim"
