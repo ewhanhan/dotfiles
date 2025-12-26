@@ -7,6 +7,11 @@
   "includeCoAuthoredBy": false,
   "permissions": {
     "allow": [
+      "Read(//tmp/**)",
+      "Read(~/.dotfiles/**)",
+      "Read(~/.claude/**)",
+      "Read(~/.config/**)",
+      "Read(~/.local/**)",
       "Bash(az:*)",
       "Bash(black:*)",
       "Bash(cat:*)",
