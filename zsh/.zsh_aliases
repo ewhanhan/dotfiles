@@ -1,4 +1,6 @@
-############################ Shell & Editor Configuration ############################
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ SHELL & EDITOR CONFIGURATION
+# ═══════════════════════════════════════════════════════════════════════════════
 
 # Framework and tool management
 alias zimU="zimfw install -v; zimfw uninstall -v; zimfw update -v; zimfw upgrade -v"
@@ -19,7 +21,9 @@ cpwd() {
   print -r -- $p | pbcopy && echo "Copied path: $p"
 }
 
-############################ File & Directory Operations ############################
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ FILE & DIRECTORY OPERATIONS
+# ═══════════════════════════════════════════════════════════════════════════════
 
 # File listing with eza
 alias l="eza --icons --show-symlinks -a --group-directories-first"
@@ -47,10 +51,21 @@ alias 7='cd -7'
 alias 8='cd -8'
 alias 9='cd -9'
 
+# Yazi file manager with directory change on exit
+function y() {
+	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+	yazi "$@" --cwd-file="$tmp"
+	IFS= read -r -d '' cwd < "$tmp"
+	[ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
+	rm -f -- "$tmp"
+}
+
 # System utilities
 alias _='sudo'
 
-############################ System & Package Management ############################
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ SYSTEM & PACKAGE MANAGEMENT
+# ═══════════════════════════════════════════════════════════════════════════════
 
 # macOS system updates
 alias macU="softwareupdate -i -a --no-scan --agree-to-license"
@@ -64,7 +79,9 @@ alias brewdump="brew bundle dump --file=~/.dotfiles/Homebrew/Brewfile --force"
 alias cacheD="rm -rf ~/Library/Caches/*;"
 alias cacheS="du -sh ~/Library/Caches"
 
-############################ Development Tools ############################
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ DEVELOPMENT TOOLS
+# ═══════════════════════════════════════════════════════════════════════════════
 
 # Git tools
 alias lg="lazygit"
@@ -79,7 +96,10 @@ local tpmPrefix="tpm"
 alias ${tpmPrefix}I='/opt/homebrew/opt/tpm/share/tpm/bin/install_plugins'
 alias ${tpmPrefix}C='/opt/homebrew/opt/tpm/share/tpm/bin/clean_plugins'
 alias ${tpmPrefix}U='/opt/homebrew/opt/tpm/share/tpm/bin/update_plugins all'
-############################ Node.js & npm ############################
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ NODE.JS & NPM
+# ═══════════════════════════════════════════════════════════════════════════════
 
 # Basic npm shortcuts
 alias N="npm run"
@@ -88,7 +108,7 @@ alias npmG="npm list -g --depth=0"
 # npm package installation
 alias npmg="npm i -g "              # Install dependencies globally
 alias npmS="npm i -S "              # Install and save to dependencies
-alias npmD="npm i -D "              # Install and save to dev-dependencies  
+alias npmD="npm i -D "              # Install and save to dev-dependencies
 alias npmF='npm i -f'               # Force npm to fetch remote resources
 
 # npm utility commands
@@ -129,7 +149,9 @@ npmU() {
         }
 }
 
-############################ Network & File Transfer ############################
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ NETWORK & FILE TRANSFER
+# ═══════════════════════════════════════════════════════════════════════════════
 
 # rsync shortcuts
 alias copy="rsync -avz --progress -h"
@@ -140,40 +162,35 @@ alias synchronize="rsync -avzu --delete --progress -h"
 # Public IP address (IPv4)
 alias myip="curl -4 -s ifconfig.me; echo"
 
-############################ Master Update Function ############################
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ MASTER UPDATE FUNCTION
+# ═══════════════════════════════════════════════════════════════════════════════
 
 # Master update command - defined at bottom after all dependencies
 uuu() {
   echo "Starting system updates..."
   (brewup)
-  
+
   # Group 1: Fast framework updates (parallel)
   echo "Updating frameworks..."
   zimU &
   tpmU &
-  
+
   # Group 2: Network-intensive updates (parallel)
   echo "Updating packages and editors..."
   mas upgrade &
   nvimU &
   npmU &
-  macU & 
+  macU &
   wait
-  
+
   tmuxS
   s
 }
 
-function y() {
-	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-	yazi "$@" --cwd-file="$tmp"
-	IFS= read -r -d '' cwd < "$tmp"
-	[ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
-	rm -f -- "$tmp"
-}
-
-
-############################ Docker Configuration ############################
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ DOCKER CONFIGURATION
+# ═══════════════════════════════════════════════════════════════════════════════
 
 # Docker aliases (conditional loading)
 if (( ${+commands[docker]} )); then
@@ -197,7 +214,7 @@ if (( ${+commands[docker]} )); then
       echo "No containers to remove"
     fi
   }
-  
+
   drmi-all() {
     local images=$(docker images -q)
     if [[ -n "$images" ]]; then
@@ -207,7 +224,7 @@ if (( ${+commands[docker]} )); then
       echo "No images to remove"
     fi
   }
-  
+
   # Container operations
   alias drun='docker run -it --rm'
   alias dexec='docker exec -it'
@@ -225,26 +242,26 @@ if (( ${+commands[docker]} )); then
       echo "No running containers to stop"
     fi
   }
-  
+
   # Network and volume operations
   alias dnet='docker network ls'
   alias dvol='docker volume ls'
   alias dvol-prune='docker volume prune -f'
-  
+
   # Image operations
   alias dbuild='docker build'
   alias dtag='docker tag'
   alias dhist='docker history'
   alias dsave='docker save'
   alias dload='docker load'
-  
+
   # System operations
   alias dinfo='docker info'
   alias dversion='docker version'
   alias dsystem='docker system df'
   alias dprune='docker system prune -f'
   alias dprune-all='docker system prune -af --volumes'
-  
+
   # Docker Compose operations
   if (( ${+commands[docker-compose]} )) || docker compose version &>/dev/null; then
     alias dc='docker compose'
@@ -258,7 +275,7 @@ if (( ${+commands[docker]} )); then
     alias dcup='docker compose up'
     alias dcdown='docker compose down --volumes'
   fi
-  
+
   # Docker Buildx operations
   if docker buildx version &>/dev/null; then
     alias dbx='docker buildx'
@@ -269,7 +286,7 @@ if (( ${+commands[docker]} )); then
     alias dbxrm='docker buildx rm'
     alias dbxprune='docker buildx prune -f'
   fi
-  
+
   # Cleanup function for integration with master update
   dockerU() {
     echo "Cleaning Docker cache and unused resources..."

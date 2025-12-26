@@ -1,3 +1,7 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ MANAGER SETTINGS
+# ═══════════════════════════════════════════════════════════════════════════════
+
 [mgr]
 # Layout ratio: [parent, current, preview] - optimized for focus on current directory
 ratio = [1, 2, 4]
@@ -18,6 +22,10 @@ linemode = "size"
 # Enable mouse support
 mouse_events = ["click", "scroll"]
 
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ PREVIEW SETTINGS
+# ═══════════════════════════════════════════════════════════════════════════════
+
 [preview]
 tab_size = 2
 max_width = 2000
@@ -25,6 +33,10 @@ max_height = 1200
 cache_dir = ""
 ueberzug_scale = 1
 ueberzug_offset = [0, 0, 0, 0]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ FILE OPENERS
+# ═══════════════════════════════════════════════════════════════════════════════
 
 [opener]
 edit = [
@@ -50,6 +62,10 @@ play = [
   { run = 'mpv "%1"', orphan = true, for = "windows" },
   { run = '''mediainfo "$1"; echo "Press enter to exit"; read''', block = true, desc = "Show media info", for = "unix" },
 ]
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ TASK WORKERS
+# ═══════════════════════════════════════════════════════════════════════════════
 
 [tasks]
 micro_workers = 5
