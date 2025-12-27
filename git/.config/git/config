@@ -9,8 +9,6 @@
 [core]
   whitespace = fix,-indent-with-non-tab,trailing-space,space-before-tab,blank-at-eof,cr-at-eol
   pager = delta
-  excludesfile = ~/.gitignore_global
-  attributesfile = ~/.gitattributes
   precomposeUnicode = true
 
 [commit]
@@ -60,7 +58,7 @@
   helper = !gh auth git-credential
 
 [include]
-  path = ~/.gitalias.txt
+  path = ~/.config/git/gitalias.txt
 
 [filter "lfs"]
   process = git-lfs filter-process

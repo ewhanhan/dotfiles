@@ -11,7 +11,7 @@ Each directory maps to `$HOME` via Stow. Two patterns:
 ```
 ~/.dotfiles/
 ├── zsh/                      # Home-level dotfiles (.zshrc, .zsh_aliases)
-├── git/                      # .gitconfig, .gitalias.txt
+├── git/                      # XDG: .config/git/
 ├── wezterm/                  # XDG: .config/wezterm/
 ├── tmux/                     # XDG: .config/tmux/
 ├── nvim/                     # Git submodule → .config/nvim/ (LazyVim)
