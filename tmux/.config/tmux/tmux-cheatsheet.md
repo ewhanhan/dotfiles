@@ -248,10 +248,10 @@
 
 ### Command Line Utilities
 
-| Command                    | Description                       |
-| -------------------------- | --------------------------------- |
-| `tpmU`                     | Update tmux plugins (shell alias) |
-| `tmux source ~/.tmux.conf` | Reload configuration manually     |
+| Command                                | Description                       |
+| -------------------------------------- | --------------------------------- |
+| `tpmU`                                 | Update tmux plugins (shell alias) |
+| `tmux source ~/.config/tmux/tmux.conf` | Reload configuration manually     |
 
 ## 🎨 Advanced Features
 

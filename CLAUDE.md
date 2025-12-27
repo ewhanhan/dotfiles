@@ -12,8 +12,8 @@ Each directory maps to `$HOME` via Stow. Two patterns:
 ~/.dotfiles/
 ├── zsh/                      # Home-level dotfiles (.zshrc, .zsh_aliases)
 ├── git/                      # .gitconfig, .gitalias.txt
-├── wezterm/                  # .wezterm.lua
-├── tmux/                     # Mixed: .tmux.conf + .config/tmux/
+├── wezterm/                  # XDG: .config/wezterm/
+├── tmux/                     # XDG: .config/tmux/
 ├── nvim/                     # Git submodule → .config/nvim/ (LazyVim)
 ├── aerospace/                # XDG: .config/aerospace/
 ├── yazi/, lazygit/, karabiner/, starship/, sesh/  # XDG pattern
@@ -22,7 +22,7 @@ Each directory maps to `$HOME` via Stow. Two patterns:
 
 ### Sub-directory Documentation
 
-- **Tmux**: `tmux/CLAUDE.md`
+- **Tmux**: `tmux/.config/tmux/CLAUDE.md`
 - **Neovim**: `nvim/.config/nvim/CLAUDE.md`
 
 ## Repository Architecture
@@ -50,8 +50,8 @@ WezTerm (terminal) → Tmux (multiplexer) → Neovim (editor)
 | Layer       | Tool                 | Config Location                  |
 | ----------- | -------------------- | -------------------------------- |
 | Shell       | Zsh + Zim + Starship | `zsh/`, `starship/`              |
-| Terminal    | WezTerm              | `wezterm/.wezterm.lua`           |
-| Multiplexer | Tmux + TPM           | `tmux/`                          |
+| Terminal    | WezTerm              | `wezterm/.config/wezterm/`       |
+| Multiplexer | Tmux + TPM           | `tmux/.config/tmux/`             |
 | Editor      | Neovim (LazyVim)     | `nvim/.config/nvim/` (submodule) |
 | Packages    | Homebrew             | `homebrew/Brewfile`              |
 

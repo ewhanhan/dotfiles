@@ -90,7 +90,7 @@ local gprefix="g"
 alias ${gprefix}='git'
 
 # tmux and plugin management
-alias tmuxS="tmux source-file ~/.tmux.conf"
+alias tmuxS="tmux source-file ~/.config/tmux/tmux.conf"
 
 local tpmPrefix="tpm"
 alias ${tpmPrefix}I='/opt/homebrew/opt/tpm/share/tpm/bin/install_plugins'

@@ -6,10 +6,11 @@ Modular tmux configuration using TPM (Tmux Plugin Manager). Configuration split 
 
 ## Repository Structure
 
-Entry point `~/.dotfiles/tmux/.tmux.conf` sources modules in order:
+Entry point `tmux.conf` sources modules in order:
 
 ```
-.config/tmux/
+~/.config/tmux/
+├── tmux.conf           # Entry point (sources all modules below)
 ├── plugins/
 │   ├── plugins.conf    # 1. Plugin declarations (TPM, smart-splits, gruvbox)
 │   └── configs.conf    # 2. Plugin-specific settings
@@ -40,8 +41,8 @@ WezTerm → Tmux → Neovim with unified `Ctrl+h/j/k/l` navigation via smart-spl
 **Configuration:**
 
 ```bash
-tmux source ~/.tmux.conf          # Reload config
-tmux kill-server && tmux          # Full restart
+tmux source ~/.config/tmux/tmux.conf   # Reload config
+tmux kill-server && tmux               # Full restart
 ```
 
 **Plugin Management:**
@@ -94,7 +95,7 @@ tmux show-options -g mode-keys    # Verify vi mode
 
 1. Identify module: core, keybindings, appearance, or system
 2. Add to appropriate file with descriptive comments
-3. Reload: `tmux source ~/.tmux.conf`
+3. Reload: `tmux source ~/.config/tmux/tmux.conf`
 4. Verify: `tmux list-keys` for conflicts
 
 ### Adding Plugins
