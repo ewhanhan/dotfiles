@@ -25,11 +25,16 @@ Network Trash Folder
 Temporary Items
 .apdisk
 
-lazy-lock.json
+# Universal patterns
+**/node_modules/
+**/tsc-cache/
+
+# Tool-generated files (from Stow folding)
 karabiner/.config/karabiner/automatic_backups
 alacritty/.config/alacritty/themes/
 lazygit/.config/lazygit/state.yml
 yazi/.config/yazi/flavors/
 yazi/.config/yazi/package.toml
-.claude/hooks/node_modules
-.claude/hooks/.claude/tsc-cache
+
+# Local secrets (in repo but not tracked)
+zsh/.zshrc.local
