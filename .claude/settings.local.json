@@ -6,37 +6,18 @@
       "Bash(brew list:*)",
       "Bash(bun:*)",
       "Bash(bun add:*)",
-      "Bash(cat:*)",
-      "Bash(chmod:*)",
       "Bash(echo:*)",
-      "Bash(fd:*)",
-      "Bash(git:*)",
-      "Bash(grep:*)",
       "Bash(hyperfine:*)",
-      "Bash(ls:*)",
-      "Bash(mkdir:*)",
-      "Bash(rg:*)",
       "Bash(tmux:*)",
       "Skill(git-commit-guidelines)",
       "Skill(hookify:*)",
+      "Skill(skill-developer)",
       "WebFetch(domain:biomejs.dev)",
-      "WebFetch(domain:github.com)",
       "WebFetch(domain:prettier.io)",
-      "WebFetch(domain:www.lazyvim.org)",
       "WebFetch(domain:www.npmjs.com)",
-      "WebSearch",
-      "mcp__MCP_DOCKER__mcp-find",
-      "mcp__context7__get-library-docs",
-      "mcp__context7__resolve-library-id",
+      "mcp__MCP_DOCKER__sequentialthinking",
       "mcp__plugin_context7_context7__get-library-docs",
-      "mcp__plugin_context7_context7__resolve-library-id",
-      "mcp__MCP_DOCKER__sequentialthinking"
-    ],
-    "deny": [
-      "Read(./.env*)",
-      "Read(./secrets/**)",
-      "Bash(rm -rf:*)",
-      "Bash(sudo:*)"
+      "mcp__plugin_context7_context7__resolve-library-id"
     ]
   }
 }
