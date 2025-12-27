@@ -92,3 +92,9 @@ eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
 
 # PATH deduplication
 typeset -U path PATH
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ LOCAL OVERRIDES
+# ═══════════════════════════════════════════════════════════════════════════════
+
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
