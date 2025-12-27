@@ -4,14 +4,14 @@
 
 ## 🔥 Most Essential Commands
 
-| Keybinding | Description |
-| --- | --- |
-| `Ctrl-a` | **Prefix key** - Press before all tmux commands |
-| `Ctrl-a d` | Detach from session (leaves it running in background) |
-| `Ctrl-a c` | Create new window |
-| `Ctrl-a ,` | Rename current window |
-| `Ctrl-a x` | Kill current pane/window (with confirmation) |
-| `Ctrl-a v` | Enter copy mode (for scrolling/searching/copying) |
+| Keybinding     | Description                                                        |
+| -------------- | ------------------------------------------------------------------ |
+| `Ctrl-a`       | **Prefix key** - Press before all tmux commands                    |
+| `Ctrl-a d`     | Detach from session (leaves it running in background)              |
+| `Ctrl-a c`     | Create new window                                                  |
+| `Ctrl-a s`     | **sesh** session picker (sessions + zoxide + find)                 |
+| `Ctrl-a x`     | Kill current pane/window (with confirmation)                       |
+| `Ctrl-a v`     | Enter copy mode (for scrolling/searching/copying)                  |
 | `Ctrl-h/j/k/l` | **Navigate between panes** (seamless with Neovim via smart-splits) |
 
 ## 🪟 Window Management
@@ -27,16 +27,15 @@
 | `Ctrl-a l`   | Switch to last active window             |
 | `Ctrl-a b`   | Switch to last active window (alternate) |
 | `Ctrl-a w`   | List all windows (interactive picker)    |
-| `Ctrl-a f`   | Find window by name                      |
 
 ### Window Management
 
-| Keybinding | Description                             |
-| ---------- | --------------------------------------- |
-| `Ctrl-a ,` | Rename current window                   |
-| `Ctrl-a &` | Kill current window (with confirmation) |
-| `Ctrl-a .` | Move window to different index number   |
-| `Ctrl-a '` | Prompt for window index to select       |
+| Keybinding            | Description                             |
+| --------------------- | --------------------------------------- |
+| `Ctrl-a &`            | Kill current window (with confirmation) |
+| `Ctrl-a .`            | Move window to different index number   |
+| `Ctrl-a '`            | Prompt for window index to select       |
+| `:rename-window NAME` | Rename current window (command mode)    |
 
 ## 📐 Pane Management
 
@@ -83,14 +82,14 @@
 
 ### Pane Layout & Management
 
-| Keybinding     | Description                                  |
-| -------------- | -------------------------------------------- |
-| `Ctrl-a z`     | **Toggle pane zoom** (maximize/restore pane) |
-| `Ctrl-a {`     | Swap pane with previous pane                 |
-| `Ctrl-a }`     | Swap pane with next pane                     |
-| `Ctrl-a !`     | Break pane into its own window               |
-| `Ctrl-a Space` | Cycle through pane layouts                   |
-| `Ctrl-a x`     | Kill current pane (with confirmation)        |
+| Keybinding            | Description                                                 |
+| --------------------- | ----------------------------------------------------------- |
+| `Ctrl-a z`            | **Toggle pane zoom** (maximize/restore pane)                |
+| `Ctrl-a {`            | Swap pane with previous pane                                |
+| `Ctrl-a }`            | Swap pane with next pane                                    |
+| `Ctrl-a !`            | Break pane into its own window                              |
+| `Ctrl-a M-1` to `M-5` | Switch pane layouts (even-h, even-v, main-h, main-v, tiled) |
+| `Ctrl-a x`            | Kill current pane (with confirmation)                       |
 
 ### Advanced Pane & Window Operations
 
@@ -113,19 +112,6 @@
 | `Ctrl-a =`   | Choose paste buffer from list                  |
 | `Ctrl-a ]`   | Paste most recent buffer                       |
 | `Ctrl-a ~`   | Show tmux message log                          |
-
-### FZF Integration (tmux-fzf)
-
-| Keybinding | Description                                      |
-| ---------- | ------------------------------------------------ |
-| `Ctrl-a F` | Launch **tmux-fzf** interactive menu (capital F) |
-
-The tmux-fzf menu provides fuzzy finding for:
-
-- Session, window, and pane switching
-- Command and keybinding search
-- Clipboard history browsing
-- Process management with signals
 
 ## 📋 Copy Mode & Text Selection
 
@@ -154,16 +140,16 @@ The tmux-fzf menu provides fuzzy finding for:
 
 ### Searching in Copy Mode
 
-| Keybinding | Description |
-| --- | --- |
-| `Ctrl-a /` | Enter copy mode and search **backward** (sends `?` to copy mode) |
-| `Ctrl-a ?` | Enter copy mode and search **forward** (sends `/` to copy mode) |
-| `/` (in copy mode) | Search **backward** (reversed from vi convention) |
-| `?` (in copy mode) | Search **forward** (reversed from vi convention) |
-| `n` | Next search result |
-| `N` | Previous search result |
-| `*` (in copy mode) | Search forward for word under cursor |
-| `#` (in copy mode) | Search backward for word under cursor |
+| Keybinding         | Description                                                      |
+| ------------------ | ---------------------------------------------------------------- |
+| `Ctrl-a /`         | Enter copy mode and search **backward** (sends `?` to copy mode) |
+| `Ctrl-a ?`         | Enter copy mode and search **forward** (sends `/` to copy mode)  |
+| `/` (in copy mode) | Search **backward** (reversed from vi convention)                |
+| `?` (in copy mode) | Search **forward** (reversed from vi convention)                 |
+| `n`                | Next search result                                               |
+| `N`                | Previous search result                                           |
+| `*` (in copy mode) | Search forward for word under cursor                             |
+| `#` (in copy mode) | Search backward for word under cursor                            |
 
 ### Advanced Copy Mode Navigation
 
@@ -198,23 +184,35 @@ The tmux-fzf menu provides fuzzy finding for:
 ### Copy Mode Pro Tips
 
 - Use **repeat counts**: Type a number before any command (e.g., `5j` moves down 5 lines)
-- **Character jumping**: `f` and `t` are incredibly fast for precise positioning
+- **Character jumping**: `f` and `t` are fast for precise positioning
 - **Mark system**: Set mark with `X`, jump back with `Alt-x` for quick navigation
 - **Word search**: `*` and `#` for instant search of word under cursor
 
 ## 🎯 Session Management
 
-### Session Operations
+### Session Operations (sesh-powered)
 
-| Keybinding | Description                            |
-| ---------- | -------------------------------------- |
-| `Ctrl-a d` | **Detach** from current session        |
-| `Ctrl-a D` | Choose which session to detach         |
-| `Ctrl-a s` | List and switch sessions (interactive) |
-| `Ctrl-a $` | Rename current session                 |
-| `Ctrl-a (` | Previous session                       |
-| `Ctrl-a )` | Next session                           |
-| `Ctrl-a L` | Switch to last session                 |
+| Keybinding                   | Description                                     |
+| ---------------------------- | ----------------------------------------------- |
+| `Ctrl-a s` or `Ctrl-a Space` | **sesh** full picker (sessions + zoxide + find) |
+| `Ctrl-a f` or `Ctrl-a ,`     | **sesh** sessions only (quick picker)           |
+| `Ctrl-a L`                   | Switch to last session (via sesh)               |
+| `Ctrl-a S`                   | Create new session with name prompt             |
+| `Ctrl-a d`                   | **Detach** from current session                 |
+| `Ctrl-a D`                   | Choose which session to detach                  |
+| `Ctrl-a $`                   | Rename current session                          |
+| `Ctrl-a (`                   | Previous session                                |
+| `Ctrl-a )`                   | Next session                                    |
+
+**Sesh FZF Controls (inside picker):**
+
+| Key      | Action                                      |
+| -------- | ------------------------------------------- |
+| `Ctrl-a` | Show all sources (sessions + zoxide + find) |
+| `Ctrl-t` | Show tmux sessions only                     |
+| `Ctrl-x` | Show zoxide directories                     |
+| `Ctrl-f` | Find directories (fd search)                |
+| `Ctrl-d` | Kill selected session                       |
 
 ### Command Line Operations
 
@@ -283,7 +281,7 @@ Seamless navigation between tmux panes and Neovim splits:
 
 - `Ctrl-h/j/k/l` works across tmux and Neovim boundaries
 - No need to think about whether you're in vim or tmux
-- Consistent navigation experience throughout terminal
+- Consistent navigation across terminal
 
 ### Vi-Mode Keybindings
 
@@ -296,17 +294,6 @@ Your configuration uses **vi-mode** for both copy mode and status keys:
 - Paragraph navigation with `{` and `}`
 - Mark system with `X` (set) and `Alt-x` (jump)
 
-### FZF Integration (tmux-fzf)
-
-The **tmux-fzf** plugin (`Ctrl-a F`) provides powerful fuzzy finding:
-
-- **Session Management**: Switch, create, rename, or kill sessions with preview
-- **Window/Pane Operations**: Navigate, swap, join, or break panes interactively
-- **Command Search**: Find and execute tmux commands or keybindings
-- **Clipboard History**: Browse and paste from clipboard history
-- **Process Management**: View and send signals to processes in panes
-- **Multi-selection**: Use `TAB`/`Shift-TAB` to select multiple items
-
 ## 💡 Workflow Tips
 
 ### Daily Workflow
@@ -314,7 +301,7 @@ The **tmux-fzf** plugin (`Ctrl-a F`) provides powerful fuzzy finding:
 1. **Start tmux:** `tmux` or `tmux new -s session-name`
 2. **Create windows:** `Ctrl-a c` for different projects
 3. **Split panes:** `Ctrl-a |` and `Ctrl-a -` for side-by-side work
-4. **Navigate:** `Ctrl-h/j/k/l` to move between panes seamlessly
+4. **Navigate:** `Ctrl-h/j/k/l` to move between panes
 5. **Copy text:** `Ctrl-a v`, navigate, `v` to select, `y` to copy
 6. **Search:** `Ctrl-a /` to search scrollback
 
@@ -329,10 +316,10 @@ The **tmux-fzf** plugin (`Ctrl-a F`) provides powerful fuzzy finding:
 
 - `Ctrl-a z` to zoom into one pane temporarily (toggle)
 - `Ctrl-a q` + number for quick pane jumping
-- `Ctrl-a Space` to cycle through automatic layouts
+- `Ctrl-a M-1` through `M-5` for layout switching
 - `Ctrl-a !` to break a pane into its own window
 
-### Copy & Paste Mastery
+### Copy & Paste Workflow
 
 1. Enter copy mode: `Ctrl-a v`
 2. Navigate to text: Use `hjkl`, search with `/`, or scroll
@@ -353,15 +340,15 @@ The **tmux-fzf** plugin (`Ctrl-a F`) provides powerful fuzzy finding:
 
 1. **Detach often:** `Ctrl-a d` lets you keep sessions running while closing terminal
 2. **Name your sessions:** `Ctrl-a $` for easy identification when running multiple projects
-3. **Use window names:** `Ctrl-a ,` to name windows by purpose (code, tests, logs, etc.)
+3. **Rename windows:** Use `:rename-window NAME` in command mode (`,` is now sesh)
 4. **Zoom panes:** `Ctrl-a z` is faster than closing/recreating panes
 5. **Break panes:** `Ctrl-a !` when a pane deserves its own window
 6. **Synchronize panes:** `Ctrl-a :` then `setw synchronize-panes on` to type in all panes simultaneously
 7. **Mouse when needed:** Your config has mouse support - use it for quick selections
 8. **Search for efficiency:** Use `Ctrl-a /` to find text in scrollback instead of scrolling manually
-9. **Smart-splits integration:** Take advantage of seamless Neovim/tmux navigation with `Ctrl-h/j/k/l`
-10. **FZF for everything:** Use `Ctrl-a F` (tmux-fzf) for fuzzy finding sessions, windows, commands, and more
-11. **Character jumping in copy mode:** Master `f/F/t/T` with `;` and `,` for lightning-fast text navigation
+9. **Smart-splits:** `Ctrl-h/j/k/l` works across Neovim and tmux
+10. **Sesh:** `Ctrl-a s` for session switching with preview
+11. **Character jumping:** `f/F/t/T` with `;` and `,` for fast text navigation in copy mode
 12. **Context menus:** Use `Ctrl-a <` (window menu) or `Ctrl-a >` (pane menu) for quick access to operations
 13. **Mark panes for operations:** Use `Ctrl-a m` to mark panes, then swap or join them easily
 
@@ -370,11 +357,12 @@ The **tmux-fzf** plugin (`Ctrl-a F`) provides powerful fuzzy finding:
 - **tmux documentation:** `man tmux`
 - **List all keybindings:** `tmux list-keys` or `Ctrl-a :` then `list-keys`
 - **Show current settings:** `tmux show-options -g`
-- **Plugin documentation:** Check installed plugins in `~/.config/tmux/plugins/`
+- **Installed plugins** (in `~/.config/tmux/plugins/`):
   - **smart-splits.nvim**: Seamless vim/tmux navigation (`Ctrl-h/j/k/l`)
-  - **tmux-fzf**: FZF integration (`Ctrl-a F`)
   - **tmux-gruvbox**: Gruvbox theme (transparent statusbar)
   - **tmux-sensible**: Sensible defaults (`Ctrl-a R` reload, arrow key navigation)
+- **External tools**:
+  - **sesh**: Session manager with frecency (`Ctrl-a s`, `Ctrl-a f`)
 
 ---
 
