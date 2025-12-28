@@ -73,6 +73,8 @@ shellcheck <script>   # Lint shell scripts
 shfmt -w <script>     # Format shell scripts
 selene <lua-file>     # Lint Lua configs
 stylua <lua-file>     # Format Lua configs
+taplo fmt <toml-file> # Format TOML configs
+markdownlint-cli2 <md-file>  # Lint Markdown
 ```
 
 ## Development Guidelines
