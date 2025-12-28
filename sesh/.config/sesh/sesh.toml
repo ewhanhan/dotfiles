@@ -36,3 +36,7 @@ path = "~/.dotfiles/wezterm"
 [[session]]
 name = "claude config"
 path = "~/.dotfiles/.claude"
+
+[[window]]
+name = "git"
+startup_script = "git pull && lazygit"
