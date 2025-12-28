@@ -2,104 +2,182 @@ tap "asmvik/formulae"
 tap "buo/cask-upgrade"
 tap "nikitabobko/tap"
 tap "oven-sh/bun"
-brew "asitop"
-brew "ast-grep"
+# Bourne-Again SHell, a UNIX command interpreter
 brew "bash"
+# Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
+# Breadth-first version of find
 brew "bfs"
+# Resource monitor. C++ version and continuation of bashtop and bpytop
 brew "btop"
+# Cross-platform make
 brew "cmake"
+# Documentation for CMake
+brew "cmake-docs"
+# Dependency manager for Cocoa projects
 brew "cocoapods"
+# GNU File, Shell, and Text utilities
 brew "coreutils"
+# Load/unload environment variables based on $PWD
 brew "direnv"
+# Modern, maintained replacement for ls
 brew "eza"
+# Simple, fast and user-friendly alternative to find
 brew "fd"
-brew "ffmpeg"
+# Collection of GNU find, xargs, and locate
 brew "findutils"
+# Fast and simple Node.js version manager
 brew "fnm"
+# Command-line fuzzy finder written in Go
 brew "fzf"
+# GNU awk utility
 brew "gawk"
+# GitHub command-line tool
 brew "gh"
-brew "ghostscript"
-brew "gifsicle"
+# Distributed revision control system
 brew "git"
+# Syntax-highlighting pager for git and diff output
 brew "git-delta"
+# GNU implementation of the famous stream editor
 brew "gnu-sed"
-brew "gnupg"
+# Open source programming language to build simple/reliable/efficient software
 brew "go"
+# GNU grep, egrep and fgrep
 brew "grep"
+# Command-line benchmarking tool
 brew "hyperfine"
+# Tools and libraries to manipulate images in many formats
 brew "imagemagick"
-brew "jpegoptim"
+# Lightweight and flexible command-line JSON processor
 brew "jq"
+# Simple terminal UI for git commands
 brew "lazygit"
+# Powerful, lightweight programming language
 brew "lua"
+# Package manager for the Lua programming language
 brew "luarocks"
+# Mac App Store command-line interface
 brew "mas"
+# Open-source, cross-platform JavaScript runtime environment
 brew "node"
+# CLI for Mermaid library
 brew "mermaid-cli"
+# Collection of tools that nobody wrote when UNIX was young
 brew "moreutils"
+# NCurses Disk Usage
 brew "ncdu"
+# Ambitious Vim-fork focused on extensibility and agility
 brew "neovim"
+# Find newer versions of dependencies than what your package.json allows
 brew "npm-check-updates"
+# Smart, Fast and Extensible Build System
 brew "nx"
-brew "oxipng"
-brew "pkgconf"
-brew "pngquant"
+# PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
+# SVG rendering tool and library
 brew "resvg"
+# Search tool like grep and The Silver Searcher
 brew "ripgrep"
+# Utility that provides fast incremental file transfer
 brew "rsync"
+# Safe, concurrent, practical language
 brew "rust"
+# Intuitive find & replace CLI
 brew "sd"
+# Blazing-fast modern Lua linter
 brew "selene"
+# Smart session manager for the terminal
 brew "sesh"
+# 7-Zip is a file archiver with a high compression ratio
 brew "sevenzip"
+# Static analysis and lint tool, for (ba)sh scripts
 brew "shellcheck"
+# Autoformat shell script source code
 brew "shfmt"
+# Cross-shell prompt for astronauts
 brew "starship"
+# Organize software neatly under a single directory tree (e.g. /usr/local)
 brew "stow"
+# Opinionated Lua code formatter
 brew "stylua"
+# Send macOS User Notifications from the command-line
 brew "terminal-notifier"
+# Official tldr client written in Rust
 brew "tlrc"
+# Terminal multiplexer
 brew "tmux"
+# Plugin manager for tmux
 brew "tpm"
+# Display directories as trees (with optional color/HTML output)
 brew "tree"
+# Parser generator tool
 brew "tree-sitter-cli"
-brew "universal-ctags"
+# Extremely fast Python package installer and resolver, written in Rust
 brew "uv"
+# Internet file retriever
 brew "wget"
+# Blazing fast terminal file manager written in Rust, based on async I/O
 brew "yazi"
+# Process YAML, JSON, XML, CSV and properties documents from the CLI
 brew "yq"
+# Zsh plugin manager
 brew "zimfw"
+# Shell extension to navigate your filesystem faster
 brew "zoxide"
+# Incredibly fast JavaScript runtime, bundler, transpiler and package manager - all in one.
 brew "oven-sh/bun/bun"
+# Password manager that keeps all passwords secure behind one password
 cask "1password"
+# Command-line interface for 1Password
 cask "1password-cli"
+# AeroSpace is an i3-like tiling window manager for macOS
 cask "aerospace"
+# Application launcher and productivity software
 cask "alfred"
+# Application uninstaller
 cask "appcleaner"
+# Compact TeX distribution as alternative to the full TeX Live / MacTeX
 cask "basictex"
+# Tool to customise input devices and automate computer systems
 cask "bettertouchtool"
+# Anthropic's official Claude AI desktop app
 cask "claude"
+# Terminal-based AI coding assistant
 cask "claude-code"
+# Provides developers secure tunnels to share local web services
 cask "devtunnel"
+# Voice and text chat software
 cask "discord"
+# App to build and share containerised applications and microservices
 cask "docker-desktop"
+# Web browser
 cask "firefox"
 cask "font-jetbrains-mono-nerd-font"
+cask "font-powerline-symbols"
 cask "font-symbols-only-nerd-font"
+# Web browser
 cask "google-chrome"
+# Keyboard customiser
 cask "karabiner-elements"
+# Nikon suite for viewing, processing, and editing photos and videos
 cask "nx-studio"
+# Knowledge base that works on top of a local folder of plain text Markdown files
 cask "obsidian"
+# Verify system files structure, run miscellaneous maintenance and more
 cask "onyx"
+# VPN client focusing on security
 cask "protonvpn"
+# Screenshot measurement and annotation tool
 cask "shottr"
+# Open-source code editor
 cask "visual-studio-code"
+# Multimedia player
 cask "vlc"
+# GPU-accelerated cross-platform terminal emulator and multiplexer
 cask "wezterm@nightly"
+# Native desktop client for WhatsApp
 cask "whatsapp"
+# Multiplayer code editor
 cask "zed"
 mas "1Password for Safari", id: 1569813296
 mas "Amphetamine", id: 937984704

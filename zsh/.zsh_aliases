@@ -67,7 +67,7 @@ alias macU="softwareupdate -i -a --no-scan --agree-to-license"
 # Homebrew management
 alias buz="brew uninstall --zap"
 alias brewup="brew update; brew upgrade; brew cu -a -y --no-quarantine --cleanup; brew autoremove; brew cleanup --prune=all; brew doctor;"
-alias brewdump="brew bundle dump --file=~/.dotfiles/Homebrew/Brewfile --force"
+alias brewdump="brew bundle dump --file=~/.dotfiles/homebrew/Brewfile --force --describe"
 
 # Cache management
 alias cacheD="rm -rf ~/Library/Caches/*;"
