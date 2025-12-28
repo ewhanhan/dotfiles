@@ -12,6 +12,8 @@ brew "bash"
 brew "bat"
 # Breadth-first version of find
 brew "bfs"
+# Toolchain of the web
+brew "biome"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
 brew "btop"
 # Cross-platform make
@@ -54,8 +56,14 @@ brew "hadolint"
 brew "hyperfine"
 # Tools and libraries to manipulate images in many formats
 brew "imagemagick"
+# Command-line pager for JSON data
+brew "jless"
+# Interactive JSON filter using jq
+brew "jnv"
 # Lightweight and flexible command-line JSON processor
 brew "jq"
+# Handy way to save and run project-specific commands
+brew "just"
 # Simple terminal UI for git commands
 brew "lazygit"
 # Powerful, lightweight programming language
@@ -80,6 +88,8 @@ brew "neovim"
 brew "npm-check-updates"
 # Smart, Fast and Extensible Build System
 brew "nx"
+# Suite of high-performance tools for JavaScript and TypeScript written in Rust
+brew "oxlint"
 # PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
 # SVG rendering tool and library
@@ -122,6 +132,8 @@ brew "tree"
 brew "tree-sitter-cli"
 # Extremely fast Python package installer and resolver, written in Rust
 brew "uv"
+# Execute commands when watched files change
+brew "watchexec"
 # Internet file retriever
 brew "wget"
 # Linter for YAML files
