@@ -75,6 +75,7 @@ tmux show-options -g mode-keys    # Verify vi mode
 | Session picker    | `prefix+s` or `prefix+Space`       |
 | Quick sessions    | `prefix+f` or `prefix+,`           |
 | Last session      | `prefix+L`                         |
+| Last window       | `prefix+\``                        |
 
 ## Plugin Ecosystem
 
