@@ -1,12 +1,6 @@
--- ╔═══════════════════════════════════════════════════════════════════════════╗
--- ║                                                                           ║
--- ║              WEZTERM CONFIGURATION (TMUX-ONLY MODE)                       ║
--- ║                                                                           ║
--- ╚═══════════════════════════════════════════════════════════════════════════╝
+-- === WEZTERM CONFIGURATION ===
 
--- ═════════════════════════════════════════════════════════════════════════════
--- █ INITIALIZATION
--- ═════════════════════════════════════════════════════════════════════════════
+-- === INITIALIZATION ===
 
 local wezterm = require 'wezterm'
 local act = wezterm.action
@@ -16,9 +10,7 @@ if wezterm.config_builder then
   config = wezterm.config_builder()
 end
 
--- ═════════════════════════════════════════════════════════════════════════════
--- █ PLATFORM DETECTION
--- ═════════════════════════════════════════════════════════════════════════════
+-- === PLATFORM DETECTION ===
 
 local target = wezterm.target_triple
 local is_macos = target:match 'darwin'
@@ -28,9 +20,7 @@ local is_windows = target:match 'windows'
 -- Platform-adaptive modifier key: CMD on macOS, SUPER on others
 local MOD = is_macos and 'CMD' or 'SUPER'
 
--- ═════════════════════════════════════════════════════════════════════════════
--- █ CONFIGURATION CONSTANTS
--- ═════════════════════════════════════════════════════════════════════════════
+-- === CONFIGURATION CONSTANTS ===
 
 local THEME = 'GruvboxDark'
 local MAX_FPS = 120
@@ -38,9 +28,7 @@ local TMUX_PREFIX = '\x01' -- Ctrl-a
 local FONT_NAME = 'JetBrains Mono'
 local FONT_SIZE = 14
 
--- ═════════════════════════════════════════════════════════════════════════════
--- █ TMUX AUTO-START
--- ═════════════════════════════════════════════════════════════════════════════
+-- === TMUX AUTO-START ===
 -- Automatically attach to existing tmux session or create a new one.
 -- This ensures every WezTerm window is inside tmux.
 
@@ -51,17 +39,13 @@ config.default_prog = {
   'tmux attach || tmux new-session -A -s "home (~)"',
 }
 
--- ═════════════════════════════════════════════════════════════════════════════
--- █ PERFORMANCE SETTINGS
--- ═════════════════════════════════════════════════════════════════════════════
+-- === PERFORMANCE SETTINGS ===
 
 config.max_fps = MAX_FPS
 config.animation_fps = MAX_FPS
 config.webgpu_power_preference = 'HighPerformance'
 
--- ═════════════════════════════════════════════════════════════════════════════
--- █ APPEARANCE & THEMING
--- ═════════════════════════════════════════════════════════════════════════════
+-- === APPEARANCE & THEMING ===
 
 -- Color scheme (coordinated with tmux and Neovim)
 config.color_scheme = THEME
@@ -88,9 +72,7 @@ config.enable_scroll_bar = false
 -- Bell configuration
 config.audible_bell = 'Disabled'
 
--- ═════════════════════════════════════════════════════════════════════════════
--- █ FONT CONFIGURATION
--- ═════════════════════════════════════════════════════════════════════════════
+-- === FONT CONFIGURATION ===
 
 config.font_size = FONT_SIZE
 config.font = wezterm.font(FONT_NAME)
@@ -104,9 +86,7 @@ config.window_frame = {
 -- Don't adjust window size because of tiling window manager
 config.adjust_window_size_when_changing_font_size = false
 
--- ═════════════════════════════════════════════════════════════════════════════
--- █ KEYBINDINGS
--- ═════════════════════════════════════════════════════════════════════════════
+-- === KEYBINDINGS ===
 -- Platform-adaptive shortcuts: CMD on macOS, SUPER on Linux/Windows
 
 config.keys = {
@@ -180,9 +160,7 @@ for i = 1, 9 do
   })
 end
 
--- ═════════════════════════════════════════════════════════════════════════════
--- █ MOUSE BINDINGS
--- ═════════════════════════════════════════════════════════════════════════════
+-- === MOUSE BINDINGS ===
 -- Platform-adaptive mouse bindings for link handling
 
 config.mouse_bindings = {

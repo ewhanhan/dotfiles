@@ -1,6 +1,4 @@
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ FZF CONFIGURATION
-# ═══════════════════════════════════════════════════════════════════════════════
+# === FZF CONFIGURATION ===
 # Must be set before Zim initializes the fzf module
 
 export FZF_DEFAULT_OPTS='
@@ -30,9 +28,7 @@ export FZF_DEFAULT_OPTS='
   --color=header-border:8
 '
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ ZIM FRAMEWORK
-# ═══════════════════════════════════════════════════════════════════════════════
+# === ZIM FRAMEWORK ===
 
 ZIM_HOME=~/.zim
 # Install missing modules and update ${ZIM_HOME}/init.zsh if missing or outdated.
@@ -42,9 +38,7 @@ fi
 # Initialize modules.
 source ${ZIM_HOME}/init.zsh
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ COMPLETION CONFIGURATION
-# ═══════════════════════════════════════════════════════════════════════════════
+# === COMPLETION CONFIGURATION ===
 
 # disable sort when completing `git checkout`
 zstyle ':completion:*:git-checkout:*' sort false
@@ -61,17 +55,13 @@ zstyle ':fzf-tab:*' switch-group '<' '>'
 zstyle ':fzf-tab:*' prefix ''
 zstyle ':fzf-tab:*' show-group full
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ SOURCE FILES
-# ═══════════════════════════════════════════════════════════════════════════════
+# === SOURCE FILES ===
 
 [ -f "$HOME/.zsh_aliases" ] && source "$HOME/.zsh_aliases"
 [ -f "$HOME/.zsh_keybindings" ] && source "$HOME/.zsh_keybindings"
 [ -f "$HOME/.config/op/plugins.sh" ] && source ~/.config/op/plugins.sh
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ ENVIRONMENT VARIABLES
-# ═══════════════════════════════════════════════════════════════════════════════
+# === ENVIRONMENT VARIABLES ===
 
 export HOMEBREW_NO_ENV_HINTS=1
 export HOMEBREW_NO_ANALYTICS=1
@@ -84,14 +74,10 @@ path=(
   $path
 )
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ SHELL INITIALIZATION
-# ═══════════════════════════════════════════════════════════════════════════════
+# === SHELL INITIALIZATION ===
 
 eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ LOCAL OVERRIDES
-# ═══════════════════════════════════════════════════════════════════════════════
+# === LOCAL OVERRIDES ===
 
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local

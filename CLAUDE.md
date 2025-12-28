@@ -87,12 +87,10 @@ Changes to one tool may break others. Test these workflows:
 
 ### Section Header Format
 
-Config files use Unicode Box Drawings Double Horizontal (═) headers:
+Config files use ASCII section headers:
 
 ```
-# ═══════════════════════════════════════════════════════════════════════════
-# █ SECTION NAME
-# ═══════════════════════════════════════════════════════════════════════════
+# === SECTION NAME ===
 ```
 
 **Conventions:** ALL CAPS • `&` for compounds • Imperative nouns

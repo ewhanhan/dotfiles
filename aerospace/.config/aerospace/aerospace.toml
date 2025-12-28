@@ -1,6 +1,4 @@
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ STARTUP & NORMALIZATION
-# ═══════════════════════════════════════════════════════════════════════════════
+# === STARTUP & NORMALIZATION ===
 
 start-at-login = true
 after-login-command = []
@@ -9,9 +7,7 @@ after-startup-command = ['workspace main']
 enable-normalization-flatten-containers = true
 enable-normalization-opposite-orientation-for-nested-containers = true
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ LAYOUT DEFAULTS
-# ═══════════════════════════════════════════════════════════════════════════════
+# === LAYOUT DEFAULTS ===
 
 accordion-padding = 30
 default-root-container-layout = 'tiles'
@@ -21,9 +17,7 @@ key-mapping.preset = 'qwerty'
 on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
 on-focus-changed = 'move-mouse window-lazy-center'
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ GAPS
-# ═══════════════════════════════════════════════════════════════════════════════
+# === GAPS ===
 
 [gaps]
 inner.horizontal = 10
@@ -33,9 +27,7 @@ outer.bottom = 10
 outer.top = 10
 outer.right = 10
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ MAIN MODE BINDINGS
-# ═══════════════════════════════════════════════════════════════════════════════
+# === MAIN MODE BINDINGS ===
 
 [mode.main.binding]
 
@@ -91,9 +83,7 @@ alt-shift-ctrl-equal = 'resize smart +50'
 alt-shift-ctrl-semicolon = 'mode service'
 cmd-alt-ctrl-shift-r = 'mode resize'
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ RESIZE MODE
-# ═══════════════════════════════════════════════════════════════════════════════
+# === RESIZE MODE ===
 
 [mode.resize.binding]
 h = 'resize width -50'
@@ -106,9 +96,7 @@ enter = 'mode main'
 esc = 'mode main'
 backspace = 'mode main'
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ SERVICE MODE
-# ═══════════════════════════════════════════════════════════════════════════════
+# === SERVICE MODE ===
 
 [mode.service.binding]
 esc = ['reload-config', 'mode main']
@@ -121,17 +109,13 @@ alt-shift-ctrl-j = ['join-with down']
 alt-shift-ctrl-k = ['join-with up']
 alt-shift-ctrl-l = ['join-with right']
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ WORKSPACE ASSIGNMENT
-# ═══════════════════════════════════════════════════════════════════════════════
+# === WORKSPACE ASSIGNMENT ===
 
 [workspace-to-monitor-force-assignment]
 main = ['studio.*', 'built-in.*']
 secondary = ['lg.*']
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# █ WINDOW DETECTION RULES
-# ═══════════════════════════════════════════════════════════════════════════════
+# === WINDOW DETECTION RULES ===
 
 [[on-window-detected]]
 if.app-id = 'com.apple.finder'
