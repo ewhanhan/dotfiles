@@ -2,6 +2,10 @@ tap "asmvik/formulae"
 tap "buo/cask-upgrade"
 tap "nikitabobko/tap"
 tap "oven-sh/bun"
+# Static analysis and lint tool, for (ba)sh scripts
+brew "shellcheck"
+# Static checker for GitHub Actions workflow files
+brew "actionlint"
 # Bourne-Again SHell, a UNIX command interpreter
 brew "bash"
 # Clone of cat(1) with syntax highlighting and Git integration
@@ -44,6 +48,8 @@ brew "gnu-sed"
 brew "go"
 # GNU grep, egrep and fgrep
 brew "grep"
+# Smarter Dockerfile linter to validate best practices
+brew "hadolint"
 # Command-line benchmarking tool
 brew "hyperfine"
 # Tools and libraries to manipulate images in many formats
@@ -56,10 +62,12 @@ brew "lazygit"
 brew "lua"
 # Package manager for the Lua programming language
 brew "luarocks"
-# Mac App Store command-line interface
-brew "mas"
 # Open-source, cross-platform JavaScript runtime environment
 brew "node"
+# Fast, flexible, config-based cli for linting Markdown/CommonMark files
+brew "markdownlint-cli2"
+# Mac App Store command-line interface
+brew "mas"
 # CLI for Mermaid library
 brew "mermaid-cli"
 # Collection of tools that nobody wrote when UNIX was young
@@ -90,8 +98,6 @@ brew "selene"
 brew "sesh"
 # 7-Zip is a file archiver with a high compression ratio
 brew "sevenzip"
-# Static analysis and lint tool, for (ba)sh scripts
-brew "shellcheck"
 # Autoformat shell script source code
 brew "shfmt"
 # Cross-shell prompt for astronauts
@@ -100,6 +106,8 @@ brew "starship"
 brew "stow"
 # Opinionated Lua code formatter
 brew "stylua"
+# TOML toolkit written in Rust
+brew "taplo"
 # Send macOS User Notifications from the command-line
 brew "terminal-notifier"
 # Official tldr client written in Rust
@@ -116,6 +124,8 @@ brew "tree-sitter-cli"
 brew "uv"
 # Internet file retriever
 brew "wget"
+# Linter for YAML files
+brew "yamllint"
 # Blazing fast terminal file manager written in Rust, based on async I/O
 brew "yazi"
 # Process YAML, JSON, XML, CSV and properties documents from the CLI
