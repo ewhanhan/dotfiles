@@ -94,7 +94,7 @@ Migration: instructions
 
 **Block:** API keys, passwords, private keys
 **Warn:** Debug code, internal IPs
-**Patterns:** See SECURITY_PATTERNS.md
+**Tool:** [gitleaks](https://github.com/gitleaks/gitleaks)
 
 ---
 

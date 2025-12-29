@@ -1,6 +1,7 @@
 ---
 name: git-commit-workflow
 description: Analyzes staged changes for cohesion, detects commit type automatically, generates conventional commit messages, and scans for security issues. Validates message format, enforces atomic commits, and supports split commits for low-cohesion changes. Use when committing changes, staging files, writing commit messages, or splitting commits. Triggers on git commit, git add, conventional commits, commit message, commit quality.
+allowed-tools: Read, Grep, Glob, Bash(git:*), Bash(~/.claude/skills/git-commit-workflow/scripts/*)
 ---
 
 # Git Commit Workflow
@@ -178,26 +179,25 @@ See [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) for examples.
 Run security scan on staged changes:
 
 ```bash
-if command -v gitleaks &>/dev/null; then
-    gitleaks git --staged
-else
-    echo "⚠️ gitleaks not installed - security scan skipped"
-    echo "Install: brew install gitleaks"
-fi
+~/.claude/skills/git-commit-workflow/scripts/security-scan.sh
 ```
 
-**Results:**
+**Exit codes:**
 
-- Exit 0 → No secrets detected, proceed to commit
-- Exit 1 → Secrets found, block commit and show findings
+| Code | Meaning                | Action                       |
+| ---- | ---------------------- | ---------------------------- |
+| 0    | Clean                  | Proceed to commit            |
+| 1    | Secrets found          | Block commit, show findings  |
+| 2    | gitleaks not installed | Skip scan, warn user         |
+| 3    | Nothing staged         | Skip scan (nothing to check) |
 
 **If secrets found:**
 
-1. Display gitleaks output showing file, line, and secret type
-2. Recommend remediation (use environment variables, `.gitignore`)
-3. Do not proceed until user resolves or explicitly bypasses
-
-**Bypass (when intentional):** Add inline comment `#gitleaks:allow` to the line
+1. Review gitleaks output showing file, line, and secret type
+2. Remediate using one of:
+   - Remove secret and use environment variables
+   - Add file to `.gitignore` if it should not be tracked
+   - Add inline comment `# gitleaks:allow` (if intentional)
 
 ---
 
@@ -255,7 +255,26 @@ Fast path for simple, cohesive changes
 
 ### 3. Split Commit Mode
 
-For changes that should be multiple commits
+For changes that should be multiple commits. Each commit is atomic and must pass validation independently.
+
+**Per-commit phases:**
+
+| Phase         | First       | Subsequent      |
+| ------------- | ----------- | --------------- |
+| 1. Context    | Gather      | Cached          |
+| 2. Cohesion   | Analyze     | HIGH (by split) |
+| 3. Staging    | Verify      | Verify          |
+| 4. Type/Scope | Detect      | Detect          |
+| 5. Message    | Generate    | Generate        |
+| 6. Quality    | Validate ≥7 | Validate ≥7     |
+| 7. Security   | Scan        | Scan            |
+| 8. Execute    | Commit      | Commit          |
+
+**Key rules:**
+
+- Generate fresh message options for each commit—never reuse pre-split suggestions
+- Each commit must pass security scan before executing
+- If scan incomplete (timeout/error): require explicit user confirmation
 
 See [GIT_COMMANDS.md](GIT_COMMANDS.md) for splitting techniques.
 
