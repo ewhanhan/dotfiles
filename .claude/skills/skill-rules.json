@@ -73,6 +73,65 @@
           "skill.*?(work|trigger|activate|system)"
         ]
       }
+    },
+    "systematic-debugging": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Enforces root cause investigation before fixing bugs. Use when encountering any bug, test failure, unexpected behavior, error, or broken functionality.",
+      "promptTriggers": {
+        "keywords": [
+          "bug",
+          "debug",
+          "debugging",
+          "fix",
+          "error",
+          "failure",
+          "failing",
+          "broken",
+          "not working",
+          "doesn't work",
+          "issue",
+          "problem",
+          "crash",
+          "exception",
+          "stack trace",
+          "test failure",
+          "test failing",
+          "tests fail",
+          "unexpected",
+          "investigate",
+          "troubleshoot",
+          "diagnose",
+          "root cause",
+          "why is",
+          "why does",
+          "why isn't"
+        ],
+        "intentPatterns": [
+          "(fix|debug|investigate|troubleshoot|diagnose).*?(bug|error|issue|problem|failure)",
+          "(test|tests|spec|specs).*?(fail|failing|broken|error)",
+          "(not|doesn't|won't|can't|isn't).*?(work|working|run|running)",
+          "(figure out|find out|understand).*?why",
+          "what('s| is).*?(wrong|broken|failing|causing)",
+          "(error|exception|crash|failure).*?(message|trace|log)",
+          "why.*?(fail|error|crash|broken|not working)",
+          "(something|it).*?(broke|broken|wrong)",
+          "unexpected.*?(behavior|result|output|error)",
+          "(help|can you).*?(fix|debug|investigate)"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": [
+          "**/*.test.ts",
+          "**/*.test.tsx",
+          "**/*.spec.ts",
+          "**/*.spec.tsx",
+          "**/test/**",
+          "**/tests/**",
+          "**/__tests__/**"
+        ]
+      }
     }
   }
 }
