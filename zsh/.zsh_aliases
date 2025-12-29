@@ -6,14 +6,16 @@ is-callable() {
 }
 
 # Framework and tool management
-alias zimU="zimfw install -v; zimfw uninstall -v; zimfw update -v; zimfw upgrade -v"
+is-callable zimfw && alias zimU="zimfw install -v; zimfw uninstall -v; zimfw update -v; zimfw upgrade -v"
 alias claude="~/.claude/local/claude"
 
 # Editor aliases
-alias vim="nvim"
-alias vi="nvim"
-alias nvimU='nvim --headless "+Lazy! sync" "+TSUpdate all" +qa'
-alias codeU='code --update-extensions'
+is-callable nvim && {
+  alias vim="nvim"
+  alias vi="nvim"
+  alias nvimU='nvim --headless "+Lazy! sync" "+TSUpdate all" +qa'
+}
+is-callable code && alias codeU='code --update-extensions'
 
 # Shell utilities
 alias EDITOR="vim"
@@ -27,15 +29,17 @@ cpwd() {
 # === FILE & DIRECTORY OPERATIONS ===
 
 # File listing with eza
-alias l="eza --icons --show-symlinks -a --group-directories-first --color=always"
-alias ls="l -l"
-alias ll="l -lF"
-alias lsa="l -lF"
-alias lr='ll -T'              # Long format, recursive as a tree
-alias lx='ll -sextension'     # Long format, sort by extension
-alias lk='ll -ssize'          # Long format, largest file size last
-alias lt='ll -smodified'      # Long format, newest modification time last
-alias lc='ll -schanged'       # Long format, newest status change (ctime) last
+is-callable eza && {
+  alias l="eza --icons --show-symlinks -a --group-directories-first --color=always"
+  alias ls="l -l"
+  alias ll="l -lF"
+  alias lsa="l -lF"
+  alias lr='ll -T'              # Long format, recursive as a tree
+  alias lx='ll -sextension'     # Long format, sort by extension
+  alias lk='ll -ssize'          # Long format, largest file size last
+  alias lt='ll -smodified'      # Long format, newest modification time last
+  alias lc='ll -schanged'       # Long format, newest status change (ctime) last
+}
 
 # Directory navigation shortcuts
 alias ...=../..
@@ -53,12 +57,12 @@ alias 8='cd -8'
 alias 9='cd -9'
 
 # Yazi file manager with directory change on exit
-function y() {
-	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-	yazi "$@" --cwd-file="$tmp"
-	IFS= read -r -d '' cwd < "$tmp"
-	[ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
-	rm -f -- "$tmp"
+is-callable yazi && y() {
+  local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
+  yazi "$@" --cwd-file="$tmp"
+  IFS= read -r -d '' cwd < "$tmp"
+  [ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
+  rm -f -- "$tmp"
 }
 
 # System utilities
@@ -70,9 +74,11 @@ alias _='sudo'
 alias macU="softwareupdate -i -a --no-scan --agree-to-license"
 
 # Homebrew management
-alias buz="brew uninstall --zap"
-alias brewup="brew update; brew upgrade; brew cu -a -y --no-quarantine --cleanup; brew autoremove; brew cleanup --prune=all; brew doctor;"
-alias brewdump="brew bundle dump --file=~/.dotfiles/homebrew/Brewfile --force --describe"
+is-callable brew && {
+  alias buz="brew uninstall --zap"
+  alias brewup="brew update; brew upgrade; brew cu -a -y --no-quarantine --cleanup; brew autoremove; brew cleanup --prune=all; brew doctor;"
+  alias brewdump="brew bundle dump --file=~/.dotfiles/homebrew/Brewfile --force --describe"
+}
 
 # Cache management
 alias cacheD="rm -rf ~/Library/Caches/*;"
@@ -81,67 +87,33 @@ alias cacheS="du -sh ~/Library/Caches"
 # === DEVELOPMENT TOOLS ===
 
 # Git tools
-alias lg="lazygit"
+is-callable lazygit && alias lg="lazygit"
 
 local gprefix="g"
 alias ${gprefix}='git'
 
 # tmux and plugin management
-alias tmuxS="tmux source-file ~/.config/tmux/tmux.conf"
-
-local tpmPrefix="tpm"
-alias ${tpmPrefix}I='/opt/homebrew/opt/tpm/share/tpm/bin/install_plugins'
-alias ${tpmPrefix}C='/opt/homebrew/opt/tpm/share/tpm/bin/clean_plugins'
-alias ${tpmPrefix}U='/opt/homebrew/opt/tpm/share/tpm/bin/update_plugins all'
+is-callable tmux && {
+  alias tmuxS="tmux source-file ~/.config/tmux/tmux.conf"
+  local tpmPrefix="tpm"
+  alias ${tpmPrefix}I='/opt/homebrew/opt/tpm/share/tpm/bin/install_plugins'
+  alias ${tpmPrefix}C='/opt/homebrew/opt/tpm/share/tpm/bin/clean_plugins'
+  alias ${tpmPrefix}U='/opt/homebrew/opt/tpm/share/tpm/bin/update_plugins all'
+}
 
 # === NODE.JS & NPM ===
 
-# Basic npm shortcuts
-alias N="npm run"
-alias npmG="npm list -g --depth=0"
+is-callable npm && {
+  # Basic npm shortcuts
+  alias N="npm run"
+  alias npmg="npm list -g --depth=0"
 
-# npm package installation
-alias npmg="npm i -g "              # Install dependencies globally
-alias npmS="npm i -S "              # Install and save to dependencies
-alias npmD="npm i -D "              # Install and save to dev-dependencies
-alias npmF='npm i -f'               # Force npm to fetch remote resources
 
-# npm utility commands
-
-# npm script shortcuts
-alias npmst="N start"             # Run npm start
-alias npmt="N test"               # Run npm test
-alias npmR="N"                # Run npm scripts
-alias npmrd="N dev"           # Run npm run dev
-alias npmrb="N build"         # Run npm run build
-
-# npm-check-updates (conditional)
-if (( ${+commands[ncu]} )); then
-  alias ncu-patch="ncu -i --target patch --concurrency 12"
-  alias ncu-minor="ncu -i --target minor --concurrency 12"
-fi
-
-# Global npm package updater function
-npmU() {
-    echo "Checking for updates for globally installed npm packages..."
-    ncu -g --concurrency 12 |
-        {
-            echo "Searching for globally installed npm packages..."
-            # Use Ripgrep (rg) to extract lines containing npm global packages
-            # -o flag is used to only output the matched parts of the line
-            # --only-matching flag disables the default behavior of showing the whole matching line
-            # Pattern 'npm -g.*' matches lines containing npm global packages
-            while read -r line; do
-                # Display the matched npm package name
-                echo -e "\n"
-                printf "Found npm package: $line"
-                # Execute each line as a command
-                sh -c "$line"
-                # Provide feedback after executing the command
-                echo "Executed update command for $line"
-            done < <(rg -o --only-matching 'npm -g.*')
-            echo "Update check and execution completed."
-        }
+  # npm-check-updates
+  is-callable ncu && {
+    alias ncu-patch="ncu -i --target patch --concurrency 12"
+    alias ncu-minor="ncu -i --target minor --concurrency 12"
+  }
 }
 
 # === NETWORK & FILE TRANSFER ===
@@ -160,22 +132,23 @@ alias myip="curl -4 -s ifconfig.me; echo"
 # Master update command - defined at bottom after all dependencies
 uuu() {
   echo "Starting system updates..."
-  (brewup)
+  is-callable brew && brewup
 
   # Group 1: Fast framework updates (parallel)
   echo "Updating frameworks..."
-  zimU &
-  tpmU &
+  is-callable zimfw && zimU &
+  is-callable tmux && tpmU &
 
   # Group 2: Network-intensive updates (parallel)
   echo "Updating packages and editors..."
-  mas upgrade &
-  nvimU &
-  npmU &
-  macU &
+  is-callable mas && mas upgrade &
+  is-callable nvim && nvimU &
+  is-callable code && codeU &
+  is-callable ncu && ncu -g &
+  is-callable softwareupdate && macU &
   wait
 
-  tmuxS
+  is-callable tmux && tmuxS
   s
 }
 
