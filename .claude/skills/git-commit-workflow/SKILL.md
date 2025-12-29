@@ -69,6 +69,24 @@ See [GIT_COMMANDS.md](GIT_COMMANDS.md) for splitting techniques.
 
 ---
 
+## Pre-Commit Verification
+
+Before any commit workflow, verify the staging area state:
+
+```bash
+git diff --cached --name-only    # What's already staged?
+git status                        # Full working tree state
+```
+
+If files are already staged that aren't part of your intended commit:
+
+1. Unstage them: `git restore --staged <file>`
+2. Or include them in cohesion analysis
+
+**Never assume the staging area is empty.**
+
+---
+
 ## Conventional Commit Format
 
 ### Structure
