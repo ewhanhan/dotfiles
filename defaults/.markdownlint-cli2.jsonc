@@ -17,17 +17,26 @@
         "kbd",
         "sub",
         "sup",
-        "img"
-      ]
+        "img",
+        "Option",
+      ],
     },
     "MD041": false, // First line doesn't need to be H1 (frontmatter, etc.)
     "MD024": false, // Allow repeated headings (API docs: "Parameters", "Returns")
 
     // === STRUCTURAL FLEXIBILITY ===
     "MD012": false, // Allow multiple blank lines (visual grouping)
+    "MD051": false, // Allow link fragments (broken anchors don't affect LLMs)
+    "MD060": false, // Allow flexible table column style
 
     // === CODE BLOCK BEST PRACTICES ===
-    "MD040": true, // Require language tags on fenced code (helps LLMs!)
-    "MD046": { "style": "fenced" } // Consistent fenced code blocks
-  }
+    "MD040": false, // Language tags on fenced code (disabled; use editor warning instead)
+    "MD046": { "style": "fenced" }, // Consistent fenced code blocks
+
+    // === GOOGLE STYLE GUIDE ===
+    "MD003": { "style": "atx" }, // ATX headings only (# not underlines)
+    "MD009": { "br_spaces": 0, "strict": true }, // No trailing whitespace
+    "MD022": true, // Blank lines around headings
+    "MD025": true, // Single H1 per document
+  },
 }

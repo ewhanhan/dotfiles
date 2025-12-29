@@ -399,13 +399,13 @@ Co-authored-by: Jane <jane@example.com>
 
 ### Indicating Breaking Changes
 
-**Method 1: Exclamation mark**
+#### Method 1: Exclamation mark
 
 ```
 feat(api)!: change authentication header format
 ```
 
-**Method 2: Footer**
+#### Method 2: Footer
 
 ```
 feat(api): change authentication header format
@@ -413,7 +413,7 @@ feat(api): change authentication header format
 BREAKING CHANGE: Auth header now uses Bearer token format.
 ```
 
-**Method 3: Both (recommended for major changes)**
+#### Method 3: Both (recommended for major changes)
 
 ```
 feat(api)!: change authentication header format

@@ -99,7 +99,7 @@ Create a TypeScript file in `~/.claude/hooks/`:
 
 ```typescript
 #!/usr/bin/env bun
-import { readFileSync } from "fs";
+import { readFileSync } from 'fs';
 
 interface HookInput {
   session_id: string;
@@ -111,12 +111,12 @@ interface HookInput {
 }
 
 async function main() {
-  const input = readFileSync(0, "utf-8");
+  const input = readFileSync(0, 'utf-8');
   const data: HookInput = JSON.parse(input);
 
   // Your logic here
   // Output to stdout is injected into Claude's context
-  console.log("Your message to Claude");
+  console.log('Your message to Claude');
 
   process.exit(0);
 }
@@ -148,13 +148,13 @@ Add to `~/.claude/settings.json`:
 
 ### Hook Event Types
 
-| Event | When It Fires | Common Uses |
-| --- | --- | --- |
-| `UserPromptSubmit` | User sends a message | Inject context, suggest skills |
-| `PreToolUse` | Before tool executes | Validate, block dangerous actions |
-| `PostToolUse` | After tool completes | Track changes, trigger follow-ups |
-| `Stop` | Claude finishes responding | Cleanup, notifications |
-| `Notification` | Claude sends notification | External integrations |
+| Event              | When It Fires              | Common Uses                       |
+| ------------------ | -------------------------- | --------------------------------- |
+| `UserPromptSubmit` | User sends a message       | Inject context, suggest skills    |
+| `PreToolUse`       | Before tool executes       | Validate, block dangerous actions |
+| `PostToolUse`      | After tool completes       | Track changes, trigger follow-ups |
+| `Stop`             | Claude finishes responding | Cleanup, notifications            |
+| `Notification`     | Claude sends notification  | External integrations             |
 
 ### Using Matchers
 
@@ -183,7 +183,7 @@ The `matcher` field filters which tools trigger `PreToolUse`/`PostToolUse`:
 Add debug output to stderr (won't affect Claude):
 
 ```typescript
-console.error("DEBUG: data =", JSON.stringify(data));
+console.error('DEBUG: data =', JSON.stringify(data));
 ```
 
 ### Testing Hooks Manually

@@ -58,14 +58,14 @@ Claude should:
 
 ### Manual Integration
 
-**Step 1: Copy the skill directory**
+#### Step 1: Copy the skill directory
 
 ```bash
 cp -r claude-code-infrastructure-showcase/.claude/skills/backend-dev-guidelines \\
       your-project/.claude/skills/
 ```
 
-**Step 2: Update skill-rules.json**
+#### Step 2: Update skill-rules.json
 
 If you don't have one, create it:
 
@@ -90,7 +90,7 @@ Then customize the `pathPatterns` for your project:
 }
 ```
 
-**Step 3: Test**
+#### Step 3: Test
 
 - Edit a file in your backend directory
 - The skill should activate automatically
@@ -255,4 +255,3 @@ Update skill-rules.json:
 2. **Verify activation:** Edit a relevant file, skill should suggest
 3. **Add more:** Once first skill works, add others
 4. **Customize:** Adjust triggers based on your workflow
-

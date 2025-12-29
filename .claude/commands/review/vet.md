@@ -33,7 +33,7 @@ Adjust review emphasis based on content type. All review aspects still apply, bu
 
 Parse arguments to identify requested review aspects. Default: Run all applicable reviews.
 
-### Available Review Aspects:
+### Available Review Aspects
 
 **Universal Aspects** (apply to all content types):
 
@@ -63,7 +63,7 @@ For each applicable aspect, analyze the content through that specialized lens.
 
 Ground every concern in specifics from the actual codebase—cite file paths, function names, or code snippets. If you're uncertain about something, say so explicitly rather than assuming.
 
-### Agent Descriptions:
+### Agent Descriptions
 
 **correctness-reviewer**:
 
@@ -205,7 +205,7 @@ If not VERIFIED, provide action plan:
 
 ---
 
-## Usage Examples:
+## Usage Examples
 
 **Full review (default):**
 
@@ -249,7 +249,7 @@ If not VERIFIED, provide action plan:
 
 ---
 
-## Tips:
+## Tips
 
 - **Run after substantive analysis**: After Claude provides detailed analysis, plans, or recommendations
 - **Focus when needed**: Use specific aspects for targeted concerns
