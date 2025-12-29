@@ -24,13 +24,15 @@ Automatically activates when:
 
 ## Workflow Overview
 
-```
-1. Analyze Repository → 2. Assess Changes → 3. Stage Verification
-         ↓                       ↓                    ↓
-4. Detect Type/Scope → 5. Generate Message → 6. Validate Quality
-         ↓                       ↓                    ↓
-7. Security Check → 8. Execute Commit → 9. Post-Commit Actions
-```
+1. Analyze Repository
+2. Assess Changes
+3. Stage Verification
+4. Detect Type/Scope
+5. Generate Message
+6. Validate Quality
+7. Security Check
+8. Execute Commit
+9. Post-Commit Actions
 
 ---
 
@@ -40,29 +42,22 @@ Automatically activates when:
 
 ```bash
 git status --porcelain=v2 --branch --untracked-files=all -z
-git diff --staged --numstat -z
-git diff --numstat -z
-git rev-parse --abbrev-ref HEAD
-git rev-parse --abbrev-ref @{u} 2>/dev/null || true
+git --no-pager diff HEAD --no-color --no-ext-diff -U5 --find-renames --find-copies --diff-algorithm=histogram
 git log --format='%h%x00%s' -20 2>/dev/null || true
 ```
 
-**Project detection:**
+If files are already staged that aren't part of your intended commit:
 
-```bash
-ls -1 package.json requirements.txt Cargo.toml go.mod pom.xml 2>/dev/null | head -1
-```
+1. Unstage them: `git restore --staged <file>`
+2. Or include them in cohesion analysis
+
+**Never assume the staging area is empty.**
 
 ---
 
 ## Phase 2: Change Analysis & Cohesion
 
-**Categorize staged files** (source, tests, docs, config, styles, build, deps):
-
-```bash
-git diff --staged --name-status -z
-git diff --staged --numstat -z
-```
+**Categorize staged files** (source, tests, docs, config, styles, build, deps)
 
 **Cohesion assessment:**
 
@@ -218,54 +213,17 @@ git commit -m "feat(auth): implement JWT authentication"
 
 ### 1. Interactive Mode (Default)
 
-Full analysis and guided commit creation:
-
-1. Analyze staged changes
-2. Detect commit type and scope
-3. Check for breaking changes
-4. Run cohesion analysis
-5. Run security scan
-6. Generate commit message
-7. Execute commit
+Full analysis and guided commit creation
 
 ### 2. Quick Commit Mode
 
-Fast path for simple, cohesive changes:
-
-1. Validate staged changes exist
-2. Generate conventional commit message
-3. Execute commit
+Fast path for simple, cohesive changes
 
 ### 3. Split Commit Mode
 
-For changes that should be multiple commits:
-
-1. Identify logical groupings by type/scope
-2. Determine staging order (style → fix → feat)
-3. For each group:
-   - Stage relevant files
-   - Generate message
-   - Execute commit
+For changes that should be multiple commits
 
 See [GIT_COMMANDS.md](GIT_COMMANDS.md) for splitting techniques.
-
----
-
-## Pre-Commit Verification
-
-Before any commit workflow, verify the staging area state:
-
-```bash
-git diff --cached --name-only    # What's already staged?
-git status                        # Full working tree state
-```
-
-If files are already staged that aren't part of your intended commit:
-
-1. Unstage them: `git restore --staged <file>`
-2. Or include them in cohesion analysis
-
-**Never assume the staging area is empty.**
 
 ---
 
