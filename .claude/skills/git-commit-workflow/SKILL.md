@@ -175,19 +175,29 @@ See [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) for examples.
 
 ## Phase 7: Security Validation
 
-Scan for secrets: passwords, API keys, AWS keys (`AKIA...`), GitHub tokens (`ghp_...`), JWT, SSH keys, connection strings, high-entropy strings.
+Run security scan on staged changes:
 
-**If found:**
-
+```bash
+if command -v gitleaks &>/dev/null; then
+    gitleaks git --staged
+else
+    echo "⚠️ gitleaks not installed - security scan skipped"
+    echo "Install: brew install gitleaks"
+fi
 ```
-⚠️ Security Alert! Secrets detected:
-Line 42: const API_KEY = "sk_live_abc123..."
 
-❌ DO NOT COMMIT SECRETS!
-Use environment variables instead.
-```
+**Results:**
 
-See [SECURITY_PATTERNS.md](SECURITY_PATTERNS.md) for complete patterns.
+- Exit 0 → No secrets detected, proceed to commit
+- Exit 1 → Secrets found, block commit and show findings
+
+**If secrets found:**
+
+1. Display gitleaks output showing file, line, and secret type
+2. Recommend remediation (use environment variables, `.gitignore`)
+3. Do not proceed until user resolves or explicitly bypasses
+
+**Bypass (when intentional):** Add inline comment `#gitleaks:allow` to the line
 
 ---
 
@@ -304,7 +314,7 @@ Order: style (low risk) → fix → feat (high risk)
 **On BLOCK**: Report file + line, provide remediation, wait for fix
 **On WARN/INFO**: Report to user, proceed with commit
 
-→ Full regex patterns: [SECURITY_PATTERNS.md](SECURITY_PATTERNS.md)
+→ Uses [gitleaks](https://github.com/gitleaks/gitleaks) for detection
 
 ---
 
@@ -315,5 +325,4 @@ Order: style (low risk) → fix → feat (high risk)
 - [TYPE_DETECTION.md](TYPE_DETECTION.md) - Automatic type inference
 - [COHESION_PATTERNS.md](COHESION_PATTERNS.md) - Split decision patterns
 - [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) - Ready-to-use templates
-- [SECURITY_PATTERNS.md](SECURITY_PATTERNS.md) - Secret detection regex
 - [QUICK_REFERENCE.md](QUICK_REFERENCE.md) - One-page cheatsheet
