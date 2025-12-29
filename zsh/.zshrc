@@ -36,7 +36,7 @@ if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}}/.zimrc} 
   source /opt/homebrew/opt/zimfw/share/zimfw.zsh init
 fi
 # Initialize modules.
-source ${ZIM_HOME}/init.zsh
+source $ZIM_HOME/init.zsh
 
 # === COMPLETION CONFIGURATION ===
 
@@ -57,17 +57,23 @@ zstyle ':fzf-tab:*' show-group full
 
 # === SOURCE FILES ===
 
-[ -f "$HOME/.zsh_aliases" ] && source "$HOME/.zsh_aliases"
-[ -f "$HOME/.zsh_keybindings" ] && source "$HOME/.zsh_keybindings"
-[ -f "$HOME/.config/op/plugins.sh" ] && source ~/.config/op/plugins.sh
+() {
+  local files=(
+    ~/.zsh_aliases
+    ~/.zsh_keybindings
+    ~/.config/op/plugins.sh
+  )
+  local f
+  for f in $files; [[ -f $f ]] && source $f
+}
 
 # === ENVIRONMENT VARIABLES ===
 
 export HOMEBREW_NO_ENV_HINTS=1
 export HOMEBREW_NO_ANALYTICS=1
-export CONFIG_DIR="$HOME/.config/lazygit"
-export STARSHIP_CONFIG=${HOME}/.config/starship.toml
-export EDITOR='nvim'
+export CONFIG_DIR=~/.config/lazygit
+export STARSHIP_CONFIG=~/.config/starship.toml
+export EDITOR=nvim
 
 path=(
   "$HOME/.local/bin"
@@ -76,7 +82,7 @@ path=(
 
 # === SHELL INITIALIZATION ===
 
-eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
+(( $+commands[fnm] )) && eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
 
 # === LOCAL OVERRIDES ===
 
