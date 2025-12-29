@@ -1,4 +1,3 @@
-tap "asmvik/formulae"
 tap "buo/cask-upgrade"
 tap "nikitabobko/tap"
 tap "oven-sh/bun"
