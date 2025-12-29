@@ -26,6 +26,10 @@ name = "nvim config"
 path = "~/.dotfiles/nvim/.config/nvim"
 
 [[session]]
+name = "zsh config"
+path = "~/.dotfiles/zsh"
+
+[[session]]
 name = "tmux config"
 path = "~/.dotfiles/tmux/.config"
 
