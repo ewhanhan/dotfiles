@@ -61,9 +61,9 @@ If files are already staged that aren't part of your intended commit:
 
 **Cohesion assessment:**
 
-- High (90+) → Single commit
-- Medium (70-89) → Consider context
-- Low (<70) → Split recommended
+- High (≥70) → Single commit
+- Medium (40-69) → Consider context
+- Low (<40) → Split recommended
 
 **Example output:**
 
@@ -298,9 +298,9 @@ See [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) for ready-to-use templates.
 | Rule               | Validation                                |
 | ------------------ | ----------------------------------------- |
 | Imperative mood    | "add" not "added" or "adds"               |
-| Capitalization     | First letter after type/scope capitalized |
+| Capitalization     | Lowercase after type/scope                |
 | No trailing period | Subject line has no period                |
-| Length limit       | Subject ≤ 72 characters                   |
+| Length limit       | Subject ≤ 50 characters                   |
 | Body wrapping      | Body wrapped at 72 characters             |
 | Content            | Body explains "what" and "why", not "how" |
 

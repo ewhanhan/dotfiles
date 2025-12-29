@@ -32,7 +32,7 @@ Based on [Conventional Commits 1.0.0](https://www.conventionalcommits.org/)
 ### Regex for Validation
 
 ```regex
-^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9\-]+\))?(!)?: .{1,72}$
+^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9\-]+\))?(!)?: .{1,50}$
 ```
 
 ### Components
@@ -333,9 +333,9 @@ Button, Modal, Header, UserCard, DataGrid
 ### The 7 Rules
 
 1. **Imperative mood** - "add" not "added" or "adds"
-2. **Capitalize first letter** - After type/scope
+2. **Lowercase first letter** - After type/scope
 3. **No period at end** - Save the character
-4. **72 character limit** - Hard limit for subject
+4. **50 character limit** - Hard limit for subject
 5. **What, not how** - Describe the change
 6. **Be specific** - Avoid vague descriptions
 7. **Complete thought** - Should stand alone

@@ -20,7 +20,7 @@ One-page cheatsheet for git commit workflow.
 ## Commit Format
 
 ```
-<type>(<scope>): <description>    ← 72 chars max
+<type>(<scope>): <description>    ← 50 chars max
 
 [body]                             ← wrap at 72 chars
 
@@ -51,9 +51,9 @@ One-page cheatsheet for git commit workflow.
 
 ```
 ✓ Imperative mood: "add" not "added"
-✓ Capitalize after type
+✓ Lowercase after type
 ✓ No period at end
-✓ ≤72 characters
+✓ ≤50 characters
 ✓ What & why, not how
 ```
 
