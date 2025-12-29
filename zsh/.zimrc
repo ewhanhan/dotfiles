@@ -12,7 +12,7 @@ zmodule utility
 #
 
 zmodule homebrew
-zmodule ssh --if '[[ ${OSTYPE} != darwin* ]]'
+zmodule ssh
 
 #
 # Development Tools
@@ -28,7 +28,7 @@ zmodule kiesman99/zim-zoxide
 zmodule joke/zim-github-cli
 zmodule hlissner/zsh-autopair
 zmodule joke/zim-yq
-zmodule joke/zim-starship	
+zmodule joke/zim-starship
 
 #
 # Completion
