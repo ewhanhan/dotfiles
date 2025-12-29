@@ -2,7 +2,6 @@
 
 # Framework and tool management
 is-callable zimfw && alias zimU="zimfw install -v; zimfw uninstall -v; zimfw update -v; zimfw upgrade -v"
-alias claude="~/.claude/local/claude"
 
 # Editor aliases
 is-callable nvim && {
