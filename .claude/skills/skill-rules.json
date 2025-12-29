@@ -2,11 +2,60 @@
   "version": "1.0",
   "description": "Skill activation triggers for Claude Code. Controls when skills automatically suggest actions.",
   "skills": {
-    "skill-developer": {
+    "git-commit-workflow": {
       "type": "domain",
       "enforcement": "suggest",
       "priority": "high",
+      "description": "Intelligent git commit workflow with conventional format validation and quality assurance",
+      "promptTriggers": {
+        "keywords": [
+          "git commit",
+          "commit message",
+          "conventional commit",
+          "commit quality",
+          "commit workflow",
+          "split commit",
+          "atomic commit",
+          "commit cohesion",
+          "staging",
+          "git add",
+          "pre-commit",
+          "commit format",
+          "commit convention",
+          "breaking change",
+          "commit type",
+          "commit scope",
+          "security scan",
+          "secret detection",
+          "commit analysis"
+        ],
+        "intentPatterns": [
+          "(write|create|make|generate).*?commit",
+          "(split|separate|divide).*?(commit|change)",
+          "(check|scan|analyze).*?(commit|staged|changes)",
+          "(format|structure).*?commit",
+          "commit.*?(message|format|convention|quality)",
+          "(good|better|proper|correct).*?commit",
+          "(how to|help).*?commit",
+          "(stage|staging).*?(file|change)",
+          "(security|secret).*?(commit|staged)",
+          "(conventional|atomic).*?commit"
+        ]
+      },
+      "fileTriggers": {
+        "pathPatterns": [
+          "**/.gitmessage",
+          "**/.git/COMMIT_EDITMSG",
+          "**/commitlint.config.*",
+          "**/.commitlintrc*"
+        ]
+      }
+    },
+    "skill-developer": {
+      "type": "domain",
+      "enforcement": "suggest",
       "description": "Meta-skill for creating and managing Claude Code skills",
+      "priority": "high",
       "promptTriggers": {
         "keywords": [
           "skill system",
@@ -22,34 +71,6 @@
           "(how do|how does|explain).*?skill",
           "(create|add|modify|build).*?skill",
           "skill.*?(work|trigger|activate|system)"
-        ]
-      }
-    },
-    "git-commit-guidelines": {
-      "type": "domain",
-      "enforcement": "suggest",
-      "priority": "high",
-      "description": "Professional git commit workflow with intelligent analysis and conventional format validation",
-      "promptTriggers": {
-        "keywords": [
-          "git commit",
-          "commit message",
-          "conventional commit",
-          "commit quality",
-          "stage changes",
-          "staging",
-          "commit splitting",
-          "split commit",
-          "atomic commit",
-          "cohesion analysis",
-          "/commit"
-        ],
-        "intentPatterns": [
-          "(create|make|write|do).*?commit",
-          "commit.*?(changes|files|code)",
-          "(stage|add).*?(files|changes).*?commit",
-          "(check|validate|review).*?commit",
-          "(split|separate|atomic).*?commit"
         ]
       }
     }
