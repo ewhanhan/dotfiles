@@ -1,10 +1,5 @@
 # === SHELL & EDITOR CONFIGURATION ===
 
-# Command availability check (builtins, commands, functions, or aliases)
-is-callable() {
-  (( $+builtins[$1] )) || (( $+commands[$1] )) || (( $+functions[$1] )) || (( $+aliases[$1] ))
-}
-
 # Framework and tool management
 is-callable zimfw && alias zimU="zimfw install -v; zimfw uninstall -v; zimfw update -v; zimfw upgrade -v"
 alias claude="~/.claude/local/claude"

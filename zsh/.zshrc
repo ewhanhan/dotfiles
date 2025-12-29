@@ -28,6 +28,10 @@ export FZF_DEFAULT_OPTS='
   --color=header-border:8
 '
 
+# === CUSTOM FUNCTIONS ===
+
+for func in ~/.zsh/functions/*(N-.); source $func
+
 # === ZIM FRAMEWORK ===
 
 ZIM_HOME=~/.zim
