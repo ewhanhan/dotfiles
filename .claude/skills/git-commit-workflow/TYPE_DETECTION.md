@@ -31,16 +31,17 @@ Patterns and heuristics for automatically detecting commit type from staged chan
 When multiple types are possible:
 
 ```
-1. docs    (if only docs files)
-2. test    (if only test files)
-3. style   (if only whitespace)
-4. build   (if only build files)
-5. ci      (if only CI files)
-6. chore   (if only config files)
-7. fix     (if bug fix indicators)
-8. feat    (if new functionality)
-9. refactor (if restructuring)
-10. perf   (if optimization)
+1. revert  (if reverting previous commit)
+2. docs    (if only docs files)
+3. test    (if only test files)
+4. style   (if only whitespace)
+5. build   (if only build files)
+6. ci      (if only CI files)
+7. chore   (if only config files)
+8. fix     (if bug fix indicators)
+9. feat    (if new functionality)
+10. refactor (if restructuring)
+11. perf   (if optimization)
 ```
 
 ---
@@ -427,69 +428,24 @@ ambiguous_test_source:
 
 ### Example 1: Clear Feature
 
-```diff
-+++ b/src/auth/oauth.ts (new file)
-+export class OAuthService {
-+  async authenticate(provider: string) {
-+    // ...
-+  }
-+}
-```
+New file `src/auth/oauth.ts` with exported `OAuthService` class.
 
-Detection:
-
-- New file: +30 feat
-- New export: +25 feat
-- New function: +20 feat
-- Total: 75 feat
-
-Result: `feat(auth): add OAuth service`
+**Scoring**: New file (+30) + new export (+25) + new function (+20) = **75 feat**
+**Result**: `feat(auth): add OAuth service`
 
 ### Example 2: Clear Fix
 
-```diff
---- a/src/api/handler.ts
-+++ b/src/api/handler.ts
-@@ -15,6 +15,9 @@
-   async handleRequest(req) {
-+    if (!req.user) {
-+      throw new UnauthorizedError();
-+    }
-     return this.process(req);
-```
+Added null check + error throw in `src/api/handler.ts` (3 lines).
 
-Detection:
-
-- Null check added: +25 fix
-- Small change: +10 fix
-- Error handling: +20 fix
-- Total: 55 fix
-
-Result: `fix(api): handle missing user in request`
+**Scoring**: Null check (+25) + small change (+10) + error handling (+20) = **55 fix**
+**Result**: `fix(api): handle missing user in request`
 
 ### Example 3: Ambiguous
 
-```diff
---- a/src/utils/format.ts
-+++ b/src/utils/format.ts
-@@ -10,15 +10,20 @@
--function formatDate(date) {
--  return date.toISOString();
--}
-+function formatDate(date, options = {}) {
-+  const { locale = 'en-US', format = 'short' } = options;
-+  return new Intl.DateTimeFormat(locale, { dateStyle: format }).format(date);
-+}
-```
+Changed `formatDate(date)` → `formatDate(date, options={})` with new Intl formatting.
 
-Detection:
-
-- Function signature changed: feat? refactor?
-- New functionality (options): +20 feat
-- Same export: +15 refactor
-- Breaking change: indicates feat!
-
-Result: feat(utils)!: enhance formatDate with locale support
+**Scoring**: New functionality (+20 feat) vs same export (+15 refactor) → Breaking change tips to feat
+**Result**: `feat(utils)!: enhance formatDate with locale support`
 
 ---
 

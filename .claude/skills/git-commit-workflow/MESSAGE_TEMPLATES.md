@@ -365,18 +365,6 @@ Standardizes error response format across all endpoints:
 Closes #100, #105, #112
 ```
 
-### WIP Commits (For Squashing Later)
-
-```
-WIP: auth flow progress
-
-- Added login form
-- TODO: validation
-- TODO: error handling
-
-DO NOT MERGE - work in progress
-```
-
 ### Empty Commits (CI Triggers)
 
 ```

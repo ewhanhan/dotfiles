@@ -2,6 +2,8 @@
 
 One-page cheatsheet for git commit workflow.
 
+> **When to use**: For quick format questions without loading full documentation.
+
 ## Table of Contents
 
 - [Commit Format](#commit-format)
@@ -164,7 +166,8 @@ Fixes #123
 □ Correct type
 □ Specific scope
 □ Imperative mood
-□ ≤72 chars
+□ Subject ≤50 chars
+□ Body wrapped ≤72 chars
 □ No period
 □ Single purpose
 □ No secrets

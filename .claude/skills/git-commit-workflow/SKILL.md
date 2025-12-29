@@ -1,6 +1,6 @@
 ---
 name: git-commit-workflow
-description: Intelligent git commit workflow with conventional format validation, cohesion analysis, security scanning, and quality assurance. Activates for git commits, staging, conventional commits, commit messages, commit quality, git workflow, commit splitting, cohesion analysis, security scanning, and code quality checks. Supports interactive mode, quick commits, and split commits.
+description: Analyzes staged changes for cohesion, detects commit type automatically, generates conventional commit messages, and scans for security issues. Validates message format, enforces atomic commits, and supports split commits for low-cohesion changes. Use when committing changes, staging files, writing commit messages, or splitting commits. Triggers on git commit, git add, conventional commits, commit message, commit quality.
 ---
 
 # Git Commit Workflow
@@ -34,6 +34,23 @@ Automatically activates when:
 8. Execute Commit
 9. Post-Commit Actions
 
+### Progress Tracking
+
+Copy this checklist when committing:
+
+```
+Commit Progress:
+- [ ] Phase 1: Repository context gathered
+- [ ] Phase 2: Changes analyzed, cohesion scored
+- [ ] Phase 3: Staging verified (no secrets, conflicts)
+- [ ] Phase 4: Type and scope detected
+- [ ] Phase 5: Message generated (3 options)
+- [ ] Phase 6: Quality validated (score ≥7)
+- [ ] Phase 7: Security scan passed
+- [ ] Phase 8: Commit executed
+- [ ] Phase 9: Post-commit actions offered
+```
+
 ---
 
 ## Phase 1: Repository Context
@@ -62,7 +79,7 @@ If files are already staged that aren't part of your intended commit:
 **Cohesion assessment:**
 
 - High (≥70) → Single commit
-- Medium (40-69) → Consider context
+- Medium (40-69) → Review before deciding
 - Low (<40) → Split recommended
 
 **Example output:**
@@ -147,6 +164,13 @@ See [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) for examples.
 
 **Output:** Quality score (0-10), team consistency percentage
 
+**Feedback loop:**
+
+1. If score < 7: identify specific issues
+2. Regenerate message addressing issues
+3. Re-validate until score ≥ 7
+4. Only proceed to Phase 7 when validation passes
+
 ---
 
 ## Phase 7: Security Validation
@@ -229,183 +253,58 @@ See [GIT_COMMANDS.md](GIT_COMMANDS.md) for splitting techniques.
 
 ## Conventional Commit Format
 
-### Structure
+**Structure**: `<type>(<scope>): <description>`
 
-```
-<type>(<scope>): <description>
+**Types**: `feat` | `fix` | `docs` | `style` | `refactor` | `perf` | `test` | `build` | `ci` | `chore` | `revert`
 
-[optional body]
+**Breaking changes**: Use ! after scope → `feat(api)!: change format`
 
-[optional footer(s)]
-```
-
-### Types
-
-| Type       | Use When                             |
-| ---------- | ------------------------------------ |
-| `feat`     | New feature or capability            |
-| `fix`      | Bug fix                              |
-| `docs`     | Documentation only                   |
-| `style`    | Formatting, no logic change          |
-| `refactor` | Code restructure, no behavior change |
-| `perf`     | Performance improvement              |
-| `test`     | Adding/correcting tests              |
-| `build`    | Build system/dependencies            |
-| `ci`       | CI configuration                     |
-| `chore`    | Maintenance tasks                    |
-| `revert`   | Reverts a previous commit            |
-
-### Scope
-
-Optional context — use when it adds clarity:
-
-- Module: `auth`, `api`, `db`, `ui`
-- Feature: `login`, `checkout`, `search`
-- Component: `Button`, `UserService`
-
-### Breaking Changes
-
-Indicate with ! after scope:
-
-```
-feat(api)!: change response format
-
-BREAKING CHANGE: Response now returns array instead of object.
-Migration: Update all API consumers to expect array response.
-```
-
-### Multi-line Messages
-
-```
-fix(parser): handle edge case in date parsing
-
-The parser was failing when dates included timezone
-offsets with minute components (e.g., +05:30).
-
-Added regex to handle all ISO 8601 timezone formats.
-Closes #123
-```
-
-See [CONVENTIONAL_COMMITS.md](CONVENTIONAL_COMMITS.md) for full specification.
-See [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) for ready-to-use templates.
+→ Full specification: [CONVENTIONAL_COMMITS.md](CONVENTIONAL_COMMITS.md)
+→ Ready-to-use templates: [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md)
 
 ---
 
 ## Quality Checks
 
-### Message Quality Rules
+**Message rules**: Imperative mood, lowercase, no period, ≤50 char subject, 72 char body wrap
 
-| Rule               | Validation                                |
-| ------------------ | ----------------------------------------- |
-| Imperative mood    | "add" not "added" or "adds"               |
-| Capitalization     | Lowercase after type/scope                |
-| No trailing period | Subject line has no period                |
-| Length limit       | Subject ≤ 50 characters                   |
-| Body wrapping      | Body wrapped at 72 characters             |
-| Content            | Body explains "what" and "why", not "how" |
+**High cohesion** → single commit: Same purpose, related files, one type, describable in one sentence
 
-### Change Cohesion
+**Low cohesion** → split: Multiple features, mixed types, formatting + functionality
 
-**HIGH cohesion (single commit):**
+**Atomic commits**: Must build, pass tests, be independently revertable
 
-- All changes serve one purpose
-- Changes are in related files
-- Single commit type applies
-- Can describe in one sentence
-
-**LOW cohesion (split required):**
-
-- Multiple unrelated features
-- Mixed formatting with functional changes
-- Bug fix bundled with new feature
-- Refactoring mixed with behavior changes
-
-### Atomic Commit Requirements
-
-Each commit must:
-
-- Build successfully
-- Pass tests
-- Be independently revertable
-- Represent a complete logical unit
-
-See [COHESION_PATTERNS.md](COHESION_PATTERNS.md) for detailed analysis patterns.
+→ Detailed patterns: [COHESION_PATTERNS.md](COHESION_PATTERNS.md)
 
 ---
 
 ## Cohesion Analysis
 
-### Analysis Process
+**Process**: List staged files → group by module → analyze change types → score cohesion
 
-1. List staged files with `git diff --cached --name-only`
-2. Group files by directory/module
-3. Analyze diff content for change types
-4. Score cohesion based on:
-   - File proximity (same module = +)
-   - Change type consistency (single type = +)
-   - Purpose unity (one goal = +)
+**Thresholds**: ≥70 HIGH (single commit) | 40-69 MEDIUM (review) | <40 LOW (split)
 
-### Decision Output
-
-| Score | Cohesion | Action                              |
-| ----- | -------- | ----------------------------------- |
-| ≥70   | HIGH     | Proceed with single commit          |
-| 40-69 | MEDIUM   | Suggest review, allow single commit |
-| <40   | LOW      | Recommend split, provide groupings  |
-
-### Split Recommendations Format
-
-When cohesion is LOW, output:
+**Split output format**:
 
 ```
-Detected changes:
-1. [type] description (files)
-2. [type] description (files)
-3. [type] description (files)
-
-Recommended commit order:
-1. style: ... (lowest risk first)
-2. fix: ...
-3. feat: ... (highest risk last)
+Detected: 1. [type] desc (files)  2. [type] desc (files)
+Order: style (low risk) → fix → feat (high risk)
 ```
+
+→ Scoring details: [COHESION_PATTERNS.md](COHESION_PATTERNS.md)
 
 ---
 
 ## Security Scanning
 
-### Pre-Commit Checks
+**BLOCK** (halt commit): API keys, AWS keys, private keys, passwords
+**WARN** (report, continue): `.env` files, debug code, sensitive files
+**INFO** (note only): TODO/FIXME comments
 
-| Check           | Pattern                                 | Severity |
-| --------------- | --------------------------------------- | -------- |
-| API keys        | `api[_-]?key.*=.*['\"][a-zA-Z0-9]{20,}` | BLOCK    |
-| AWS keys        | `(AKIA\|ABIA\|ACCA\|ASIA)[A-Z0-9]{16}`  | BLOCK    |
-| Private keys    | `-----BEGIN.*PRIVATE KEY-----`          | BLOCK    |
-| Passwords       | `password.*=.*['\"][^'\"]{8,}`          | BLOCK    |
-| Sensitive files | `.env`, `*.pem`, `id_rsa`               | WARN     |
-| Debug code      | `console.log`, `debugger`               | WARN     |
-| TODO/FIXME      | Unresolved comments                     | INFO     |
+**On BLOCK**: Report file + line, provide remediation, wait for fix
+**On WARN/INFO**: Report to user, proceed with commit
 
-### Agent Behavior on Detection
-
-**BLOCK severity:**
-
-- Do not execute commit
-- Report finding with file and line number
-- Provide remediation steps
-- Wait for user to address issue
-
-**WARN severity:**
-
-- Report finding to user
-- Proceed with commit (warnings are advisory)
-- User can request re-scan after addressing
-
-**INFO severity:**
-
-- Include in analysis output
-- Proceed with commit
-
-See [SECURITY_PATTERNS.md](SECURITY_PATTERNS.md) for comprehensive regex patterns.
+→ Full regex patterns: [SECURITY_PATTERNS.md](SECURITY_PATTERNS.md)
 
 ---
 

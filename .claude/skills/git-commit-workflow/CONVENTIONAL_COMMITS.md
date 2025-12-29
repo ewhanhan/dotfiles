@@ -61,18 +61,8 @@ feat(ui): add dark mode toggle
 feat: support multiple languages
 ```
 
-**Use when:**
-
-- Adding new capability
-- Implementing new endpoint
-- Creating new component
-- Adding new configuration option
-
-**Don't use when:**
-
-- Fixing existing feature (use `fix`)
-- Improving performance (use `perf`)
-- Adding tests for existing code (use `test`)
+**Use for**: New capability, endpoint, component, config option
+**Not for**: Bug fixes (`fix`), performance (`perf`), tests (`test`)
 
 ### fix (Bug Fix)
 
@@ -85,17 +75,8 @@ fix(parser): correct date parsing for leap years
 fix: resolve memory leak in event handler
 ```
 
-**Use when:**
-
-- Correcting incorrect behavior
-- Fixing edge cases
-- Resolving exceptions/errors
-- Patching security vulnerabilities
-
-**Don't use when:**
-
-- Adding new behavior (use `feat`)
-- Changing behavior intentionally (use `feat` or `refactor`)
+**Use for**: Incorrect behavior, edge cases, exceptions, security patches
+**Not for**: New behavior (`feat`), intentional changes (`refactor`)
 
 ### docs (Documentation)
 
@@ -108,16 +89,8 @@ docs(contributing): add code style guide
 docs: fix typos in comments
 ```
 
-**Use when:**
-
-- Updating README
-- Adding/updating code comments
-- Updating API documentation
-- Adding examples
-
-**Don't use when:**
-
-- Code changes accompany doc changes (use appropriate type)
+**Use for**: README, code comments, API docs, examples
+**Not for**: Doc changes bundled with code (use code's type)
 
 ### style (Formatting)
 
@@ -130,17 +103,8 @@ style: remove trailing whitespace
 style(imports): sort and organize imports
 ```
 
-**Use when:**
-
-- Formatting changes
-- Whitespace adjustments
-- Import organization
-- Linter fixes (non-functional)
-
-**Don't use when:**
-
-- CSS/styling changes that affect UI (use `feat` or `fix`)
-- Any change affecting runtime behavior
+**Use for**: Formatting, whitespace, import organization, linter fixes
+**Not for**: CSS affecting UI (`feat`/`fix`), runtime behavior changes
 
 ### refactor (Code Refactoring)
 
@@ -153,17 +117,8 @@ refactor: rename UserService to AccountService
 refactor(api): convert callbacks to async/await
 ```
 
-**Use when:**
-
-- Restructuring code without behavior change
-- Renaming variables/functions/classes
-- Extracting methods or modules
-- Simplifying complex logic
-
-**Don't use when:**
-
-- Behavior changes (use `feat` or `fix`)
-- Performance improvements (use `perf`)
+**Use for**: Restructuring, renaming, extraction, simplification (no behavior change)
+**Not for**: Behavior changes (`feat`/`fix`), performance (`perf`)
 
 ### perf (Performance)
 
@@ -176,16 +131,8 @@ perf(ui): lazy load heavy components
 perf: reduce bundle size with tree shaking
 ```
 
-**Use when:**
-
-- Optimizing algorithms
-- Adding caching
-- Reducing bundle size
-- Improving load times
-
-**Don't use when:**
-
-- Functionality also changes (use `feat`)
+**Use for**: Algorithm optimization, caching, bundle size, load times
+**Not for**: Functionality changes bundled with optimization (`feat`)
 
 ### test (Testing)
 
@@ -198,16 +145,8 @@ test: increase coverage for utils module
 test(e2e): add checkout flow tests
 ```
 
-**Use when:**
-
-- Adding new tests
-- Fixing broken tests
-- Improving test coverage
-- Adding test utilities
-
-**Don't use when:**
-
-- Production code also changes (use appropriate type)
+**Use for**: New tests, fixing tests, coverage, test utilities
+**Not for**: Production code changes bundled with tests (use code's type)
 
 ### build (Build System)
 
@@ -220,12 +159,7 @@ build: add Docker configuration
 build(npm): update package-lock.json
 ```
 
-**Use when:**
-
-- Updating dependencies
-- Changing build configuration
-- Adding build tools
-- Modifying CI/CD scripts
+**Use for**: Dependencies, build config, build tools, CI/CD scripts
 
 ### ci (Continuous Integration)
 
@@ -238,11 +172,7 @@ ci: add automated release workflow
 ci(docker): optimize build caching
 ```
 
-**Use when:**
-
-- CI/CD pipeline changes
-- Adding/modifying workflows
-- Updating CI configuration
+**Use for**: CI/CD pipelines, workflows, CI configuration
 
 ### chore (Maintenance)
 
@@ -255,12 +185,7 @@ chore(release): bump version to 2.0.0
 chore: update license year
 ```
 
-**Use when:**
-
-- Repository maintenance
-- Updating ignore files
-- Version bumps
-- License updates
+**Use for**: Repository maintenance, ignore files, version bumps, license updates
 
 ### revert (Revert)
 
