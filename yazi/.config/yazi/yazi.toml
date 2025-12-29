@@ -1,65 +1,24 @@
-# === MANAGER SETTINGS ===
+"$schema" = "https://yazi-rs.github.io/schemas/yazi.json"
 
 [mgr]
-# Layout ratio: [parent, current, preview] - optimized for focus on current directory
+# === LAYOUT ===
 ratio = [1, 2, 4]
-# Always show hidden files (files starting with .)
-show_hidden = true
-# Sort directories first
-sort_dir_first = true
-# Sort method - natural handles numbers better than alphabetical
+
+# === SORTING ===
 sort_by = "natural"
-# Case sensitivity for sorting
+sort_dir_first = true
 sort_sensitive = false
-# Show symlink targets
+
+# === DISPLAY ===
+show_hidden = true
 show_symlink = true
-# Cursor scroll buffer - keeps cursor away from edges
 scrolloff = 5
-# Display file info - size is most useful for development
 linemode = "size"
-# Enable mouse support
-mouse_events = ["click", "scroll"]
 
-# === PREVIEW SETTINGS ===
-
-[preview]
-tab_size = 2
-max_width = 2000
-max_height = 1200
-cache_dir = ""
-ueberzug_scale = 1
-ueberzug_offset = [0, 0, 0, 0]
-
-# === FILE OPENERS ===
-
-[opener]
-edit = [
-  { run = '$EDITOR "$@"', block = true, for = "unix" },
-  { run = 'code "%*"', orphan = true, for = "windows" },
-]
-open = [
-  { run = 'xdg-open "$@"', desc = "Open", for = "linux" },
-  { run = 'open "$@"', desc = "Open", for = "macos" },
-  { run = 'start "%1"', orphan = true, desc = "Open", for = "windows" },
-]
-reveal = [
-  { run = 'open -R "$1"', desc = "Reveal", for = "macos" },
-  { run = 'explorer /select,%1', orphan = true, desc = "Reveal", for = "windows" },
-  { run = '''exiftool "$1"; echo "Press enter to exit"; read''', block = true, desc = "Show EXIF", for = "unix" },
-]
-extract = [
-  { run = 'unar "$1"', desc = "Extract here", for = "unix" },
-  { run = 'unar "%1"', desc = "Extract here", for = "windows" },
-]
-play = [
-  { run = 'mpv "$@"', orphan = true, for = "unix" },
-  { run = 'mpv "%1"', orphan = true, for = "windows" },
-  { run = '''mediainfo "$1"; echo "Press enter to exit"; read''', block = true, desc = "Show media info", for = "unix" },
-]
-
-# === TASK WORKERS ===
+# === INPUT ===
+mouse_events = ["click", "scroll", "touch", "move", "drag"]
+title_format = "Yazi: {cwd}"
 
 [tasks]
-micro_workers = 5
-macro_workers = 10
-bizarre_retry = 5
+micro_workers = 10
+macro_workers = 25
