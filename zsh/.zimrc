@@ -49,5 +49,3 @@ zmodule Aloxaf/fzf-tab
 zmodule zsh-users/zsh-syntax-highlighting
 zmodule zsh-users/zsh-history-substring-search
 zmodule zsh-users/zsh-autosuggestions
-
-zmodule MichaelAquilina/zsh-you-should-use
