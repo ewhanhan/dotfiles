@@ -43,9 +43,8 @@ _COLOR_RESET="\033[0m"
 
 __DEBUG_COUNTER=0
 _debug() {
-  if ((${_USE_DEBUG:-0}))
-  then
-    __DEBUG_COUNTER=$((__DEBUG_COUNTER+1))
+  if ((${_USE_DEBUG:-0})); then
+    __DEBUG_COUNTER=$((__DEBUG_COUNTER + 1))
     {
       printf "🐛  %s " "${__DEBUG_COUNTER}"
       "${@}"
@@ -115,18 +114,17 @@ _USE_DEBUG=0
 _VERBOSE=0
 _NAMES_ONLY=0
 
-while ((${#}))
-do
+while ((${#})); do
   __arg="${1:-}"
 
   case "${__arg}" in
-    -h|--help)
+    -h | --help)
       _PRINT_HELP=1
       ;;
     --debug)
       _USE_DEBUG=1
       ;;
-    -v|--verbose)
+    -v | --verbose)
       _VERBOSE=1
       ;;
     --names-only)
@@ -197,18 +195,18 @@ _print_table() {
   local __c1
   local __c2
   for __row in "$@"; do
-    IFS=$'\t' read -r __c1 __c2 <<< "${__row}"
+    IFS=$'\t' read -r __c1 __c2 <<<"${__row}"
     __col1+=("${__c1}")
     __col2+=("${__c2}")
 
     # Track max width of column 1
-    if (( ${#__c1} > __max_width )); then
+    if ((${#__c1} > __max_width)); then
       __max_width=${#__c1}
     fi
   done
 
   # Add padding
-  (( __max_width += 2 ))
+  ((__max_width += 2))
 
   # Print header
   printf "\\n${_COLOR_GREEN}Worktrees for repository: ${_COLOR_BOLD}%s${_COLOR_RESET}\\n\\n" "${__title}"
@@ -216,7 +214,7 @@ _print_table() {
   # Print rows
   local __i
   local __num_rows=${#__col1[@]}
-  for (( __i=0; __i < __num_rows; __i++ )); do
+  for ((__i = 0; __i < __num_rows; __i++)); do
     printf "%-${__max_width}s %s\\n" "${__col1[__i]}" "${__col2[__i]}"
   done
 }
@@ -278,7 +276,7 @@ _wtlist() {
 
     _debug printf "Adding: %s -> %s\\n" "${__dir_name}" "${__rest}"
     __table_data+=("${__dir_name}"$'\t'"${__rest}")
-  done <<< "${__worktrees}"
+  done <<<"${__worktrees}"
 
   # Check if any worktrees remain after filtering
   if [[ ${#__table_data[@]} -eq 0 ]]; then

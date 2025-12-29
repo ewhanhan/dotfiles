@@ -153,26 +153,26 @@ while ((${#})); do
   __arg="${1:-}"
 
   case "${__arg}" in
-  -h | --help)
-    _PRINT_HELP=1
-    ;;
-  --debug)
-    _USE_DEBUG=1
-    ;;
-  -v | --verbose)
-    _USE_DEBUG=1
-    ;;
-  --endopts)
-    shift
-    break
-    ;;
-  -*)
-    _exit_1 printf "Unexpected option: %s\\n" "${__arg}"
-    ;;
-  *)
-    # First positional argument encountered, break to capture
-    break
-    ;;
+    -h | --help)
+      _PRINT_HELP=1
+      ;;
+    --debug)
+      _USE_DEBUG=1
+      ;;
+    -v | --verbose)
+      _USE_DEBUG=1
+      ;;
+    --endopts)
+      shift
+      break
+      ;;
+    -*)
+      _exit_1 printf "Unexpected option: %s\\n" "${__arg}"
+      ;;
+    *)
+      # First positional argument encountered, break to capture
+      break
+      ;;
   esac
   shift
 done
@@ -212,13 +212,13 @@ _cp_cow() {
   if [[ -d "${__src}" ]]; then
     # Directory: use /. idiom to copy contents (avoids nesting if dst exists)
     mkdir -p "${__dst}"
-    /bin/cp -Rc "${__src}/." "${__dst}/" 2>/dev/null ||
-      /bin/cp -R "${__src}/." "${__dst}/" 2>/dev/null
+    /bin/cp -Rc "${__src}/." "${__dst}/" 2>/dev/null \
+      || /bin/cp -R "${__src}/." "${__dst}/" 2>/dev/null
   else
     # File: CoW clone with fallback
     mkdir -p "$(dirname "${__dst}")"
-    /bin/cp -c "${__src}" "${__dst}" 2>/dev/null ||
-      /bin/cp "${__src}" "${__dst}" 2>/dev/null
+    /bin/cp -c "${__src}" "${__dst}" 2>/dev/null \
+      || /bin/cp "${__src}" "${__dst}" 2>/dev/null
   fi || {
     _warn printf "Unable to copy %s to %s\\n" "${__src}" "${__dst}"
     return 1
@@ -239,8 +239,8 @@ _create_worktree() {
   _debug printf "Creating worktree: branch=%s target=%s\\n" "${__branch}" "${__target}"
 
   # Check if branch exists locally or on remote (exact match, no regex)
-  if git show-ref --verify --quiet "refs/heads/${__branch}" 2>/dev/null ||
-    git show-ref --verify --quiet "refs/remotes/origin/${__branch}" 2>/dev/null; then
+  if git show-ref --verify --quiet "refs/heads/${__branch}" 2>/dev/null \
+    || git show-ref --verify --quiet "refs/remotes/origin/${__branch}" 2>/dev/null; then
     _debug printf "Branch exists, checking out\\n"
     if ! git worktree add "${__target}" "${__branch}"; then
       _exit_1 printf "Failed to create git worktree for branch: %s\\n" "${__branch}"
@@ -345,16 +345,16 @@ _wtadd() {
   _debug printf "branch_name: %s\\n" "${__branch_name}"
 
   # Validate branch name
-  [[ -n "${__branch_name}" ]] ||
-    _exit_1 printf "Branch name required\\n"
-  [[ "${__branch_name}" != *..* ]] ||
-    _exit_1 printf "Branch cannot contain '..' (path traversal)\\n"
-  [[ ! "${__branch_name}" =~ [[:cntrl:]] ]] ||
-    _exit_1 printf "Branch cannot contain control characters\\n"
-  [[ ! "${__branch_name}" =~ [\$\`\;] ]] ||
-    _warn printf "Branch contains shell metacharacters\\n"
-  git check-ref-format "refs/heads/${__branch_name}" 2>/dev/null ||
-    _exit_1 printf "Invalid git branch: '%s'\\n" "${__branch_name}"
+  [[ -n "${__branch_name}" ]] \
+    || _exit_1 printf "Branch name required\\n"
+  [[ "${__branch_name}" != *..* ]] \
+    || _exit_1 printf "Branch cannot contain '..' (path traversal)\\n"
+  [[ ! "${__branch_name}" =~ [[:cntrl:]] ]] \
+    || _exit_1 printf "Branch cannot contain control characters\\n"
+  [[ ! "${__branch_name}" =~ [\$\`\;] ]] \
+    || _warn printf "Branch contains shell metacharacters\\n"
+  git check-ref-format "refs/heads/${__branch_name}" 2>/dev/null \
+    || _exit_1 printf "Invalid git branch: '%s'\\n" "${__branch_name}"
 
   # Replace slashes with underscores for directory name
   local __dirname="${__branch_name//\//_}"

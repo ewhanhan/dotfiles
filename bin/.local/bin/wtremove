@@ -42,9 +42,8 @@ _COLOR_RESET="\033[0m"
 
 __DEBUG_COUNTER=0
 _debug() {
-  if ((${_USE_DEBUG:-0}))
-  then
-    __DEBUG_COUNTER=$((__DEBUG_COUNTER+1))
+  if ((${_USE_DEBUG:-0})); then
+    __DEBUG_COUNTER=$((__DEBUG_COUNTER + 1))
     {
       printf "🐛  %s " "${__DEBUG_COUNTER}"
       "${@}"
@@ -129,18 +128,17 @@ _USE_DEBUG=0
 # Positional arguments (multiple worktree names)
 _WORKTREE_NAMES=()
 
-while ((${#}))
-do
+while ((${#})); do
   __arg="${1:-}"
 
   case "${__arg}" in
-    -h|--help)
+    -h | --help)
       _PRINT_HELP=1
       ;;
     --debug)
       _USE_DEBUG=1
       ;;
-    -v|--verbose)
+    -v | --verbose)
       _USE_DEBUG=1
       ;;
     --endopts)

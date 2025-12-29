@@ -45,9 +45,8 @@ _COLOR_RESET="\033[0m"
 
 __DEBUG_COUNTER=0
 _debug() {
-  if ((${_USE_DEBUG:-0}))
-  then
-    __DEBUG_COUNTER=$((__DEBUG_COUNTER+1))
+  if ((${_USE_DEBUG:-0})); then
+    __DEBUG_COUNTER=$((__DEBUG_COUNTER + 1))
     {
       printf "🐛  %s " "${__DEBUG_COUNTER}"
       "${@}"
@@ -127,18 +126,17 @@ _USE_DEBUG=0
 _REPO_URL=""
 _DIR_NAME=""
 
-while ((${#}))
-do
+while ((${#})); do
   __arg="${1:-}"
 
   case "${__arg}" in
-    -h|--help)
+    -h | --help)
       _PRINT_HELP=1
       ;;
     --debug)
       _USE_DEBUG=1
       ;;
-    -v|--verbose)
+    -v | --verbose)
       _USE_DEBUG=1
       ;;
     --endopts)
@@ -220,7 +218,7 @@ _clone_bare() {
 #   This allows git commands to work from the parent directory.
 _setup_gitfile() {
   _debug printf "Creating .git file\\n"
-  printf "gitdir: ./.bare\\n" > .git
+  printf "gitdir: ./.bare\\n" >.git
 }
 
 # _configure_fetch()

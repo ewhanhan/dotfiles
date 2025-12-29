@@ -7,13 +7,13 @@ set -uo pipefail
 input=$(cat)
 
 # Validate and parse JSON input
-if ! jq -e . >/dev/null 2>&1 <<< "$input"; then
+if ! jq -e . >/dev/null 2>&1 <<<"$input"; then
   # Fallback if jq unavailable or invalid JSON
   message="Claude Code Notification"
   hook_event="Unknown"
 else
-  message=$(jq -r '.message // "Claude Code Notification"' <<< "$input")
-  hook_event=$(jq -r '.hook_event_name // "Unknown"' <<< "$input")
+  message=$(jq -r '.message // "Claude Code Notification"' <<<"$input")
+  hook_event=$(jq -r '.hook_event_name // "Unknown"' <<<"$input")
 fi
 
 # Customize message based on event type
