@@ -69,12 +69,12 @@ stow */             # Install all packages
 **Validation & Formatting:**
 
 ```bash
-shellcheck <script>   # Lint shell scripts
-shfmt -w <script>     # Format shell scripts
+shellcheck --shell=bash <script>  # Lint bash/zsh scripts
+shfmt -i 2 -ci -bn -w <script>  # Format shell scripts
 selene <lua-file>     # Lint Lua configs
 stylua <lua-file>     # Format Lua configs
 taplo fmt <toml-file> # Format TOML configs
-markdownlint-cli2 <md-file>  # Lint Markdown
+markdownlint-cli2 --config ~/.markdownlint-cli2.jsonc --fix <md-file>  # Lint Markdown
 ```
 
 ## Development Guidelines
