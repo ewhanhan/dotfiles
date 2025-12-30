@@ -1,33 +1,33 @@
 # === SHELL & EDITOR CONFIGURATION ===
 
 # Framework and tool management
-is-callable zimfw && alias zimU="zimfw install -v; zimfw uninstall -v; zimfw update -v; zimfw upgrade -v"
+is-callable zimfw && alias zimU='zimfw install -v; zimfw uninstall -v; zimfw update -v; zimfw upgrade -v'
 
 # Editor aliases
 is-callable nvim && {
-  alias vim="nvim"
-  alias vi="nvim"
+  alias vim='nvim'
+  alias vi='nvim'
   alias nvimU='nvim --headless "+Lazy! sync" "+TSUpdate all" +qa'
 }
 is-callable code && alias codeU='code --update-extensions'
 
 # Shell utilities
-alias EDITOR="vim"
-alias c="clear"
+alias EDITOR='vim'
+alias c='clear'
 alias s="exec $SHELL -l"
 cpwd() {
   local p=${(q)PWD}
-  print -r -- $p | pbcopy && echo "Copied path: $p"
+  print -r -- "$p" | pbcopy && echo "Copied path: $p"
 }
 
 # === FILE & DIRECTORY OPERATIONS ===
 
 # File listing with eza
 is-callable eza && {
-  alias l="eza --icons --show-symlinks -a --group-directories-first --color=always"
-  alias ls="l -l"
-  alias ll="l -lF"
-  alias lsa="l -lF"
+  alias l='eza --icons --show-symlinks -a --group-directories-first --color=always'
+  alias ls='l -l'
+  alias ll='l -lF'
+  alias lsa='l -lF'
   alias lr='ll -T'              # Long format, recursive as a tree
   alias lx='ll -sextension'     # Long format, sort by extension
   alias lk='ll -ssize'          # Long format, largest file size last
@@ -65,30 +65,30 @@ alias _='sudo'
 # === SYSTEM & PACKAGE MANAGEMENT ===
 
 # macOS system updates
-alias macU="softwareupdate -i -a --no-scan --agree-to-license"
+alias macU='softwareupdate -i -a --no-scan --agree-to-license'
 
 # Homebrew management
 is-callable brew && {
-  alias buz="brew uninstall --zap"
-  alias brewup="brew update; brew upgrade; brew cu -a -y --no-quarantine --cleanup; brew autoremove; brew cleanup --prune=all; brew doctor;"
-  alias brewdump="brew bundle dump --file=~/.dotfiles/homebrew/Brewfile --force --describe"
+  alias buz='brew uninstall --zap'
+  alias brewup='brew update; brew upgrade; brew cu -a -y --no-quarantine --cleanup; brew autoremove; brew cleanup --prune=all; brew doctor;'
+  alias brewdump='brew bundle dump --file=~/.dotfiles/homebrew/Brewfile --force --describe'
 }
 
 # Cache management
-alias cacheD="rm -rf ~/Library/Caches/*;"
-alias cacheS="du -sh ~/Library/Caches"
+alias cacheD='rm -rf ~/Library/Caches/*;'
+alias cacheS='du -sh ~/Library/Caches'
 
 # === DEVELOPMENT TOOLS ===
 
 # Git tools
-is-callable lazygit && alias lg="lazygit"
+is-callable lazygit && alias lg='lazygit'
 
 local gprefix="g"
 alias ${gprefix}='git'
 
 # tmux and plugin management
 is-callable tmux && {
-  alias tmuxS="tmux source-file ~/.config/tmux/tmux.conf"
+  alias tmuxS='tmux source-file ~/.config/tmux/tmux.conf'
   local tpmPrefix="tpm"
   alias ${tpmPrefix}I='/opt/homebrew/opt/tpm/share/tpm/bin/install_plugins'
   alias ${tpmPrefix}C='/opt/homebrew/opt/tpm/share/tpm/bin/clean_plugins'
@@ -99,27 +99,21 @@ is-callable tmux && {
 
 is-callable npm && {
   # Basic npm shortcuts
-  alias N="npm run"
-  alias npmg="npm list -g --depth=0"
+  alias N='npm run'
+  alias npmg='npm list -g --depth=0'
 
 
   # npm-check-updates
   is-callable ncu && {
-    alias ncu-patch="ncu -i --target patch --concurrency 12"
-    alias ncu-minor="ncu -i --target minor --concurrency 12"
+    alias ncu-patch='ncu -i --target patch --concurrency 12'
+    alias ncu-minor='ncu -i --target minor --concurrency 12'
   }
 }
 
 # === NETWORK & FILE TRANSFER ===
 
-# rsync shortcuts
-alias copy="rsync -avz --progress -h"
-alias move="rsync -avz --progress -h --remove-source-files"
-alias update="rsync -avzu --progress -h"
-alias synchronize="rsync -avzu --delete --progress -h"
-
 # Public IP address (IPv4)
-alias myip="curl -4 -s ifconfig.me; echo"
+alias myip='curl -4 -s ifconfig.me; echo'
 
 # === MASTER UPDATE FUNCTION ===
 
