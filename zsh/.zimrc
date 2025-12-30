@@ -21,7 +21,6 @@ zmodule ssh
 zmodule fzf
 zmodule archive
 zmodule pvenv
-zmodule direnv
 
 
 zmodule kiesman99/zim-zoxide
