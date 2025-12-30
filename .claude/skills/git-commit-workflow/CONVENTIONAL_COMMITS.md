@@ -32,7 +32,7 @@ Based on [Conventional Commits 1.0.0](https://www.conventionalcommits.org/)
 ### Regex for Validation
 
 ```regex
-^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9\-]+\))?(!)?: .{1,50}$
+^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9\-]+\))?(!)?: .+$
 ```
 
 ### Components
@@ -94,7 +94,10 @@ docs: fix typos in comments
 
 ### style (Formatting)
 
-Changes that don't affect code meaning.
+Changes that don't affect code meaning (whitespace, formatting).
+
+**Caveat**: In indentation-significant languages (Python, YAML, Makefile),
+whitespace changes CAN affect behavior. Use `fix` or `refactor` for those.
 
 ```
 style: fix indentation in auth module
@@ -260,7 +263,7 @@ Button, Modal, Header, UserCard, DataGrid
 1. **Imperative mood** - "add" not "added" or "adds"
 2. **Lowercase first letter** - After type/scope
 3. **No period at end** - Save the character
-4. **50 character limit** - Hard limit for subject
+4. **50 character limit** - Total subject line length
 5. **What, not how** - Describe the change
 6. **Be specific** - Avoid vague descriptions
 7. **Complete thought** - Should stand alone

@@ -25,8 +25,6 @@
           "breaking change",
           "commit type",
           "commit scope",
-          "security scan",
-          "secret detection",
           "commit analysis"
         ],
         "intentPatterns": [
@@ -38,7 +36,6 @@
           "(good|better|proper|correct).*?commit",
           "(how to|help).*?commit",
           "(stage|staging).*?(file|change)",
-          "(security|secret).*?(commit|staged)",
           "(conventional|atomic).*?commit"
         ]
       },

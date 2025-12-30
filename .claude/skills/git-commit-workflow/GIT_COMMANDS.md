@@ -169,6 +169,16 @@ git rebase --continue
 | `git commit --amend --author="Name <email>"` | Fix author                        |
 | `git commit --fixup=<commit>`                | Create fixup for older commit     |
 
+### Amend Safety ⚠️
+
+**DANGER**: Never amend commits that have been pushed to shared branches.
+
+- Amending rewrites history (creates new commit hash)
+- Others who pulled the original commit will have conflicts
+- Requires `--force` push, which can destroy teammates' work
+
+**Safe to amend**: Only unpushed commits on your local branch.
+
 ### Reset Options
 
 | Command                   | Effect                             |

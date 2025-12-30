@@ -11,7 +11,6 @@ One-page cheatsheet for git commit workflow.
 - [Message Rules](#message-rules)
 - [Breaking Change](#breaking-change)
 - [Cohesion Check](#cohesion-check)
-- [Security Scan](#security-scan)
 - [Git Commands](#git-commands)
 - [Workflow](#workflow)
 - [Examples](#examples)
@@ -88,13 +87,7 @@ Migration: instructions
 - Needs "and" to describe
 - > 300 lines
 
----
-
-## Security Scan
-
-**Block:** API keys, passwords, private keys
-**Warn:** Debug code, internal IPs
-**Tool:** [gitleaks](https://github.com/gitleaks/gitleaks)
+See SKILL.md for all threshold definitions.
 
 ---
 

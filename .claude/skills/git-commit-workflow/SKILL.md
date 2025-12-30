@@ -1,14 +1,14 @@
 ---
 name: git-commit-workflow
-description: Analyzes staged changes for cohesion, detects commit type automatically, generates conventional commit messages, and scans for security issues. Validates message format, enforces atomic commits, and supports split commits for low-cohesion changes. Use when committing changes, staging files, writing commit messages, or splitting commits. Triggers on git commit, git add, conventional commits, commit message, commit quality.
-allowed-tools: Read, Grep, Glob, Bash(git:*), Bash(~/.claude/skills/git-commit-workflow/scripts/*)
+description: Analyzes staged changes for cohesion, detects commit type automatically, generates conventional commit messages. Validates message format, enforces atomic commits, and supports split commits for low-cohesion changes. Use when committing changes, staging files, writing commit messages, or splitting commits. Triggers on git commit, git add, conventional commits, commit message, commit quality.
+allowed-tools: Read, Grep, Glob, Bash(git:*)
 ---
 
 # Git Commit Workflow
 
 ## Purpose
 
-Provide intelligent assistance for creating high-quality, well-structured git commits with proper conventional commit formatting, change cohesion analysis, security scanning, and quality assurance.
+Provide intelligent assistance for creating high-quality, well-structured git commits with proper conventional commit formatting, change cohesion analysis, and quality assurance.
 
 ## When to Use
 
@@ -31,9 +31,8 @@ Automatically activates when:
 4. Detect Type/Scope
 5. Generate Message
 6. Validate Quality
-7. Security Check
-8. Execute Commit
-9. Post-Commit Actions
+7. Execute Commit
+8. Post-Commit Actions
 
 ### Progress Tracking
 
@@ -43,14 +42,23 @@ Copy this checklist when committing:
 Commit Progress:
 - [ ] Phase 1: Repository context gathered
 - [ ] Phase 2: Changes analyzed, cohesion scored
-- [ ] Phase 3: Staging verified (no secrets, conflicts)
+- [ ] Phase 3: Staging verified (no conflicts)
 - [ ] Phase 4: Type and scope detected
 - [ ] Phase 5: Message generated (3 options)
 - [ ] Phase 6: Quality validated (score ≥7)
-- [ ] Phase 7: Security scan passed
-- [ ] Phase 8: Commit executed
-- [ ] Phase 9: Post-commit actions offered
+- [ ] Phase 7: Commit executed
+- [ ] Phase 8: Post-commit actions offered
 ```
+
+### Line Thresholds
+
+| Threshold | Context          | Action                        |
+| --------- | ---------------- | ----------------------------- |
+| 50        | Single file diff | Quick commit mode eligible    |
+| 200       | Total diff       | Cohesion score -10 deduction  |
+| 300       | Total diff       | Strongly consider splitting   |
+| 500       | Total diff       | Cohesion score -20 additional |
+| 500       | Single file      | Large file warning            |
 
 ---
 
@@ -163,45 +171,29 @@ See [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) for examples.
 
 **Content:** Avoid vague ("WIP", "fix stuff"), use specific descriptions
 
-**Output:** Quality score (0-10), team consistency percentage
+### Quality Rating (0-10)
+
+| Dimension      | Points | Criteria                                                                        |
+| -------------- | ------ | ------------------------------------------------------------------------------- |
+| Format (3)     | 0-3    | Type valid (1), scope format (1), subject ≤50 chars + lowercase + no period (1) |
+| Clarity (3)    | 0-3    | Specific not vague (1), describes "what" (1), explains "why" if complex (1)     |
+| Atomicity (2)  | 0-2    | Single purpose (1), cohesive changes (1)                                        |
+| Convention (2) | 0-2    | Imperative mood (1), matches team patterns (1)                                  |
+
+**Total: 10 points** | Rating ≥7 required to proceed
+
+**Output:** Quality rating (0-10), team consistency percentage
 
 **Feedback loop:**
 
 1. If score < 7: identify specific issues
 2. Regenerate message addressing issues
 3. Re-validate until score ≥ 7
-4. Only proceed to Phase 7 when validation passes
+4. Only proceed to commit when validation passes
 
 ---
 
-## Phase 7: Security Validation
-
-Run security scan on staged changes:
-
-```bash
-~/.claude/skills/git-commit-workflow/scripts/security-scan.sh
-```
-
-**Exit codes:**
-
-| Code | Meaning                | Action                       |
-| ---- | ---------------------- | ---------------------------- |
-| 0    | Clean                  | Proceed to commit            |
-| 1    | Secrets found          | Block commit, show findings  |
-| 2    | gitleaks not installed | Skip scan, warn user         |
-| 3    | Nothing staged         | Skip scan (nothing to check) |
-
-**If secrets found:**
-
-1. Review gitleaks output showing file, line, and secret type
-2. Remediate using one of:
-   - Remove secret and use environment variables
-   - Add file to `.gitignore` if it should not be tracked
-   - Add inline comment `# gitleaks:allow` (if intentional)
-
----
-
-## Phase 8: Commit Execution
+## Phase 7: Commit Execution
 
 **Single commit:**
 
@@ -222,7 +214,7 @@ git commit -m "feat(auth): implement JWT authentication"
 
 ---
 
-## Phase 9: Post-Commit Actions
+## Phase 8: Post-Commit Actions
 
 **Verify:** Check commit created, repository status, ahead/behind counts
 
@@ -267,14 +259,11 @@ For changes that should be multiple commits. Each commit is atomic and must pass
 | 4. Type/Scope | Detect      | Detect          |
 | 5. Message    | Generate    | Generate        |
 | 6. Quality    | Validate ≥7 | Validate ≥7     |
-| 7. Security   | Scan        | Scan            |
-| 8. Execute    | Commit      | Commit          |
+| 7. Execute    | Commit      | Commit          |
 
 **Key rules:**
 
 - Generate fresh message options for each commit—never reuse pre-split suggestions
-- Each commit must pass security scan before executing
-- If scan incomplete (timeout/error): require explicit user confirmation
 
 See [GIT_COMMANDS.md](GIT_COMMANDS.md) for splitting techniques.
 
@@ -321,19 +310,6 @@ Order: style (low risk) → fix → feat (high risk)
 ```
 
 → Scoring details: [COHESION_PATTERNS.md](COHESION_PATTERNS.md)
-
----
-
-## Security Scanning
-
-**BLOCK** (halt commit): API keys, AWS keys, private keys, passwords
-**WARN** (report, continue): `.env` files, debug code, sensitive files
-**INFO** (note only): TODO/FIXME comments
-
-**On BLOCK**: Report file + line, provide remediation, wait for fix
-**On WARN/INFO**: Report to user, proceed with commit
-
-→ Uses [gitleaks](https://github.com/gitleaks/gitleaks) for detection
 
 ---
 

@@ -361,7 +361,7 @@ type_scores:
     optimization_comment: +20
 ```
 
-### Threshold Decisions
+### Confidence Thresholds (0-100 scale)
 
 ```
 Score >= 70: HIGH confidence - use this type
@@ -440,12 +440,14 @@ Added null check + error throw in `src/api/handler.ts` (3 lines).
 **Scoring**: Null check (+25) + small change (+10) + error handling (+20) = **55 fix**
 **Result**: `fix(api): handle missing user in request`
 
-### Example 3: Ambiguous
+### Example 3: Backward-Compatible Enhancement
 
 Changed `formatDate(date)` → `formatDate(date, options={})` with new Intl formatting.
 
-**Scoring**: New functionality (+20 feat) vs same export (+15 refactor) → Breaking change tips to feat
-**Result**: `feat(utils)!: enhance formatDate with locale support`
+**Scoring**: New functionality (+20 feat) vs same export (+15 refactor)
+**Result**: `feat(utils): enhance formatDate with locale support`
+
+Note: This is NOT a breaking change. Adding an optional parameter with a default value maintains backward compatibility.
 
 ---
 

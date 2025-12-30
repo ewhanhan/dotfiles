@@ -31,24 +31,27 @@ Patterns and heuristics for determining if staged changes should be one commit o
 Base score: 100
 
 Deductions (calibrated for typical atomic commit size):
-- Files in different top-level dirs: -20 per dir
+- Files in different top-level dirs: -20 per additional dir
   (Different modules rarely belong in one commit)
-- Mixed change types detected: -30 per type
+- Mixed change types detected: -30 per additional type
   (Strongest signal of low cohesion)
 - Total lines changed > 200: -10
   (Large changes harder to review)
-- Total lines changed > 500: -20
+- Total lines changed > 500: -20 (cumulative with above)
   (Very large changes almost always should split)
 - Files > 5 with no imports: -15
   (Unrelated files suggest multiple purposes)
-- Contains both src and test: -10
-  (Unless test validates the src change)
+- Contains both src and test files: -10
 
-Thresholds:
+Final score: max(0, Base - Deductions)
+
+Cohesion Thresholds (0-100 scale):
 - Score >= 70: HIGH cohesion (single commit OK)
 - Score 40-69: MEDIUM cohesion (review before deciding)
 - Score < 40: LOW cohesion (split recommended)
 ```
+
+See [SKILL.md](SKILL.md#line-thresholds) for unified threshold definitions.
 
 ---
 
