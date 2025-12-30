@@ -45,11 +45,14 @@ Deductions (calibrated for typical atomic commit size):
 
 Final score: max(0, Base - Deductions)
 
-Cohesion Thresholds (0-100 scale):
+Cohesion Score Thresholds:
 - Score >= 70: HIGH cohesion (single commit OK)
 - Score 40-69: MEDIUM cohesion (review before deciding)
 - Score < 40: LOW cohesion (split recommended)
 ```
+
+> **Note:** "Cohesion Score" measures whether changes belong in one commit.
+> This is distinct from "Type Confidence" (see TYPE_DETECTION.md).
 
 See [SKILL.md](SKILL.md#line-thresholds) for unified threshold definitions.
 

@@ -8,7 +8,7 @@ Patterns and heuristics for automatically detecting commit type from staged chan
 - [File-Based Detection](#file-based-detection)
 - [Content-Based Detection](#content-based-detection)
 - [Diff Analysis](#diff-analysis)
-- [Confidence Scoring](#confidence-scoring)
+- [Type Confidence Scoring](#type-confidence-scoring)
 - [Conflict Resolution](#conflict-resolution)
 
 ---
@@ -61,7 +61,7 @@ docs:
     - 'README*'
     - '*.rst'
     - 'man/**'
-  confidence: 0.9 if ONLY these files
+  type_confidence: 90 if ONLY these files
 
 test:
   paths:
@@ -74,7 +74,7 @@ test:
     - '**/__mocks__/**'
     - '*.mock.*'
     - 'fixtures/**'
-  confidence: 0.9 if ONLY these files
+  type_confidence: 90 if ONLY these files
 
 build:
   paths:
@@ -98,7 +98,7 @@ build:
     - 'docker-compose.*'
     - 'Makefile'
     - 'CMakeLists.txt'
-  confidence: 0.8
+  type_confidence: 80
 
 ci:
   paths:
@@ -110,7 +110,7 @@ ci:
     - 'azure-pipelines.yml'
     - '.drone.yml'
     - 'bitbucket-pipelines.yml'
-  confidence: 0.9 if ONLY these files
+  type_confidence: 90 if ONLY these files
 
 chore:
   paths:
@@ -123,7 +123,7 @@ chore:
     - '.nvmrc'
     - '.node-version'
     - '.tool-versions'
-  confidence: 0.7
+  type_confidence: 70
 ```
 
 ### File Extension Analysis
@@ -210,7 +210,7 @@ fix_indicators:
     - "^\\+.*\\.catch\\("
     - "^\\+throw new"
   suggests: fix
-  confidence: 0.7
+  type_confidence: 70
 ```
 
 ### Performance Patterns
@@ -227,7 +227,7 @@ perf_indicators:
     - "^\\+.*async" # Might be perf
     - "^\\+INDEX" # Database index
   suggests: perf
-  confidence: 0.6
+  type_confidence: 60
 ```
 
 ### Style/Formatting Patterns
@@ -245,7 +245,7 @@ style_indicators:
     - Same imports, different order
     - No functional change
 
-  confidence: 0.9 if ONLY these patterns
+  type_confidence: 90 if ONLY these patterns
 ```
 
 ---
@@ -303,7 +303,7 @@ pattern_replacement:
 
 ---
 
-## Confidence Scoring
+## Type Confidence Scoring
 
 ### Scoring Matrix
 
@@ -359,16 +359,28 @@ type_scores:
     memo_added: +30
     async_added: +15
     optimization_comment: +20
+
+  revert:
+    # Git-generated revert signature
+    revert_commit_msg: +50 # "Revert <original>" in message
+    git_revert_command: +40 # Via git revert (has special format)
+    reverts_header: +30 # "This reverts commit <sha>"
+    code_undone: +20 # Deletions match previous additions
+    manual_revert_prefix: +15 # Message starts with "revert:"
+    partial_revert: -20 # Only some changes undone
 ```
 
-### Confidence Thresholds (0-100 scale)
+### Type Confidence Thresholds (0-100 scale)
 
 ```
 Score >= 70: HIGH confidence - use this type
-Score 50-69: MEDIUM confidence - suggest with caveat
-Score 30-49: LOW confidence - ask user
-Score < 30: UNCERTAIN - multiple options
+Score 40-69: MEDIUM confidence - suggest with caveat
+Score < 40: LOW confidence - ask user for clarification
 ```
+
+> **Note:** "Type Confidence" measures certainty about commit type classification.
+> This is distinct from "Cohesion Score" (see COHESION_PATTERNS.md) and
+> "Quality Rating" (see SKILL.md Phase 6).
 
 ---
 

@@ -47,7 +47,7 @@ Commit Progress:
 - [ ] Phase 5: Message generated (3 options)
 - [ ] Phase 6: Quality validated (score ≥7)
 - [ ] Phase 7: Commit executed
-- [ ] Phase 8: Post-commit actions offered
+- [ ] Phase 8: Commit verified (SHA exists, branch ahead)
 ```
 
 ### Line Thresholds
@@ -182,6 +182,14 @@ See [MESSAGE_TEMPLATES.md](MESSAGE_TEMPLATES.md) for examples.
 
 **Total: 10 points** | Rating ≥7 required to proceed
 
+### Terminology Reference
+
+| Term            | Scale | Measures                        | File                 |
+| --------------- | ----- | ------------------------------- | -------------------- |
+| Type Confidence | 0-100 | Certainty about commit type     | TYPE_DETECTION.md    |
+| Cohesion Score  | 0-100 | Whether changes belong together | COHESION_PATTERNS.md |
+| Quality Rating  | 0-10  | Message quality dimensions      | This file (Phase 6)  |
+
 **Output:** Quality rating (0-10), team consistency percentage
 
 **Feedback loop:**
@@ -216,9 +224,14 @@ git commit -m "feat(auth): implement JWT authentication"
 
 ## Phase 8: Post-Commit Actions
 
-**Verify:** Check commit created, repository status, ahead/behind counts
+**Verification Checklist:**
 
-**Context-aware suggestions:**
+- [ ] New commit SHA exists: `git rev-parse HEAD` changed
+- [ ] File count matches: `git diff-tree --no-commit-id --name-only -r HEAD | wc -l`
+- [ ] Branch ahead of remote: `git status` shows "ahead by N"
+- [ ] Working tree clean: No unexpected unstaged changes
+
+**Suggestions** (context-aware):
 
 - Feature branch → suggest push, create PR
 - Breaking change → update CHANGELOG, bump version, migrate docs
