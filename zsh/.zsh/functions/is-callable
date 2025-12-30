@@ -10,6 +10,6 @@
 #   is-callable git && alias g=git
 #
 
-is-callable() {
+function is-callable {
   (( $+builtins[$1] || $+commands[$1] || $+functions[$1] || $+aliases[$1] ))
 }
