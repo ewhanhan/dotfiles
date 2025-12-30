@@ -1,4 +1,3 @@
---no-folding
 --ignore=.stowrc
 --ignore=\.DS_Store
 --ignore=^\.git$
@@ -7,3 +6,4 @@
 --ignore=.*\.backup
 --ignore=CLAUDE\.md
 --ignore=\.claude
+--ignore=^tests$
