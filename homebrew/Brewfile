@@ -109,6 +109,8 @@ brew "sesh"
 brew "sevenzip"
 # Autoformat shell script source code
 brew "shfmt"
+# Unit testing framework for Bourne-based shell scripts
+brew "shunit2"
 # Cross-shell prompt for astronauts
 brew "starship"
 # Organize software neatly under a single directory tree (e.g. /usr/local)
