@@ -192,19 +192,48 @@ _resolve_path() {
   local dir base
 
   # Handle relative paths by prepending context directory
-  if [[ "$path" != /* ]]; then
+  if [[ "${path}" != /* ]]; then
     path="${context_dir}/${path}"
   fi
 
-  dir="$(dirname "$path")"
-  base="$(basename "$path")"
+  dir="$(dirname "${path}")"
+  base="$(basename "${path}")"
 
   # Resolve directory using cd + pwd -P (POSIX portable)
-  if [[ -d "$dir" ]]; then
-    echo "$(cd "$dir" && pwd -P)/${base}"
+  if [[ -d "${dir}" ]]; then
+    echo "$(cd "${dir}" && pwd -P)/${base}"
   else
     return 1
   fi
+}
+
+# Find a stow-created symlink in the path that makes target resolve to expected source
+# Handles GNU Stow "tree folding" where directories are symlinked instead of files
+# Returns: "ok" if path resolves correctly, "no_link" if no valid symlink found
+_find_stow_link_in_path() {
+  local target_path="$1"
+  local expected_source="$2"
+
+  # Resolve target path to its real location (follows all symlinks)
+  local resolved_target
+  if ! resolved_target="$(cd "$(dirname "${target_path}")" 2>/dev/null && pwd -P)/$(basename "${target_path}")"; then
+    return 1
+  fi
+
+  # Resolve expected source to absolute path
+  local resolved_expected
+  if ! resolved_expected="$(_resolve_path "${expected_source}")"; then
+    return 1
+  fi
+
+  # If they match, the file is correctly linked (via parent symlink)
+  if [[ "${resolved_target}" == "${resolved_expected}" ]]; then
+    echo "ok"
+    return 0
+  fi
+
+  echo "no_link"
+  return 1
 }
 
 # Parse .stowrc and extract ignore patterns
@@ -214,32 +243,38 @@ _parse_stowrc() {
 
   _IGNORE_PATTERNS=()
 
-  if [[ ! -f "$stowrc_path" ]]; then
-    _warn printf ".stowrc not found at %s, using no ignore patterns\\n" "$stowrc_path"
+  if [[ ! -f "${stowrc_path}" ]]; then
+    _warn printf ".stowrc not found at %s, using no ignore patterns\\n" "${stowrc_path}"
     return 0
   fi
 
-  while IFS= read -r line || [[ -n "$line" ]]; do
+  while IFS= read -r line || [[ -n "${line}" ]]; do
     # Extract pattern from --ignore=PATTERN lines
-    if [[ "$line" =~ ^--ignore= ]]; then
+    if [[ "${line}" =~ ^--ignore= ]]; then
       _IGNORE_PATTERNS+=("${line#--ignore=}")
     fi
-  done <"$stowrc_path"
+  done <"${stowrc_path}"
 
   _debug printf "Loaded %d ignore patterns from .stowrc\\n" "${#_IGNORE_PATTERNS[@]}"
 }
 
 # Check if a filename should be ignored based on patterns
-# Tests against basename only (matching stow behavior)
+# Tests against basename and also checks for .claude directory in path
 _should_ignore() {
   local filepath="$1"
   local basename
-  basename="$(basename "$filepath")"
+  basename="$(basename "${filepath}")"
+
+  # Check if path contains .claude directory (these are editor configs, not stow targets)
+  if [[ "${filepath}" == *"/.claude/"* ]]; then
+    _debug printf "Ignoring %s (in .claude directory)\\n" "${basename}"
+    return 0
+  fi
 
   for pattern in "${_IGNORE_PATTERNS[@]}"; do
     # Use bash regex matching (POSIX ERE)
-    if [[ "$basename" =~ $pattern ]]; then
-      _debug printf "Ignoring %s (matched pattern: %s)\\n" "$basename" "$pattern"
+    if [[ "${basename}" =~ ${pattern} ]]; then
+      _debug printf "Ignoring %s (matched pattern: %s)\\n" "${basename}" "${pattern}"
       return 0
     fi
   done
@@ -253,25 +288,25 @@ _get_packages() {
   local dir name
 
   for dir in "${dotfiles_dir}"/*/; do
-    [[ -d "$dir" ]] || continue
+    [[ -d "${dir}" ]] || continue
 
-    name="$(basename "$dir")"
+    name="$(basename "${dir}")"
 
     # Skip excluded directories
     local skip=0
     for exclude in "${_EXCLUDE_DIRS[@]}"; do
-      if [[ "$name" == "$exclude" ]]; then
+      if [[ "${name}" == "${exclude}" ]]; then
         skip=1
         break
       fi
     done
 
     if ((skip)); then
-      _debug printf "Skipping excluded directory: %s\\n" "$name"
+      _debug printf "Skipping excluded directory: %s\\n" "${name}"
       continue
     fi
 
-    echo "$name"
+    echo "${name}"
   done
 }
 
@@ -284,12 +319,12 @@ _get_package_files() {
   # Use find with -print0 for safe filename handling
   while IFS= read -r -d '' file; do
     # Skip if matches ignore pattern
-    if _should_ignore "$file"; then
+    if _should_ignore "${file}"; then
       continue
     fi
 
-    echo "$file"
-  done < <(find "$package_dir" -type f -print0 2>/dev/null)
+    echo "${file}"
+  done < <(find "${package_dir}" -type f -print0 2>/dev/null)
 }
 
 # Compute expected target path in $HOME for a package file
@@ -306,57 +341,66 @@ _compute_target_path() {
   echo "${HOME}/${relative_path}"
 }
 
-# Validate a single symlink
+# Validate a single symlink (handles both direct symlinks and tree folding)
 # Returns: "ok" or "issue_type|details"
 _validate_symlink() {
   local target_path="$1"
   local expected_source="$2"
 
   # Check if anything exists at target path (file, symlink, etc.)
-  if [[ ! -e "$target_path" && ! -L "$target_path" ]]; then
+  if [[ ! -e "${target_path}" && ! -L "${target_path}" ]]; then
     echo "missing"
     return 1
   fi
 
-  # Check if target is a symlink
-  if [[ ! -L "$target_path" ]]; then
-    echo "not_symlink"
-    return 1
+  # Case 1: Target is a direct symlink (original stow behavior)
+  if [[ -L "${target_path}" ]]; then
+    # Check if symlink is broken
+    if [[ ! -e "${target_path}" ]]; then
+      echo "broken"
+      return 1
+    fi
+
+    # Check if symlink points to correct source
+    local actual_link
+    actual_link="$(readlink "${target_path}")"
+
+    local target_dir
+    target_dir="$(dirname "${target_path}")"
+
+    local resolved_actual
+    if ! resolved_actual="$(_resolve_path "${actual_link}" "${target_dir}")"; then
+      echo "unresolvable|${actual_link}"
+      return 1
+    fi
+
+    local resolved_expected
+    if ! resolved_expected="$(_resolve_path "${expected_source}")"; then
+      echo "source_missing|${expected_source}"
+      return 1
+    fi
+
+    if [[ "${resolved_actual}" != "${resolved_expected}" ]]; then
+      echo "wrong_target|${resolved_expected}|${resolved_actual}"
+      return 1
+    fi
+
+    echo "ok"
+    return 0
   fi
 
-  # Check if symlink is broken (exists as symlink but target missing)
-  if [[ ! -e "$target_path" ]]; then
-    echo "broken"
-    return 1
+  # Case 2: Target is not a symlink - check for tree folding (parent dir symlink)
+  local tree_fold_result
+  if tree_fold_result="$(_find_stow_link_in_path "${target_path}" "${expected_source}")"; then
+    if [[ "${tree_fold_result}" == "ok" ]]; then
+      echo "ok"
+      return 0
+    fi
   fi
 
-  # Check if symlink points to correct source
-  local actual_link
-  actual_link="$(readlink "$target_path")"
-
-  # Resolve both paths to absolute for comparison
-  local target_dir
-  target_dir="$(dirname "$target_path")"
-
-  local resolved_actual
-  if ! resolved_actual="$(_resolve_path "$actual_link" "$target_dir")"; then
-    echo "unresolvable|${actual_link}"
-    return 1
-  fi
-
-  local resolved_expected
-  if ! resolved_expected="$(_resolve_path "$expected_source")"; then
-    echo "source_missing|${expected_source}"
-    return 1
-  fi
-
-  if [[ "$resolved_actual" != "$resolved_expected" ]]; then
-    echo "wrong_target|${resolved_expected}|${resolved_actual}"
-    return 1
-  fi
-
-  echo "ok"
-  return 0
+  # No valid symlink found
+  echo "not_symlink"
+  return 1
 }
 
 # Print an issue with color formatting
@@ -366,32 +410,36 @@ _print_issue() {
   local extra="${3:-}"
 
   local display_target
-  # Use ~ shorthand for readability
-  display_target="${target_path/#$HOME/~}"
+  # Use ~ shorthand for readability (portable approach)
+  if [[ "${target_path}" == "${HOME}"/* ]]; then
+    display_target="~${target_path#"${HOME}"}"
+  else
+    display_target="${target_path}"
+  fi
 
-  case "$issue_type" in
+  case "${issue_type}" in
     missing)
-      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Missing: %s\\n" "$display_target"
+      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Missing: %s\\n" "${display_target}"
       ;;
     not_symlink)
-      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Not a symlink: %s\\n" "$display_target"
+      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Not a symlink: %s\\n" "${display_target}"
       ;;
     broken)
-      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Broken: %s (target does not exist)\\n" "$display_target"
+      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Broken: %s (target does not exist)\\n" "${display_target}"
       ;;
     wrong_target)
       local expected actual
-      expected="$(echo "$extra" | cut -d'|' -f1)"
-      actual="$(echo "$extra" | cut -d'|' -f2)"
-      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Wrong target: %s\\n" "$display_target"
-      printf "      Expected: %s\\n" "$expected"
-      printf "      Actual:   %s\\n" "$actual"
+      expected="$(echo "${extra}" | cut -d'|' -f1)"
+      actual="$(echo "${extra}" | cut -d'|' -f2)"
+      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Wrong target: %s\\n" "${display_target}"
+      printf "      Expected: %s\\n" "${expected}"
+      printf "      Actual:   %s\\n" "${actual}"
       ;;
     unresolvable)
-      printf "  ${_COLOR_YELLOW}✗${_COLOR_RESET} Cannot resolve: %s -> %s\\n" "$display_target" "$extra"
+      printf "  ${_COLOR_YELLOW}✗${_COLOR_RESET} Cannot resolve: %s -> %s\\n" "${display_target}" "${extra}"
       ;;
     *)
-      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Unknown issue: %s (%s)\\n" "$display_target" "$issue_type"
+      printf "  ${_COLOR_RED}✗${_COLOR_RESET} Unknown issue: %s (%s)\\n" "${display_target}" "${issue_type}"
       ;;
   esac
 }
@@ -401,6 +449,8 @@ _print_issue() {
 ###############################################################################
 
 _main() {
+  _debug printf "_main started\\n"
+
   # Handle help
   if ((_PRINT_HELP)); then
     _print_help
@@ -408,21 +458,21 @@ _main() {
   fi
 
   # Validate dotfiles directory exists
-  if [[ ! -d "$_DOTFILES_DIR" ]]; then
-    _exit_1 printf "Dotfiles directory not found: %s\\n" "$_DOTFILES_DIR"
+  if [[ ! -d "${_DOTFILES_DIR}" ]]; then
+    _exit_1 printf "Dotfiles directory not found: %s\\n" "${_DOTFILES_DIR}"
   fi
 
   # Resolve to absolute path
-  _DOTFILES_DIR="$(_resolve_path "$_DOTFILES_DIR")"
+  _DOTFILES_DIR="$(_resolve_path "${_DOTFILES_DIR}")"
 
-  printf "Checking stow symlinks in %s...\\n\\n" "$_DOTFILES_DIR"
+  printf "Checking stow symlinks in %s...\\n\\n" "${_DOTFILES_DIR}"
 
   # Parse .stowrc
   _parse_stowrc "${_DOTFILES_DIR}/.stowrc"
 
   # Get packages
   local -a packages
-  mapfile -t packages < <(_get_packages "$_DOTFILES_DIR")
+  mapfile -t packages < <(_get_packages "${_DOTFILES_DIR}")
 
   if [[ ${#packages[@]} -eq 0 ]]; then
     printf "No stow packages found.\\n"
@@ -439,10 +489,10 @@ _main() {
   # Process each package
   for package in "${packages[@]}"; do
     local -a files
-    mapfile -t files < <(_get_package_files "$_DOTFILES_DIR" "$package")
+    mapfile -t files < <(_get_package_files "${_DOTFILES_DIR}" "${package}")
 
     if [[ ${#files[@]} -eq 0 ]]; then
-      _debug printf "Package %s has no files, skipping\\n" "$package"
+      _debug printf "Package %s has no files, skipping\\n" "${package}"
       continue
     fi
 
@@ -450,40 +500,40 @@ _main() {
     local printed_header=0
 
     for source_file in "${files[@]}"; do
-      ((total_links++))
+      ((total_links++)) || true
 
       local target_path
-      target_path="$(_compute_target_path "$_DOTFILES_DIR" "$package" "$source_file")"
+      target_path="$(_compute_target_path "${_DOTFILES_DIR}" "${package}" "${source_file}")"
 
       local result
-      result="$(_validate_symlink "$target_path" "$source_file")" || true
+      result="$(_validate_symlink "${target_path}" "${source_file}")" || true
 
-      if [[ "$result" != "ok" ]]; then
-        ((package_issues++))
-        ((total_issues++))
+      if [[ "${result}" != "ok" ]]; then
+        ((package_issues++)) || true
+        ((total_issues++)) || true
 
         # Print package header on first issue
         if ((printed_header == 0)); then
-          printf "${_COLOR_CYAN}%s:${_COLOR_RESET}\\n" "$package"
+          printf "${_COLOR_CYAN}%s:${_COLOR_RESET}\\n" "${package}"
           printed_header=1
         fi
 
         local issue_type extra=""
-        if [[ "$result" == *"|"* ]]; then
+        if [[ "${result}" == *"|"* ]]; then
           issue_type="${result%%|*}"
           extra="${result#*|}"
         else
-          issue_type="$result"
+          issue_type="${result}"
         fi
 
         # Print issue directly
-        _print_issue "$issue_type" "$target_path" "$extra"
+        _print_issue "${issue_type}" "${target_path}" "${extra}"
       fi
     done
 
     # Add spacing after package with issues
     if ((package_issues > 0)); then
-      ((packages_with_issues++))
+      ((packages_with_issues++)) || true
       printf "\\n"
     fi
   done
@@ -494,7 +544,7 @@ _main() {
     return 0
   else
     printf "Summary: ${_COLOR_RED}%d issues${_COLOR_RESET} found across %d packages\\n" \
-      "$total_issues" "$packages_with_issues"
+      "${total_issues}" "${packages_with_issues}"
     return 1
   fi
 }
