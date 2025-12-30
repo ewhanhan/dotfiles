@@ -37,7 +37,7 @@ HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='bg=124,fg=223,bold'
 
 # === CUSTOM FUNCTIONS ===
 
-for func in ~/.zsh/functions/*(N-.); source $func
+for func in ~/.zsh/functions/*(N-.); source ${func}
 
 # === ZIM FRAMEWORK ===
 
@@ -47,7 +47,7 @@ if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}}/.zimrc} 
   source /opt/homebrew/opt/zimfw/share/zimfw.zsh init
 fi
 # Initialize modules.
-source $ZIM_HOME/init.zsh
+source ${ZIM_HOME}/init.zsh
 
 # === COMPLETION CONFIGURATION ===
 
@@ -60,7 +60,7 @@ zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 # force zsh not to show completion menu, which allows fzf-tab to capture the unambiguous prefix
 zstyle ':completion:*' menu no
 # preview directory's content with eza when completing cd
-zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --all --color=always $realpath'
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --all --color=always ${realpath}'
 # switch group using `<` and `>`
 zstyle ':fzf-tab:*' switch-group '<' '>'
 zstyle ':fzf-tab:*' prefix ''
@@ -75,7 +75,7 @@ zstyle ':fzf-tab:*' show-group full
     ~/.config/op/plugins.sh
   )
   local f
-  for f in $files; [[ -f $f ]] && source $f
+  for f in ${files}; [[ -f ${f} ]] && source ${f}
 }
 
 # === ENVIRONMENT VARIABLES ===
@@ -87,8 +87,8 @@ export STARSHIP_CONFIG=~/.config/starship.toml
 export EDITOR=nvim
 
 path=(
-  "$HOME/.local/bin"
-  $path
+  "${HOME}/.local/bin"
+  ${path}
 )
 
 # === SHELL INITIALIZATION ===
