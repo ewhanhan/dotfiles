@@ -1,5 +1,6 @@
 ---
-description: Identify underspecified areas in the current feature spec by asking up to 5 highly targeted clarification questions and encoding answers back into the spec.
+description: Identify underspecified areas in the current feature specification by asking up to 5 highly targeted clarification questions and encoding answers back into the specification.
+allowed-tools: ['AskUserQuestion', 'Read', 'Edit']
 ---
 
 ## User Input
@@ -72,8 +73,8 @@ Execution steps:
    - Clarification would not materially change implementation or validation strategy
    - Information is better deferred to planning phase (note internally)
 
-2. Generate (internally) a prioritized queue of candidate clarification questions (maximum 5). Do NOT output them all at once. Apply these constraints:
-   - Maximum of 10 total questions across the whole session.
+2. Generate (internally) a prioritized queue of candidate clarification questions (maximum 10 in queue). Do NOT output them all at once. Apply these constraints:
+   - Ask a maximum of 5 clarification questions per session (queue allows prioritization and dynamic skipping).
    - Each question must be answerable with EITHER:
      - A short multiple‑choice selection (2–5 distinct, mutually exclusive options), OR
      - A one-word / short‑phrase answer (explicitly constrain: "Answer in <=5 words").
@@ -90,7 +91,7 @@ Execution steps:
        - Best practices for the project type
        - Common patterns in similar implementations
        - Risk reduction (security, performance, maintainability)
-       - Alignment with any explicit project goals or constraints visible in the spec
+       - Alignment with any explicit project goals or constraints visible in the specification
      - Present your **recommended option prominently** at the top with clear reasoning (1-2 sentences explaining why this is the best choice).
      - Format as: `**Recommended:** Option [X] - <reasoning>`
      - Then render all options as a Markdown table:
@@ -101,7 +102,6 @@ Execution steps:
      | B      | <Option B description>                                                                              |
      | C      | <Option C description> (add D/E as needed up to 5)                                                  |
      | Short  | Provide a different short answer (<=5 words) (Include only if free-form alternative is appropriate) |
-
      - After the table, add: `You can reply with the option letter (e.g., "A"), accept the recommendation by saying "yes" or "recommended", or provide your own short answer.`
 
    - For short‑answer style (no meaningful discrete options):
@@ -121,9 +121,9 @@ Execution steps:
    - If no valid questions exist at start, immediately report no critical ambiguities.
 
 4. Integration after EACH accepted answer (incremental update approach):
-   - Maintain in-memory representation of the spec (loaded once at start) plus the raw file contents.
+   - Maintain in-memory representation of the specification (loaded once at start) plus the raw file contents.
    - For the first integrated answer in this session:
-     - Ensure a `## Clarifications` section exists (create it just after the highest-level contextual/overview section per the spec template if missing).
+     - Ensure a `## Clarifications` section exists (create it just after the highest-level contextual/overview section per the specification template if missing).
      - Under it, create (if not present) a `### Session YYYY-MM-DD` subheading for today.
    - Append a bullet line immediately after acceptance: `- Q: <question> → A: <final answer>`.
    - Then immediately apply the clarification to the most appropriate section(s):
@@ -132,9 +132,9 @@ Execution steps:
      - Data shape / entities → Update Data Model (add fields, types, relationships) preserving ordering; note added constraints succinctly.
      - Non-functional constraint → Add/modify measurable criteria in Non-Functional / Quality Attributes section (convert vague adjective to metric or explicit target).
      - Edge case / negative flow → Add a new bullet under Edge Cases / Error Handling (or create such subsection if template provides placeholder for it).
-     - Terminology conflict → Normalize term across spec; retain original only if necessary by adding `(formerly referred to as "X")` once.
+     - Terminology conflict → Normalize term across specification; retain original only if necessary by adding `(formerly referred to as "X")` once.
    - If the clarification invalidates an earlier ambiguous statement, replace that statement instead of duplicating; leave no obsolete contradictory text.
-   - Save the spec file AFTER each integration to minimize risk of context loss (atomic overwrite).
+   - Save the specification file AFTER each integration to minimize risk of context loss (atomic overwrite).
    - Preserve formatting: do not reorder unrelated sections; keep heading hierarchy intact.
    - Keep each inserted clarification minimal and testable (avoid narrative drift).
 
@@ -148,7 +148,7 @@ Execution steps:
 
 6. Report completion (after questioning loop ends or early termination):
    - Number of questions asked & answered.
-   - Path to updated spec.
+   - Path to updated specification.
    - Sections touched (list names).
    - Coverage summary table listing each taxonomy category with Status: Resolved (was Partial/Missing and addressed), Deferred (exceeds question quota or better suited for planning), Clear (already sufficient), Outstanding (still Partial/Missing but low impact).
    - If any Outstanding or Deferred remain, recommend whether to proceed to implement or `/clarify` again later post-plan.
@@ -163,4 +163,4 @@ Behavior rules:
 - If no questions asked due to full coverage, output a compact coverage summary (all categories Clear) then suggest advancing.
 - If quota reached with unresolved high-impact categories remaining, explicitly flag them under Deferred with rationale.
 
-Context for prioritization: {ARGS}
+Context for prioritization: $ARGUMENTS
