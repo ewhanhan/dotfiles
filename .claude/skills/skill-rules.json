@@ -2,11 +2,11 @@
   "version": "1.0",
   "description": "Skill activation triggers for Claude Code. Controls when skills automatically suggest actions.",
   "skills": {
-    "git-commit-workflow": {
+    "writing-conventional-commits": {
       "type": "domain",
       "enforcement": "suggest",
       "priority": "high",
-      "description": "Intelligent git commit workflow with conventional format validation and quality assurance",
+      "description": "Guidance for writing Git commits following the Conventional Commits specification",
       "promptTriggers": {
         "keywords": [
           "git commit",
