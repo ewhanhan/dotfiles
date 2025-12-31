@@ -1,3 +1,4 @@
+tap "bats-core/bats-core"
 tap "buo/cask-upgrade"
 tap "nikitabobko/tap"
 tap "oven-sh/bun"
@@ -109,8 +110,6 @@ brew "sesh"
 brew "sevenzip"
 # Autoformat shell script source code
 brew "shfmt"
-# Unit testing framework for Bourne-based shell scripts
-brew "shunit2"
 # Cross-shell prompt for astronauts
 brew "starship"
 # Organize software neatly under a single directory tree (e.g. /usr/local)
@@ -147,6 +146,12 @@ brew "yq"
 brew "zimfw"
 # Shell extension to navigate your filesystem faster
 brew "zoxide"
+# Common assertions for Bats
+brew "bats-core/bats-core/bats-assert"
+# Common filesystem assertions for Bats
+brew "bats-core/bats-core/bats-file"
+# Supporting library for Bats test helpers
+brew "bats-core/bats-core/bats-support"
 # Incredibly fast JavaScript runtime, bundler, transpiler and package manager - all in one.
 brew "oven-sh/bun/bun"
 # Password manager that keeps all passwords secure behind one password
