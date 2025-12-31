@@ -382,52 +382,14 @@ Future enhancements and ideas:
 
 ## Anthropic Official Best Practices
 
-Authoritative guidance from Anthropic on skill authoring. Read the relevant file based on user questions:
+Authoritative guidance from Anthropic on skill authoring: **[BEST_PRACTICES_CORE.md](BEST_PRACTICES_CORE.md)**
 
-### [BEST_PRACTICES_CORE.md](BEST_PRACTICES_CORE.md)
-
-Core principles and skill structure fundamentals.
-
-- Conciseness and token efficiency principles
-- Degrees of freedom (high/medium/low)
-- Testing with different models
-- YAML frontmatter requirements
-
-### [BEST_PRACTICES_STRUCTURE.md](BEST_PRACTICES_STRUCTURE.md)
-
-Naming conventions, descriptions, and file organization.
-
-- Naming conventions (gerund form recommended)
-- Writing effective descriptions
-- Progressive disclosure patterns
-- Reference file organization and TOC guidance
-
-### [BEST_PRACTICES_WORKFLOWS.md](BEST_PRACTICES_WORKFLOWS.md)
-
-Workflows, feedback loops, and content patterns.
-
-- Complex task workflows with checklists
-- Feedback loop patterns (validate → fix → repeat)
-- Content guidelines (terminology, time-sensitivity)
-- Template, examples, and conditional workflow patterns
-
-### [BEST_PRACTICES_EVALUATION.md](BEST_PRACTICES_EVALUATION.md)
-
-Evaluation-driven development and anti-patterns.
-
-- Build evaluations before documentation
-- Iterative development with Claude A/B testing
-- Observing how Claude navigates skills
-- Anti-patterns to avoid
-
-### [BEST_PRACTICES_EXECUTABLE.md](BEST_PRACTICES_EXECUTABLE.md)
-
-Guidance for skills with executable scripts.
-
-- Utility scripts and error handling
-- Visual analysis and verifiable outputs
-- MCP tool references and runtime environment
-- Complete checklist for effective skills
+- [Core principles](BEST_PRACTICES_CORE.md#core-principles) - Conciseness, degrees of freedom, model testing
+- [Skill structure](BEST_PRACTICES_CORE.md#skill-structure) - Naming, descriptions, progressive disclosure
+- [Workflows](BEST_PRACTICES_CORE.md#workflows-and-feedback-loops) - Complex tasks, feedback loops
+- [Evaluation](BEST_PRACTICES_CORE.md#evaluation-and-iteration) - Eval-driven development, Claude A/B testing
+- [Executable code](BEST_PRACTICES_CORE.md#advanced-skills-with-executable-code) - Scripts, error handling, MCP tools
+- [Anti-patterns](BEST_PRACTICES_CORE.md#anti-patterns-to-avoid) - Common mistakes to avoid
 
 ---
 
