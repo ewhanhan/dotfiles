@@ -88,6 +88,7 @@ fix(api): handle null response from webhook
 
 ```
 fix(auth): resolve concurrent login race condition
+
 Simplify serialize.h's exception handling
 
 Remove the 'state' and 'exceptmask' from serialize.h's stream
@@ -348,7 +349,7 @@ The caching implementation caused data inconsistency issues
 in multi-tenant environments. Reverting until we can implement
 tenant-aware cache invalidation.
 
-Related to #567
+Related-to #567
 ```
 
 ## Multiple Footers
@@ -362,7 +363,7 @@ Implement AI-based classification of documents into
 predefined categories using machine learning embeddings.
 
 Closes #123
-Related to #100, #101
+Related-to #100, #101
 Co-authored-by: Jane Doe <jane@example.com>
 ```
 
@@ -428,7 +429,7 @@ The sync runs via webhook for real-time updates and has a
 daily batch job for catching any missed events.
 
 Closes #456
-Related to #400 (sync architecture)
+Related-to #400 (sync architecture)
 ```
 
 ### AI Feature
@@ -543,48 +544,9 @@ This prevents webhook timeout issues with external services.
 Closes #456
 ```
 
-## Anti-Patterns (Avoid These)
+## Anti-Patterns (Spec Violations)
 
-### ❌ Vague Description
-
-```
-fix: update stuff
-chore: changes
-feat: improvements
-```
-
-### ❌ Past Tense
-
-```
-feat: added user profile
-fix: fixed login bug
-```
-
-### ❌ Capitalized First Letter
-
-```
-Feat: Add user profile
-Fix: Resolve login issue
-```
-
-### ❌ Ending Period
-
-```
-feat: add user profile.
-fix: resolve login issue.
-```
-
-### ❌ Too Long First Line
-
-```
-feat: add a really comprehensive user profile page with avatar upload, bio editing, social links, and activity feed
-```
-
-### ❌ Multiple Unrelated Changes
-
-```
-feat: add user profile, fix login bug, update README, refactor database queries
-```
+These violate the Conventional Commits specification and will fail validation.
 
 ### ❌ Missing Type
 
@@ -593,7 +555,91 @@ add user profile
 resolve login issue
 ```
 
-### ✅ Corrected Versions
+> **Spec**: "Commits MUST be prefixed with a type" (Requirement #1)
+
+### ❌ Missing Blank Line Before Body
+
+```
+feat: add user authentication
+This implements OAuth 2.0 flow with refresh tokens.
+```
+
+> **Spec**: "The body MUST begin one blank line after the description" (Requirement #6)
+
+### ❌ Footer Token with Spaces
+
+```
+Related to #123
+Reviewed by: Jane
+```
+
+> **Spec**: "A footer's token MUST use - in place of whitespace characters" (Requirement #9)
+
+**Correct**: `Related-to #123`, `Reviewed-by: Jane`
+
+---
+
+## Style Guidelines (Conventions, Not Spec)
+
+These are widely-adopted conventions but **not required** by the Conventional Commits specification. Projects may choose to enforce or ignore them.
+
+### ⚠️ Vague Description
+
+```
+fix: update stuff
+chore: changes
+feat: improvements
+```
+
+The spec requires a description but doesn't define what makes it "good."
+
+### ⚠️ Past Tense
+
+```
+feat: added user profile
+fix: fixed login bug
+```
+
+Imperative mood ("add" not "added") is a git convention, not a spec requirement.
+
+### ⚠️ Capitalized Type
+
+```
+Feat: Add user profile
+Fix: Resolve login issue
+```
+
+The spec states types are **case-insensitive** (Requirement #15), so `Feat:` is valid.
+Most projects prefer lowercase for consistency.
+
+### ⚠️ Ending Period
+
+```
+feat: add user profile.
+fix: resolve login issue.
+```
+
+No punctuation restrictions exist in the spec. This is a git convention.
+
+### ⚠️ Long First Line
+
+```
+feat: add a really comprehensive user profile page with avatar upload, bio editing, social links, and activity feed
+```
+
+The 50-character limit is a git convention for `git log` display, not a spec rule.
+
+### ⚠️ Multiple Unrelated Changes
+
+```
+feat: add user profile, fix login bug, update README, refactor database queries
+```
+
+The spec doesn't prohibit this, but atomic commits are a best practice.
+
+---
+
+### ✅ Recommended Versions
 
 ```
 feat: add user profile
@@ -618,13 +664,16 @@ Save to `.gitmessage`:
 # Types: feat, fix, docs, style, refactor, perf, test, chore, build, ci, revert
 # Scopes: auth, api, ui, database, services, jobs, tests, deps, config, docs
 #
-# Rules:
+# Spec Requirements:
+# - Type prefix is REQUIRED (feat, fix, etc.)
+# - Separate body with blank line (REQUIRED)
+# - Footer tokens use hyphens (Related-to, not Related to)
+#
+# Git Best Practices (not in spec, but recommended):
+# - Use imperative mood ("add" not "added")
+# - Keep first line under 50-72 chars
+# - No period at end of subject line
 # - Explain WHY, not what (code shows what)
-# - Use imperative mood in description
-# - Don't capitalize first letter
-# - No period at the end
-# - Keep first line under 50 chars
-# - Separate body with blank line
 # - Reference issues in footer (Closes #123)
 ```
 
@@ -658,7 +707,9 @@ git config commit.template .gitmessage
 ```
 feat!: change API
 # or
-BREAKING CHANGE: footer
+BREAKING CHANGE: description here
+# or (equivalent per spec)
+BREAKING-CHANGE: description here
 ```
 
 **Issue References:**
@@ -666,5 +717,5 @@ BREAKING CHANGE: footer
 ```
 Closes #123
 Fixes #456
-Related to #789
+Related-to #789
 ```

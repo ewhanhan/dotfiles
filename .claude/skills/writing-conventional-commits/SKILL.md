@@ -164,6 +164,21 @@ The description is a short summary of the code change:
 - No period (.) at the end
 - Keep under 72 characters (ideally under 50)
 
+### Imperative Mood
+
+_Imperative mood_ means "spoken or written as if giving a command or instruction." Git itself uses the imperative whenever it creates a commit on your behalf (e.g., `Merge branch 'myfeature'`, `Revert "Add the thing"`).
+
+**A properly formed description should complete the sentence:**
+
+> If applied, this commit will _your description here_
+
+For example:
+
+- If applied, this commit will _add user authentication_ ✓
+- If applied, this commit will _fix memory leak in parser_ ✓
+- If applied, this commit will _~~added user authentication~~_ ✗
+- If applied, this commit will _~~fixing memory leak~~_ ✗
+
 **Good descriptions:**
 
 ```
@@ -201,18 +216,35 @@ The body provides additional context about the change:
 - Wrap at 72 characters
 - Can include multiple paragraphs
 
-**Example:**
+### What and Why vs. How
 
-```
-feat(api): add webhook signature verification
+Focus on explaining _why_ you made the change—not _how_. Code is self-explanatory for the "how"; use the body to provide context that would otherwise be lost.
 
-Add HMAC-SHA256 signature verification for all incoming webhooks
-to prevent unauthorized access and replay attacks.
+This commit body from Bitcoin Core demonstrates the principle:
 
-The signature is validated using a secret key stored per
-installation. Requests with invalid signatures are rejected
-with a 401 response.
-```
+> Remove the 'state' and 'exceptmask' from serialize.h's stream
+> implementations, as well as related methods.
+>
+> As exceptmask always included 'failbit', and setstate was always
+> called with bits = failbit, all it did was immediately raise an
+> exception. Get rid of those variables, and replace the setstate
+> with direct exception throwing (which also removes some dead
+> code).
+>
+> As a result, good() is never reached after a failure (there are
+> only 2 calls, one of which is in tests), and can just be replaced
+> by !eof().
+>
+> fail(), clear(n) and exceptions() are just never called. Delete
+> them.
+
+The author saves future maintainers significant time by explaining:
+
+- What was removed and why it was redundant
+- The reasoning chain that justified each deletion
+- The downstream effects of the change
+
+Think about if this context weren't captured here, how much time would be lost to fellow authors and maintainers would lose.
 
 ## Footer (Optional)
 
