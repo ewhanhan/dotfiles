@@ -1,64 +1,71 @@
 # Shell Script Tests
 
-Unit testing infrastructure for dotfiles shell scripts using [shUnit2](https://github.com/kward/shunit2).
+Unit testing infrastructure for dotfiles using [Bats](https://bats-core.readthedocs.io/) (Bash Automated Testing System).
 
 ## Quick Start
 
 ```bash
-# Install shunit2
-brew install shunit2
+# Initialize submodules (first time only)
+git submodule update --init --recursive
 
-# Run all tests
+# Run all tests (recommended - sets BATS_LIB_PATH automatically)
 ./tests/run_tests.bash
 
-# Run specific tests
-./tests/run_tests.bash "bin/*"    # Only bin/ tests
-./tests/run_tests.bash "zsh/*"    # Only zsh/ tests
+# Run specific tests via runner
+./tests/run_tests.bash zsh/
+./tests/run_tests.bash zsh/cpwd.bats
+
+# Run bats directly (requires BATS_LIB_PATH)
+export BATS_LIB_PATH="$PWD/tests/test_helper"
+./tests/bats/bin/bats tests/zsh/cpwd.bats
+./tests/bats/bin/bats --filter "builtin" tests/zsh/
+./tests/bats/bin/bats -j 4 tests/zsh/  # Parallel execution
 ```
 
 ## Writing Tests
 
-### Bash Tests
-
-Place in `tests/bin/` with `*_test.bash` suffix:
+### Basic Test Structure
 
 ```bash
-#!/usr/bin/env bash
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/../helpers/test_helper.bash"
+#!/usr/bin/env bats
 
-setUp() { setup_test_tmpdir; save_path; }
-tearDown() { restore_path; cleanup_test_tmpdir; }
+load '../test_helper/bats_helper'
 
-testMyFunction() {
-  run_cmd "${DOTFILES_DIR}/bin/.local/bin/my-script" --help
-  assertEquals "0" "${CMD_EXIT_CODE}"
-  assertContains "${CMD_OUTPUT}" "Usage:"
+setup() {
+  setup_test_tmpdir
+  save_path
 }
 
-source "${SHUNIT2_PATH}"
+teardown() {
+  restore_path
+  cleanup_test_tmpdir
+}
+
+@test "descriptive test name" {
+  run my_command arg1 arg2
+  assert_success
+  assert_output "expected output"
+}
 ```
 
-### Zsh Tests
+### Testing Zsh Functions
 
-Place in `tests/zsh/` with `*_test.zsh` suffix:
+Zsh functions are tested via `zsh -c` subprocess to preserve Zsh-specific behavior:
 
-```zsh
-#!/usr/bin/env zsh
-SHUNIT_PARENT="$0"                    # Required for zsh
-SCRIPT_DIR="${0:A:h}"
-source "${SCRIPT_DIR}/../helpers/test_helper.zsh"
-
-setUp() { setup_test_tmpdir; save_path; }
-tearDown() { restore_path; cleanup_test_tmpdir; }
-
-testIsCallable() {
-  source "${DOTFILES_DIR}/zsh/.zsh/functions/is-callable"
-  is-callable ls
-  assertEquals "0" "$?"
+```bash
+@test "zsh function works" {
+  run_zsh_function "is-callable" "ls"
+  assert_success
 }
 
-source "${SHUNIT2_PATH}"
+@test "zsh function with custom setup" {
+  run zsh -c "
+    export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
+    source '${ZSH_FUNCTIONS_DIR}/my-function'
+    my-function arg1
+  "
+  assert_success
+}
 ```
 
 ## Helper Functions
@@ -72,20 +79,20 @@ source "${SHUNIT2_PATH}"
 | `save_path`           | Saves current `$PATH`                 |
 | `restore_path`        | Restores saved `$PATH`                |
 
+### Zsh Execution
+
+| Function                         | Description                     |
+| -------------------------------- | ------------------------------- |
+| `run_zsh_function <name> [args]` | Run zsh function via subprocess |
+| `run_zsh '<code>'`               | Run arbitrary zsh code          |
+
 ### Command Mocking
 
 | Function                                     | Description                     |
 | -------------------------------------------- | ------------------------------- |
 | `create_mock_script <name> <body>`           | Creates mock command in `$PATH` |
 | `create_logging_mock <name> <exit> [output]` | Mock that logs calls            |
-
-### Assertions
-
-| Function                             | Description                                 |
-| ------------------------------------ | ------------------------------------------- |
-| `run_cmd <cmd> [args]`               | Captures `$CMD_OUTPUT` and `$CMD_EXIT_CODE` |
-| `assert_exit_code <code> <cmd>`      | Asserts exit code                           |
-| `assert_output_contains <str> <cmd>` | Asserts output substring                    |
+| `get_mock_log <name>`                        | Get mock invocation log         |
 
 ### File Creation
 
@@ -95,23 +102,58 @@ source "${SHUNIT2_PATH}"
 | `touch_file <path>`              | Creates empty file             |
 | `create_symlink <target> <link>` | Creates symlink                |
 
-## shUnit2 Reference
+## Bats Assertions (bats-assert)
 
 ```bash
-# Assertions
-assertEquals [msg] expected actual
-assertContains [msg] container content
-assertTrue [msg] condition
-assertNull [msg] value
+# Exit status
+assert_success              # Exit code 0
+assert_failure              # Exit code != 0
+assert_failure 2            # Exit code == 2
 
-# Lifecycle
-oneTimeSetUp()      # Before all tests
-setUp()             # Before each test
-tearDown()          # After each test
-oneTimeTearDown()   # After all tests
+# Output matching
+assert_output "exact"       # Exact match
+assert_output --partial "x" # Contains substring
+assert_output --regexp "^x" # Regex match
+refute_output               # No output
+
+# Line matching
+assert_line "content"       # Any line matches
+assert_line -n 0 "first"    # Specific line (0-indexed)
+refute_line "content"       # No line matches
+
+# Equality
+assert_equal "expected" "$actual"
 ```
 
-## Documentation
+## Bats File Assertions (bats-file)
 
-- [shUnit2 GitHub](https://github.com/kward/shunit2)
-- [shUnit2 API Reference](https://github.com/kward/shunit2#asserts)
+```bash
+assert_exist "/path/to/file"
+assert_file_exist "/path/to/file"
+assert_dir_exist "/path/to/dir"
+assert_symlink_to "/target" "/link"
+```
+
+## Directory Structure
+
+```
+tests/
+├── run_tests.bash              # Test runner
+├── README.md                   # This file
+├── bats/                       # Bats test framework (submodule)
+├── test_helper/
+│   ├── bats_helper.bash        # Custom test utilities
+│   ├── bats-support/           # Bats support library (submodule)
+│   ├── bats-assert/            # Bats assertions (submodule)
+│   └── bats-file/              # Bats file assertions (submodule)
+├── zsh/                        # Zsh function tests
+│   ├── cpwd.bats
+│   └── is_callable.bats
+└── bin/                        # Bin script tests (future)
+```
+
+## Resources
+
+- [Bats Documentation](https://bats-core.readthedocs.io/)
+- [bats-assert](https://github.com/bats-core/bats-assert)
+- [bats-file](https://github.com/bats-core/bats-file)
