@@ -175,5 +175,5 @@ If during refactoring you see:
 
 ## Related
 
-- [SKILL.md](SKILL.md) - Main systematic debugging process (Phase 4: If 3+ Fixes Failed)
-- [ROOT_CAUSE_TRACING.md](ROOT_CAUSE_TRACING.md) - Ensure you've traced root cause before questioning architecture
+**Main process**: See [SKILL.md](SKILL.md) for systematic debugging methodology (Phase 4: If 3+ Fixes Failed)
+**Root cause tracing**: See [ROOT_CAUSE_TRACING.md](ROOT_CAUSE_TRACING.md) to ensure you've traced root cause first

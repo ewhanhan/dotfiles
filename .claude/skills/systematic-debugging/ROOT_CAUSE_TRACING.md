@@ -189,5 +189,5 @@ If the call stack is very deep:
 
 ## Related
 
-- [SKILL.md](SKILL.md) - Main systematic debugging process (Phase 1: Root Cause Investigation)
-- [DIAGNOSTIC_INSTRUMENTATION.md](DIAGNOSTIC_INSTRUMENTATION.md) - Adding logging at component boundaries
+**Main process**: See [SKILL.md](SKILL.md) for systematic debugging methodology (Phase 1: Root Cause Investigation)
+**Diagnostic instrumentation**: See [DIAGNOSTIC_INSTRUMENTATION.md](DIAGNOSTIC_INSTRUMENTATION.md) for logging at component boundaries

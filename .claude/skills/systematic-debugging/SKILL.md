@@ -191,12 +191,10 @@ Watch for these redirections:
 
 ## Supporting Techniques
 
-Detailed guidance available in reference files:
-
-- **[ROOT_CAUSE_TRACING.md](ROOT_CAUSE_TRACING.md)** - Trace bugs backward through call stack
-- **[DIAGNOSTIC_INSTRUMENTATION.md](DIAGNOSTIC_INSTRUMENTATION.md)** - Add diagnostic logging at component boundaries
-- **[ARCHITECTURAL_ASSESSMENT.md](ARCHITECTURAL_ASSESSMENT.md)** - When to question the pattern itself
-- **[CONDITION_BASED_WAITING.md](CONDITION_BASED_WAITING.md)** - Replace arbitrary timeouts with condition polling
+**Root cause tracing**: See [ROOT_CAUSE_TRACING.md](ROOT_CAUSE_TRACING.md) for backward call stack tracing
+**Diagnostic instrumentation**: See [DIAGNOSTIC_INSTRUMENTATION.md](DIAGNOSTIC_INSTRUMENTATION.md) for component boundary logging
+**Architectural assessment**: See [ARCHITECTURAL_ASSESSMENT.md](ARCHITECTURAL_ASSESSMENT.md) for when to question the pattern
+**Condition-based waiting**: See [CONDITION_BASED_WAITING.md](CONDITION_BASED_WAITING.md) for polling instead of timeouts
 
 ## Real-World Impact
 
