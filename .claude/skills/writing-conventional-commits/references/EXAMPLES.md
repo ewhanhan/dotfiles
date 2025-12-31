@@ -1,6 +1,6 @@
 # Conventional Commit Examples
 
-A comprehensive collection of commit message examples following the Conventional Commits specification.
+A comprehensive collection of commit message examples following the Conventional Commits specification. Use these examples as templates when writing commit messages.
 
 ## Table of Contents
 
@@ -84,12 +84,10 @@ fix: resolve login redirect loop
 fix(api): handle null response from webhook
 ```
 
-### Bug Fix with Detailed Explanation
+### Refactoring with Explanatory Body
 
 ```
-fix(auth): resolve concurrent login race condition
-
-Simplify serialize.h's exception handling
+refactor(serialize): simplify exception handling
 
 Remove the 'state' and 'exceptmask' from serialize.h's stream
 implementations, as well as related methods.
@@ -106,8 +104,6 @@ by !eof().
 
 fail(), clear(n) and exceptions() are just never called. Delete
 them.
-
-Fixes #789
 ```
 
 ### Critical Bug Fix

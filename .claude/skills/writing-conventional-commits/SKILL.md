@@ -408,5 +408,5 @@ Conventional Commits provide:
 [footer]
 ```
 
-For full specification, see `references/specification.md`
-For detailed examples and edge cases, see `references/commit-examples.md`.
+For full specification, see `references/SPEC.md`
+For detailed examples and edge cases, see `references/EXAMPLES.md`.
