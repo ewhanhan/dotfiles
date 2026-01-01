@@ -1146,21 +1146,24 @@ Without the server prefix, Claude may fail to locate the tool, especially when m
 
 Don't assume packages are available:
 
-`````markdown
 **Bad example: Assumes installation**:
-"Use the pdf library to process the file."
+
+```markdown
+Use the pdf library to process the file.
+```
 
 **Good example: Explicit about dependencies**:
-"Install required package: `pip install pypdf`
+
+````markdown
+Install required package: `pip install pypdf`
 
 Then use it:
 
-````python
+```python
 from pypdf import PdfReader
 reader = PdfReader("file.pdf")
-```"
+```
 ````
-`````
 
 ## Technical notes
 
