@@ -6,7 +6,7 @@
       "type": "domain",
       "enforcement": "suggest",
       "priority": "high",
-      "description": "Guidance for writing Git commits following the Conventional Commits specification",
+      "description": "guidance for writing git commits following the conventional commits specification",
       "promptTriggers": {
         "keywords": [
           "git commit",
@@ -17,6 +17,9 @@
           "split commit",
           "atomic commit",
           "commit cohesion",
+          "commit code",
+          "commit changes",
+          "commit this",
           "staging",
           "git add",
           "pre-commit",
@@ -33,6 +36,8 @@
           "(check|scan|analyze).*?(commit|staged|changes)",
           "(format|structure).*?commit",
           "commit.*?(message|format|convention|quality)",
+          "commit.*?(code|changes|this|these|it)",
+          "(do|run|execute|please).*?commit",
           "(good|better|proper|correct).*?commit",
           "(how to|help).*?commit",
           "(stage|staging).*?(file|change)",
@@ -42,7 +47,7 @@
       "fileTriggers": {
         "pathPatterns": [
           "**/.gitmessage",
-          "**/.git/COMMIT_EDITMSG",
+          "**/.git/commit_editmsg",
           "**/commitlint.config.*",
           "**/.commitlintrc*"
         ]
@@ -51,7 +56,7 @@
     "skill-developer": {
       "type": "domain",
       "enforcement": "suggest",
-      "description": "Meta-skill for creating and managing Claude Code skills",
+      "description": "meta-skill for creating and managing claude code skills",
       "priority": "high",
       "promptTriggers": {
         "keywords": [
@@ -117,16 +122,20 @@
           "unexpected.*?(behavior|result|output|error)",
           "(help|can you).*?(fix|debug|investigate)"
         ]
-      },
-      "fileTriggers": {
-        "pathPatterns": [
-          "**/*.test.ts",
-          "**/*.test.tsx",
-          "**/*.spec.ts",
-          "**/*.spec.tsx",
-          "**/test/**",
-          "**/tests/**",
-          "**/__tests__/**"
+      }
+    },
+    "creating-slash-commands": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Guide for creating Claude Code slash commands following best practices",
+      "promptTriggers": {
+        "keywords": ["slash command", "custom command", "command template"],
+        "intentPatterns": [
+          "(create|add|make|write).*?(slash|custom).*?command",
+          "(create|add|write).*?command.*?(template|prompt)",
+          "(how|what).*?(slash|custom).*?command",
+          "command.*?(frontmatter|allowed-tools|argument)"
         ]
       }
     }
