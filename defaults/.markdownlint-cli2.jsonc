@@ -2,6 +2,9 @@
   // markdownlint-cli2 configuration
   // LLM-friendly settings for documentation repos
 
+  // Disable all rules that overlap with Prettier formatting
+  "extends": ["markdownlint/style/prettier"],
+
   "config": {
     // === LLM-FRIENDLY: Allow long lines for single-paragraph-per-line ===
     "MD013": false,
@@ -39,5 +42,18 @@
     "MD009": { "br_spaces": 0, "strict": true }, // No trailing whitespace
     "MD022": true, // Blank lines around headings
     "MD025": true, // Single H1 per document
+
+    // === ERROR PREVENTION ===
+    "MD001": true, // Heading levels should increment by one
+    "MD011": true, // No reversed links: (text)[url] → [text](url)
+    "MD018": true, // No missing space after #: #Heading → # Heading
+    "MD019": true, // No multiple spaces after #: #  Heading → # Heading
+    "MD037": true, // No space in emphasis: ** text ** → **text**
+    "MD039": true, // No space in links: [ text ](url) → [text](url)
+    "MD042": true, // No empty links
+
+    // === STYLE CONSISTENCY ===
+    "MD031": true, // Blank lines around fenced code blocks
+    "MD050": { "style": "asterisk" }, // Use **bold** not __bold__
   },
 }
