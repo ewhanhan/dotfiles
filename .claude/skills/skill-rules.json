@@ -53,26 +53,32 @@
         ]
       }
     },
-    "skill-developer": {
+    "plugin-dev:skill-development": {
       "type": "domain",
       "enforcement": "suggest",
-      "description": "meta-skill for creating and managing claude code skills",
+      "description": "This skill should be used when the user wants to \"create a skill\", \"add a skill to plugin\", \"write a new skill\", \"improve skill description\", \"organize skill content\", or needs guidance on skill structure, progressive disclosure, or skill development best practices for Claude Code plugins.",
       "priority": "high",
       "promptTriggers": {
         "keywords": [
-          "skill system",
           "create skill",
           "add skill",
-          "skill triggers",
-          "skill rules",
-          "hook system",
+          "write skill",
+          "new skill",
+          "skill.md",
           "skill development",
-          "skill-rules.json"
+          "skill description",
+          "skill structure",
+          "skill content",
+          "progressive disclosure",
+          "skill frontmatter",
+          "skill best practices"
         ],
         "intentPatterns": [
-          "(how do|how does|explain).*?skill",
-          "(create|add|modify|build).*?skill",
-          "skill.*?(work|trigger|activate|system)"
+          "(create|add|write|build|make).*?skill",
+          "(improve|update|refine|edit).*?skill.*?(description|content)",
+          "skill.*?(structure|organization|layout)",
+          "(how|what).*?(write|create|structure).*?skill",
+          "skill.*?(best practice|guideline|pattern)"
         ]
       }
     },
@@ -124,18 +130,34 @@
         ]
       }
     },
-    "creating-slash-commands": {
+    "plugin-dev:command-development": {
       "type": "domain",
       "enforcement": "suggest",
       "priority": "high",
-      "description": "Guide for creating Claude Code slash commands following best practices",
+      "description": "This skill should be used when the user asks to \"create a slash command\", \"add a command\", \"write a custom command\", \"define command arguments\", \"use command frontmatter\", \"organize commands\", \"create command with file references\", \"interactive command\", or needs guidance on slash command structure, YAML frontmatter fields, dynamic arguments, bash execution in commands, or command development best practices for Claude Code.",
       "promptTriggers": {
-        "keywords": ["slash command", "custom command", "command template"],
+        "keywords": [
+          "slash command",
+          "custom command",
+          "create command",
+          "add command",
+          "write command",
+          "command frontmatter",
+          "command arguments",
+          "command template",
+          ".claude/commands",
+          "allowed-tools",
+          "argument-hint",
+          "$ARGUMENTS",
+          "command file reference"
+        ],
         "intentPatterns": [
-          "(create|add|make|write).*?(slash|custom).*?command",
-          "(create|add|write).*?command.*?(template|prompt)",
-          "(how|what).*?(slash|custom).*?command",
-          "command.*?(frontmatter|allowed-tools|argument)"
+          "(create|add|make|write|build).*?(slash|custom)?.*?command",
+          "(how|what).*?(create|write|make).*?command",
+          "command.*?(frontmatter|allowed-tools|argument|structure)",
+          "(define|use|add).*?command.*?(argument|parameter)",
+          "(organize|structure|namespace).*?command",
+          "command.*?(file reference|bash execution|best practice)"
         ]
       }
     }
