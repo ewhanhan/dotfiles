@@ -1,6 +1,7 @@
 ---
 name: systematic-debugging
 description: Enforces systematic root cause investigation before proposing fixes. Prevents guess-and-check thrashing with four-phase methodology (investigate, analyze patterns, hypothesis, implement). Use when encountering bugs, test failures, unexpected behavior, errors, crashes, or broken functionality. Activates for debugging, troubleshooting, diagnosing issues, investigating errors, stack traces, exceptions. Triggers on "why is", "why does", "why isn't", "not working", "doesn't work".
+allowed-tools: Read, Grep, Bash(git:*)
 ---
 
 # Systematic Debugging
