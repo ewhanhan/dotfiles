@@ -38,10 +38,10 @@ interface ValidationRule {
 // --- Type Guard ---
 
 function isValidHookInput(obj: unknown): obj is HookInput {
-  if (typeof obj !== "object" || obj === null) return false;
+  if (typeof obj !== 'object' || obj === null) return false;
   const input = obj as Record<string, unknown>;
-  if (typeof input.tool_name !== "string") return false;
-  if (input.tool_input !== undefined && typeof input.tool_input !== "object")
+  if (typeof input.tool_name !== 'string') return false;
+  if (input.tool_input !== undefined && typeof input.tool_input !== 'object')
     return false;
   return true;
 }
@@ -50,25 +50,25 @@ function isValidHookInput(obj: unknown): obj is HookInput {
 
 const VALIDATION_RULES: readonly ValidationRule[] = [
   {
-    name: "no-grep-standalone",
+    name: 'no-grep-standalone',
     pattern: /^\s*grep\b(?!.*\|)/,
     message:
       "Use 'rg' (ripgrep) instead of 'grep' for better performance and features",
   },
   {
-    name: "no-grep-piped-in",
+    name: 'no-grep-piped-in',
     pattern: /\|\s*grep\b/,
     message:
       "Use 'rg' (ripgrep) instead of piped grep for better performance. Try: rg 'pattern' file",
   },
   {
-    name: "no-grep-piped-out",
+    name: 'no-grep-piped-out',
     pattern: /^\s*grep\b.*\|/,
     message:
       "Use 'rg' (ripgrep) instead of 'grep' for better performance and features",
   },
   {
-    name: "no-find",
+    name: 'no-find',
     pattern: /^\s*find\b/,
     message:
       "Use 'fd' instead of 'find' for better performance and simpler syntax",
@@ -78,13 +78,13 @@ const VALIDATION_RULES: readonly ValidationRule[] = [
 // --- Core Logic ---
 
 function validateCommand(command: string): ValidationRule[] {
-  return VALIDATION_RULES.filter((rule) => rule.pattern.test(command));
+  return VALIDATION_RULES.filter(rule => rule.pattern.test(command));
 }
 
 function formatViolations(violations: ValidationRule[]): string {
   return violations
-    .map((rule) => `**[${rule.name}]**\n${rule.message}`)
-    .join("\n\n");
+    .map(rule => `**[${rule.name}]**\n${rule.message}`)
+    .join('\n\n');
 }
 
 // --- Main ---
@@ -117,7 +117,7 @@ async function main(): Promise<void> {
 
   // Validate input structure
   if (!isValidHookInput(parsed)) {
-    console.error("Error: Hook input does not match expected structure");
+    console.error('Error: Hook input does not match expected structure');
     console.error(
       `  Expected: { tool_name: string, tool_input: { command?: string } }`,
     );
@@ -127,7 +127,7 @@ async function main(): Promise<void> {
   const input = parsed;
 
   // Early exit if not a Bash tool (defensive check - matcher should handle this)
-  if (input.tool_name !== "Bash") {
+  if (input.tool_name !== 'Bash') {
     process.exit(0);
   }
 
@@ -146,8 +146,8 @@ async function main(): Promise<void> {
     const message = formatViolations(violations);
     const response = {
       hookSpecificOutput: {
-        hookEventName: "PreToolUse",
-        permissionDecision: "deny",
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'deny',
         permissionDecisionReason: message,
       },
       systemMessage: message,
@@ -157,7 +157,7 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => {
-  console.error("Error in bash_command_validator hook:", err);
+main().catch(err => {
+  console.error('Error in bash_command_validator hook:', err);
   process.exit(1);
 });

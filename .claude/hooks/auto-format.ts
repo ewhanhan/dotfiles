@@ -25,10 +25,10 @@
  * }
  */
 
-import { existsSync, readFileSync, statSync } from "fs";
-import { dirname, basename, extname, join, resolve, relative } from "path";
-import { spawnSync } from "child_process";
-import ignore, { type Ignore } from "ignore";
+import { existsSync, readFileSync, statSync } from 'fs';
+import { dirname, basename, extname, join, resolve, relative } from 'path';
+import { spawnSync } from 'child_process';
+import ignore, { type Ignore } from 'ignore';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -45,7 +45,7 @@ interface HookInput {
   };
 }
 
-type PackageManager = "pnpm" | "npm" | "yarn" | "bun";
+type PackageManager = 'pnpm' | 'npm' | 'yarn' | 'bun';
 
 interface ExecutionStrategy {
   /** Command array with at least one element (binary + args) */
@@ -98,69 +98,69 @@ interface ProjectContext {
 // Prettier Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-const PRETTIER_COMMAND: [string, ...string[]] = ["prettier", "--write"];
+const PRETTIER_COMMAND: [string, ...string[]] = ['prettier', '--write'];
 
 const PRETTIER_CONFIG_FILES = [
   // JSON/YAML formats
-  ".prettierrc",
-  ".prettierrc.json",
-  ".prettierrc.yml",
-  ".prettierrc.yaml",
-  ".prettierrc.json5",
-  ".prettierrc.toml",
+  '.prettierrc',
+  '.prettierrc.json',
+  '.prettierrc.yml',
+  '.prettierrc.yaml',
+  '.prettierrc.json5',
+  '.prettierrc.toml',
   // JavaScript formats
-  ".prettierrc.js",
-  "prettier.config.js",
-  ".prettierrc.cjs",
-  "prettier.config.cjs",
-  ".prettierrc.mjs",
-  "prettier.config.mjs",
+  '.prettierrc.js',
+  'prettier.config.js',
+  '.prettierrc.cjs',
+  'prettier.config.cjs',
+  '.prettierrc.mjs',
+  'prettier.config.mjs',
   // TypeScript formats (Prettier 3.0+)
-  ".prettierrc.ts",
-  "prettier.config.ts",
-  ".prettierrc.cts",
-  "prettier.config.cts",
-  ".prettierrc.mts",
-  "prettier.config.mts",
+  '.prettierrc.ts',
+  'prettier.config.ts',
+  '.prettierrc.cts',
+  'prettier.config.cts',
+  '.prettierrc.mts',
+  'prettier.config.mts',
 ];
 
 // Extensions Prettier supports natively or with common plugins
 const PRETTIER_EXTENSIONS = new Set([
   // JavaScript/TypeScript
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".cjs",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".cts",
+  '.js',
+  '.jsx',
+  '.mjs',
+  '.cjs',
+  '.ts',
+  '.tsx',
+  '.mts',
+  '.cts',
   // Web formats
-  ".json",
-  ".css",
-  ".scss",
-  ".less",
-  ".html",
-  ".vue",
-  ".svelte",
-  ".astro",
+  '.json',
+  '.css',
+  '.scss',
+  '.less',
+  '.html',
+  '.vue',
+  '.svelte',
+  '.astro',
   // Documentation
-  ".md",
-  ".mdx",
-  ".yaml",
-  ".yml",
+  '.md',
+  '.mdx',
+  '.yaml',
+  '.yml',
   // Query languages
-  ".graphql",
-  ".gql",
+  '.graphql',
+  '.gql',
 ]);
 
 // Monorepo marker files (to find workspace roots)
 const MONOREPO_MARKERS = [
-  "pnpm-workspace.yaml",
-  "lerna.json",
-  "rush.json",
-  "nx.json",
-  "turbo.json",
+  'pnpm-workspace.yaml',
+  'lerna.json',
+  'rush.json',
+  'nx.json',
+  'turbo.json',
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -199,20 +199,20 @@ function commandExists(cmd: string): boolean {
 }
 
 function isVcsRoot(dir: string): boolean {
-  return existsSync(join(dir, ".git")) || existsSync(join(dir, ".hg"));
+  return existsSync(join(dir, '.git')) || existsSync(join(dir, '.hg'));
 }
 
 function isMonorepoRoot(dir: string): boolean {
-  return MONOREPO_MARKERS.some((marker) => existsSync(join(dir, marker)));
+  return MONOREPO_MARKERS.some(marker => existsSync(join(dir, marker)));
 }
 
 function hasPackageJsonPrettierKey(dir: string): boolean {
-  const pkgPath = join(dir, "package.json");
+  const pkgPath = join(dir, 'package.json');
   if (!existsSync(pkgPath)) return false;
 
   try {
-    const pkg = JSON.parse(readFileSync(pkgPath, "utf-8"));
-    return "prettier" in pkg;
+    const pkg = JSON.parse(readFileSync(pkgPath, 'utf-8'));
+    return 'prettier' in pkg;
   } catch {
     return false;
   }
@@ -222,23 +222,23 @@ function buildIgnoreChecker(projectRoot: string): Ignore {
   const ig = ignore();
 
   // Always add node_modules as ignored
-  ig.add("node_modules/");
+  ig.add('node_modules/');
 
   // Prettier respects .gitignore
-  const gitignorePath = join(projectRoot, ".gitignore");
+  const gitignorePath = join(projectRoot, '.gitignore');
   if (existsSync(gitignorePath)) {
     try {
-      ig.add(readFileSync(gitignorePath, "utf-8"));
+      ig.add(readFileSync(gitignorePath, 'utf-8'));
     } catch {
       // Ignore read errors
     }
   }
 
   // Prettier-specific ignore file
-  const prettierignorePath = join(projectRoot, ".prettierignore");
+  const prettierignorePath = join(projectRoot, '.prettierignore');
   if (existsSync(prettierignorePath)) {
     try {
-      ig.add(readFileSync(prettierignorePath, "utf-8"));
+      ig.add(readFileSync(prettierignorePath, 'utf-8'));
     } catch {
       // Ignore read errors
     }
@@ -267,7 +267,7 @@ function isFileIgnored(
 function buildProjectContext(filePath: string): ProjectContext {
   const fileDir = dirname(resolve(filePath));
   let current = fileDir;
-  const root = resolve("/");
+  const root = resolve('/');
 
   // Results to collect
   let projectRoot = fileDir;
@@ -278,11 +278,11 @@ function buildProjectContext(filePath: string): ProjectContext {
   let nodeModulesRoot: string | null = null;
 
   const lockfiles: Record<string, PackageManager> = {
-    "pnpm-lock.yaml": "pnpm",
-    "bun.lockb": "bun",
-    "bun.lock": "bun",
-    "yarn.lock": "yarn",
-    "package-lock.json": "npm",
+    'pnpm-lock.yaml': 'pnpm',
+    'bun.lockb': 'bun',
+    'bun.lock': 'bun',
+    'yarn.lock': 'yarn',
+    'package-lock.json': 'npm',
   };
 
   const seenConfigs = new Set<string>();
@@ -291,7 +291,7 @@ function buildProjectContext(filePath: string): ProjectContext {
   while (current !== root) {
     // 1. Check for local prettier binary (first match wins)
     if (!localBinaryPath) {
-      const binPath = join(current, "node_modules", ".bin", "prettier");
+      const binPath = join(current, 'node_modules', '.bin', 'prettier');
       if (existsSync(binPath)) {
         localBinaryPath = binPath;
         nodeModulesRoot = current;
@@ -321,7 +321,7 @@ function buildProjectContext(filePath: string): ProjectContext {
     }
 
     // 4. Check package.json for "prettier" key
-    const pkgPath = join(current, "package.json");
+    const pkgPath = join(current, 'package.json');
     if (!seenConfigs.has(pkgPath) && hasPackageJsonPrettierKey(current)) {
       seenConfigs.add(pkgPath);
       configChain.push({ configPath: pkgPath, projectRoot: current });
@@ -347,11 +347,11 @@ function buildProjectContext(filePath: string): ProjectContext {
   // Determine prettier availability from collected data
   const prettierAvailable =
     localBinaryPath !== null ||
-    commandExists("prettier") ||
+    commandExists('prettier') ||
     (packageManager !== null &&
-      commandExists(packageManager === "bun" ? "bunx" : packageManager)) ||
-    commandExists("bunx") ||
-    commandExists("npx");
+      commandExists(packageManager === 'bun' ? 'bunx' : packageManager)) ||
+    commandExists('bunx') ||
+    commandExists('npx');
 
   return {
     projectRoot,
@@ -372,8 +372,8 @@ async function hasFormatIgnorePragma(filePath: string): Promise<boolean> {
       .slice(0, CONSTANTS.PRAGMA_CHECK_BYTES)
       .text();
     return (
-      chunk.includes("@format-ignore") ||
-      chunk.includes("@prettier-ignore-file")
+      chunk.includes('@format-ignore') ||
+      chunk.includes('@prettier-ignore-file')
     );
   } catch {
     return false;
@@ -382,26 +382,26 @@ async function hasFormatIgnorePragma(filePath: string): Promise<boolean> {
 
 function wasFileStaged(filePath: string): boolean {
   try {
-    const result = spawnSync("git", ["diff", "--cached", "--name-only"], {
-      encoding: "utf-8",
-      stdio: ["pipe", "pipe", "pipe"],
+    const result = spawnSync('git', ['diff', '--cached', '--name-only'], {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'pipe'],
       cwd: dirname(filePath),
     });
     if (result.status !== 0) return false;
 
     const absPath = resolve(filePath);
-    const stagedFiles = result.stdout.split("\n").filter(Boolean);
+    const stagedFiles = result.stdout.split('\n').filter(Boolean);
 
     // Get git root to resolve relative paths
-    const rootResult = spawnSync("git", ["rev-parse", "--show-toplevel"], {
-      encoding: "utf-8",
-      stdio: ["pipe", "pipe", "pipe"],
+    const rootResult = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'pipe'],
       cwd: dirname(filePath),
     });
     if (rootResult.status !== 0) return false;
 
     const gitRoot = rootResult.stdout.trim();
-    return stagedFiles.some((f) => resolve(gitRoot, f) === absPath);
+    return stagedFiles.some(f => resolve(gitRoot, f) === absPath);
   } catch {
     return false;
   }
@@ -409,9 +409,9 @@ function wasFileStaged(filePath: string): boolean {
 
 function restageFile(filePath: string): void {
   try {
-    const result = spawnSync("git", ["add", filePath], {
-      encoding: "utf-8",
-      stdio: ["pipe", "pipe", "pipe"],
+    const result = spawnSync('git', ['add', filePath], {
+      encoding: 'utf-8',
+      stdio: ['pipe', 'pipe', 'pipe'],
       cwd: dirname(filePath),
     });
     if (result.status !== 0) {
@@ -456,7 +456,7 @@ function buildPrettierCommand(
   // Add config flag if we have a config
   function addConfigArgs(args: string[], cfgPath: string | null): string[] {
     if (!cfgPath) return args;
-    return [...args, "--config", cfgPath];
+    return [...args, '--config', cfgPath];
   }
 
   // Strategy 1: Local binary (preferred - resolves plugins correctly)
@@ -472,24 +472,24 @@ function buildPrettierCommand(
 
   // Strategy 2: Package manager exec (only if command is available)
   if (ctx.packageManager) {
-    const pmBinary = ctx.packageManager === "bun" ? "bunx" : ctx.packageManager;
+    const pmBinary = ctx.packageManager === 'bun' ? 'bunx' : ctx.packageManager;
     if (commandExists(pmBinary)) {
       const args = addConfigArgs(baseArgs, configPath);
       args.push(filePath);
 
       let pmCommand: [string, ...string[]];
       switch (ctx.packageManager) {
-        case "pnpm":
-          pmCommand = ["pnpm", "exec", "prettier", ...args];
+        case 'pnpm':
+          pmCommand = ['pnpm', 'exec', 'prettier', ...args];
           break;
-        case "npm":
-          pmCommand = ["npm", "exec", "--", "prettier", ...args];
+        case 'npm':
+          pmCommand = ['npm', 'exec', '--', 'prettier', ...args];
           break;
-        case "yarn":
-          pmCommand = ["yarn", "prettier", ...args];
+        case 'yarn':
+          pmCommand = ['yarn', 'prettier', ...args];
           break;
-        case "bun":
-          pmCommand = ["bunx", "prettier", ...args];
+        case 'bun':
+          pmCommand = ['bunx', 'prettier', ...args];
           break;
         default:
           throw new Error(
@@ -507,22 +507,22 @@ function buildPrettierCommand(
   }
 
   // Strategy 3: bunx fallback (fast - Bun is optimized for speed)
-  if (commandExists("bunx")) {
+  if (commandExists('bunx')) {
     const args = addConfigArgs(baseArgs, configPath);
     args.push(filePath);
     return {
-      command: ["bunx", "prettier", ...args],
+      command: ['bunx', 'prettier', ...args],
       cwd: ctx.projectRoot,
       isLocal: false,
     };
   }
 
   // Strategy 4: npx fallback (slower but universal)
-  if (commandExists("npx")) {
+  if (commandExists('npx')) {
     const args = addConfigArgs(baseArgs, configPath);
     args.push(filePath);
     return {
-      command: ["npx", "prettier", ...args],
+      command: ['npx', 'prettier', ...args],
       cwd: ctx.projectRoot,
       isLocal: false,
     };
@@ -532,7 +532,7 @@ function buildPrettierCommand(
   const args = addConfigArgs(baseArgs, configPath);
   args.push(filePath);
   return {
-    command: ["prettier", ...args],
+    command: ['prettier', ...args],
     cwd: ctx.projectRoot,
     isLocal: false,
   };
@@ -563,8 +563,8 @@ function formatFile(filePath: string, ctx: ProjectContext): FormatResult {
 
     try {
       const result = spawnSync(strategy.command[0], strategy.command.slice(1), {
-        encoding: "utf-8",
-        stdio: ["pipe", "pipe", "pipe"],
+        encoding: 'utf-8',
+        stdio: ['pipe', 'pipe', 'pipe'],
         cwd: strategy.cwd,
         timeout: CONSTANTS.PRETTIER_TIMEOUT_MS,
       });
@@ -592,10 +592,10 @@ function formatFile(filePath: string, ctx: ProjectContext): FormatResult {
       }
 
       // Log failure to stderr for visibility
-      const cfgName = configPath ? basename(configPath) : "default";
+      const cfgName = configPath ? basename(configPath) : 'default';
       console.error(`[auto-format] prettier failed with ${cfgName}`);
       // Print first non-empty line of stderr
-      const firstLine = result.stderr?.split("\n").find((line) => line.trim());
+      const firstLine = result.stderr?.split('\n').find(line => line.trim());
       if (firstLine) {
         console.error(`[auto-format]   ${firstLine}`);
       }
@@ -622,11 +622,11 @@ function formatFile(filePath: string, ctx: ProjectContext): FormatResult {
  * Validates that the parsed JSON matches the expected HookInput shape.
  */
 function isValidHookInput(data: unknown): data is HookInput {
-  if (typeof data !== "object" || data === null) return false;
+  if (typeof data !== 'object' || data === null) return false;
   const obj = data as Record<string, unknown>;
   return (
-    typeof obj.tool_name === "string" &&
-    typeof obj.tool_input === "object" &&
+    typeof obj.tool_name === 'string' &&
+    typeof obj.tool_input === 'object' &&
     obj.tool_input !== null
   );
 }
@@ -654,7 +654,7 @@ async function runHook(): Promise<void> {
   }
 
   // Only handle Write, Edit, and MultiEdit tools
-  if (!["Write", "Edit", "MultiEdit"].includes(input.tool_name)) return;
+  if (!['Write', 'Edit', 'MultiEdit'].includes(input.tool_name)) return;
 
   // Only format if tool succeeded
   if (input.tool_result?.success === false) return;
@@ -720,11 +720,11 @@ async function runHook(): Promise<void> {
 
     // Output informational message
     console.log(`\u2728 Formatted with prettier`);
-    const successfulAttempt = result.attempts.find((a) => a.success);
+    const successfulAttempt = result.attempts.find(a => a.success);
     if (successfulAttempt?.configPath) {
       const relConfig = successfulAttempt.configPath.replace(
-        Bun.env.HOME || "",
-        "~",
+        Bun.env.HOME || '',
+        '~',
       );
       console.log(`   Config: ${relConfig}`);
     }
@@ -735,11 +735,10 @@ async function runHook(): Promise<void> {
     );
     for (const attempt of result.attempts) {
       // Print first non-empty line of error
-      const firstLine = attempt.error?.split("\n").find((line) => line.trim());
+      const firstLine = attempt.error?.split('\n').find(line => line.trim());
       if (firstLine) {
-        const cfgName = attempt.configPath
-          ? basename(attempt.configPath)
-          : "default";
+        const cfgName =
+          attempt.configPath ? basename(attempt.configPath) : 'default';
         console.error(`[auto-format]   ${cfgName}: ${firstLine}`);
       }
     }
