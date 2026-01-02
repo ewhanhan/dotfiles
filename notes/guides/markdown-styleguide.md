@@ -11,43 +11,42 @@ We seek to balance three goals:
 2. _The Markdown corpus is maintainable over time and across teams._
 3. _The syntax is simple and easy to remember._
 
-Contents:
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
-1. [Minimum viable documentation](#minimum-viable-documentation)
-1. [Better is better than best](#better-is-better-than-best)
-1. [Capitalization](#capitalization)
-1. [Document layout](#document-layout)
-1. [Table of contents](#table-of-contents)
-1. [Character line limit](#character-line-limit)
-1. [Trailing whitespace](#trailing-whitespace)
-1. [Headings](#headings)
-   1. [ATX-style headings](#atx-style-headings)
-   1. [Use unique, complete names for headings](#use-unique-complete-names-for-headings)
-   1. [Add spacing to headings](#add-spacing-to-headings)
-   1. [Use a single H1 heading](#use-a-single-h1-heading)
-   1. [Capitalization of titles and headers](#capitalization-of-titles-and-headers)
-1. [Lists](#lists)
-   1. [Use lazy numbering for long lists](#use-lazy-numbering-for-long-lists)
-   1. [Nested list spacing](#nested-list-spacing)
-1. [Code](#code)
-   1. [Inline](#inline)
-   1. [Use code span for escaping](#use-code-span-for-escaping)
-   1. [Codeblocks](#codeblocks)
-      1. [Declare the language](#declare-the-language)
-      1. [Escape newlines](#escape-newlines)
-      1. [Use fenced code blocks instead of indented code blocks](#use-fenced-code-blocks-instead-of-indented-code-blocks)
-      1. [Nest codeblocks within lists](#nest-codeblocks-within-lists)
-1. [Links](#links)
-   1. [Use explicit paths for links within Markdown](#use-explicit-paths-for-links-within-markdown)
-   1. [Avoid relative paths unless within the same directory](#avoid-relative-paths-unless-within-the-same-directory)
-   1. [Use informative Markdown link titles](#use-informative-markdown-link-titles)
-   1. [Reference links](#reference-links)
-      1. [Use reference links for long links](#use-reference-links-for-long-links)
-      1. [Use reference links to reduce duplication](#use-reference-links-to-reduce-duplication)
-      1. [Define reference links after their first use](#define-reference-links-after-their-first-use)
-1. [Images](#images)
-1. [Tables](#tables)
-1. [Strongly prefer Markdown to HTML](#strongly-prefer-markdown-to-html)
+- [Minimum viable documentation](#minimum-viable-documentation)
+- [Better is better than best](#better-is-better-than-best)
+- [Capitalization](#capitalization)
+- [Document layout](#document-layout)
+- [Table of contents](#table-of-contents)
+  - [Use doctoc for table of contents](#use-doctoc-for-table-of-contents)
+  - [Place the TOC after the introduction](#place-the-toc-after-the-introduction)
+- [Character line limit](#character-line-limit)
+  - [Exceptions](#exceptions)
+- [Trailing whitespace](#trailing-whitespace)
+- [Headings](#headings)
+  - [ATX-style headings](#atx-style-headings)
+  - [Use unique, complete names for headings](#use-unique-complete-names-for-headings)
+  - [Add spacing to headings](#add-spacing-to-headings)
+  - [Use a single H1 heading](#use-a-single-h1-heading)
+  - [Capitalization of titles and headers](#capitalization-of-titles-and-headers)
+- [Lists](#lists)
+  - [Use lazy numbering for long lists](#use-lazy-numbering-for-long-lists)
+  - [Nested list spacing](#nested-list-spacing)
+- [Code](#code)
+  - [Inline](#inline)
+  - [Use code span for escaping](#use-code-span-for-escaping)
+  - [Codeblocks](#codeblocks)
+- [Links](#links)
+  - [Use explicit paths for links within Markdown](#use-explicit-paths-for-links-within-markdown)
+  - [Avoid relative paths unless within the same directory](#avoid-relative-paths-unless-within-the-same-directory)
+  - [Use informative Markdown link titles](#use-informative-markdown-link-titles)
+  - [Reference](#reference)
+- [Images](#images)
+- [Tables](#tables)
+- [Strongly prefer Markdown to HTML](#strongly-prefer-markdown-to-html)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
 ## Minimum viable documentation
 
@@ -114,7 +113,8 @@ In general, documents benefit from some variation of the following layout:
 
 Short introduction.
 
-[TOC]
+<!-- START doctoc -->
+<!-- END doctoc -->
 
 ## Topic
 
@@ -138,22 +138,22 @@ Content.
    and doesn't know the most basic information you take for granted. "What is
    Foo? Why would I extend it?"
 
-1. `[TOC]`: if you use hosting that supports table of contents, such as Gitiles,
-   put `[TOC]` after the short introduction. See [`[TOC]` documentation][TOC-docs].
+1. `<!-- START doctoc -->`: Place TOC markers after the short introduction. Run
+   `doctoc` to generate the table of contents. See [doctoc documentation][doctoc].
 
 1. `## Topic`: The rest of your headings should start from level 2.
 
 1. `## See also`: Put miscellaneous links at the bottom for the user who wants
    to know more or didn't find what they needed.
 
-[TOC-docs]: https://gerrit.googlesource.com/gitiles/+/HEAD/Documentation/markdown.md#Table-of-contents
+[doctoc]: https://github.com/thlorenz/doctoc
 
 ## Table of contents
 
-### Use a `[TOC]` directive
+### Use doctoc for table of contents
 
-Use a [`[TOC]` directive][TOC-docs] unless all
-of your content is above the fold[^above] on a laptop.
+Use [doctoc][doctoc] to generate a table of contents unless all of your content
+is above the fold[^above] on a laptop.
 
 [^above]:
     Content is "above the fold" if it is visible when the page is first
@@ -161,17 +161,25 @@ of your content is above the fold[^above] on a laptop.
     scrolls down the page on a computer or literally unfolds a document
     such as a newspaper.
 
-### Place the `[TOC]` directive after the introduction
+Install and run doctoc:
 
-Place the `[TOC]` directive after your page's introduction and before the first
-H2 heading. For example:
+```
+npm install -g doctoc
+doctoc --maxlevel 3 README.md
+```
+
+### Place the TOC after the introduction
+
+Place TOC markers after your page's introduction and before the first H2
+heading. For example:
 
 ```markdown
 # My Page
 
 This is my introduction **before** the TOC.
 
-[TOC]
+<!-- START doctoc -->
+<!-- END doctoc -->
 
 ## My first H2
 ```
@@ -179,22 +187,18 @@ This is my introduction **before** the TOC.
 ```markdown
 # My Page
 
-[TOC]
+<!-- START doctoc -->
+<!-- END doctoc -->
 
 This is my introduction **after** the TOC where it should not be.
 
 ## My first H2
 ```
 
-For users who read your documentation visually, it doesn't matter where your
-`[TOC]` directive is placed, as Markdown always displays the TOC toward the top and
-to the right of the page. However, `[TOC]` placement matters a lot when screen
-readers or keyboard controls are involved.
-
-That's because `[TOC]` inserts the HTML for the table of contents into the DOM
-wherever you've included the directive in your Markdown file. If, for example,
-you place the directive at the very bottom of your file, screen readers won't
-read it until they get to the end of the document.
+TOC placement matters for screen readers and keyboard navigation. The TOC is
+inserted into the DOM wherever you place the markers. If you place them at the
+bottom of your file, screen readers won't encounter the TOC until reaching the
+end of the document.
 
 ## Character line limit
 

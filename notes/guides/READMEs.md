@@ -2,10 +2,15 @@
 
 About README.md files.
 
-1. [Overview](#overview)
-1. [Readable README files](#readable-readme-files)
-1. [Where to put your README](#where-to-put-your-readme)
-1. [What to put in your README](#what-to-put-in-your-readme)
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+
+- [Overview](#overview)
+- [Readable README files](#readable-readme-files)
+- [Where to put your README](#where-to-put-your-readme)
+- [What to put in your README](#what-to-put-in-your-readme)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
 ## Overview
 

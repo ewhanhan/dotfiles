@@ -2,19 +2,55 @@
 
 Authored, revised and maintained by many Googlers.
 
-## Table of Contents
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
-| Section                                                                              | Contents                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Background](#s1-background)                                                         | [Which Shell to Use](#s1.1-which-shell-to-use) - [When to use Shell](#s1.2-when-to-use-shell)                                                                                                                                                                                                                                                                                                             |
-| [Shell Files and Interpreter Invocation](#s2-shell-files-and-interpreter-invocation) | [File Extensions](#s2.1-file-extensions) - [SUID/SGID](#s2.2-suid-sgid)                                                                                                                                                                                                                                                                                                                                   |
-| [Environment](#s3-environment)                                                       | [STDOUT vs STDERR](#s3.1-stdout-vs-stderr)                                                                                                                                                                                                                                                                                                                                                                |
-| [Comments](#s4-comments)                                                             | [File Header](#s4.1-file-header) - [Function Comments](#s4.2-function-comments) - [Implementation Comments](#s4.3-implementation-comments) - [TODO Comments](#s4.4-todo-comments)                                                                                                                                                                                                                         |
-| [Formatting](#s5-formatting)                                                         | [Indentation](#s5.1-indentation) - [Line Length and Long Strings](#s5.2-line-length-and-long-strings) - [Pipelines](#s5.3-pipelines) - [Control Flow](#s5.4-control-flow) - [Case statement](#s5.5-case-statement) - [Variable expansion](#s5.6-variable-expansion) - [Quoting](#s5.7-quoting)                                                                                                            |
-| [Features and Bugs](#s6-features-and-bugs)                                           | [ShellCheck](#s6.1-shellcheck) - [Command Substitution](#s6.2-command-substitution) - [Test, `[… ]`, and `[[… ]]`](#s6.3-tests) - [Testing Strings](#s6.4-testing-strings) - [Wildcard Expansion of Filenames](#s6.5-wildcard-expansion-of-filenames) - [Eval](#s6.6-eval) - [Arrays](#s6.7-arrays) - [Pipes to While](#s6.8-pipes-to-while) - [Arithmetic](#s6.9-arithmetic) - [Aliases](#s6.10-aliases) |
-| [Naming Conventions](#s7-naming-conventions)                                         | [Function Names](#s7.1-function-names) - [Variable Names](#s7.2-variable-names) - [Constants and Environment Variable Names](#s7.3-constants-and-environment-variable-names) - [Source Filenames](#s7.4-source-filenames) - [Use Local Variables](#s7.5-use-local-variables) - [Function Location](#s7.6-function-location) - [main](#s7.7-main)                                                          |
-| [Calling Commands](#s8-calling-commands)                                             | [Checking Return Values](#s8.1-checking-return-values) - [Builtin Commands vs. External Commands](#s8.2-builtin-commands-vs-external-commands)                                                                                                                                                                                                                                                            |
-| [When in Doubt: Be Consistent](#s9-conclusion)                                       |                                                                                                                                                                                                                                                                                                                                                                                                           |
+- [Background](#background)
+  - [Which Shell to Use](#which-shell-to-use)
+  - [When to use Shell](#when-to-use-shell)
+- [Shell Files and Interpreter Invocation](#shell-files-and-interpreter-invocation)
+  - [File Extensions](#file-extensions)
+  - [SUID/SGID](#suidsgid)
+- [Environment](#environment)
+  - [STDOUT vs STDERR](#stdout-vs-stderr)
+- [Comments](#comments)
+  - [File Header](#file-header)
+  - [Function Comments](#function-comments)
+  - [Implementation Comments](#implementation-comments)
+  - [TODO Comments](#todo-comments)
+- [Formatting](#formatting)
+  - [Indentation](#indentation)
+  - [Line Length and Long Strings](#line-length-and-long-strings)
+  - [Pipelines](#pipelines)
+  - [Control Flow](#control-flow)
+  - [Case statement](#case-statement)
+  - [Variable expansion](#variable-expansion)
+  - [Quoting](#quoting)
+- [Features and Bugs](#features-and-bugs)
+  - [ShellCheck](#shellcheck)
+  - [Command Substitution](#command-substitution)
+  - [Test, `[ … ]`, and `[[ … ]]`](#test----and---)
+  - [Testing Strings](#testing-strings)
+  - [Wildcard Expansion of Filenames](#wildcard-expansion-of-filenames)
+  - [Eval](#eval)
+  - [Arrays](#arrays)
+  - [Pipes to While](#pipes-to-while)
+  - [Arithmetic](#arithmetic)
+- [Aliases](#aliases)
+- [Naming Conventions](#naming-conventions)
+  - [Function Names](#function-names)
+  - [Variable Names](#variable-names)
+  - [Constants, Environment Variables, and readonly Variables](#constants-environment-variables-and-readonly-variables)
+  - [Source Filenames](#source-filenames)
+  - [Use Local Variables](#use-local-variables)
+  - [Function Location](#function-location)
+  - [main](#main)
+- [Calling Commands](#calling-commands)
+  - [Checking Return Values](#checking-return-values)
+  - [Builtin Commands vs. External Commands](#builtin-commands-vs-external-commands)
+- [When in Doubt: Be Consistent](#when-in-doubt-be-consistent)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
 ## Background
 

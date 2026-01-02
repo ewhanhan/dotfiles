@@ -1,5 +1,33 @@
 # Markdown Code Reviews
 
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+
+- [Style Guide](#style-guide)
+- [Linters](#linters)
+  - [markdownlint](#markdownlint)
+  - [write-good](#write-good)
+- [Table of Contents](#table-of-contents)
+  - [doctoc](#doctoc)
+- [VSCode Extensions](#vscode-extensions)
+  - [Write Good Linter](#write-good-linter)
+  - [markdownlint Extension](#markdownlint-extension)
+- [Build Validation](#build-validation)
+  - [Linting](#linting)
+  - [Checking Links](#checking-links)
+- [Code Review Checklist](#code-review-checklist)
+- [Writing Style Guidelines](#writing-style-guidelines)
+  - [Wording](#wording)
+  - [Document Organization](#document-organization)
+  - [Headings](#headings)
+  - [Resources](#resources)
+  - [Lists](#lists)
+  - [Images](#images)
+  - [Emphasis and Special Sections](#emphasis-and-special-sections)
+  - [General](#general)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
+
 ## Style Guide
 
 Developers should treat documentation like other source code and follow the same rules and checklists when reviewing documentation as code.

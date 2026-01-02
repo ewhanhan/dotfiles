@@ -9,13 +9,35 @@ Since parts of reviews can be automated via linters and such, human reviewers ca
 
 Code reviews should use the below guidance and checklists to ensure positive and effective code reviews.
 
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+
+- [General Guidance](#general-guidance)
+  - [Understand the Code You are Reviewing](#understand-the-code-you-are-reviewing)
+  - [Take Your Time and Keep Focus on Scope](#take-your-time-and-keep-focus-on-scope)
+- [Foster a Positive Code Review Culture](#foster-a-positive-code-review-culture)
+- [Be Considerate](#be-considerate)
+- [First Design Pass](#first-design-pass)
+  - [Pull Request Overview](#pull-request-overview)
+  - [User Facing Changes](#user-facing-changes)
+  - [Design](#design)
+- [Code Quality Pass](#code-quality-pass)
+  - [Complexity](#complexity)
+  - [Naming/Readability](#namingreadability)
+  - [Error Handling](#error-handling)
+  - [Functionality](#functionality)
+  - [Style](#style)
+  - [Tests](#tests)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
+
 ## General Guidance
 
 ### Understand the Code You are Reviewing
 
 - Read every line changed.
 - If we have a stakeholder review, it’s not necessary to run the PR unless it aids your understanding of the code.
-- AzDO orders the files for you, but you should read the code in some logical sequence to aid understanding.
+- You should read the code in some logical sequence to aid understanding.
 - If you don’t fully understand a change in a file because you don’t have context, click to view the whole file and read through the surrounding code or checkout the changes and view them in IDE.
 - Ask the author to clarify.
 

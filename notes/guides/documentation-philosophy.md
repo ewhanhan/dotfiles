@@ -7,12 +7,15 @@ useful._
 
 \- [Laozi](https://ctext.org/dictionary.pl?if=en&id=11602)
 
-Contents:
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
-1. [Radical simplicity](#radical-simplicity)
-1. [Readable source text](#readable-source-text)
-1. [Minimum viable documentation](#minimum-viable-documentation)
-1. [Better is better than best](#better-is-better-than-best)
+- [Radical simplicity](#radical-simplicity)
+- [Readable source text](#readable-source-text)
+- [Minimum viable documentation](#minimum-viable-documentation)
+- [Better is better than best](#better-is-better-than-best)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
 ## Radical simplicity
 

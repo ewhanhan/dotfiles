@@ -1,5 +1,21 @@
 # YAML(Azure Pipelines) Code Reviews
 
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
+
+- [Style Guide](#style-guide)
+- [Code Analysis / Linting](#code-analysis--linting)
+- [VS Code Extensions](#vs-code-extensions)
+- [YAML in Azure Pipelines Overview](#yaml-in-azure-pipelines-overview)
+  - [Key concepts overview](#key-concepts-overview)
+- [Code Review Checklist](#code-review-checklist)
+  - [Pipeline Structure](#pipeline-structure)
+  - [YAML Structure](#yaml-structure)
+  - [Permission Check & Security](#permission-check--security)
+  - [Troubleshooting Tips](#troubleshooting-tips)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
+
 ## Style Guide
 
 Developers should follow the [YAML schema reference](https://learn.microsoft.com/en-us/azure/devops/pipelines/yaml-schema?view=azure-devops&tabs=schema%2Cparameter-schema).

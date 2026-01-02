@@ -3,14 +3,17 @@
 "Say what you mean, simply and directly." -
 [Brian Kernighan](https://en.wikipedia.org/wiki/The_Elements_of_Programming_Style)
 
-Contents:
+<!-- START doctoc generated TOC please keep comment here to allow auto update -->
+<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
-1. [Minimum Viable Documentation](#minimum-viable-documentation)
-1. [Update Docs with Code](#update-docs-with-code)
-1. [Delete Dead Documentation](#delete-dead-documentation)
-1. [Prefer the Good Over the Perfect](#prefer-the-good-over-the-perfect)
-1. [Documentation is the Story of Your Code](#documentation-is-the-story-of-your-code)
-1. [Duplication is Evil](#duplication-is-evil)
+- [Minimum Viable Documentation](#minimum-viable-documentation)
+- [Update Docs with Code](#update-docs-with-code)
+- [Delete Dead Documentation](#delete-dead-documentation)
+- [Prefer the Good Over the Perfect](#prefer-the-good-over-the-perfect)
+- [Documentation is the Story of Your Code](#documentation-is-the-story-of-your-code)
+- [Duplication is Evil](#duplication-is-evil)
+
+<!-- END doctoc generated TOC please keep comment here to allow auto update -->
 
 ## Minimum Viable Documentation
 
