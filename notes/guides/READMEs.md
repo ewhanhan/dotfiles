@@ -1,7 +1,5 @@
 # READMEs
 
-About README.md files.
-
 <!-- START doctoc generated TOC please keep comment here to allow auto update -->
 <!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->
 
@@ -19,9 +17,6 @@ file are displayed in GitHub and Gitiles when you view the contents of the
 containing directory. README files provide critical information for people
 browsing your code, especially first-time users.
 
-This document covers how to create README files that are readable with GitHub
-and Gitiles.
-
 ## Readable README files
 
 **README files must be named `README.md`.** The file name _must_ end with the
@@ -31,11 +26,6 @@ For example, the file /README.md is rendered when you view the contents of the
 containing directory:
 
 <https://github.com/google/styleguide/tree/gh-pages>
-
-Also `README.md` at `HEAD` ref is rendered by Gitiles when displaying repository
-index:
-
-<https://gerrit.googlesource.com/gitiles/>
 
 ## Where to put your README
 
