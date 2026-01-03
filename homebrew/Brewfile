@@ -100,6 +100,8 @@ brew "ripgrep"
 brew "rsync"
 # Safe, concurrent, practical language
 brew "rust"
+# Rust toolchain installer
+brew "rustup"
 # Intuitive find & replace CLI
 brew "sd"
 # Blazing-fast modern Lua linter
