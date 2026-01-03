@@ -126,6 +126,8 @@ brew "terminal-notifier"
 brew "tlrc"
 # Terminal multiplexer
 brew "tmux"
+# CPU, RAM memory, and load monitor for use with tmux
+brew "tmux-mem-cpu-load"
 # Plugin manager for tmux
 brew "tpm"
 # Display directories as trees (with optional color/HTML output)
