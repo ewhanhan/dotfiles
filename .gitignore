@@ -32,3 +32,6 @@ Temporary Items
 # Local secrets (in repo but not tracked)
 zsh/.zshrc.local
 **/.claude/settings.local.json
+
+# TPM plugins (created via stow symlink)
+**/tmux/plugins/
