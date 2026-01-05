@@ -28,6 +28,7 @@ Temporary Items
 # Universal patterns
 **/node_modules/
 **/tsc-cache/
+**/*.log
 
 # Local secrets (in repo but not tracked)
 zsh/.zshrc.local
