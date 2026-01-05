@@ -49,40 +49,46 @@ zstyle ':completion:*:descriptions' format '[%d]'
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 # force zsh not to show completion menu, which allows fzf-tab to capture the unambiguous prefix
 zstyle ':completion:*' menu no
-# preview directory's content with eza when completing cd
-zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --icons --all --color=always ${realpath}'
-# accept selection with Tab (fzf default is toggle); aligns with shell muscle memory
-zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept
-# prevent truncation when many completions exist; 20 lines balances visibility & screen space
-zstyle ':fzf-tab:*' fzf-min-height 20
-# inherit FZF_DEFAULT_OPTS (style, layout, pointer) for visual consistency across all fzf uses
-zstyle ':fzf-tab:*' use-fzf-default-opts yes
-# navigate completion groups (aliases, commands, files) with < and > keys
-zstyle ':fzf-tab:*' switch-group '<' '>'
-# disable prefix character before items; reduces visual noise when groups are color-coded
-zstyle ':fzf-tab:*' prefix ''
-# # when only one group exists, use color instead of header to reduce clutter
-# zstyle ':fzf-tab:*' single-group color
-# toggle preview pane with ctrl-/; useful for long file previews that obscure the list
-zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:toggle-preview'
+
+# === FZF-TAB APPEARANCE ===
+zstyle ':fzf-tab:*' use-fzf-default-opts yes        # inherit FZF_DEFAULT_OPTS for visual consistency
+zstyle ':fzf-tab:*' fzf-min-height 20               # prevent truncation with many completions
+zstyle ':fzf-tab:*' prefix ''                       # disable prefix char; reduces visual noise
+
+# === FZF-TAB NAVIGATION ===
+zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept     # Tab accepts selection (default is toggle)
+zstyle ':fzf-tab:*' switch-group '<' '>'            # navigate groups with < and >
+zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:toggle-preview'  # toggle preview pane
 
 # === FZF-TAB PREVIEWS ===
+# DEBUG: uncomment to see fzf-tab variables
+# zstyle ':fzf-tab:complete:*' fzf-preview 'echo "word=$word realpath=$realpath group=$group desc=$desc"'
+# Unified preview - dispatch by $group (avoids zstyle pattern precedence issues)
 zstyle ':fzf-tab:complete:*' fzf-preview \
-  'if [[ -d "$realpath" ]]; then
-      eza --icons --tree --level=2 --color=always "$realpath"
+  'if [[ $group == *cask* || $group == *formula* ]]; then
+    HOMEBREW_COLOR=1 brew info "$word" 2>/dev/null
+  elif [[ $group == *command* || $group == *alias* || $group == *function* || $group == *builtin* ]]; then
+    (out=$(tldr --color always "$word") 2>/dev/null && echo $out) || \
+    (out=$(MANWIDTH=$FZF_PREVIEW_COLUMNS man "$word") 2>/dev/null && echo $out) || \
+    (out=$(command -v "$word") 2>/dev/null && echo $out) || \
+    echo "$word"
+  elif [[ -d "$realpath" ]]; then
+    eza --icons --tree --level=2 --color=always "$realpath"
   elif [[ -f "$realpath" ]]; then
-      bat -n --color=always --line-range :500 "$realpath"
+    bat -n --color=always --line-range :500 "$realpath"
   fi'
-# # file/directory arguments with git-aware preview
-zstyle ':fzf-tab:complete:*:argument-rest' fzf-preview \
-  'if [[ $group == *modified* ]]; then
-    git diff -- $word | delta
+# Git: diff staged/modified, preview untracked/files
+zstyle ':fzf-tab:complete:git:*' fzf-preview \
+  'if [[ $group == *staged* ]]; then
+    git diff --staged -- "$word" | delta
+  elif [[ $group == *modified* || $group == *deleted* ]]; then
+    git diff -- "$word" | delta
   elif [[ $group == *untracked* ]]; then
-    bat --color=always --style=plain --line-range=:500 $realpath 2>/dev/null || eza -la --color=always $realpath
-  elif [[ -d $realpath ]]; then
-    eza -1 --all --color=always $realpath
-  elif [[ -f $realpath ]]; then
-    bat --color=always --style=plain --line-range=:500 $realpath
+    bat -n --color=always --line-range=:500 "$word" 2>/dev/null || eza -la --color=always "$word"
+  elif [[ -d $word ]]; then
+    git diff --quiet -- "$word" 2>/dev/null && eza --tree --level=2 --all --color=always "$word" || git diff -- "$word" | delta
+  elif [[ -f $word ]]; then
+    bat -n --color=always --line-range=:500 "$word"
   fi'
 
 # === SOURCE FILES ===
