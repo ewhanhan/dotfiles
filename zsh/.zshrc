@@ -45,11 +45,40 @@ zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
 # force zsh not to show completion menu, which allows fzf-tab to capture the unambiguous prefix
 zstyle ':completion:*' menu no
 # preview directory's content with eza when completing cd
-zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --all --color=always ${realpath}'
-# switch group using `<` and `>`
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --icons --all --color=always ${realpath}'
+# accept selection with Tab (fzf default is toggle); aligns with shell muscle memory
+zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept
+# prevent truncation when many completions exist; 20 lines balances visibility & screen space
+zstyle ':fzf-tab:*' fzf-min-height 20
+# inherit FZF_DEFAULT_OPTS (style, layout, pointer) for visual consistency across all fzf uses
+zstyle ':fzf-tab:*' use-fzf-default-opts yes
+# navigate completion groups (aliases, commands, files) with < and > keys
 zstyle ':fzf-tab:*' switch-group '<' '>'
+# disable prefix character before items; reduces visual noise when groups are color-coded
 zstyle ':fzf-tab:*' prefix ''
-zstyle ':fzf-tab:*' show-group full
+# # when only one group exists, use color instead of header to reduce clutter
+# zstyle ':fzf-tab:*' single-group color
+# toggle preview pane with ctrl-/; useful for long file previews that obscure the list
+zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:toggle-preview'
+
+# === FZF-TAB PREVIEWS ===
+zstyle ':fzf-tab:complete:*' fzf-preview \
+  'if [[ -d "$realpath" ]]; then
+      eza --icons --tree --level=2 --color=always "$realpath"
+  elif [[ -f "$realpath" ]]; then
+      bat -n --color=always --line-range :500 "$realpath"
+  fi'
+# # file/directory arguments with git-aware preview
+zstyle ':fzf-tab:complete:*:argument-rest' fzf-preview \
+  'if [[ $group == *modified* ]]; then
+    git diff -- $word | delta
+  elif [[ $group == *untracked* ]]; then
+    bat --color=always --style=plain --line-range=:500 $realpath 2>/dev/null || eza -la --color=always $realpath
+  elif [[ -d $realpath ]]; then
+    eza -1 --all --color=always $realpath
+  elif [[ -f $realpath ]]; then
+    bat --color=always --style=plain --line-range=:500 $realpath
+  fi'
 
 # === SOURCE FILES ===
 
