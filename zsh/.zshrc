@@ -61,12 +61,16 @@ zstyle ':fzf-tab:*' switch-group '<' '>'            # navigate groups with < and
 zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:toggle-preview'  # toggle preview pane
 
 # === FZF-TAB PREVIEWS ===
-# DEBUG: uncomment to see fzf-tab variables
+# DEBUG: see fzf-tab variables (comment out main preview below when using)
 # zstyle ':fzf-tab:complete:*' fzf-preview 'echo "word=$word realpath=$realpath group=$group desc=$desc"'
 # Unified preview - dispatch by $group (avoids zstyle pattern precedence issues)
 zstyle ':fzf-tab:complete:*' fzf-preview \
   'if [[ $group == *cask* || $group == *formula* ]]; then
     HOMEBREW_COLOR=1 brew info "$word" 2>/dev/null
+  elif [[ $group == "[parameter]" ]]; then
+    val=$(printenv "$word" 2>/dev/null)
+    [[ -z $val ]] && val=$(zsh -c "source ~/.zshrc 2>/dev/null; print -r -- \"\${$word}\"" 2>/dev/null)
+    printf '"'"'$%s=%s\n'"'"' "$word" "$val"
   elif [[ $group == *command* || $group == *alias* || $group == *function* || $group == *builtin* ]]; then
     (out=$(tldr --color always "$word") 2>/dev/null && echo $out) || \
     (out=$(MANWIDTH=$FZF_PREVIEW_COLUMNS man "$word") 2>/dev/null && echo $out) || \
