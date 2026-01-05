@@ -36,6 +36,11 @@ source ${ZIM_HOME}/init.zsh
 
 # === COMPLETION CONFIGURATION ===
 
+# include dotfiles in glob expansion (enables cd <TAB> to show .config, etc.)
+setopt GLOB_DOTS
+# enable ^, ~, # operators in glob patterns (e.g., ls *.log~error.log)
+setopt EXTENDED_GLOB
+
 # disable sort when completing `git checkout`
 zstyle ':completion:*:git-checkout:*' sort false
 # set descriptions format to enable group support
