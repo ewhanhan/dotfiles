@@ -19,7 +19,7 @@ Single-file tmux configuration using TPM (Tmux Plugin Manager). Integrates with 
 | PLUGINS     | Plugin declarations and configurations (@plugin, @variables) |
 | SETTINGS    | Core (prefix, vi mode, indexing) + System (terminal, mouse)  |
 | KEYBINDINGS | Copy mode, splits, search, sesh session management           |
-| APPEARANCE  | Titles, git-aware window names, status bar position          |
+| APPEARANCE  | Status bar position                                          |
 | TPM INIT    | Plugin manager initialization (must be last)                 |
 
 **Integration Stack:**
@@ -40,7 +40,6 @@ tmux kill-server && tmux               # Full restart
 ```bash
 prefix + I     # Install plugins
 prefix + U     # Update plugins
-tpmU           # Shell alias for update
 ```
 
 **Debugging:**
@@ -69,12 +68,12 @@ tmux show-options -g mode-keys    # Verify vi mode
 
 ## Plugin Ecosystem
 
-| Plugin            | Source                          | Purpose                   |
-| ----------------- | ------------------------------- | ------------------------- |
-| TPM               | `tmux-plugins/tpm`              | Plugin manager (Homebrew) |
-| tmux-sensible     | `tmux-plugins/tmux-sensible`    | Sensible defaults         |
-| smart-splits.nvim | `mrjones2014/smart-splits.nvim` | Vim/tmux navigation       |
-| tmux-gruvbox      | `egel/tmux-gruvbox`             | Gruvbox theme             |
+| Plugin                | Source                               | Purpose                     |
+| --------------------- | ------------------------------------ | --------------------------- |
+| TPM                   | `tmux-plugins/tpm`                   | Plugin manager (Homebrew)   |
+| smart-splits.nvim     | `mrjones2014/smart-splits.nvim`      | Vim/tmux navigation         |
+| tmux-gruvbox          | `egel/tmux-gruvbox`                  | Gruvbox theme               |
+| tmux-prefix-highlight | `tmux-plugins/tmux-prefix-highlight` | Mode indicator in statusbar |
 
 **Config:** `@tmux-gruvbox-statusbar-alpha 'true'` for transparent statusbar
 
@@ -106,11 +105,11 @@ Use intuitive symbols: `|`/`-` for splits match visual result.
 
 ### Troubleshooting
 
-| Issue               | Check                                    |
-| ------------------- | ---------------------------------------- |
-| Plugins not loading | `ls /opt/homebrew/opt/tpm/share/tpm/tpm` |
-| Keys not working    | `tmux list-keys` for conflicts           |
-| Copy broken         | `which pbcopy`, check `set-clipboard`    |
+| Issue               | Check                                                  |
+| ------------------- | ------------------------------------------------------ |
+| Plugins not loading | `ls /opt/homebrew/opt/tpm/share/tpm/tpm`               |
+| Keys not working    | `tmux list-keys` for conflicts                         |
+| Copy broken         | Verify terminal supports OSC 52, check `set-clipboard` |
 
 ## Environment Setup
 
