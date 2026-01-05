@@ -1,3 +1,10 @@
+---
+description: Analyze code for refactoring opportunities and generate a detailed report (read-only)
+allowed-tools:
+  ['Read', 'Glob', 'Grep', 'Write', 'Bash', 'Task', 'AskUserQuestion']
+argument-hint: '<target-file-or-directory>'
+---
+
 # Refactoring Analysis Command
 
 ⚠️ **CRITICAL: THIS IS AN ANALYSIS-ONLY TASK** ⚠️
