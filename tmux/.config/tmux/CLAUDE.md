@@ -2,35 +2,25 @@
 
 ## Project Overview
 
-Modular tmux configuration using TPM (Tmux Plugin Manager). Configuration split across specialized files for maintainability—plugins, core settings, keybindings, appearance, and system integration. Integrates with WezTerm terminal, Neovim editor, and macOS clipboard. Prefix: `Ctrl-a`.
+Single-file tmux configuration using TPM (Tmux Plugin Manager). Integrates with WezTerm terminal, Neovim editor, and macOS clipboard. Prefix: `Ctrl-a`.
 
 ## Repository Structure
 
-Entry point `tmux.conf` sources modules in order:
-
 ```
 ~/.config/tmux/
-├── tmux.conf           # Entry point (sources all modules below)
-├── plugins/
-│   ├── plugins.conf    # 1. Plugin declarations (TPM, smart-splits, gruvbox)
-│   └── configs.conf    # 2. Plugin-specific settings
-└── config/
-    ├── core.conf       # 3. Prefix key, vi mode, window behavior
-    ├── keybindings.conf # 4. Key mappings, copy mode, splits
-    ├── appearance.conf # 5. Status bar, titles, formatting
-    └── system.conf     # 6. Mouse, clipboard, terminal features
+├── tmux.conf   # Complete configuration (single file)
+└── CLAUDE.md   # This documentation
 ```
 
-**Loading order matters**—plugins must load before dependent settings.
+## Configuration Sections
 
-## Repository Architecture
-
-**Module Responsibilities:**
-
-- **Core**: Prefix `Ctrl-a`, vi mode, 1-based indexing, zero escape-time
-- **Keybindings**: Copy mode (`prefix+v`), splits (`|`/`-`/`\`/`_`), search, sesh sessions
-- **Appearance**: Top status bar, git-aware window names, path truncation
-- **System**: WezTerm RGB/hyperlinks, `pbcopy` clipboard, mouse, focus events
+| Section     | Purpose                                                      |
+| ----------- | ------------------------------------------------------------ |
+| PLUGINS     | Plugin declarations and configurations (@plugin, @variables) |
+| SETTINGS    | Core (prefix, vi mode, indexing) + System (terminal, mouse)  |
+| KEYBINDINGS | Copy mode, splits, search, sesh session management           |
+| APPEARANCE  | Titles, git-aware window names, status bar position          |
+| TPM INIT    | Plugin manager initialization (must be last)                 |
 
 **Integration Stack:**
 
@@ -94,15 +84,15 @@ tmux show-options -g mode-keys    # Verify vi mode
 
 ### Adding Settings
 
-1. Identify module: core, keybindings, appearance, or system
-2. Add to appropriate file with descriptive comments
+1. Identify section: PLUGINS, SETTINGS, KEYBINDINGS, or APPEARANCE
+2. Add to appropriate section in `tmux.conf` with descriptive comments
 3. Reload: `tmux source ~/.config/tmux/tmux.conf`
 4. Verify: `tmux list-keys` for conflicts
 
 ### Adding Plugins
 
-1. Declare in `plugins/plugins.conf`: `set -g @plugin 'author/name'`
-2. Configure in `plugins/configs.conf` if needed
+1. Add `set -g @plugin 'author/name'` to PLUGINS section
+2. Add plugin variables (`@plugin-option`) below declarations
 3. Reload config → `prefix + I` to install
 
 ### Keybinding Convention
@@ -121,7 +111,6 @@ Use intuitive symbols: `|`/`-` for splits match visual result.
 | Plugins not loading | `ls /opt/homebrew/opt/tpm/share/tpm/tpm` |
 | Keys not working    | `tmux list-keys` for conflicts           |
 | Copy broken         | `which pbcopy`, check `set-clipboard`    |
-| Wrong load order    | Ensure keybindings loads after core      |
 
 ## Environment Setup
 
