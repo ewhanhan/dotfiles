@@ -32,13 +32,10 @@
   autostash = true
 
 [delta]
-  colorMoved = default
   hunk-header-style = omit
   line-numbers = true
   navigate = true
-  side-by-side = true
   syntax-theme = "gruvbox-dark"
-  true-color = always
 
 [interactive]
   diffFilter = delta --color-only
@@ -50,11 +47,11 @@
   cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED
 
 [credential "https://github.com"]
-  helper = 
+  helper =
   helper = !gh auth git-credential
 
 [credential "https://gist.github.com"]
-  helper = 
+  helper =
   helper = !gh auth git-credential
 
 [include]
