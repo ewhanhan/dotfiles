@@ -29,9 +29,10 @@ Temporary Items
 **/node_modules/
 **/tsc-cache/
 **/*.log
+**/*.zwc
 
 # Local secrets (in repo but not tracked)
-zsh/.zshrc.local
+**/.zshrc.local
 **/.claude/settings.local.json
 
 # TPM plugins (created via stow symlink)
