@@ -22,14 +22,15 @@
         "sub",
         "sup",
         "img",
-        "Option",
-      ],
+        "Option"
+      ]
     },
     "MD041": false, // First line doesn't need to be H1 (frontmatter, etc.)
     "MD024": false, // Allow repeated headings (API docs: "Parameters", "Returns")
 
     // === STRUCTURAL FLEXIBILITY ===
     "MD012": false, // Allow multiple blank lines (visual grouping)
+    "MD028": false, // Allow blank lines inside blockquotes (consecutive callouts)
     "MD051": false, // Allow link fragments (broken anchors don't affect LLMs)
     "MD060": false, // Allow flexible table column style
 
@@ -54,6 +55,6 @@
 
     // === STYLE CONSISTENCY ===
     "MD031": true, // Blank lines around fenced code blocks
-    "MD050": { "style": "asterisk" }, // Use **bold** not __bold__
-  },
+    "MD050": { "style": "asterisk" } // Use **bold** not __bold__
+  }
 }
