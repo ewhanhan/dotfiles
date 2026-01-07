@@ -1,6 +1,11 @@
+# === POWERLEVEL10K INSTANT PROMPT ===
+# Must be at the top, before anything that produces output
+if [[ -r "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
 # === FZF CONFIGURATION ===
 # Must be set before Zim initializes the fzf module
-
 export FZF_DEFAULT_OPTS='
   --style=full
   --layout=reverse
@@ -14,52 +19,46 @@ export FZF_DEFAULT_OPTS='
 '
 
 # === ZSH-HISTORY-SUBSTRING-SEARCH ===
-
 HISTORY_SUBSTRING_SEARCH_FUZZY=1
 HISTORY_SUBSTRING_SEARCH_ENSURE_UNIQUE=1
 HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND='bg=166,fg=235,bold'
 HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='bg=124,fg=223,bold'
 
 # === CUSTOM FUNCTIONS ===
-
 for func in "${HOME}"/.zsh/functions/*.zsh(N-.); source "${func}"
 
 # === ZSH-AUTOSUGGESTIONS ===
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 
 # === ZIM FRAMEWORK ===
-
-ZIM_HOME="${ZDOTDIR:-${HOME}}/.zim"
 # Install missing modules and update ${ZIM_HOME}/init.zsh if missing or outdated.
+ZIM_HOME="${ZDOTDIR:-${HOME}}/.zim"
 if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}}/.zimrc}" ]]; then
   source "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" init
 fi
-# Initialize modules.
 source "${ZIM_HOME}/init.zsh"
 
 # === COMPLETION CONFIGURATION ===
-
 # Shell options
-setopt GLOB_DOTS      # include dotfiles in glob expansion (cd <TAB> shows .config)
-setopt EXTENDED_GLOB  # enable ^, ~, # glob operators (ls *.log~error.log)
+setopt GLOB_DOTS     # include dotfiles in glob expansion (cd <TAB> shows .config)
+setopt EXTENDED_GLOB # enable ^, ~, # glob operators (ls *.log~error.log)
 
 # Completion filtering & display
-zstyle ':completion:*:git-checkout:*' sort false                        # preserve git order
-zstyle ':completion:*:descriptions' format '[%d]'                       # group headers
-zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}                   # colorize files
-zstyle ':completion:*' menu no                                          # let fzf-tab handle menu
+zstyle ':completion:*:git-checkout:*' sort false      # preserve git order
+zstyle ':completion:*:descriptions' format '[%d]'     # group headers
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS} # colorize files
+zstyle ':completion:*' menu no                        # let fzf-tab handle menu
 
 # === FZF-TAB CONFIGURATION ===
-
 # Appearance
-zstyle ':fzf-tab:*' use-fzf-default-opts yes        # inherit FZF_DEFAULT_OPTS for visual consistency
-zstyle ':fzf-tab:*' fzf-min-height 20               # min rows before scrolling (prevents truncation)
-zstyle ':fzf-tab:*' prefix ''                       # disable prefix char; reduces visual noise
+zstyle ':fzf-tab:*' use-fzf-default-opts yes # inherit FZF_DEFAULT_OPTS for visual consistency
+zstyle ':fzf-tab:*' fzf-min-height 20        # min rows before scrolling (prevents truncation)
+zstyle ':fzf-tab:*' prefix ''                # disable prefix char; reduces visual noise
 
 # Navigation
-zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept     # Tab accepts selection (default is toggle)
-zstyle ':fzf-tab:*' switch-group '<' '>'            # navigate groups with < and >
-zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:toggle-preview'  # toggle preview pane
+zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept          # Tab accepts selection (default is toggle)
+zstyle ':fzf-tab:*' switch-group '<' '>'                 # navigate groups with < and >
+zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:toggle-preview' # toggle preview pane
 
 # Previews
 # Debug: uncomment to see fzf-tab variables
@@ -101,7 +100,6 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
   fi'
 
 # === SOURCE FILES ===
-
 () {
   local files=(
     "${HOME}/.zsh_aliases"
@@ -113,7 +111,6 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
 }
 
 # === ENVIRONMENT VARIABLES ===
-
 export CONFIG_DIR="${HOME}/.config/lazygit"
 export EDITOR=nvim
 
@@ -123,9 +120,10 @@ path=(
 )
 
 # === FNM ===
-
 (( $+commands[fnm] )) && eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
 
-# === LOCAL OVERRIDES ===
+# === POWERLEVEL10K CONFIGURATION ===
+[[ -f "${HOME}/.p10k.zsh" ]] && source "${HOME}/.p10k.zsh"
 
+# === LOCAL OVERRIDES ===
 [[ -f "${HOME}/.zshrc.local" ]] && source "${HOME}/.zshrc.local"
