@@ -10,7 +10,7 @@
 #
 
 typeset -g __compgen_dir="${0:A:h}/functions"
-typeset -g -a __compgen_tools=(pnpm bun docker)
+typeset -g -a __compgen_tools=(pnpm)
 
 comp-regen() {
   if [[ -n "$1" ]]; then
@@ -28,8 +28,6 @@ comp-regen() {
 
   local -A tools=(
     [pnpm]='pnpm completion zsh'
-    [bun]='bun completions zsh'
-    [docker]='docker completion zsh'
   )
 
   local tool cmd compfile command
