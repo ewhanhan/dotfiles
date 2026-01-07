@@ -115,7 +115,7 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
 export HOMEBREW_NO_ENV_HINTS=1
 export HOMEBREW_NO_ANALYTICS=1
 export CONFIG_DIR=~/.config/lazygit
-export STARSHIP_CONFIG=~/.config/starship.toml
+export STARSHIP_CONFIG=~/.config/starship/starship.toml
 export EDITOR=nvim
 
 path=(
