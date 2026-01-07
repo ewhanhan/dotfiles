@@ -22,7 +22,6 @@ zmodule fzf
 zmodule archive
 zmodule pvenv
 
-
 zmodule kiesman99/zim-zoxide
 zmodule joke/zim-github-cli
 zmodule hlissner/zsh-autopair
@@ -32,10 +31,6 @@ zmodule joke/zim-starship
 #
 # Completion
 #
-
-if [[ -d /opt/homebrew/share/zsh ]] ; then
-    zmodule /opt/homebrew/share/zsh --fpath site-functions
-fi
 
 zmodule zsh-users/zsh-completions --fpath src
 zmodule completion
