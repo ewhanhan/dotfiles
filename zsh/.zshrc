@@ -41,7 +41,6 @@ setopt GLOB_DOTS      # include dotfiles in glob expansion (cd <TAB> shows .conf
 setopt EXTENDED_GLOB  # enable ^, ~, # glob operators (ls *.log~error.log)
 
 # Completion filtering & display
-zstyle ':completion:*:functions' ignored-patterns '(_*|pre(cmd|exec))'  # hide internals
 zstyle ':completion:*:git-checkout:*' sort false                        # preserve git order
 zstyle ':completion:*:descriptions' format '[%d]'                       # group headers
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}                   # colorize files
