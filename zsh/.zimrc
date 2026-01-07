@@ -12,7 +12,6 @@ zmodule utility
 #
 
 zmodule homebrew
-zmodule ssh
 
 #
 # Development Tools
