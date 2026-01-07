@@ -1,3 +1,6 @@
+# === SESH CONFIGURATION ===
+# https://github.com/joshmedeski/sesh
+
 # === GLOBAL SETTINGS ===
 
 strict_mode = false

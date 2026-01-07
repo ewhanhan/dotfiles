@@ -1,0 +1,4 @@
+# === BAT CONFIGURATION ===
+# https://github.com/sharkdp/bat
+
+--theme=gruvbox-dark

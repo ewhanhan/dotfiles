@@ -1,12 +1,8 @@
-# EditorConfig for zsh-sweep
+# === EDITORCONFIG CONFIGURATION ===
 # https://editorconfig.org
 #
 # Shell formatting: Google Shell Style Guide (shfmt -i 2 -ci -bn)
 # https://google.github.io/styleguide/shellguide.html
-#
-# Note: shfmt only supports bash/posix/mksh. Zsh scripts in this repo
-# use zsh-specific syntax (parameter flags, etc.) that shfmt cannot parse.
-# The [[bash]] section below applies to bash scripts like 'uninstall'.
 
 root = true
 

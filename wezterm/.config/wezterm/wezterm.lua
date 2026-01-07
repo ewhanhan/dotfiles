@@ -1,4 +1,5 @@
 -- === WEZTERM CONFIGURATION ===
+-- https://github.com/wez/wezterm
 
 -- === INITIALIZATION ===
 
@@ -119,6 +120,7 @@ config.keys = {
     action = act.ToggleFullScreen,
   },
 
+  -- TODO: Remove once Claude Code supports Shift+Enter natively
   -- Shift+Enter sends Escape+Enter (useful for some terminal apps)
   {
     key = 'Enter',

@@ -1,3 +1,7 @@
+# === AEROSPACE CONFIGURATION ===
+# https://github.com/nikitabobko/AeroSpace
+# https://nikitabobko.github.io/AeroSpace/guide
+
 # === STARTUP & NORMALIZATION ===
 
 start-at-login = true

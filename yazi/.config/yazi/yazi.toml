@@ -1,4 +1,7 @@
 "$schema" = "https://yazi-rs.github.io/schemas/yazi.json"
+# === YAZI CONFIGURATION ===
+# https://github.com/sxyazi/yazi
+# https://yazi-rs.github.io/
 
 [mgr]
 # === LAYOUT ===

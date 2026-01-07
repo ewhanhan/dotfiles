@@ -1,5 +1,7 @@
 {
-  // markdownlint-cli2 configuration
+  // === MARKDOWNLINT-CLI2 CONFIGURATION ===
+  // https://github.com/DavidAnson/markdownlint-cli2
+  //
   // LLM-friendly settings for documentation repos
 
   // Disable all rules that overlap with Prettier formatting
