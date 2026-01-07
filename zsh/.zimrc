@@ -32,6 +32,9 @@ zmodule joke/zim-starship
 # Completion
 #
 
+# User completions (auto-regenerated on version change)
+zmodule ${ZDOTDIR:-${HOME}}/.zsh/user-completions
+
 zmodule zsh-users/zsh-completions --fpath src
 zmodule completion
 zmodule Aloxaf/fzf-tab
