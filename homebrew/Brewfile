@@ -88,8 +88,6 @@ brew "neovim"
 brew "npm-check-updates"
 # Smart, Fast and Extensible Build System
 brew "nx"
-# Suite of high-performance tools for JavaScript and TypeScript written in Rust
-brew "oxlint"
 # PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
 # SVG rendering tool and library
@@ -126,8 +124,6 @@ brew "terminal-notifier"
 brew "tlrc"
 # Terminal multiplexer
 brew "tmux"
-# CPU, RAM memory, and load monitor for use with tmux
-brew "tmux-mem-cpu-load"
 # Plugin manager for tmux
 brew "tpm"
 # Display directories as trees (with optional color/HTML output)
