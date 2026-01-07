@@ -49,7 +49,7 @@ teardown() {
 
 @test "is-callable: user function is callable" {
   run zsh -c "
-    source '${ZSH_FUNCTIONS_DIR}/is-callable'
+    source '${ZSH_FUNCTIONS_DIR}/is-callable.zsh'
     _test_fn() { :; }
     is-callable _test_fn
   "
@@ -59,10 +59,10 @@ teardown() {
 @test "is-callable: autoloaded function is callable" {
   local autoload_dir="${TEST_TMPDIR}/functions"
   mkdir -p "${autoload_dir}"
-  printf '%s\n' 'printf "%s\n" "autoload test"' > "${autoload_dir}/_test_autoload"
+  printf '%s\n' 'printf "%s\n" "autoload test"' >"${autoload_dir}/_test_autoload"
 
   run zsh -c "
-    source '${ZSH_FUNCTIONS_DIR}/is-callable'
+    source '${ZSH_FUNCTIONS_DIR}/is-callable.zsh'
     fpath=('${autoload_dir}' \"\${fpath[@]}\")
     autoload -Uz _test_autoload
     is-callable _test_autoload
@@ -74,7 +74,7 @@ teardown() {
 
 @test "is-callable: alias is callable" {
   run zsh -c "
-    source '${ZSH_FUNCTIONS_DIR}/is-callable'
+    source '${ZSH_FUNCTIONS_DIR}/is-callable.zsh'
     alias _test_alias='echo'
     is-callable _test_alias
   "
@@ -97,7 +97,7 @@ teardown() {
 
 @test "is-callable: no argument returns failure" {
   run zsh -c "
-    source '${ZSH_FUNCTIONS_DIR}/is-callable'
+    source '${ZSH_FUNCTIONS_DIR}/is-callable.zsh'
     is-callable
   "
   assert_failure
@@ -131,7 +131,7 @@ teardown() {
 
   run zsh -c "
     export PATH='${TEST_TMPDIR}/bin:\$PATH'
-    source '${ZSH_FUNCTIONS_DIR}/is-callable'
+    source '${ZSH_FUNCTIONS_DIR}/is-callable.zsh'
     is-callable test-hyphenated-cmd
   "
   assert_success
@@ -142,7 +142,7 @@ teardown() {
 
   run zsh -c "
     export PATH='${TEST_TMPDIR}/bin:\$PATH'
-    source '${ZSH_FUNCTIONS_DIR}/is-callable'
+    source '${ZSH_FUNCTIONS_DIR}/is-callable.zsh'
     is-callable test.dotted.cmd
   "
   assert_success

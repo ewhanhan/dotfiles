@@ -41,7 +41,7 @@ get_clipboard() {
 run_cpwd() {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
-    source '${ZSH_FUNCTIONS_DIR}/cpwd'
+    source '${ZSH_FUNCTIONS_DIR}/cpwd.zsh'
     cpwd \"\$@\"
   " -- "$@"
 }
@@ -52,7 +52,7 @@ run_cpwd() {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
     cd '${TEST_DIR}'
-    source '${ZSH_FUNCTIONS_DIR}/cpwd'
+    source '${ZSH_FUNCTIONS_DIR}/cpwd.zsh'
     cpwd
   "
   assert_success
@@ -72,7 +72,7 @@ run_cpwd() {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
     cd '${TEST_DIR}'
-    source '${ZSH_FUNCTIONS_DIR}/cpwd'
+    source '${ZSH_FUNCTIONS_DIR}/cpwd.zsh'
     cpwd './test_file.txt'
   "
   assert_success
@@ -83,7 +83,7 @@ run_cpwd() {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
     cd '${TEST_DIR}'
-    source '${ZSH_FUNCTIONS_DIR}/cpwd'
+    source '${ZSH_FUNCTIONS_DIR}/cpwd.zsh'
     cpwd '.'
   "
   assert_success
@@ -94,7 +94,7 @@ run_cpwd() {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
     cd '${TEST_DIR}/nested/dir'
-    source '${ZSH_FUNCTIONS_DIR}/cpwd'
+    source '${ZSH_FUNCTIONS_DIR}/cpwd.zsh'
     cpwd '..'
   "
   assert_success

@@ -22,7 +22,7 @@ HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='bg=124,fg=223,bold'
 
 # === CUSTOM FUNCTIONS ===
 
-for func in ~/.zsh/functions/*(N-.); source ${func}
+for func in ~/.zsh/functions/*.zsh(N-.); source ${func}
 
 # === ZIM FRAMEWORK ===
 

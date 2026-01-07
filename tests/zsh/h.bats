@@ -39,7 +39,7 @@ create_mock_claude() {
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
 
-  cat > "${mock_bin}/claude" <<'SCRIPT'
+  cat >"${mock_bin}/claude" <<'SCRIPT'
 #!/bin/sh
 cat > "${TEST_TMPDIR}/claude_input.txt"
 printf '%s\n' "$@" > "${TEST_TMPDIR}/claude_args.txt"
@@ -54,7 +54,7 @@ create_mock_col() {
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
 
-  cat > "${mock_bin}/col" <<'SCRIPT'
+  cat >"${mock_bin}/col" <<'SCRIPT'
 #!/bin/sh
 cat
 SCRIPT
@@ -70,13 +70,13 @@ create_man_mock() {
 
   # Write content to temp file (caller provides content via stdin or arg)
   if [[ -n "$2" ]]; then
-    printf '%s\n' "$2" > "${content_file}"
+    printf '%s\n' "$2" >"${content_file}"
   else
-    cat > "${content_file}"
+    cat >"${content_file}"
   fi
 
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/man" <<SCRIPT
+  cat >"${mock_bin}/man" <<SCRIPT
 #!/bin/sh
 if [ "\$1" = "${cmd_for}" ]; then
   cat "${content_file}"
@@ -94,7 +94,7 @@ create_man_mock_empty() {
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
 
-  cat > "${mock_bin}/man" <<'SCRIPT'
+  cat >"${mock_bin}/man" <<'SCRIPT'
 #!/bin/sh
 printf 'No manual entry for %s\n' "$1" >&2
 exit 1
@@ -156,7 +156,7 @@ MANPAGE
   # Create command with --help
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/testcmd" <<'SCRIPT'
+  cat >"${mock_bin}/testcmd" <<'SCRIPT'
 #!/bin/sh
 if [ "$1" = "--help" ]; then
   cat <<'HELP'
@@ -186,7 +186,7 @@ SCRIPT
 
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/testcmd" <<'SCRIPT'
+  cat >"${mock_bin}/testcmd" <<'SCRIPT'
 #!/bin/sh
 case "$1" in
   --help) printf 'illegal option: --help\n'; exit 0 ;;
@@ -222,7 +222,7 @@ SCRIPT
 
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/testcmd" <<'SCRIPT'
+  cat >"${mock_bin}/testcmd" <<'SCRIPT'
 #!/bin/sh
 printf 'illegal option: %s\n' "$1"
 exit 0
@@ -239,7 +239,7 @@ SCRIPT
 
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/testcmd" <<'SCRIPT'
+  cat >"${mock_bin}/testcmd" <<'SCRIPT'
 #!/bin/sh
 printf 'unknown option: %s\n' "$1" >&2
 exit 0
@@ -256,7 +256,7 @@ SCRIPT
 
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/testcmd" <<'SCRIPT'
+  cat >"${mock_bin}/testcmd" <<'SCRIPT'
 #!/bin/sh
 printf 'usage: testcmd\n'
 exit 0
@@ -283,7 +283,7 @@ MANPAGE
 
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/testcmd" <<'SCRIPT'
+  cat >"${mock_bin}/testcmd" <<'SCRIPT'
 #!/bin/sh
 case "$1" in
   --version) printf 'testcmd version 1.2.3\n' ;;
@@ -312,7 +312,7 @@ MANPAGE
 
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/testcmd" <<'SCRIPT'
+  cat >"${mock_bin}/testcmd" <<'SCRIPT'
 #!/bin/sh
 case "$1" in
   --version) printf 'unknown option: --version\n' >&2; exit 1 ;;
@@ -342,7 +342,7 @@ MANPAGE
 
   local mock_bin="${TEST_TMPDIR}/bin"
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/testcmd" <<'SCRIPT'
+  cat >"${mock_bin}/testcmd" <<'SCRIPT'
 #!/bin/sh
 printf 'unknown option: %s\n' "$1" >&2
 exit 1

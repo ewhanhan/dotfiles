@@ -32,7 +32,7 @@ export TESTS_DIR DOTFILES_DIR ZSH_FUNCTIONS_DIR
 run_zsh_function() {
   local func_name="$1"
   shift
-  local func_file="${ZSH_FUNCTIONS_DIR}/${func_name}"
+  local func_file="${ZSH_FUNCTIONS_DIR}/${func_name}.zsh"
 
   run zsh -c "
     source '${func_file}'
