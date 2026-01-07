@@ -43,6 +43,7 @@ config.default_prog = {
 
 config.max_fps = MAX_FPS
 config.animation_fps = MAX_FPS
+config.front_end = 'WebGpu'
 config.webgpu_power_preference = 'HighPerformance'
 
 -- === APPEARANCE & THEMING ===
