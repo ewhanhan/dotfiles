@@ -36,34 +36,33 @@ source ${ZIM_HOME}/init.zsh
 
 # === COMPLETION CONFIGURATION ===
 
-# include dotfiles in glob expansion (enables cd <TAB> to show .config, etc.)
-setopt GLOB_DOTS
-# enable ^, ~, # operators in glob patterns (e.g., ls *.log~error.log)
-setopt EXTENDED_GLOB
+# Shell options
+setopt GLOB_DOTS      # include dotfiles in glob expansion (cd <TAB> shows .config)
+setopt EXTENDED_GLOB  # enable ^, ~, # glob operators (ls *.log~error.log)
 
-# disable sort when completing `git checkout`
-zstyle ':completion:*:git-checkout:*' sort false
-# set descriptions format to enable group support
-zstyle ':completion:*:descriptions' format '[%d]'
-# set list-colors to enable filename colorizing
-zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-# force zsh not to show completion menu, which allows fzf-tab to capture the unambiguous prefix
-zstyle ':completion:*' menu no
+# Completion filtering & display
+zstyle ':completion:*:functions' ignored-patterns '(_*|pre(cmd|exec))'  # hide internals
+zstyle ':completion:*:git-checkout:*' sort false                        # preserve git order
+zstyle ':completion:*:descriptions' format '[%d]'                       # group headers
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}                   # colorize files
+zstyle ':completion:*' menu no                                          # let fzf-tab handle menu
 
-# === FZF-TAB APPEARANCE ===
+# === FZF-TAB CONFIGURATION ===
+
+# Appearance
 zstyle ':fzf-tab:*' use-fzf-default-opts yes        # inherit FZF_DEFAULT_OPTS for visual consistency
-zstyle ':fzf-tab:*' fzf-min-height 20               # prevent truncation with many completions
+zstyle ':fzf-tab:*' fzf-min-height 20               # min rows before scrolling (prevents truncation)
 zstyle ':fzf-tab:*' prefix ''                       # disable prefix char; reduces visual noise
 
-# === FZF-TAB NAVIGATION ===
+# Navigation
 zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept     # Tab accepts selection (default is toggle)
 zstyle ':fzf-tab:*' switch-group '<' '>'            # navigate groups with < and >
 zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:toggle-preview'  # toggle preview pane
 
-# === FZF-TAB PREVIEWS ===
-# DEBUG: see fzf-tab variables (comment out main preview below when using)
+# Previews
+# Debug: uncomment to see fzf-tab variables
 # zstyle ':fzf-tab:complete:*' fzf-preview 'echo "word=$word realpath=$realpath group=$group desc=$desc"'
-# Unified preview - dispatch by $group (avoids zstyle pattern precedence issues)
+# Generic preview: dispatches by $group (single pattern avoids zstyle precedence issues)
 zstyle ':fzf-tab:complete:*' fzf-preview \
   'if [[ $group == *cask* || $group == *formula* ]]; then
     HOMEBREW_COLOR=1 brew info "$word" 2>/dev/null
@@ -80,8 +79,10 @@ zstyle ':fzf-tab:complete:*' fzf-preview \
     eza --icons --tree --level=2 --color=always "$realpath"
   elif [[ -f "$realpath" ]]; then
     bat -n --color=always --line-range :500 "$realpath"
+  else
+    [[ -n $desc ]] && echo "$desc" || echo "$word"
   fi'
-# Git: diff staged/modified, preview untracked/files
+# Git preview: shows diffs for staged/modified, content for untracked/files
 zstyle ':fzf-tab:complete:git:*' fzf-preview \
   'if [[ $group == *staged* ]]; then
     git diff --staged -- "$word" | delta
@@ -93,6 +94,8 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
     git diff --quiet -- "$word" 2>/dev/null && eza --tree --level=2 --all --color=always "$word" || git diff -- "$word" | delta
   elif [[ -f $word ]]; then
     bat -n --color=always --line-range=:500 "$word"
+  else
+    echo "$word"
   fi'
 
 # === SOURCE FILES ===
