@@ -22,17 +22,20 @@ HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='bg=124,fg=223,bold'
 
 # === CUSTOM FUNCTIONS ===
 
-for func in ~/.zsh/functions/*.zsh(N-.); source ${func}
+for func in "${HOME}"/.zsh/functions/*.zsh(N-.); source "${func}"
+
+# === ZSH-AUTOSUGGESTIONS ===
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 
 # === ZIM FRAMEWORK ===
 
-ZIM_HOME=~/.zim
+ZIM_HOME="${ZDOTDIR:-${HOME}}/.zim"
 # Install missing modules and update ${ZIM_HOME}/init.zsh if missing or outdated.
-if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}}/.zimrc} ]]; then
-  source /opt/homebrew/opt/zimfw/share/zimfw.zsh init
+if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}}/.zimrc}" ]]; then
+  source "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" init
 fi
 # Initialize modules.
-source ${ZIM_HOME}/init.zsh
+source "${ZIM_HOME}/init.zsh"
 
 # === COMPLETION CONFIGURATION ===
 
@@ -101,20 +104,17 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
 
 () {
   local files=(
-    ~/.zsh_aliases
-    ~/.zsh_keybindings
-    ~/.config/op/plugins.sh
+    "${HOME}/.zsh_aliases"
+    "${HOME}/.zsh_keybindings"
+    "${HOME}/.config/op/plugins.sh"
   )
   local f
-  for f in ${files}; [[ -f ${f} ]] && source ${f}
+  for f in "${files[@]}"; [[ -f "${f}" ]] && source "${f}"
 }
 
 # === ENVIRONMENT VARIABLES ===
 
-export HOMEBREW_NO_ENV_HINTS=1
-export HOMEBREW_NO_ANALYTICS=1
-export CONFIG_DIR=~/.config/lazygit
-export STARSHIP_CONFIG=~/.config/starship/starship.toml
+export CONFIG_DIR="${HOME}/.config/lazygit"
 export EDITOR=nvim
 
 path=(
@@ -122,10 +122,10 @@ path=(
   ${path}
 )
 
-# === SHELL INITIALIZATION ===
+# === FNM ===
 
 (( $+commands[fnm] )) && eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
 
 # === LOCAL OVERRIDES ===
 
-[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+[[ -f "${HOME}/.zshrc.local" ]] && source "${HOME}/.zshrc.local"
