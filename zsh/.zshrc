@@ -112,7 +112,8 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
 
 # === ENVIRONMENT VARIABLES ===
 export CONFIG_DIR="${HOME}/.config/lazygit"
-export EDITOR=nvim
+export VISUAL="nvim"
+export EDITOR="nvim"
 
 path=(
   "${HOME}/.local/bin"
