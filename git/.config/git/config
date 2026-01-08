@@ -32,10 +32,10 @@
   autostash = true
 
 [delta]
+  features = gruvmax-fang
   hunk-header-style = omit
   line-numbers = true
   navigate = true
-  syntax-theme = "gruvbox-dark"
 
 [interactive]
   diffFilter = delta --color-only
