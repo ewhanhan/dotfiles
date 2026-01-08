@@ -1,11 +1,14 @@
 # === LAZYGIT CONFIGURATION ===
 # https://github.com/jesseduffield/lazygit
 
+notARepository: 'quit'
 git:
   overrideGpg: true
   pagers:
-    - pager: delta --dark --paging=never
+    - pager: delta --dark --paging=never --line-numbers
+    - pager: delta --dark --paging=never --line-numbers --side-by-side
 gui:
+  sidePanelWidth: 0.2
   border: rounded
   nerdFontsVersion: '3'
   showBottomLine: false
