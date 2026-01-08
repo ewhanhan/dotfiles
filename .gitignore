@@ -35,5 +35,6 @@ Temporary Items
 **/.zshrc.local
 **/.claude/settings.local.json
 
-# TPM plugins (created via stow symlink)
+# State
 **/tmux/plugins/
+**/lazygit/state.yml
