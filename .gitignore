@@ -38,3 +38,5 @@ Temporary Items
 # State
 **/tmux/plugins/
 **/lazygit/state.yml
+**/karabiner/assets/
+**/karabiner/automatic_backups/
