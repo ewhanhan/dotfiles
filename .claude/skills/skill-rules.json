@@ -160,6 +160,44 @@
           "command.*?(file reference|bash execution|best practice)"
         ]
       }
+    },
+    "ts-styleguide": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "TypeScript style conventions including types, naming, functions, and code organization. Use when writing, reviewing, or refactoring TypeScript code.",
+      "promptTriggers": {
+        "keywords": [
+          "typescript style",
+          "ts style",
+          "type definition",
+          "discriminated union",
+          "const assertion",
+          "as const",
+          "satisfies",
+          "naming convention",
+          "typescript convention",
+          "ts convention",
+          "import type",
+          "type alias",
+          "typescript naming",
+          "react component props",
+          "react props",
+          "typescript interface",
+          "type vs interface"
+        ],
+        "intentPatterns": [
+          "(write|create|add|define).*?typescript.*?(type|interface|code)",
+          "(review|check|refactor).*?typescript",
+          "(create|define|use).*?(type|interface|discriminated union)",
+          "(name|naming).*?(variable|function|type|component)",
+          "(organize|structure).*?(import|code|component)",
+          "typescript.*?(best practice|convention|style|pattern)",
+          "(const assertion|as const|satisfies).*?(use|when|how)",
+          "react.*?(component|props).*?(type|structure)",
+          "(write|structure|organize).*?test"
+        ]
+      }
     }
   }
 }
