@@ -765,7 +765,7 @@ Examples:
   BAR_LOCATION.push(10);
 
   // ✅ Use
-  const BAR_LOCATION = [50, 130] as const; // Type 'readonly [10, 20]'
+  const BAR_LOCATION = [50, 130] as const; // Type 'readonly [50, 130]'
   BAR_LOCATION.push(10); // Error
   ```
 
@@ -1395,7 +1395,7 @@ Since React components and hooks are also functions, respective [function conven
 Especially when creating new component for first/single use case majority of props should be required. When component starts covering more use cases, introduce optional props.
 There are potential exceptions, where component API needs to implement optional props from the start (e.g. shared components covering multiple use cases, UI design system components - button `isDisabled` etc.)
 
-If component/hook becomes to complex it probably should be broken into smaller pieces.
+If component/hook becomes too complex it probably should be broken into smaller pieces.
 An exaggerated example where implementing 10 React components with 5 required props each, is better then implementing one "can do it all" component that accepts 50 optional props.
 
 ### Props as Discriminated Type
@@ -1432,7 +1432,7 @@ type StatusError = {
 // Discriminated union 'StatusProps' ensures predictable component props with no optionals
 type StatusProps = StatusSuccess | StatusLoading | StatusError;
 
-export const Status = (status: StatusProps) => {
+export const Status = (props: StatusProps) => {
   switch (props.status) {
     case 'success':
       return <div>Title {props.title}</div>;
