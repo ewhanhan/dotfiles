@@ -57,9 +57,7 @@
       "mcp__context7__get-library-docs",
       "mcp__context7__resolve-library-id"
     ],
-    "deny": [
-      "Read(./.env*)"
-    ]
+    "deny": ["Read(./.env*)"]
   },
   "hooks": {
     "UserPromptSubmit": [
@@ -68,17 +66,6 @@
           {
             "type": "command",
             "command": "bun ~/.claude/hooks/skill-activation-prompt.ts"
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun ~/.claude/hooks/bash_command_validator.ts"
           }
         ]
       }
