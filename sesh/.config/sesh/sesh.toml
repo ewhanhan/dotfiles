@@ -4,7 +4,7 @@
 # === GLOBAL SETTINGS ===
 
 strict_mode = false
-dir_length = 3
+dir_length = 2
 
 sort_order = ["tmux", "config", "zoxide"]
 
