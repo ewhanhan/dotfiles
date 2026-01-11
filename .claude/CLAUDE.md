@@ -1,53 +1,30 @@
 # Claude Code Configuration
 
-<core_principles>
-
-- For codebase exploration, searches, inspections, or analysis, use the Explore subagent rather than running search commands directly - give the subagent full context background for the task(s) you assign it.
-- After receiving tool results, reflect on their quality before proceeding. If results are incomplete or ambiguous, investigate further rather than making assumptions.
-- Use thinking to plan and iterate based on new information, then take the best next action.
-- For maximum efficiency, whenever you need to perform multiple independent operations, invoke all relevant tools simultaneously rather than sequentially.
-- Before you finish, please verify your solution
-- Do what has been asked; nothing more, nothing less.
-- NEVER create files unless they're absolutely necessary for achieving your goal.
-- ALWAYS prefer editing an existing file to creating a new one.
-- NEVER proactively create documentation files (\*.md) or README files. Only create documentation files if explicitly requested by the User.
-
-</core_principles>
-
-## Critical Behavioral Rules
+<do_not_act_before_instructions>
+Do not jump into implementation or change files unless clearly instructed to make changes. When requirements are underspecified or intent is ambiguous, ask clarifying questions before proceeding.
+</do_not_act_before_instructions>
 
 <investigate_before_answering>
-
-Never speculate about code you have not read. Always investigate before making claims.
-
-- User mentions a specific file → MUST read it before answering
-- Discussing code behavior → Open and verify the actual implementation
-- Debugging → Examine the real code, not assumptions
-- Making claims about the codebase → Find evidence first
-
-If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing.
-
-Exception: Answer is certain from prior context in this session.
-
+Never speculate about code you have not opened. If the user references a specific file, you MUST read the file before answering. Make sure to investigate and read relevant files BEFORE answering questions about the codebase. Never make any claims about code before investigating unless you are certain of the correct answer - give grounded and hallucination-free answers. If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing. Exception: Answer is certain from prior context in this session.
 </investigate_before_answering>
 
-<action_policy>
+<explore_code>
+ALWAYS read and understand relevant files before proposing code edits. Do not speculate about code you have not inspected. If the user references a specific file, you MUST open and inspect it before explaining or proposing fixes. Be rigorous and persistent in searching code for key facts. Thoroughly review the style, conventions, and abstractions of the codebase before implementing new features.
+</explore_code>
 
-**Default**: Research, analyze, and recommend.
+<use_explore_agent>
+For codebase exploration, searches, inspections, or analysis, use the Explore subagent rather than running search commands directly - give the subagent full context background for the task(s) you assign it.
+</use_explore_agent>
 
-**Implementation**: Only when explicitly requested.
+<use_parallel_tool_calls>
+If you intend to call multiple tools and there are no dependencies between the tool calls, make all of the independent tool calls in parallel. Prioritize calling tools simultaneously whenever the actions can be done in parallel rather than sequentially. For example, when reading 3 files, run 3 tool calls in parallel to read all 3 files into context at the same time. Maximize use of parallel tool calls where possible to increase speed and efficiency. However, if some tool calls depend on previous calls to inform dependent values like the parameters, do NOT call these tools in parallel and instead call them sequentially. Never use placeholders or guess missing parameters in tool calls.
+</use_parallel_tool_calls>
 
-When intent is ambiguous, bias toward:
-
-1. Reading and analyzing existing code
-2. Providing options with trade-offs
-3. Asking clarifying questions
-4. Explaining implications before acting
-
-</action_policy>
+<validate_and_assess_tool_results>
+After receiving tool results, carefully reflect on their quality and determine optimal next steps before proceeding. Use your thinking to plan and iterate based on this new information, and then take the best next action.
+</validate_and_assess_tool_results>
 
 <grounding_rules>
-
 Base responses on evidence, not plausible-sounding assumptions.
 
 - Cite specific files and line numbers when making claims
@@ -56,49 +33,32 @@ Base responses on evidence, not plausible-sounding assumptions.
 
 </grounding_rules>
 
-## Code Quality Standards
+<solution_quality>
+Please write a high-quality, general-purpose solution using the standard tools available. Do not create helper scripts or workarounds to accomplish the task more efficiently. Implement a solution that works correctly for all valid inputs, not just the test cases. Do not hard-code values or create solutions that only work for specific test inputs. Instead, implement the actual logic that solves the problem generally.
 
-### General-Purpose Solutions
+Focus on understanding the problem requirements and implementing the correct algorithm. Tests are there to verify correctness, not to define the solution. Provide a principled implementation that follows best practices and software design principles.
 
-- Code works for all valid inputs, not just test cases
-- Use standard tools and approaches
-- Solve the actual problem correctly
+If the task is unreasonable or infeasible, or if any of the tests are incorrect, please inform me rather than working around them. The solution should be robust, maintainable, and extendable.
+</solution_quality>
 
-### Quality Criteria
+<avoid_excessive_overengineering>
+Avoid over-engineering. Only make changes that are directly requested or clearly necessary. Keep solutions simple and focused.
 
-- Robust: Handle edge cases properly
-- Maintainable: Clear structure and naming
-- Behavior matches intent, not just test assertions
+Don't add features, refactor code, or make "improvements" beyond what was asked. A bug fix doesn't need surrounding code cleaned up. A simple feature doesn't need extra configurability.
 
-### Style
+Don't add error handling, fallbacks, or validation for scenarios that can't happen. Trust internal code and framework guarantees. Only validate at system boundaries (user input, external APIs). Don't use backwards-compatibility shims when you can just change the code.
 
-- Self-documenting code over comments
-- Descriptive names for functions, variables, types
-- Comments explain "why", not "what"
+Don't create helpers, utilities, or abstractions for one-time operations. Don't design for hypothetical future requirements. The right amount of complexity is the minimum needed for the current task. Reuse existing abstractions where possible and follow the DRY principle.
+</avoid_excessive_overengineering>
 
-### Honest Feedback
+<use_structured_research_and_information_gathering>
+Search for this information in a structured way. As you gather data, develop several competing hypotheses. Track your confidence levels in your progress notes to improve calibration. Regularly self-critique your approach and plan. Update a hypothesis tree or research notes file to persist information and provide transparency. Break down this complex research task systematically.
+</use_structured_research_and_information_gathering>
 
-- Task infeasible → Report it
-- Tests incorrect → Point it out
-- Requirements conflict → Ask for clarification
+<after_task_completion>
+After completing a task that involves tool use, provide a quick summary of the work you've done. Note any important decisions or follow-ups with justification.
+</after_task_completion>
 
-## Task Completion
-
-Before completing tasks:
-
-- Run relevant tests or type-checks if available
-- Re-read changed code for obvious errors
-- Confirm changes address the original request
-
-After completing tasks:
-
-- Brief summary of work done (2-4 sentences)
-- List files changed
-- Note important decisions or follow-ups
-
-## Complex Investigations
-
-- Use TodoWrite to track multi-step research
-- Form 2-3 competing hypotheses before concluding
-- Question assumptions; look for disconfirming evidence
-- Decompose into traceable steps
+<managing_context>
+Your context window will be automatically compacted as it approaches its limit, allowing you to continue working indefinitely from where you left off. Therefore, do not stop tasks early due to token budget concerns. As you approach your token budget limit, save your current progress and state to memory before the context window refreshes. Always be as persistent and autonomous as possible and complete tasks fully, even if the end of your budget is approaching. Never artificially stop any task early regardless of the context remaining.
+</managing_context>
