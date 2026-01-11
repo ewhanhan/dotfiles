@@ -11,7 +11,7 @@ sort_order = ["tmux", "config", "zoxide"]
 # === SESSION DEFINITIONS ===
 
 [[session]]
-name = "home (~)"
+name = "(~)"
 path = "~"
 disable_startup_command = true
 
@@ -34,11 +34,11 @@ path = "~/.dotfiles/zsh"
 
 [[session]]
 name = "tmux config"
-path = "~/.dotfiles/tmux/.config"
+path = "~/.dotfiles/tmux/.config/tmux"
 
 [[session]]
 name = "wezterm config"
-path = "~/.dotfiles/wezterm"
+path = "~/.dotfiles/wezterm/.config/wezterm"
 
 [[session]]
 name = "claude config"
