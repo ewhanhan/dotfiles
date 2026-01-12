@@ -121,13 +121,6 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
 
 # === ENVIRONMENT VARIABLES ===
 export CONFIG_DIR="${HOME}/.config/lazygit"
-export VISUAL="nvim"
-export EDITOR="nvim"
-
-path=(
-  "${HOME}/.local/bin"
-  ${path}
-)
 
 # === FNM ===
 (( $+commands[fnm] )) && eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
