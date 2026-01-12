@@ -126,7 +126,11 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
 export CONFIG_DIR="${HOME}/.config/lazygit"
 
 # === FNM ===
-(( $+commands[fnm] )) && eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
+# Strip inherited fnm paths to prevent accumulation in nested shells
+if (( $+commands[fnm] )); then
+  path=(${path:#*fnm_multishells*})
+  eval "$(fnm env --use-on-cd --shell zsh --version-file-strategy=recursive)"
+fi
 
 # === POWERLEVEL10K CONFIGURATION ===
 [[ -f "${HOME}/.p10k.zsh" ]] && source "${HOME}/.p10k.zsh"
