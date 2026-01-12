@@ -20,16 +20,18 @@
 [gpg "ssh"]
   program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
 
+[fetch]
+  prune = true
+
 [merge]
   conflictstyle = zdiff3
-  tool = code
-
-[diff]
-  tool = default-difftool
 
 [rebase]
   autosquash = true
   autostash = true
+
+[push]
+  autoSetupRemote = true
 
 [delta]
   features = gruvmax-fang
@@ -39,12 +41,6 @@
 
 [interactive]
   diffFilter = delta --color-only
-
-[difftool "default-difftool"]
-  cmd = code --wait --diff $LOCAL $REMOTE
-
-[mergetool "code"]
-  cmd = code --wait --merge $REMOTE $LOCAL $BASE $MERGED
 
 [credential "https://github.com"]
   helper =
@@ -58,9 +54,7 @@
   path = ~/.config/git/gitalias.txt
 
 [filter "lfs"]
+  clean = git-lfs clean -- %f
   process = git-lfs filter-process
   required = true
-  clean = git-lfs clean -- %f
   smudge = git-lfs smudge -- %f
-[alias]
-	get = !git fetch --prune && git pull --rebase && git submodule update --init --recursive
