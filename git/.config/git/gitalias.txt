@@ -1169,7 +1169,7 @@
   #
   # TODO: handle tags, and delete superfluous branches, and add error handing.
   #
-  get = !git fetch --prune && git pull --rebase && git submodule update --init --recursive --remote
+  get = !git fetch --prune && git pull --rebase && git submodule update --init --recursive
   put = !git commit --all && git push
 
   # Do everything we can to make the local repo like the main branch.
