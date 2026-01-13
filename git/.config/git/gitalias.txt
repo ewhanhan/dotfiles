@@ -200,6 +200,9 @@
   # Fetch all remotes and use verbose output
   fav = fetch --all --verbose
 
+  # Fetch all remotes and delete stale references associated with the remotes
+  fap = fetch --all --prune
+
   ### grep aliases ###
 
   # grep -n means show line number
@@ -1715,8 +1718,8 @@
     fi; \
   };f"
 
-  topic-end = topic-finish
-  
+  topic-finish = topic-end
+
   # Update the current topic branch by synchronizing changes.
   #
   # Example:
@@ -1801,7 +1804,7 @@
 
 
 ########################################################################
-### Custom 
+### Custom
 ########################################################################
 
   rename = "!moveit() { git push origin --delete `git branch --show-current` || true; git branch -m $1; git push --set-upstream origin $1; }; moveit"
