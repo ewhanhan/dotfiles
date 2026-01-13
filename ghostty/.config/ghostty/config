@@ -14,6 +14,9 @@ window-padding-x = 12
 window-padding-y = 12
 window-padding-balance = true
 
+# Preserve background colors in cells when using window opacity
+background-opacity-cells = true
+
 # === FONT CONFIGURATION ===
 
 font-family = JetBrains Mono
@@ -28,7 +31,7 @@ initial-command = /bin/zsh -l -c "tmux attach || tmux new-session -A -s 'home (~
 # === BEHAVIOR SETTINGS ===
 
 # Keep cursor style (block) at prompts instead of shell integration changing it
-shell-integration-features = no-cursor
+shell-integration-features = no-cursor, sudo, title, ssh-env, ssh-terminfo
 
 # Blinking cursor
 cursor-style-blink = false
@@ -38,6 +41,11 @@ confirm-close-surface = false
 
 # Enable desktop notifications (OSC 9/777)
 desktop-notifications = true
+
+# === CLIPBOARD ===
+
+clipboard-read = allow
+clipboard-trim-trailing-spaces = true
 
 # === KEYBINDINGS ===
 # Platform-adaptive shortcuts: Using super (CMD on macOS) for tmux integration
