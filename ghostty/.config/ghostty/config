@@ -1,0 +1,57 @@
+# === GHOSTTY CONFIGURATION ===
+# https://ghostty.org/docs/config
+
+# === APPEARANCE & THEMING ===
+
+# Color scheme (coordinated with tmux and Neovim)
+theme = Gruvbox Dark
+
+# Window appearance - no decorations (like WezTerm's RESIZE)
+window-theme = dark
+
+# Window padding (matches WezTerm's 12px on all sides)
+window-padding-x = 12
+window-padding-y = 12
+window-padding-balance = true
+
+# === FONT CONFIGURATION ===
+
+font-family = JetBrains Mono
+font-size = 14
+
+# === SHELL & TMUX AUTO-START ===
+
+# Automatically attach to existing tmux session or create a new one.
+# This ensures every Ghostty window is inside tmux.
+initial-command = /bin/zsh -l -c "tmux attach || tmux new-session -A -s 'home (~)'"
+
+# === BEHAVIOR SETTINGS ===
+
+# Keep cursor style (block) at prompts instead of shell integration changing it
+shell-integration-features = no-cursor
+
+# Blinking cursor
+cursor-style-blink = false
+
+# Never prompt for close confirmation
+confirm-close-surface = false
+
+# Enable desktop notifications (OSC 9/777)
+desktop-notifications = true
+
+# === KEYBINDINGS ===
+# Platform-adaptive shortcuts: Using super (CMD on macOS) for tmux integration
+# Tmux prefix is Ctrl-a (\x01)
+
+# CMD+N creates new tmux session
+keybind = super+n=text:\x01
+
+# CMD+W closes current tmux pane
+keybind = super+w=text:\x01x
+
+# CMD+T creates new tmux window
+keybind = super+t=text:\x01c
+
+# === PLATFORM SPECIFIC ===
+
+config-file = ?config-macos
