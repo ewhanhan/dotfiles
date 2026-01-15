@@ -10,6 +10,9 @@ export TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME}/tmux/plugins"
 # === BUN ===
 export BUN_INSTALL="${HOME}/.bun"
 
+# === PNPM ===
+export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
+
 # === EDITORS ===
 export VISUAL="nvim"
 export EDITOR="nvim"
@@ -18,6 +21,7 @@ export EDITOR="nvim"
 path=(
   "${HOME}/.local/bin"(N/)
   "${BUN_INSTALL}/bin"(N/)
+  "${PNPM_HOME}"(N/)
   "${HOME}/go/bin"(N/)
   ${path}
 )
