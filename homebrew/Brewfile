@@ -12,8 +12,6 @@ brew "bash"
 brew "bat"
 # Breadth-first version of find
 brew "bfs"
-# Toolchain of the web
-brew "biome"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
 brew "btop"
 # Cross-platform make
@@ -74,8 +72,6 @@ brew "node"
 brew "markdownlint-cli2"
 # Mac App Store command-line interface
 brew "mas"
-# CLI for Mermaid library
-brew "mermaid-cli"
 # Collection of tools that nobody wrote when UNIX was young
 brew "moreutils"
 # NCurses Disk Usage
@@ -84,8 +80,6 @@ brew "ncdu"
 brew "neovim"
 # Find newer versions of dependencies than what your package.json allows
 brew "npm-check-updates"
-# Smart, Fast and Extensible Build System
-brew "nx"
 # PDF rendering library (based on the xpdf-3.0 code base)
 brew "poppler"
 # SVG rendering tool and library
@@ -130,8 +124,8 @@ brew "tree-sitter-cli"
 brew "uv"
 # Execute commands when watched files change
 brew "watchexec"
-# Internet file retriever
-brew "wget"
+# Extensible command-line tool to format YAML files
+brew "yamlfmt"
 # Linter for YAML files
 brew "yamllint"
 # Blazing fast terminal file manager written in Rust, based on async I/O
@@ -179,6 +173,8 @@ cask "firefox"
 cask "font-jetbrains-mono-nerd-font"
 cask "font-powerline-symbols"
 cask "font-symbols-only-nerd-font"
+# Terminal emulator that uses platform-native UI and GPU acceleration
+cask "ghostty"
 # Web browser
 cask "google-chrome"
 # Keyboard customiser
@@ -197,8 +193,6 @@ cask "shottr"
 cask "visual-studio-code"
 # Multimedia player
 cask "vlc"
-# GPU-accelerated cross-platform terminal emulator and multiplexer
-cask "wezterm@nightly"
 # Native desktop client for WhatsApp
 cask "whatsapp"
 # Multiplayer code editor
@@ -211,7 +205,6 @@ mas "Sink It", id: 6449873635
 mas "uBlock Origin Lite", id: 6745342698
 mas "Velja", id: 1607635845
 mas "Xcode", id: 497799835
-vscode "alefragnani.project-manager"
 vscode "amodio.tsl-problem-matcher"
 vscode "antfu.file-nesting"
 vscode "anthropic.claude-code"
@@ -225,8 +218,6 @@ vscode "github.remotehub"
 vscode "github.vscode-github-actions"
 vscode "github.vscode-pull-request-github"
 vscode "ibm.output-colorizer"
-vscode "kevinrose.vsc-python-indent"
-vscode "mechatroner.rainbow-csv"
 vscode "ms-azuretools.vscode-containers"
 vscode "ms-azuretools.vscode-docker"
 vscode "ms-python.debugpy"
@@ -243,6 +234,10 @@ vscode "ms-vscode-remote.remote-ssh"
 vscode "ms-vscode-remote.remote-ssh-edit"
 vscode "ms-vscode-remote.remote-wsl"
 vscode "ms-vscode-remote.vscode-remote-extensionpack"
+vscode "ms-vscode.cmake-tools"
+vscode "ms-vscode.cpptools"
+vscode "ms-vscode.cpptools-extension-pack"
+vscode "ms-vscode.cpptools-themes"
 vscode "ms-vscode.makefile-tools"
 vscode "ms-vscode.remote-explorer"
 vscode "ms-vscode.remote-repositories"
@@ -251,6 +246,7 @@ vscode "ms-vsliveshare.vsliveshare"
 vscode "nicoespeon.abracadabra"
 vscode "njpwerner.autodocstring"
 vscode "redhat.vscode-yaml"
+vscode "sainnhe.gruvbox-material"
 vscode "sirmspencer.vscode-autohide"
 vscode "streetsidesoftware.code-spell-checker"
 vscode "sumneko.lua"
