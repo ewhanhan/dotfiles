@@ -60,6 +60,8 @@ keybind = super+w=text:\x01x
 # CMD+T creates new tmux window
 keybind = super+t=text:\x01c
 
+keybind = shift+enter=text:\x1b\r
+
 # === PLATFORM SPECIFIC ===
 
 config-file = ?config-macos
