@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Single-file tmux configuration using TPM (Tmux Plugin Manager). Integrates with WezTerm terminal, Neovim editor, and macOS clipboard. Prefix: `Ctrl-a`.
+Single-file tmux configuration using TPM (Tmux Plugin Manager). Integrates with Ghostty terminal, Neovim editor, and macOS clipboard. Prefix: `Ctrl-a`.
 
 ## Repository Structure
 
@@ -24,7 +24,7 @@ Single-file tmux configuration using TPM (Tmux Plugin Manager). Integrates with 
 
 **Integration Stack:**
 
-WezTerm → Tmux → Neovim with unified `Ctrl+h/j/k/l` navigation via smart-splits plugin.
+Ghostty → Tmux → Neovim with unified `Ctrl+h/j/k/l` navigation via smart-splits plugin.
 
 ## Development Commands
 
@@ -117,7 +117,7 @@ Use intuitive symbols: `|`/`-` for splits match visual result.
 
 - macOS with Homebrew
 - TPM: `brew install tpm`
-- WezTerm terminal (RGB colors, hyperlinks)
+- Ghostty terminal (RGB colors, hyperlinks)
 - Neovim with smart-splits (optional, for unified nav)
 
 ## General Coding Guidelines

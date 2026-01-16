@@ -12,7 +12,7 @@ Each directory maps to `$HOME` via Stow. Two patterns:
 ~/.dotfiles/
 ├── zsh/                      # Home-level dotfiles (.zshrc, .zsh_aliases)
 ├── git/                      # XDG: .config/git/
-├── wezterm/                  # XDG: .config/wezterm/
+├── ghostty/                  # XDG: .config/ghostty/
 ├── tmux/                     # XDG: .config/tmux/
 ├── nvim/                     # Git submodule → .config/nvim/ (LazyVim)
 ├── aerospace/                # XDG: .config/aerospace/
@@ -28,11 +28,10 @@ Each directory maps to `$HOME` via Stow. Two patterns:
 ## Repository Architecture
 
 **Terminal Stack Integration:**
-WezTerm (terminal) → Tmux (multiplexer) → Neovim (editor)
+Ghostty (terminal) → Tmux (multiplexer) → Neovim (editor)
 
 - Unified navigation: `Ctrl+h/j/k/l` works across all three via smart-splits
 - Color coordination: Gruvbox Dark theme synchronized across layers
-- WezTerm auto-launches tmux sessions on startup
 
 **Plugin Ecosystems:**
 
@@ -50,7 +49,7 @@ WezTerm (terminal) → Tmux (multiplexer) → Neovim (editor)
 | Layer       | Tool                 | Config Location                  |
 | ----------- | -------------------- | -------------------------------- |
 | Shell       | Zsh + Zim + Starship | `zsh/`, `starship/`              |
-| Terminal    | WezTerm              | `wezterm/.config/wezterm/`       |
+| Terminal    | Ghostty              | `ghostty/.config/ghostty/`       |
 | Multiplexer | Tmux + TPM           | `tmux/.config/tmux/`             |
 | Editor      | Neovim (LazyVim)     | `nvim/.config/nvim/` (submodule) |
 | Packages    | Homebrew             | `homebrew/Brewfile`              |
