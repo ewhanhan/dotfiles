@@ -1,6 +1,6 @@
 ---
 name: writing-conventional-commits
-description: Guides commit message structure following Conventional Commits v1.0.0 specification. Provides format rules, commit types (feat, fix, docs, etc.), scopes, and best practices. Use when creating Git commits, writing commit messages, or reviewing commit history.
+description: This skill should be used when the user asks to "write a commit message", "create a git commit", "format a commit", "follow conventional commits", "write a feat commit", "write a fix commit", or mentions commit message conventions, git commit formatting, or reviewing commit history. Provides Conventional Commits v1.0.0 specification guidance including format rules, commit types (feat, fix, docs, etc.), scopes, and best practices.
 allowed-tools: Read, Grep, Bash(git:*)
 ---
 
@@ -279,7 +279,7 @@ The author saves future maintainers significant time by explaining:
 - The reasoning chain that justified each deletion
 - The downstream effects of the change
 
-Think about if this context weren't captured here, how much time would be lost to fellow authors and maintainers would lose.
+Without this captured context, fellow authors and maintainers would lose significant time understanding the change.
 
 ## Footer (Optional)
 
