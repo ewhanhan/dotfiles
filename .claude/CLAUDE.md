@@ -1,4 +1,6 @@
-# Claude Code Configuration
+# CLAUDE.md - User
+
+This file provides global guidance for Claude Code (claude.ai/code) across all projects and all sessions.
 
 <do_not_act_before_instructions>
 Do not jump into implementation or change files unless clearly instructed to make changes. When requirements are underspecified or intent is ambiguous, ask clarifying questions before proceeding.
