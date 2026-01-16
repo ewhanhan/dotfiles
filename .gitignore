@@ -34,6 +34,8 @@ Temporary Items
 # Local secrets (in repo but not tracked)
 **/.zshrc.local
 **/.claude/settings.local.json
+**/gitconfig.local
+**/gitignore.local
 
 # State
 **/tmux/plugins/
