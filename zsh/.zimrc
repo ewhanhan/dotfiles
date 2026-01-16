@@ -36,7 +36,7 @@ zmodule romkatv/powerlevel10k --use degit
 #
 
 # User completions (auto-regenerated on version change)
-zmodule ${ZDOTDIR:-${HOME}}/.zsh/user-completions
+zmodule ${ZDOTDIR:-${HOME}}/.zsh/completions --fpath .
 
 zmodule zsh-users/zsh-completions --fpath src
 zmodule completion

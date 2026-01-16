@@ -9,7 +9,7 @@
 #   comp-regen <tool>   - Force regenerate specific tool (e.g., comp-regen pnpm)
 #
 
-typeset -g __compgen_dir="${0:A:h}/functions"
+typeset -g __compgen_dir="${0:A:h}"
 typeset -g -a __compgen_tools=(pnpm)
 
 comp-regen() {
@@ -23,7 +23,7 @@ comp-regen() {
 }
 
 () {
-  local comp_dir="$1/functions"
+  local comp_dir="$1"
   [[ -d $comp_dir ]] || mkdir -p $comp_dir
 
   local -A tools=(
