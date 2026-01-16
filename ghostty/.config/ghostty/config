@@ -4,7 +4,7 @@
 # === APPEARANCE & THEMING ===
 
 # Color scheme (coordinated with tmux and Neovim)
-theme = Gruvbox Dark
+theme = gruvbox-material-medium-dark
 
 # Window appearance - no decorations (like WezTerm's RESIZE)
 window-theme = dark
