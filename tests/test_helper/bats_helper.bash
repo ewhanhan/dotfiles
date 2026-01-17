@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+#
+# bats_helper.bash - Common test utilities for Bats tests
+#
+# Usage: load this file in your .bats test file:
+#   load '../test_helper/bats_helper'
+#
+# Requires: BATS_LIB_PATH to include the test_helper directory
+#   (set by run_tests.bash or manually before running bats)
+#
+
+# === BATS LIBRARY LOADING ===
+
+bats_load_library bats-support
+bats_load_library bats-assert
+bats_load_library bats-file
+
+# === PATH RESOLUTION ===
+
+_helper_dir="${BASH_SOURCE[0]%/*}"
+TESTS_DIR="${_helper_dir}/.."
+DOTFILES_DIR="${TESTS_DIR}/.."
+ZSH_FUNCTIONS_DIR="${DOTFILES_DIR}/zsh/.zsh/functions"
+
+export TESTS_DIR DOTFILES_DIR ZSH_FUNCTIONS_DIR
+
+# === ZSH EXECUTION WRAPPERS ===
+
+# Run a zsh function and capture results
+# Usage: run_zsh_function <function_name> [args...]
+# Sets: $output, $status, $lines (standard Bats variables via 'run')
+run_zsh_function() {
+  local func_name="$1"
+  shift
+  local func_file="${ZSH_FUNCTIONS_DIR}/${func_name}.zsh"
+
+  run zsh -c "
+    source '${func_file}'
+    ${func_name} \"\$@\"
+  " -- "$@"
+}
+
+# Run arbitrary zsh code
+# Usage: run_zsh 'code here'
+# Sets: $output, $status, $lines (standard Bats variables via 'run')
+run_zsh() {
+  run zsh -c "$1"
+}
+
+# === TEMPORARY DIRECTORY MANAGEMENT ===
+
+# Create isolated temp directory for test
+# Call in setup() to get a fresh directory per test
+setup_test_tmpdir() {
+  TEST_TMPDIR="$(mktemp -d)"
+  export TEST_TMPDIR
+}
+
+# Cleanup temp directory
+# Call in teardown() to clean up after each test
+cleanup_test_tmpdir() {
+  [[ -d "${TEST_TMPDIR:-}" ]] && rm -rf "${TEST_TMPDIR}"
+}
+
+# === MOCKING UTILITIES ===
+
+# Create a mock script in PATH that shadows a real command
+# Usage: create_mock_script <name> <script_body>
+# Example: create_mock_script "pbcopy" 'cat > /tmp/clipboard'
+create_mock_script() {
+  local name="$1"
+  local body="$2"
+  local mock_bin="${TEST_TMPDIR}/bin"
+
+  mkdir -p "${mock_bin}"
+  cat > "${mock_bin}/${name}" <<EOF
+#!/bin/sh
+${body}
+EOF
+  chmod +x "${mock_bin}/${name}"
+  export PATH="${mock_bin}:${PATH}"
+}
+
+# Create a mock script that logs calls and returns a fixed response
+# Usage: create_logging_mock <name> <exit_code> [stdout]
+# Check calls with: cat "${TEST_TMPDIR}/bin/<name>.log"
+create_logging_mock() {
+  local name="$1"
+  local exit_code="$2"
+  local stdout="${3:-}"
+  local mock_bin="${TEST_TMPDIR}/bin"
+
+  mkdir -p "${mock_bin}"
+  cat > "${mock_bin}/${name}" <<EOF
+#!/bin/sh
+printf '%s\n' "\$@" >> "${mock_bin}/${name}.log"
+[ -n "${stdout}" ] && printf '%s\n' "${stdout}"
+exit ${exit_code}
+EOF
+  chmod +x "${mock_bin}/${name}"
+  export PATH="${mock_bin}:${PATH}"
+}
+
+# Get mock invocation log
+# Usage: get_mock_log <name>
+get_mock_log() {
+  cat "${TEST_TMPDIR}/bin/${1}.log" 2>/dev/null
+}
+
+# === PATH ISOLATION ===
+
+# Save current PATH for later restoration
+save_path() {
+  ORIGINAL_PATH="${PATH}"
+}
+
+# Restore PATH to saved value
+restore_path() {
+  export PATH="${ORIGINAL_PATH}"
+}
+
+# === FILE UTILITIES ===
+
+# Create a file with content in TEST_TMPDIR
+# Usage: create_file <relative_path> <content>
+create_file() {
+  local path="${TEST_TMPDIR}/$1"
+  local content="$2"
+  mkdir -p "$(dirname "${path}")"
+  printf '%s\n' "${content}" > "${path}"
+}
+
+# Create an empty file in TEST_TMPDIR
+# Usage: touch_file <relative_path>
+touch_file() {
+  local path="${TEST_TMPDIR}/$1"
+  mkdir -p "$(dirname "${path}")"
+  touch "${path}"
+}
+
+# Create a symlink in TEST_TMPDIR
+# Usage: create_symlink <target> <link_path>
+create_symlink() {
+  local target="$1"
+  local link_path="${TEST_TMPDIR}/$2"
+  mkdir -p "$(dirname "${link_path}")"
+  ln -sf "${target}" "${link_path}"
+}
