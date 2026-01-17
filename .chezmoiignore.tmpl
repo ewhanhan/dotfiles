@@ -1,0 +1,20 @@
+docs/
+tests/
+notes/
+CLAUDE.md
+README.md
+LICENSE
+.git/
+.gitmodules
+.zshrc.local
+.config/nvim/
+.config/tmux/plugins/
+.claude/settings.local.json
+
+{{ if ne .chezmoi.os "darwin" }}
+.chezmoiscripts/darwin/**
+.config/aerospace
+.config/homebrew
+.config/karabiner
+.homebrew
+{{ end }}

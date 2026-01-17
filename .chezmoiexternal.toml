@@ -1,0 +1,9 @@
+[".config/nvim"]
+    type = "git-repo"
+    url = "https://github.com/ewhanhan/nvim.git"
+    refreshPeriod = "0"
+
+[".config/tmux/plugins/tpm"]
+    type = "git-repo"
+    url = "https://github.com/tmux-plugins/tpm.git"
+    refreshPeriod = "168h"

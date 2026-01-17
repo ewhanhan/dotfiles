@@ -1,0 +1,83 @@
+{{- $opPath := lookPath "op" -}}
+{{- $deltaPath := lookPath "delta" -}}
+{{- $ghPath := lookPath "gh" -}}
+
+[user]
+    name = ewhanhan
+    email = {{ .email }}
+{{- if and .personal $opPath }}
+    signingkey = {{ onepasswordRead "op://Personal/GitHub SSH Key/public key" }}
+{{- end }}
+
+[init]
+    defaultBranch = main
+
+[core]
+    whitespace = fix,-indent-with-non-tab,trailing-space,space-before-tab,blank-at-eof,cr-at-eol
+    precomposeUnicode = true
+{{- if $deltaPath }}
+    pager = delta
+{{- end }}
+
+[gpg]
+    format = ssh
+
+{{- if and .personal $opPath }}
+{{-   if eq .chezmoi.os "darwin" }}
+
+[gpg "ssh"]
+    program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
+{{-   else }}
+
+[gpg "ssh"]
+    program = "op-ssh-sign"
+{{-   end }}
+
+[commit]
+    gpgsign = true
+{{- end }}
+
+[fetch]
+    prune = true
+
+[merge]
+    conflictstyle = zdiff3
+
+[rebase]
+    autosquash = true
+    autostash = true
+
+[push]
+    autoSetupRemote = true
+
+[include]
+    path = ~/.config/git/gitalias.txt
+
+{{- if $deltaPath }}
+
+[delta]
+    features = gruvmax-fang
+    hunk-header-style = omit
+    line-numbers = true
+    navigate = true
+
+[interactive]
+    diffFilter = delta --color-only
+{{- end }}
+
+{{- if $ghPath }}
+
+[credential "https://github.com"]
+    helper =
+    helper = !{{ $ghPath }} auth git-credential
+
+[credential "https://gist.github.com"]
+    helper =
+    helper = !{{ $ghPath }} auth git-credential
+{{- end }}
+
+[filter "lfs"]
+    clean = git-lfs clean -- %f
+    process = git-lfs filter-process
+    required = true
+    smudge = git-lfs smudge -- %f

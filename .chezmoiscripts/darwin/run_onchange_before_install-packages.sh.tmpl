@@ -1,0 +1,155 @@
+#!/bin/bash
+# hash: {{ include "dot_homebrew/brew.env" | sha256sum }}
+set -euo pipefail
+
+if ! command -v brew &>/dev/null; then
+  echo "Installing Homebrew..."
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  eval "$(/opt/homebrew/bin/brew shellenv)"
+fi
+
+brew bundle --no-lock --file=/dev/stdin <<EOF
+tap "bats-core/bats-core"
+tap "buo/cask-upgrade"
+tap "nikitabobko/tap"
+tap "oven-sh/bun"
+
+# === CORE TOOLS ===
+brew "bash"
+brew "coreutils"
+brew "findutils"
+brew "gnu-sed"
+brew "gawk"
+brew "grep"
+brew "moreutils"
+
+# === SHELL & TERMINAL ===
+brew "fzf"
+brew "tmux"
+brew "zoxide"
+brew "zimfw"
+
+# === FILE MANAGEMENT ===
+brew "bat"
+brew "eza"
+brew "fd"
+brew "bfs"
+brew "ncdu"
+brew "ripgrep"
+brew "rsync"
+brew "sevenzip"
+brew "tree"
+brew "yazi"
+
+# === DEVELOPMENT - General ===
+brew "cmake"
+brew "cmake-docs"
+brew "gh"
+brew "git"
+brew "git-delta"
+brew "gitleaks"
+brew "hyperfine"
+brew "just"
+brew "lazygit"
+brew "neovim"
+brew "sesh"
+brew "stow"
+brew "tree-sitter-cli"
+brew "watchexec"
+
+# === DEVELOPMENT - Languages ===
+brew "fnm"
+brew "node"
+brew "go"
+brew "lua"
+brew "luarocks"
+brew "rust"
+brew "rustup"
+brew "uv"
+brew "oven-sh/bun/bun"
+
+# === DEVELOPMENT - Node.js ===
+brew "npm-check-updates"
+
+# === LINTING & FORMATTING ===
+brew "actionlint"
+brew "hadolint"
+brew "markdownlint-cli2"
+brew "selene"
+brew "shellcheck"
+brew "shfmt"
+brew "stylua"
+brew "taplo"
+brew "yamlfmt"
+brew "yamllint"
+
+# === DATA PROCESSING ===
+brew "imagemagick"
+brew "jless"
+brew "jq"
+brew "poppler"
+brew "resvg"
+brew "sd"
+brew "yq"
+
+# === SYSTEM UTILITIES ===
+brew "cocoapods"
+brew "mas"
+brew "terminal-notifier"
+brew "tlrc"
+
+# === TESTING ===
+brew "bats-core/bats-core/bats-assert"
+brew "bats-core/bats-core/bats-file"
+brew "bats-core/bats-core/bats-support"
+
+# === CASKS - Base ===
+cask "1password"
+cask "1password-cli"
+cask "aerospace"
+cask "alfred"
+cask "appcleaner"
+cask "basictex"
+cask "bettertouchtool"
+cask "claude"
+cask "claude-code"
+cask "devtunnel"
+cask "docker-desktop"
+cask "firefox"
+cask "font-jetbrains-mono-nerd-font"
+cask "font-powerline-symbols"
+cask "font-symbols-only-nerd-font"
+cask "ghostty"
+cask "google-chrome"
+cask "karabiner-elements"
+cask "nx-studio"
+cask "onyx"
+cask "protonvpn"
+cask "shottr"
+cask "visual-studio-code"
+cask "zed"
+
+{{ if .personal -}}
+# === CASKS - Personal ===
+cask "discord"
+cask "obsidian"
+cask "vlc"
+cask "whatsapp"
+{{- end }}
+
+# === MAS - Base ===
+mas "1Password for Safari", id: 1569813296
+mas "Amphetamine", id: 937984704
+mas "Velja", id: 1607635845
+
+{{ if .personal -}}
+# === MAS - Personal ===
+mas "DaVinci Resolve", id: 571213070
+mas "Refined GitHub", id: 1519867270
+mas "Sink It", id: 6449873635
+mas "uBlock Origin Lite", id: 6745342698
+mas "Xcode", id: 497799835
+{{- end }}
+EOF
+
+echo "Homebrew packages installed successfully!"
