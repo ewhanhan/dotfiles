@@ -3,7 +3,7 @@
 
 [data]
     personal = {{ $personal }}
-    email = {{ $email | quote }}
+    email = {{ $email | trim | quote }}
 
 [diff]
     pager = "delta"

@@ -4,7 +4,7 @@
 
 [user]
     name = ewhanhan
-    email = {{ .email }}
+    email = {{ .email | trim }}
 {{- if and .personal $opPath }}
     signingkey = {{ onepasswordRead "op://Personal/GitHub SSH Key/public key" "my.1password.ca" | trim | quote }}
 {{- end }}
@@ -69,11 +69,11 @@
 
 [credential "https://github.com"]
     helper =
-    helper = !{{ $ghPath }} auth git-credential
+    helper = !{{ $ghPath | quote }} auth git-credential
 
 [credential "https://gist.github.com"]
     helper =
-    helper = !{{ $ghPath }} auth git-credential
+    helper = !{{ $ghPath | quote }} auth git-credential
 {{- end }}
 
 [filter "lfs"]
