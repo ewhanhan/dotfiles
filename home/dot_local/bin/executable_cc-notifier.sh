@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Claude Code notification hook - display system notifications for hook events
 
-set -uo pipefail
+set -euo pipefail
 
 # Read JSON input from stdin
 input=$(cat)
