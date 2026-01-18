@@ -50,7 +50,7 @@ When `.personal` is true:
 
 [data]
     personal = {{ $personal }}
-    email = {{ $email | quote }}
+    email = {{ $email | trim | quote }}
 
 [diff]
     pager = "delta"
@@ -96,13 +96,13 @@ home
 .config/tmux/plugins/
 .claude/settings.local.json
 
-{{ if ne .chezmoi.os "darwin" }}
+{{- if ne .chezmoi.os "darwin" }}
 .chezmoiscripts/darwin/**
 .config/aerospace
 .config/homebrew
 .config/karabiner
 .homebrew
-{{ end }}
+{{- end }}
 ```
 
 > **Note:** With `.chezmoiroot`, repo-level files (docs/, tests/, CLAUDE.md) are automatically
@@ -200,9 +200,9 @@ home
 
 [user]
     name = ewhanhan
-    email = {{ .email }}
+    email = {{ .email | trim }}
 {{- if and .personal $opPath }}
-    signingkey = {{ onepasswordRead "op://Personal/GitHub SSH Key/public key" "my.1password.ca" }}
+    signingkey = {{ onepasswordRead "op://Personal/GitHub SSH Key/public key" "my.1password.ca" | trim | quote }}
 {{- end }}
 
 [init]
@@ -265,11 +265,11 @@ home
 
 [credential "https://github.com"]
     helper =
-    helper = !{{ $ghPath }} auth git-credential
+    helper = !{{ $ghPath | quote }} auth git-credential
 
 [credential "https://gist.github.com"]
     helper =
-    helper = !{{ $ghPath }} auth git-credential
+    helper = !{{ $ghPath | quote }} auth git-credential
 {{- end }}
 
 [filter "lfs"]
@@ -380,7 +380,6 @@ brew "just"
 brew "lazygit"
 brew "neovim"
 brew "sesh"
-brew "stow"
 brew "tree-sitter-cli"
 brew "watchexec"
 
@@ -427,6 +426,7 @@ brew "terminal-notifier"
 brew "tlrc"
 
 # === TESTING ===
+brew "bats-core"
 brew "bats-core/bats-core/bats-assert"
 brew "bats-core/bats-core/bats-file"
 brew "bats-core/bats-core/bats-support"
@@ -434,10 +434,9 @@ brew "bats-core/bats-core/bats-support"
 # === CASKS - Base ===
 cask "1password"
 cask "1password-cli"
-cask "aerospace"
+cask "nikitabobko/tap/aerospace"
 cask "alfred"
 cask "appcleaner"
-cask "basictex"
 cask "bettertouchtool"
 cask "claude"
 cask "claude-code"
@@ -702,7 +701,7 @@ Git email address: 40779221+ewhanhan@users.noreply.github.com
 | ----- | ---- | -------- | ----- |
 | Taps  | 4    | —        | 4     |
 | Brews | 70   | —        | 70    |
-| Casks | 24   | 4        | 28    |
+| Casks | 23   | 4        | 27    |
 | MAS   | 3    | 5        | 8     |
 
 **Tool detection (gitconfig):**
