@@ -10,6 +10,8 @@ brew "actionlint"
 brew "bash"
 # Clone of cat(1) with syntax highlighting and Git integration
 brew "bat"
+# Bash Automated Testing System
+brew "bats-core"
 # Breadth-first version of find
 brew "bfs"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
@@ -149,13 +151,11 @@ cask "1password"
 # Command-line interface for 1Password
 cask "1password-cli"
 # AeroSpace is an i3-like tiling window manager for macOS
-cask "aerospace"
+cask "nikitabobko/tap/aerospace"
 # Application launcher and productivity software
 cask "alfred"
 # Application uninstaller
 cask "appcleaner"
-# Compact TeX distribution as alternative to the full TeX Live / MacTeX
-cask "basictex"
 # Tool to customise input devices and automate computer systems
 cask "bettertouchtool"
 # Anthropic's official Claude AI desktop app
@@ -212,6 +212,7 @@ vscode "bradlc.vscode-tailwindcss"
 vscode "charliermarsh.ruff"
 vscode "dbaeumer.vscode-eslint"
 vscode "donjayamanne.githistory"
+vscode "editorconfig.editorconfig"
 vscode "esbenp.prettier-vscode"
 vscode "firefox-devtools.vscode-firefox-debug"
 vscode "github.remotehub"
