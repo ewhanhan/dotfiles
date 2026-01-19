@@ -1,26 +1,67 @@
 # === LAZYGIT CONFIGURATION ===
 # https://github.com/jesseduffield/lazygit
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jesseduffield/lazygit/master/schema/config.json
 
+# === BEHAVIOR ===
 notARepository: 'quit'
-git:
-  overrideGpg: true
-  pagers:
-    - pager: delta --dark --paging=never --line-numbers
-    - pager: delta --dark --paging=never --line-numbers --side-by-side
+quitOnTopLevelReturn: true
+disableStartupPopups: true
+promptToReturnFromSubprocess: false
+
+# === GUI: Layout ===
 gui:
-  border: rounded
   nerdFontsVersion: '3'
+  filterMode: 'fuzzy'
+
+  # GUI: Chrome removal
   showBottomLine: false
   showCommandLog: false
   showListFooter: false
+  showPanelJumps: false
   showRandomTip: false
-os:
-  editPreset: 'nvim'
 
-promptToReturnFromSubprocess: false
-disableStartupPopups: true
+  # GUI: Information display
+  showBranchCommitHash: true
+  showDivergenceFromBaseBranch: 'arrowAndNumber'
 
+# === GIT ===
+git:
+  overrideGpg: true
+  parseEmoji: true
+  pagers:
+    - colorArg: always
+      pager: delta --dark --paging=never --line-numbers --hyperlinks --navigate
+    - colorArg: always
+      pager: delta --dark --paging=never --line-numbers --hyperlinks --navigate --side-by-side
+
+# === KEYBINDINGS ===
 keybinding:
   commits:
-    moveDownCommit: '<c-n>' # move commit down one
-    moveUpCommit: '<c-p>' # move commit up one
+    moveDownCommit: '<c-n>'
+    moveUpCommit: '<c-p>'
+
+# === CUSTOM COMMANDS ===
+customCommands:
+  - key: 'F'
+    context: 'localBranches'
+    command: 'git fetch --all --prune'
+    description: 'Fetch all + prune'
+    loadingText: 'Fetching...'
+
+  - key: 'P'
+    context: 'localBranches'
+    command: 'git push --force-with-lease'
+    description: 'Force push with lease'
+    loadingText: 'Pushing...'
+
+  - key: 'O'
+    context: 'commits'
+    command: 'gh browse {{.SelectedLocalCommit.Hash}}'
+    description: 'Open in browser'
+    loadingText: 'Opening...'
+
+  - key: 'Y'
+    context: 'commits'
+    command: 'printf %s "{{.SelectedLocalCommit.Hash}}" | pbcopy'
+    description: 'Copy commit hash'
+    loadingText: 'Copied!'
