@@ -16,6 +16,8 @@ brew "bats-core"
 brew "bfs"
 # Resource monitor. C++ version and continuation of bashtop and bpytop
 brew "btop"
+# Manage your dotfiles across multiple diverse machines, securely
+brew "chezmoi"
 # Cross-platform make
 brew "cmake"
 # Documentation for CMake
@@ -54,7 +56,7 @@ brew "grep"
 brew "hadolint"
 # Command-line benchmarking tool
 brew "hyperfine"
-# Tools and libraries to manipulate images in many formats
+# Tools and libraries to manipulate images in select formats
 brew "imagemagick"
 # Command-line pager for JSON data
 brew "jless"
@@ -171,8 +173,6 @@ cask "docker-desktop"
 # Web browser
 cask "firefox"
 cask "font-jetbrains-mono-nerd-font"
-cask "font-powerline-symbols"
-cask "font-symbols-only-nerd-font"
 # Terminal emulator that uses platform-native UI and GPU acceleration
 cask "ghostty"
 # Web browser
