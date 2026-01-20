@@ -34,14 +34,19 @@ for func in "${ZDOTDIR}"/.zsh/functions/*.zsh(N-.); source "${func}"
 # === ZSH-AUTOSUGGESTIONS ===
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 
-# === TERMTITLE ===
-# Sets terminal/tab title dynamically via Zim's termtitle module
+# === ZIM MODULE CONFIGURATION ===
+# Must be set before Zim init
+
+# Termtitle: sets terminal/tab title dynamically
 # - precmd:  runs before prompt  → shows last 2 path components (e.g., "nvim/lua")
 # - preexec: runs before command → shows path + command name (e.g., "nvim/lua | git")
 # Format: %2~ = last 2 dirs, ${${(Az)1}[1]} = first word of command (shell-parsed)
 zstyle ':zim:termtitle' hooks precmd preexec
 zstyle ':zim:termtitle:precmd' format '%2~'
 zstyle ':zim:termtitle:preexec' format '%2~ | ${${(Az)1}[1]}'
+
+# Completion: store dumpfile in XDG cache (not config)
+zstyle ':zim:completion' dumpfile "${XDG_CACHE_HOME}/zsh/zcompdump"
 
 # === ZIM FRAMEWORK ===
 # Install missing modules and update ${ZIM_HOME}/init.zsh if missing or outdated.
