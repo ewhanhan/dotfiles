@@ -4,6 +4,10 @@ if [[ -r "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" 
   source "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
+# === HISTORY ===
+# Set after /etc/zshrc which overrides HISTFILE on macOS
+HISTFILE="${XDG_STATE_HOME}/zsh/history"
+
 # === FZF CONFIGURATION ===
 # Must be set before Zim initializes the fzf module
 export FZF_DEFAULT_OPTS='
@@ -25,7 +29,7 @@ HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND='bg=166,fg=235,bold'
 HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='bg=124,fg=223,bold'
 
 # === CUSTOM FUNCTIONS ===
-for func in "${HOME}"/.zsh/functions/*.zsh(N-.); source "${func}"
+for func in "${ZDOTDIR}"/.zsh/functions/*.zsh(N-.); source "${func}"
 
 # === ZSH-AUTOSUGGESTIONS ===
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
@@ -41,8 +45,8 @@ zstyle ':zim:termtitle:preexec' format '%2~ | ${${(Az)1}[1]}'
 
 # === ZIM FRAMEWORK ===
 # Install missing modules and update ${ZIM_HOME}/init.zsh if missing or outdated.
-ZIM_HOME="${ZDOTDIR:-${HOME}}/.zim"
-if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}}/.zimrc}" ]]; then
+ZIM_HOME="${ZDOTDIR}/.zim"
+if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR}/.zimrc}" ]]; then
   source "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" init
 fi
 source "${ZIM_HOME}/init.zsh"
@@ -60,6 +64,7 @@ zstyle ':completion:*:git-checkout:*' sort false      # preserve git order
 zstyle ':completion:*:descriptions' format '[%d]'     # group headers
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS} # colorize files
 zstyle ':completion:*' menu no                        # let fzf-tab handle menu
+zstyle ':completion::complete:*' cache-path ${XDG_CACHE_HOME}/zsh/zcompcache
 
 # === FZF-TAB CONFIGURATION ===
 # Appearance
@@ -81,7 +86,7 @@ zstyle ':fzf-tab:complete:*' fzf-preview \
     HOMEBREW_COLOR=1 brew info "$word" 2>/dev/null
   elif [[ $group == "[parameter]" ]]; then
     val=$(printenv "$word" 2>/dev/null)
-    [[ -z $val ]] && val=$(zsh -c "source ~/.zshrc 2>/dev/null; print -r -- \"\${$word}\"" 2>/dev/null)
+    [[ -z $val ]] && val=$(zsh -c "source \${ZDOTDIR}/.zshrc 2>/dev/null; print -r -- \"\${$word}\"" 2>/dev/null)
     printf '"'"'$%s=%s\n'"'"' "$word" "$val"
   elif [[ $group == *command* || $group == *alias* || $group == *function* || $group == *builtin* ]]; then
     (out=$(tldr --color always "$word") 2>/dev/null && echo $out) || \
@@ -114,8 +119,8 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
 # === SOURCE FILES ===
 () {
   local files=(
-    "${HOME}/.zsh_aliases"
-    "${HOME}/.zsh_keybindings"
+    "${ZDOTDIR}/.zsh_aliases"
+    "${ZDOTDIR}/.zsh_keybindings"
     "${HOME}/.config/op/plugins.sh"
   )
   local f
@@ -133,7 +138,7 @@ if (( $+commands[fnm] )); then
 fi
 
 # === POWERLEVEL10K CONFIGURATION ===
-[[ -f "${HOME}/.p10k.zsh" ]] && source "${HOME}/.p10k.zsh"
+[[ -f "${ZDOTDIR}/.p10k.zsh" ]] && source "${ZDOTDIR}/.p10k.zsh"
 
 # === LOCAL OVERRIDES ===
-[[ -f "${HOME}/.zshrc.local" ]] && source "${HOME}/.zshrc.local"
+[[ -f "${ZDOTDIR}/.zshrc.local" ]] && source "${ZDOTDIR}/.zshrc.local"

@@ -18,7 +18,7 @@ comp-regen() {
   else
     for t in $__compgen_tools; do rm -f "$__compgen_dir/_$t"; done
   fi
-  rm -f "${ZDOTDIR:-$HOME}"/.zcompdump*
+  rm -f "${ZDOTDIR}"/.zcompdump*
   exec zsh
 }
 
