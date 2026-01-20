@@ -59,12 +59,6 @@ When `.personal` is true:
     autoCommit = false
 ```
 
-### `.chezmoiversion`
-
-```
-2.69.3
-```
-
 ### `.chezmoiroot`
 
 ```
@@ -73,6 +67,43 @@ home
 
 > **Note:** Points chezmoi to `home/` subdirectory as the source root. Repo-level files
 > (docs/, tests/, CLAUDE.md) stay at the actual repo root without being managed by chezmoi.
+
+### `.chezmoiversion` (repo root)
+
+```
+2.69.3
+```
+
+> **Note:** Must be at repo root (not inside `home/`) for older chezmoi versions to find it
+> when using `.chezmoiroot`. See [issue #1684](https://github.com/twpayne/chezmoi/issues/1684).
+
+### `install.sh` (repo root)
+
+Bootstrap script for fresh machine setup. POSIX-compliant, works without Homebrew.
+
+```sh
+#!/bin/sh
+set -eu
+
+if command -v chezmoi >/dev/null 2>&1; then
+  chezmoi=chezmoi
+else
+  bin_dir="${HOME}/.local/bin"
+  chezmoi="${bin_dir}/chezmoi"
+
+  if command -v curl >/dev/null 2>&1; then
+    sh -c "$(curl -fsSL https://get.chezmoi.io)" -- -b "${bin_dir}"
+  elif command -v wget >/dev/null 2>&1; then
+    sh -c "$(wget -qO- https://get.chezmoi.io)" -- -b "${bin_dir}"
+  else
+    echo "curl or wget is required" >&2
+    exit 1
+  fi
+fi
+
+script_dir="$(cd -P -- "$(dirname -- "$0")" && pwd -P)"
+exec "${chezmoi}" init --apply "--source=${script_dir}"
+```
 
 ### `.chezmoiexternal.toml`
 
@@ -351,6 +382,7 @@ brew "grep"
 brew "moreutils"
 
 # === SHELL & TERMINAL ===
+brew "chezmoi"
 brew "fzf"
 brew "tmux"
 brew "zoxide"
@@ -434,7 +466,6 @@ brew "bats-core/bats-core/bats-support"
 # === CASKS - Base ===
 cask "1password"
 cask "1password-cli"
-cask "nikitabobko/tap/aerospace"
 cask "alfred"
 cask "appcleaner"
 cask "bettertouchtool"
@@ -444,22 +475,20 @@ cask "devtunnel"
 cask "docker-desktop"
 cask "firefox"
 cask "font-jetbrains-mono-nerd-font"
-cask "font-powerline-symbols"
-cask "font-symbols-only-nerd-font"
 cask "ghostty"
 cask "google-chrome"
 cask "karabiner-elements"
-cask "nx-studio"
+cask "nikitabobko/tap/aerospace"
 cask "onyx"
-cask "protonvpn"
 cask "shottr"
 cask "visual-studio-code"
-cask "zed"
 
 {{ if .personal -}}
 # === CASKS - Personal ===
 cask "discord"
+cask "nx-studio"
 cask "obsidian"
+cask "protonvpn"
 cask "vlc"
 cask "whatsapp"
 {{- end }}
@@ -489,13 +518,39 @@ echo "Homebrew packages installed successfully!"
 ```bash
 #!/bin/bash
 set -euo pipefail
+
+echo "Configuring macOS defaults..."
+
+# Keyboard settings
 defaults write -g ApplePressAndHoldEnabled -bool false
 defaults write -g InitialKeyRepeat -int 15
 defaults write -g KeyRepeat -int 2
+
+# Finder settings
 defaults write com.apple.finder ShowPathbar -bool true
 defaults write com.apple.finder _FXShowPosixPathInTitle -bool true
+
+# Dock settings
 defaults write com.apple.dock autohide -bool true
+
+# Apply changes
 killall Dock Finder || true
+
+echo "macOS defaults configured successfully!"
+```
+
+### `.chezmoiscripts/run_onchange_after_set-origin-url.sh.tmpl`
+
+Switches remote to SSH on personal machines (runs only when `.personal` is true).
+
+```bash
+{{ if .personal -}}
+#!/bin/bash
+
+set -eufo pipefail
+
+git -C "${CHEZMOI_WORKING_TREE}" remote set-url origin git@github.com:ewhanhan/dotfiles.git
+{{ end -}}
 ```
 
 ---
@@ -530,9 +585,10 @@ mkdir home
 echo "home" > .chezmoiroot
 echo ".DS_Store" > .gitignore
 
-# 3. Create chezmoi config files (in home/)
+# 3. Create chezmoi config files
+#    - .chezmoiversion (repo root)
+#    - install.sh (repo root)
 #    - home/.chezmoi.toml.tmpl
-#    - home/.chezmoiversion
 #    - home/.chezmoiexternal.toml
 #    - home/.chezmoiignore.tmpl
 
@@ -617,18 +673,20 @@ chezmoi doctor
 ```
 ~/.local/share/chezmoi/
 ├── .chezmoiroot              # Contains "home" - points to source root
+├── .chezmoiversion           # Minimum chezmoi version (at repo root)
 ├── .gitignore                # Repo-level ignores (.DS_Store)
+├── install.sh                # Bootstrap script for fresh machines
 ├── CLAUDE.md                 # Project documentation
 ├── docs/                     # Migration docs, etc.
 ├── notes/                    # Style guides and reference docs
 ├── tests/                    # Bats test suite
 └── home/                     # Chezmoi source root (via .chezmoiroot)
     ├── .chezmoi.toml.tmpl
-    ├── .chezmoiversion
     ├── .chezmoiexternal.toml
     ├── .chezmoiignore.tmpl
     ├── .gitignore            # Deployed to $HOME/.gitignore
     ├── .chezmoiscripts/
+    │   ├── run_onchange_after_set-origin-url.sh.tmpl
     │   └── darwin/
     │       ├── run_onchange_before_install-packages.sh.tmpl
     │       └── run_once_after_macos-defaults.sh
@@ -682,8 +740,24 @@ chezmoi doctor
 
 ## New Machine Setup
 
+### Bootstrap (fresh macOS)
+
+```bash
+git clone https://github.com/ewhanhan/dotfiles.git ~/.local/share/chezmoi
+~/.local/share/chezmoi/install.sh
 ```
-$ chezmoi init
+
+This will:
+
+1. Install chezmoi (if not present)
+2. Prompt for configuration
+3. Install Homebrew and packages
+4. Apply all dotfiles
+5. Configure macOS defaults
+
+### Prompts
+
+```
 Is this a personal machine (y/n): y
 Git email address: 40779221+ewhanhan@users.noreply.github.com
 ```
@@ -700,8 +774,8 @@ Git email address: 40779221+ewhanhan@users.noreply.github.com
 | Type  | Base | Personal | Total |
 | ----- | ---- | -------- | ----- |
 | Taps  | 4    | —        | 4     |
-| Brews | 70   | —        | 70    |
-| Casks | 23   | 4        | 27    |
+| Brews | 71   | —        | 71    |
+| Casks | 18   | 6        | 24    |
 | MAS   | 3    | 5        | 8     |
 
 **Tool detection (gitconfig):**
@@ -720,10 +794,11 @@ Git email address: 40779221+ewhanhan@users.noreply.github.com
 
 - [ ] Create worktree: `git worktree add ~/.local/share/chezmoi chezmoi-migration`
 - [ ] Create `.chezmoiroot` with content `home`
+- [ ] Create `.chezmoiversion` at repo root
+- [ ] Create `install.sh` bootstrap script at repo root
 - [ ] Create `home/` directory for chezmoi source files
 - [ ] Create repo root `.gitignore` (for .DS_Store)
 - [ ] Create `home/.chezmoi.toml.tmpl`
-- [ ] Create `home/.chezmoiversion`
 - [ ] Create `home/.chezmoiexternal.toml`
 - [ ] Create `home/.chezmoiignore.tmpl`
 - [ ] Create `home/dot_gitconfig.tmpl`
