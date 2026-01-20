@@ -13,6 +13,10 @@ export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
 # === TMUX ===
 export TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME}/tmux/plugins"
 
+# === HOMEBREW ===
+export HOMEBREW_BUNDLE_FILE="${XDG_CONFIG_HOME}/homebrew/Brewfile"
+export HOMEBREW_ENV="${XDG_CONFIG_HOME}/homebrew/brew.env"
+
 # === BUN ===
 export BUN_INSTALL="${HOME}/.bun"
 
