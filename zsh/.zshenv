@@ -4,6 +4,12 @@ export XDG_CONFIG_HOME="${HOME}/.config"
 export XDG_DATA_HOME="${HOME}/.local/share"
 export XDG_STATE_HOME="${HOME}/.local/state"
 
+# === ZSH CONFIGURATION ===
+export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
+
+# Ensure XDG state directory exists for history (set in .zshrc after /etc/zshrc)
+[[ -d "${XDG_STATE_HOME}/zsh" ]] || mkdir -p "${XDG_STATE_HOME}/zsh"
+
 # === TMUX ===
 export TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME}/tmux/plugins"
 
