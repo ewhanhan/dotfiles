@@ -29,7 +29,7 @@ HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND='bg=166,fg=235,bold'
 HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='bg=124,fg=223,bold'
 
 # === CUSTOM FUNCTIONS ===
-for func in "${ZDOTDIR}"/.zsh/functions/*.zsh(N-.); source "${func}"
+for func in "${XDG_DATA_HOME}"/zsh/functions/*.zsh(N-.); source "${func}"
 
 # === ZSH-AUTOSUGGESTIONS ===
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
