@@ -9,7 +9,7 @@
 #   comp-regen <tool>   - Force regenerate specific tool (e.g., comp-regen pnpm)
 #
 
-typeset -g __compgen_dir="${0:A:h}"
+typeset -g __compgen_dir="${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/completions"
 typeset -g -a __compgen_tools=(pnpm)
 
 comp-regen() {
@@ -18,7 +18,7 @@ comp-regen() {
   else
     for t in $__compgen_tools; do rm -f "$__compgen_dir/_$t"; done
   fi
-  rm -f "${ZDOTDIR:-$HOME}"/.zcompdump*
+  rm -f "${XDG_CACHE_HOME:-${HOME}/.cache}/zsh"/zcompdump*
   exec zsh
 }
 
@@ -45,4 +45,4 @@ comp-regen() {
       fi
     fi
   done
-} ${0:h}
+} "${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/completions"

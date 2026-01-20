@@ -7,8 +7,10 @@ export XDG_STATE_HOME="${HOME}/.local/state"
 # === ZSH CONFIGURATION ===
 export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
 
-# Ensure XDG state directory exists for history (set in .zshrc after /etc/zshrc)
+# Ensure XDG directories exist
 [[ -d "${XDG_STATE_HOME}/zsh" ]] || mkdir -p "${XDG_STATE_HOME}/zsh"
+[[ -d "${XDG_DATA_HOME}/zsh" ]] || mkdir -p "${XDG_DATA_HOME}/zsh"
+[[ -d "${XDG_CACHE_HOME}/zsh/completions" ]] || mkdir -p "${XDG_CACHE_HOME}/zsh/completions"
 
 # === TMUX ===
 export TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME}/tmux/plugins"
