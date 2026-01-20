@@ -1,0 +1,140 @@
+# Homebrew packages for macOS
+# Data-driven pattern: https://www.chezmoi.io/reference/special-directories/chezmoidata/
+
+[darwin.base]
+taps = [
+  "bats-core/bats-core",
+  "buo/cask-upgrade",
+  "nikitabobko/tap",
+  "oven-sh/bun",
+]
+
+brews = [
+  "actionlint",
+  "bash",
+  "bat",
+  "bats-core",
+  "bats-core/bats-core/bats-assert",
+  "bats-core/bats-core/bats-file",
+  "bats-core/bats-core/bats-support",
+  "bfs",
+  "btop",
+  "chezmoi",
+  "cmake",
+  "cmake-docs",
+  "cocoapods",
+  "coreutils",
+  "eza",
+  "fd",
+  "findutils",
+  "fnm",
+  "fzf",
+  "gawk",
+  "gh",
+  "git",
+  "git-delta",
+  "gitleaks",
+  "gnu-sed",
+  "go",
+  "grep",
+  "hadolint",
+  "hyperfine",
+  "imagemagick",
+  "jless",
+  "jq",
+  "just",
+  "lazygit",
+  "lua",
+  "luarocks",
+  "markdownlint-cli2",
+  "mas",
+  "moreutils",
+  "ncdu",
+  "neovim",
+  "node",
+  "npm-check-updates",
+  "oven-sh/bun/bun",
+  "poppler",
+  "resvg",
+  "ripgrep",
+  "rsync",
+  "rust",
+  "rustup",
+  "sd",
+  "selene",
+  "sesh",
+  "sevenzip",
+  "shellcheck",
+  "shfmt",
+  "stylua",
+  "taplo",
+  "terminal-notifier",
+  "tlrc",
+  "tmux",
+  "tree",
+  "tree-sitter-cli",
+  "uv",
+  "watchexec",
+  "yamlfmt",
+  "yamllint",
+  "yazi",
+  "yq",
+  "zimfw",
+  "zoxide",
+]
+
+casks = [
+  "1password",
+  "1password-cli",
+  "alfred",
+  "appcleaner",
+  "bettertouchtool",
+  "claude",
+  "claude-code",
+  "devtunnel",
+  "docker-desktop",
+  "firefox",
+  "font-jetbrains-mono-nerd-font",
+  "ghostty",
+  "google-chrome",
+  "karabiner-elements",
+  "nikitabobko/tap/aerospace",
+  "onyx",
+  "shottr",
+  "visual-studio-code",
+]
+
+[[darwin.base.mas]]
+name = "1Password for Safari"
+id = 1569813296
+
+[[darwin.base.mas]]
+name = "Amphetamine"
+id = 937984704
+
+[[darwin.base.mas]]
+name = "Velja"
+id = 1607635845
+
+[darwin.personal]
+casks = ["discord", "nx-studio", "obsidian", "protonvpn", "vlc", "whatsapp"]
+
+[[darwin.personal.mas]]
+name = "DaVinci Resolve"
+id = 571213070
+
+[[darwin.personal.mas]]
+name = "Refined GitHub"
+id = 1519867270
+
+[[darwin.personal.mas]]
+name = "Sink It"
+id = 6449873635
+
+[[darwin.personal.mas]]
+name = "uBlock Origin Lite"
+id = 6745342698
+
+[[darwin.personal.mas]]
+name = "Xcode"
+id = 497799835

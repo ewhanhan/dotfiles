@@ -7,146 +7,31 @@ if ! command -v brew &>/dev/null; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 
-brew bundle --no-lock --file=/dev/stdin <<EOF
-tap "bats-core/bats-core"
-tap "buo/cask-upgrade"
-tap "nikitabobko/tap"
-tap "oven-sh/bun"
-
-# === CORE TOOLS ===
-brew "bash"
-brew "coreutils"
-brew "findutils"
-brew "gnu-sed"
-brew "gawk"
-brew "grep"
-brew "moreutils"
-
-# === SHELL & TERMINAL ===
-brew "chezmoi"
-brew "fzf"
-brew "tmux"
-brew "zoxide"
-brew "zimfw"
-
-# === FILE MANAGEMENT ===
-brew "bat"
-brew "eza"
-brew "fd"
-brew "bfs"
-brew "ncdu"
-brew "ripgrep"
-brew "rsync"
-brew "sevenzip"
-brew "tree"
-brew "yazi"
-
-# === DEVELOPMENT - General ===
-brew "cmake"
-brew "cmake-docs"
-brew "gh"
-brew "git"
-brew "git-delta"
-brew "gitleaks"
-brew "hyperfine"
-brew "just"
-brew "lazygit"
-brew "neovim"
-brew "sesh"
-brew "tree-sitter-cli"
-brew "watchexec"
-
-# === DEVELOPMENT - Languages ===
-brew "fnm"
-brew "node"
-brew "go"
-brew "lua"
-brew "luarocks"
-brew "rust"
-brew "rustup"
-brew "uv"
-brew "oven-sh/bun/bun"
-
-# === DEVELOPMENT - Node.js ===
-brew "npm-check-updates"
-
-# === LINTING & FORMATTING ===
-brew "actionlint"
-brew "hadolint"
-brew "markdownlint-cli2"
-brew "selene"
-brew "shellcheck"
-brew "shfmt"
-brew "stylua"
-brew "taplo"
-brew "yamlfmt"
-brew "yamllint"
-
-# === DATA PROCESSING ===
-brew "imagemagick"
-brew "jless"
-brew "jq"
-brew "poppler"
-brew "resvg"
-brew "sd"
-brew "yq"
-
-# === SYSTEM UTILITIES ===
-brew "btop"
-brew "cocoapods"
-brew "mas"
-brew "terminal-notifier"
-brew "tlrc"
-
-# === TESTING ===
-brew "bats-core"
-brew "bats-core/bats-core/bats-assert"
-brew "bats-core/bats-core/bats-file"
-brew "bats-core/bats-core/bats-support"
-
-# === CASKS - Base ===
-cask "1password"
-cask "1password-cli"
-cask "alfred"
-cask "appcleaner"
-cask "bettertouchtool"
-cask "claude"
-cask "claude-code"
-cask "devtunnel"
-cask "docker-desktop"
-cask "firefox"
-cask "font-jetbrains-mono-nerd-font"
-cask "ghostty"
-cask "google-chrome"
-cask "karabiner-elements"
-cask "nikitabobko/tap/aerospace"
-cask "onyx"
-cask "shottr"
-cask "visual-studio-code"
-
-{{ if .personal -}}
-# === CASKS - Personal ===
-cask "discord"
-cask "nx-studio"
-cask "obsidian"
-cask "protonvpn"
-cask "vlc"
-cask "whatsapp"
+{{- if not .darwin.base.brews }}
+{{ fail "packages.toml: .darwin.base.brews is empty or missing" }}
 {{- end }}
 
-# === MAS - Base ===
-mas "1Password for Safari", id: 1569813296
-mas "Amphetamine", id: 937984704
-mas "Velja", id: 1607635845
-
-{{ if .personal -}}
-# === MAS - Personal ===
-mas "DaVinci Resolve", id: 571213070
-mas "Refined GitHub", id: 1519867270
-mas "Sink It", id: 6449873635
-mas "uBlock Origin Lite", id: 6745342698
-mas "Xcode", id: 497799835
+brew bundle --no-lock --file=/dev/stdin <<EOF
+{{ range .darwin.base.taps -}}
+tap {{ . | quote }}
+{{ end }}
+{{ range .darwin.base.brews -}}
+brew {{ . | quote }}
+{{ end }}
+{{ range .darwin.base.casks -}}
+cask {{ . | quote }}
+{{ end }}
+{{ range .darwin.base.mas -}}
+mas {{ .name | quote }}, id: {{ .id }}
+{{ end }}
+{{- if .personal }}
+{{ range .darwin.personal.casks -}}
+cask {{ . | quote }}
+{{ end }}
+{{ range .darwin.personal.mas -}}
+mas {{ .name | quote }}, id: {{ .id }}
+{{ end }}
 {{- end }}
 EOF
 
-echo "Homebrew packages installed successfully!"
+echo "Package installation complete. Run 'brew bundle check' to verify."
