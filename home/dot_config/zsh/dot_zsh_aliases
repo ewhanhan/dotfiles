@@ -67,7 +67,7 @@ alias macU='softwareupdate -i -a --no-scan --agree-to-license'
 is-callable brew && {
   alias buz='brew uninstall --zap'
   alias brewup='brew update; brew upgrade; brew cu -a -y --no-quarantine --cleanup; brew autoremove; brew cleanup --prune=all; brew doctor;'
-  alias brewdump='brew bundle dump --file=/tmp/Brewfile.dump --force --describe && echo "Dumped to /tmp/Brewfile.dump"'
+  alias brewdump='brew bundle dump --global --force --describe'
 }
 
 # Cache management
@@ -86,9 +86,9 @@ alias ${gprefix}='git'
 is-callable tmux && {
   alias tmuxS='tmux source-file ~/.config/tmux/tmux.conf'
   local tpmPrefix="tpm"
-  alias ${tpmPrefix}I='~/.config/tmux/plugins/tpm/bin/install_plugins'
-  alias ${tpmPrefix}C='~/.config/tmux/plugins/tpm/bin/clean_plugins'
-  alias ${tpmPrefix}U='~/.config/tmux/plugins/tpm/bin/update_plugins all'
+  alias ${tpmPrefix}I="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/install_plugins"
+  alias ${tpmPrefix}C="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/clean_plugins"
+  alias ${tpmPrefix}U="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins all"
 }
 
 # === NODE.JS & NPM ===
