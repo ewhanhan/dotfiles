@@ -18,3 +18,7 @@ keybind = command+digit_6=text:\x01\x36
 keybind = command+digit_7=text:\x01\x37
 keybind = command+digit_8=text:\x01\x38
 keybind = command+digit_9=text:\x01\x39
+
+# CMD+D splits right, CMD+Shift+D splits down (mirrors tmux prefix+| and prefix+-)
+keybind = command+d=text:\x01\x7c
+keybind = command+shift+d=text:\x01\x2d
