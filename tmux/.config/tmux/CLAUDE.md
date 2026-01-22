@@ -68,16 +68,16 @@ tmux show-options -g mode-keys    # Verify vi mode
 
 ## Plugin Ecosystem
 
-| Plugin                | Source                               | Purpose                     |
-| --------------------- | ------------------------------------ | --------------------------- |
-| TPM                   | `tmux-plugins/tpm`                   | Plugin manager (Homebrew)   |
-| smart-splits.nvim     | `mrjones2014/smart-splits.nvim`      | Vim/tmux navigation         |
-| tmux-gruvbox          | `egel/tmux-gruvbox`                  | Gruvbox theme               |
-| tmux-prefix-highlight | `tmux-plugins/tmux-prefix-highlight` | Mode indicator in statusbar |
+| Plugin            | Source                          | Purpose               |
+| ----------------- | ------------------------------- | --------------------- |
+| TPM               | `tmux-plugins/tpm`              | Plugin manager        |
+| smart-splits.nvim | `mrjones2014/smart-splits.nvim` | Vim/tmux navigation   |
+| tmux-gruvbox      | `ewhanhan/tmux-gruvbox`         | Gruvbox theme         |
+| tmux-cpu          | `tmux-plugins/tmux-cpu`         | CPU/memory status bar |
 
 **Config:** `@tmux-gruvbox-statusbar-alpha 'true'` for transparent statusbar
 
-**TPM Path:** `/opt/homebrew/opt/tpm/share/tpm/tpm`
+**TPM Path:** `~/.config/tmux/plugins/tpm` (via `$TMUX_PLUGIN_MANAGER_PATH`)
 
 ## Development Guidelines
 
@@ -107,7 +107,7 @@ Use intuitive symbols: `|`/`-` for splits match visual result.
 
 | Issue               | Check                                                  |
 | ------------------- | ------------------------------------------------------ |
-| Plugins not loading | `ls /opt/homebrew/opt/tpm/share/tpm/tpm`               |
+| Plugins not loading | `ls ~/.config/tmux/plugins/tpm/tpm`                    |
 | Keys not working    | `tmux list-keys` for conflicts                         |
 | Copy broken         | Verify terminal supports OSC 52, check `set-clipboard` |
 
@@ -115,8 +115,8 @@ Use intuitive symbols: `|`/`-` for splits match visual result.
 
 **Requirements:**
 
-- macOS with Homebrew
-- TPM: `brew install tpm`
+- macOS
+- TPM: `git clone https://github.com/tmux-plugins/tpm ~/.config/tmux/plugins/tpm`
 - Ghostty terminal (RGB colors, hyperlinks)
 - Neovim with smart-splits (optional, for unified nav)
 

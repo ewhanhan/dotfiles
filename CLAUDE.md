@@ -36,7 +36,7 @@ Ghostty (terminal) → Tmux (multiplexer) → Neovim (editor)
 **Plugin Ecosystems:**
 
 - Zsh: Zim framework (`.zimrc`) - manages shell modules
-- Tmux: TPM at `/opt/homebrew/opt/tpm` - manages plugins
+- Tmux: TPM at `~/.config/tmux/plugins/tpm` - manages plugins
 - Neovim: Lazy.nvim (LazyVim distro) - git submodule at `nvim/.config/nvim/`
 
 **Configuration Patterns:**
