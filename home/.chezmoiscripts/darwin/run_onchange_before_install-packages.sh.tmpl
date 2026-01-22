@@ -11,7 +11,7 @@ fi
 {{ fail "packages.toml: .darwin.base.brews is empty or missing" }}
 {{- end }}
 
-brew bundle --no-lock --file=/dev/stdin <<EOF
+brew bundle --file=- <<EOF
 {{ range .darwin.base.taps -}}
 tap {{ . | quote }}
 {{ end }}
