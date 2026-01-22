@@ -35,8 +35,9 @@ zmodule romkatv/powerlevel10k --use degit
 # Completion
 #
 
-# User completions (auto-regenerated on version change)
+# User completions (includes init.zsh module)
 zmodule ${XDG_DATA_HOME}/zsh/completions --fpath . --source init.zsh
+# Auto-generated completions cache
 zmodule ${XDG_CACHE_HOME}/zsh/completions --fpath .
 
 zmodule zsh-users/zsh-completions --fpath src

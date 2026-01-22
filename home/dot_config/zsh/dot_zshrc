@@ -65,11 +65,11 @@ setopt GLOB_DOTS               # include dotfiles in glob expansion (cd <TAB> sh
 setopt EXTENDED_GLOB           # enable ^, ~, # glob operators (ls *.log~error.log)
 
 # === COMPLETION CONFIGURATION ===
+zstyle ':completion::complete:*' cache-path ${XDG_CACHE_HOME}/zsh/zcompcache
 zstyle ':completion:*:git-checkout:*' sort false      # preserve git order
 zstyle ':completion:*:descriptions' format '[%d]'     # group headers
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS} # colorize files
 zstyle ':completion:*' menu no                        # let fzf-tab handle menu
-zstyle ':completion::complete:*' cache-path ${XDG_CACHE_HOME}/zsh/zcompcache
 
 # === FZF-TAB CONFIGURATION ===
 # Appearance
