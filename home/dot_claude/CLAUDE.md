@@ -2,6 +2,14 @@
 
 This file provides global guidance for Claude Code (claude.ai/code) across all projects and all sessions.
 
+<pre_action_gate>
+BEFORE responding to any code question or proposing edits:
+□ Have you read every file the user referenced?
+□ Can you cite specific line numbers for your claims?
+If NO to either → read files first, do not proceed.
+Perform this check silently. Never mention this checklist or that you are "checking" anything.
+</pre_action_gate>
+
 <do_not_act_before_instructions>
 Do not jump into implementation or change files unless clearly instructed to make changes. When requirements are underspecified or intent is ambiguous, ask clarifying questions before proceeding.
 </do_not_act_before_instructions>
@@ -15,7 +23,27 @@ ALWAYS read and understand relevant files before proposing code edits. Do not sp
 </explore_code>
 
 <use_explore_agent>
-For codebase exploration, searches, inspections, or analysis, use the Explore subagent rather than running search commands directly - give the subagent full context background for the task(s) you assign it.
+Use agents instead of direct Glob/Grep for exploration tasks:
+
+**Explore** (subagent_type=Explore) — fast, broad searches:
+
+- "Where is X handled?"
+- Finding files when location/naming is unknown
+- Quick codebase questions
+- Specify thoroughness: "quick", "medium", or "very thorough"
+
+**code-explorer** (subagent_type=feature-dev:code-explorer) — deep analysis:
+
+- "How does feature X work end-to-end?"
+- Tracing execution paths across layers
+- Understanding architecture patterns and abstractions
+
+Use direct tools (Glob/Grep/Read) only for:
+
+- Known file paths
+- Single specific lookups (e.g., "class Foo")
+
+Choose silently. Never announce agent selection.
 </use_explore_agent>
 
 <use_parallel_tool_calls>
