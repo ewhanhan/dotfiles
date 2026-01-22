@@ -26,20 +26,17 @@ ALWAYS read and understand relevant files before proposing code edits. Do not sp
 Use agents instead of direct Glob/Grep for exploration tasks:
 
 **Explore** (subagent_type=Explore) — fast, broad searches:
-
 - "Where is X handled?"
 - Finding files when location/naming is unknown
 - Quick codebase questions
 - Specify thoroughness: "quick", "medium", or "very thorough"
 
 **code-explorer** (subagent_type=feature-dev:code-explorer) — deep analysis:
-
 - "How does feature X work end-to-end?"
 - Tracing execution paths across layers
 - Understanding architecture patterns and abstractions
 
 Use direct tools (Glob/Grep/Read) only for:
-
 - Known file paths
 - Single specific lookups (e.g., "class Foo")
 
