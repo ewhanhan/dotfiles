@@ -21,6 +21,18 @@ export BUN_INSTALL="${HOME}/.bun"
 # === PNPM ===
 export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
 
+# === RUST ===
+export CARGO_HOME="${XDG_DATA_HOME}/cargo"
+export RUSTUP_HOME="${XDG_DATA_HOME}/rustup"
+
+# === GO ===
+export GOPATH="${XDG_DATA_HOME}/go"
+
+# === NODE ===
+export NODE_REPL_HISTORY="${XDG_STATE_HOME}/node_repl_history"
+export NPM_CONFIG_CACHE="${XDG_CACHE_HOME}/npm"
+export NPM_CONFIG_USERCONFIG="${XDG_CONFIG_HOME}/npm/npmrc"
+
 # === EDITORS ===
 export VISUAL="nvim"
 export EDITOR="nvim"
@@ -30,6 +42,7 @@ path=(
   "${HOME}/.local/bin"(N/)
   "${BUN_INSTALL}/bin"(N/)
   "${PNPM_HOME}"(N/)
-  "${HOME}/go/bin"(N/)
+  "${CARGO_HOME}/bin"(N/)
+  "${GOPATH}/bin"(N/)
   ${path}
 )
