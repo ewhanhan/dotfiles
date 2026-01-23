@@ -86,7 +86,6 @@ brews = [
 casks = [
   "1password",
   "1password-cli",
-  "alfred",
   "appcleaner",
   "bettertouchtool",
   "claude",
@@ -100,7 +99,6 @@ casks = [
   "karabiner-elements",
   "nikitabobko/tap/aerospace",
   "onyx",
-  "shottr",
   "visual-studio-code",
 ]
 
@@ -117,7 +115,22 @@ name = "Velja"
 id = 1607635845
 
 [darwin.personal]
-casks = ["discord", "nx-studio", "obsidian", "protonvpn", "vlc", "whatsapp"]
+casks = [
+  "alfred",
+  "discord",
+  "nx-studio",
+  "obsidian",
+  "protonvpn",
+  "shottr",
+  "vlc",
+  "whatsapp",
+]
+
+[darwin.work]
+casks = [
+  "raycast",
+  # Add other work-specific apps here
+]
 
 [[darwin.personal.mas]]
 name = "DaVinci Resolve"

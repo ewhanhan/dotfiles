@@ -31,6 +31,10 @@ cask {{ . | quote }}
 {{ range .darwin.personal.mas -}}
 mas {{ .name | quote }}, id: {{ .id }}
 {{ end }}
+{{- else }}
+{{ range .darwin.work.casks -}}
+cask {{ . | quote }}
+{{ end }}
 {{- end }}
 EOF
 
