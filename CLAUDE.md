@@ -2,28 +2,35 @@
 
 ## Project Overview
 
-dotfiles repository using **GNU Stow** for symlink management. Each tool's configuration lives in its own directory (e.g., `zsh/`, `nvim/`, `tmux/`) and gets symlinked to the home directory when installed. Modular design enables selective installation and easy maintenance.
+dotfiles repository using **chezmoi** for configuration management. Source files live in `~/.local/share/chezmoi/home/` and are applied to `$HOME` via `chezmoi apply`. Supports templating, conditional configs, and automated setup scripts.
 
 ## Repository Structure
 
-Each directory maps to `$HOME` via Stow. Two patterns:
-
 ```
-~/.dotfiles/
-├── zsh/                      # Home-level dotfiles (.zshrc, .zsh_aliases)
-├── git/                      # XDG: .config/git/
-├── ghostty/                  # XDG: .config/ghostty/
-├── tmux/                     # XDG: .config/tmux/
-├── nvim/                     # Git submodule → .config/nvim/ (LazyVim)
-├── aerospace/                # XDG: .config/aerospace/
-├── yazi/, lazygit/, karabiner/, starship/, sesh/  # XDG pattern
-└── homebrew/                 # Brewfile
+~/.local/share/chezmoi/
+├── .chezmoiroot              # Points to home/ as source root
+├── .chezmoiversion           # Minimum chezmoi version
+├── install.sh                # Bootstrap script for fresh machines
+├── CLAUDE.md                 # This file
+├── docs/                     # Migration docs
+├── notes/                    # Style guides
+├── tests/                    # Bats test suite
+└── home/                     # Chezmoi source root
+    ├── .chezmoi.toml.tmpl    # Config with prompts (personal, email)
+    ├── .chezmoiexternal.toml # External repos (nvim)
+    ├── .chezmoiignore.tmpl   # Ignored files
+    ├── .chezmoidata/         # Data files (packages.toml)
+    ├── .chezmoiscripts/      # Setup scripts (brew, macos defaults)
+    ├── dot_config/           # XDG configs → ~/.config/
+    ├── dot_local/            # Local files → ~/.local/
+    ├── dot_claude/           # Claude Code → ~/.claude/
+    └── dot_*                 # Home-level dotfiles
 ```
 
 ### Sub-directory Documentation
 
-- **Tmux**: `tmux/.config/tmux/CLAUDE.md`
-- **Neovim**: `nvim/.config/nvim/CLAUDE.md`
+- **Tmux**: `home/dot_config/tmux/` (TPM auto-installs on first run)
+- **Neovim**: External git-repo via `.chezmoiexternal.toml`
 
 ## Repository Architecture
 
@@ -36,44 +43,48 @@ Ghostty (terminal) → Tmux (multiplexer) → Neovim (editor)
 **Plugin Ecosystems:**
 
 - Zsh: Zim framework (`.zimrc`) - manages shell modules
-- Tmux: TPM at `/opt/homebrew/opt/tpm` - manages plugins
-- Neovim: Lazy.nvim (LazyVim distro) - git submodule at `nvim/.config/nvim/`
+- Tmux: TPM at `~/.config/tmux/plugins/tpm` - auto-bootstraps
+- Neovim: Lazy.nvim (LazyVim distro) - external git-repo
 
 **Configuration Patterns:**
 
-- Home-level: Files like `.zshrc` live directly under tool directory
-- XDG pattern: Files under `.config/` subdirectory (aerospace, yazi, lazygit)
+- XDG compliance: ZDOTDIR at `~/.config/zsh/`
+- Templating: `.tmpl` files for conditional configs
+- Data-driven: Homebrew packages in `.chezmoidata/packages.toml`
 
 ## Technology Stack
 
-| Layer       | Tool                 | Config Location                  |
-| ----------- | -------------------- | -------------------------------- |
-| Shell       | Zsh + Zim + Starship | `zsh/`, `starship/`              |
-| Terminal    | Ghostty              | `ghostty/.config/ghostty/`       |
-| Multiplexer | Tmux + TPM           | `tmux/.config/tmux/`             |
-| Editor      | Neovim (LazyVim)     | `nvim/.config/nvim/` (submodule) |
-| Packages    | Homebrew             | `homebrew/Brewfile`              |
+| Layer       | Tool             | Source Location                    |
+| ----------- | ---------------- | ---------------------------------- |
+| Shell       | Zsh + Zim        | `home/dot_config/zsh/`             |
+| Terminal    | Ghostty          | `home/dot_config/ghostty/`         |
+| Multiplexer | Tmux + TPM       | `home/dot_config/tmux/`            |
+| Editor      | Neovim (LazyVim) | `.chezmoiexternal.toml` (git-repo) |
+| Packages    | Homebrew         | `.chezmoidata/packages.toml`       |
 
 ## Development Commands
 
-**Stow Operations** (run from `~/.dotfiles/`):
+**Chezmoi Operations:**
 
 ```bash
-stow <package>      # Install (e.g., stow zsh)
-stow -R <package>   # Restow (refresh symlinks)
-stow -D <package>   # Uninstall package
-stow */             # Install all packages
+chezmoi apply           # Apply all changes
+chezmoi apply -v        # Apply with verbose output
+chezmoi diff            # Preview changes before applying
+chezmoi edit <file>     # Edit source file
+chezmoi add <file>      # Add file to chezmoi
+chezmoi re-add <file>   # Re-add modified file
+chezmoi doctor          # Health check
 ```
 
 **Validation & Formatting:**
 
 ```bash
 shellcheck --shell=bash <script>  # Lint bash/zsh scripts
-shfmt -i 2 -ci -bn -w <script>  # Format shell scripts
-selene <lua-file>     # Lint Lua configs
-stylua <lua-file>     # Format Lua configs
-taplo fmt <toml-file> # Format TOML configs
-markdownlint-cli2 --config ~/.markdownlint-cli2.jsonc --fix <md-file>  # Lint Markdown
+shfmt -i 2 -ci -bn -w <script>    # Format shell scripts
+selene <lua-file>                 # Lint Lua configs
+stylua <lua-file>                 # Format Lua configs
+taplo fmt <toml-file>             # Format TOML configs
+markdownlint-cli2 --fix <md-file> # Lint Markdown
 ```
 
 ## Development Guidelines
@@ -82,9 +93,9 @@ markdownlint-cli2 --config ~/.markdownlint-cli2.jsonc --fix <md-file>  # Lint Ma
 
 Changes to one tool may break others. Test these workflows:
 
-- WezTerm → Tmux (pane navigation)
+- Ghostty → Tmux (pane navigation, splits)
 - Tmux → Neovim (smart-splits)
-- Starship prompt in tmux
+- Shell startup (ZDOTDIR, Zim initialization)
 
 ### Section Header Format
 
@@ -100,11 +111,17 @@ Config files use ASCII section headers:
 
 **Requirements:** macOS with Homebrew installed
 
-**Initial Setup:**
+**Fresh Machine Setup:**
 
 ```bash
-brew bundle --file=~/.dotfiles/homebrew/Brewfile
-cd ~/.dotfiles && stow */
+git clone https://github.com/ewhanhan/dotfiles.git ~/.local/share/chezmoi
+~/.local/share/chezmoi/install.sh
+```
+
+**Existing Machine:**
+
+```bash
+chezmoi init --apply
 ```
 
 ## General Coding Guidelines
