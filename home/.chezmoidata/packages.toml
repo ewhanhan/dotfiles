@@ -94,7 +94,7 @@ casks = [
   "docker-desktop",
   "firefox",
   "font-jetbrains-mono-nerd-font",
-  "ghostty",
+  "ghostty@tip",
   "google-chrome",
   "karabiner-elements",
   "nikitabobko/tap/aerospace",
