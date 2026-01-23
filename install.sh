@@ -18,4 +18,4 @@ else
 fi
 
 script_dir="$(cd -P -- "$(dirname -- "$0")" && pwd -P)"
-exec "${chezmoi}" init --apply "--source=${script_dir}"
+exec "${chezmoi}" init --apply --include=externals "--source=${script_dir}"
