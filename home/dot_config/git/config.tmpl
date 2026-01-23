@@ -5,7 +5,7 @@
 [user]
     name = ewhanhan
     email = {{ .email | trim }}
-{{- if and .personal $opPath }}
+{{- if $opPath }}
     signingkey = {{ onepasswordRead "op://Personal/GitHub SSH Key/public key" "my.1password.ca" | trim | quote }}
 {{- end }}
 
@@ -22,7 +22,7 @@
 [gpg]
     format = ssh
 
-{{- if and .personal $opPath }}
+{{- if $opPath }}
 {{-   if eq .chezmoi.os "darwin" }}
 
 [gpg "ssh"]
