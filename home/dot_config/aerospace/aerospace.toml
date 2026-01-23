@@ -39,10 +39,6 @@ outer.right = 10
 alt-enter = 'exec-and-forget open -a /Applications/WezTerm.app'
 cmd-alt-ctrl-shift-t = 'exec-and-forget osascript -e "tell application \"System Events\" to tell process \"WezTerm\" to set frontmost to true" || open -a /Applications/WezTerm.app'
 
-# Disable macOS shortcuts
-cmd-h = []
-cmd-alt-h = []
-
 # Layout toggle
 alt-ctrl-shift-slash = 'layout tiles horizontal vertical'
 alt-ctrl-shift-comma = 'layout accordion horizontal vertical'
