@@ -1,7 +1,12 @@
 # === SHELL & EDITOR CONFIGURATION ===
 
 # Framework and tool management
-is-callable zimfw && alias zimU='zimfw install -v; zimfw uninstall -v; zimfw update -v; zimfw upgrade -v'
+is-callable zimfw && zimU() {
+  zimfw install -v
+  zimfw uninstall -v
+  zimfw update -v
+  zimfw upgrade -v
+}
 
 # Editor aliases
 is-callable nvim && {
@@ -12,7 +17,6 @@ is-callable nvim && {
 is-callable code && alias codeU='code --update-extensions'
 
 # Shell utilities
-alias EDITOR='vim'
 alias c='clear'
 alias s="exec $SHELL -l"
 
@@ -79,16 +83,14 @@ alias cacheS='du -sh ~/Library/Caches'
 # Git tools
 is-callable lazygit && alias lg='lazygit'
 
-local gprefix="g"
-alias ${gprefix}='git'
+alias g='git'
 
 # tmux and plugin management
 is-callable tmux && {
   alias tmuxS='tmux source-file ~/.config/tmux/tmux.conf'
-  local tpmPrefix="tpm"
-  alias ${tpmPrefix}I="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/install_plugins"
-  alias ${tpmPrefix}C="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/clean_plugins"
-  alias ${tpmPrefix}U="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins all"
+  alias tpmI="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/install_plugins"
+  alias tpmC="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/clean_plugins"
+  alias tpmU="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins all"
 }
 
 # === NODE.JS & NPM ===
