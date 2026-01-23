@@ -1,1 +1,3 @@
 fund=false
+state-dir=${XDG_STATE_HOME}/pnpm-state
+store-dir=${XDG_DATA_HOME}/pnpm-store
