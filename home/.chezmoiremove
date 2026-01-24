@@ -3,3 +3,4 @@
 # Remove entries once propagated to all machines
 
 .prettierrc.toml
+.yamlfmt.yml
