@@ -32,19 +32,15 @@ windows = ["git"]
 
 [[session]]
 name = "zsh config"
-path = "~/.config/zsh"
+path = "~/.local/share/chezmoi/home/dot_config/zsh"
 
 [[session]]
 name = "tmux config"
-path = "~/.config/tmux"
-
-[[session]]
-name = "wezterm config"
-path = "~/.config/wezterm"
+path = "~/.local/share/chezmoi/home/dot_config/tmux"
 
 [[session]]
 name = "claude config"
-path = "~/.claude"
+path = "~/.local/share/chezmoi/home/dot_claude"
 
 [[window]]
 name = "git"
