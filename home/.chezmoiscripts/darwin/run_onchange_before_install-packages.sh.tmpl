@@ -21,6 +21,15 @@ brew {{ . | quote }}
 {{ range .darwin.base.casks -}}
 cask {{ . | quote }}
 {{ end }}
+{{- if eq .terminal "ghostty" }}
+{{ range .darwin.terminals.ghostty -}}
+cask {{ . | quote }}
+{{ end }}
+{{- else if eq .terminal "wezterm" }}
+{{ range .darwin.terminals.wezterm -}}
+cask {{ . | quote }}
+{{ end }}
+{{- end }}
 {{ range .darwin.base.mas -}}
 mas {{ .name | quote }}, id: {{ .id }}
 {{ end }}

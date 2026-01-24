@@ -94,13 +94,16 @@ casks = [
   "docker-desktop",
   "firefox",
   "font-jetbrains-mono-nerd-font",
-  "ghostty@tip",
   "google-chrome",
   "karabiner-elements",
   "nikitabobko/tap/aerospace",
   "onyx",
   "visual-studio-code",
 ]
+
+[darwin.terminals]
+ghostty = ["ghostty@tip"]
+wezterm = ["wezterm"]
 
 [[darwin.base.mas]]
 name = "1Password for Safari"
