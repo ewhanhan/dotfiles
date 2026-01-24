@@ -1,0 +1,22 @@
+# === PRETTIER CONFIGURATION ===
+# https://prettier.io/
+# https://github.com/prettier/prettier
+
+arrowParens: avoid
+printWidth: 80
+quoteProps: preserve
+singleQuote: true
+trailingComma: all
+experimentalTernaries: true
+
+overrides:
+  - files:
+      - '*.md'
+      - '*.mdx'
+    options:
+      printWidth: 80
+      proseWrap: preserve
+  - files:
+      - '*.jsonc'
+    options:
+      trailingComma: none
