@@ -30,18 +30,6 @@ name = "nvim config"
 path = "~/.config/nvim"
 windows = ["git"]
 
-[[session]]
-name = "zsh config"
-path = "~/.local/share/chezmoi/home/dot_config/zsh"
-
-[[session]]
-name = "tmux config"
-path = "~/.local/share/chezmoi/home/dot_config/tmux"
-
-[[session]]
-name = "claude config"
-path = "~/.local/share/chezmoi/home/dot_claude"
-
 [[window]]
 name = "git"
 startup_script = "git pull && lazygit"
