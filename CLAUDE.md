@@ -76,6 +76,13 @@ chezmoi re-add <file>   # Re-add modified file
 chezmoi doctor          # Health check
 ```
 
+**Testing:**
+
+```bash
+./tests/run_tests.bash        # Run all Bats tests
+./tests/run_tests.bash zsh/   # Run specific test suite
+```
+
 **Validation & Formatting:**
 
 ```bash
@@ -84,6 +91,7 @@ shfmt -i 2 -ci -bn -w <script>    # Format shell scripts
 selene <lua-file>                 # Lint Lua configs
 stylua <lua-file>                 # Format Lua configs
 taplo fmt <toml-file>             # Format TOML configs
+yamlfmt <yaml-file>               # Format YAML configs
 markdownlint-cli2 --fix <md-file> # Lint Markdown
 ```
 
@@ -129,3 +137,4 @@ chezmoi init --apply
 - Self-documenting code over comments
 - Comments explain "why", not "what"
 - Validate changes with appropriate linter before committing
+- Commit messages: Conventional Commits format (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`)
