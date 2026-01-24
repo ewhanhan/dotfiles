@@ -6,7 +6,7 @@ fi
 
 # === HISTORY ===
 # Set after /etc/zshrc which overrides HISTFILE on macOS
-HISTFILE="${XDG_STATE_HOME}/zsh/history"
+HISTFILE="${XDG_STATE_HOME:-${HOME}/.local/state}/zsh/history"
 
 # === FZF CONFIGURATION ===
 # Must be set before Zim initializes the fzf module
@@ -29,7 +29,7 @@ HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND='bg=166,fg=235,bold'
 HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_NOT_FOUND='bg=124,fg=223,bold'
 
 # === CUSTOM FUNCTIONS ===
-for func in "${XDG_DATA_HOME}"/zsh/functions/*.zsh(N-.); source "${func}"
+for func in "${XDG_DATA_HOME:-${HOME}/.local/share}"/zsh/functions/*.zsh(N-.); source "${func}"
 
 # === ZSH-AUTOSUGGESTIONS ===
 ZSH_AUTOSUGGEST_MANUAL_REBIND=1
@@ -46,12 +46,12 @@ zstyle ':zim:termtitle:precmd' format '%2~'
 zstyle ':zim:termtitle:preexec' format '%2~ | ${${(Az)1}[1]}'
 
 # Completion: store dumpfile in XDG cache (not config)
-zstyle ':zim:completion' dumpfile "${XDG_CACHE_HOME}/zsh/zcompdump"
+zstyle ':zim:completion' dumpfile "${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/zcompdump"
 
 # === ZIM FRAMEWORK ===
 # Install missing modules and update ${ZIM_HOME}/init.zsh if missing or outdated.
-ZIM_HOME="${ZDOTDIR}/.zim"
-if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR}/.zimrc}" ]]; then
+ZIM_HOME="${ZDOTDIR:-${HOME}/.config/zsh}/.zim"
+if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}/.config/zsh}/.zimrc}" ]]; then
   source "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" init
 fi
 source "${ZIM_HOME}/init.zsh"
@@ -65,7 +65,7 @@ setopt GLOB_DOTS               # include dotfiles in glob expansion (cd <TAB> sh
 setopt EXTENDED_GLOB           # enable ^, ~, # glob operators (ls *.log~error.log)
 
 # === COMPLETION CONFIGURATION ===
-zstyle ':completion::complete:*' cache-path ${XDG_CACHE_HOME}/zsh/zcompcache
+zstyle ':completion::complete:*' cache-path ${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/zcompcache
 zstyle ':completion:*:git-checkout:*' sort false      # preserve git order
 zstyle ':completion:*:descriptions' format '[%d]'     # group headers
 zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS} # colorize files
@@ -91,7 +91,7 @@ zstyle ':fzf-tab:complete:*' fzf-preview \
     HOMEBREW_COLOR=1 brew info "$word" 2>/dev/null
   elif [[ $group == "[parameter]" ]]; then
     val=$(printenv "$word" 2>/dev/null)
-    [[ -z $val ]] && val=$(zsh -c "source \${ZDOTDIR}/.zshrc 2>/dev/null; print -r -- \"\${$word}\"" 2>/dev/null)
+    [[ -z $val ]] && val=$(zsh -c "source \${ZDOTDIR:-\${HOME}/.config/zsh}/.zshrc 2>/dev/null; print -r -- \"\${$word}\"" 2>/dev/null)
     printf '"'"'$%s=%s\n'"'"' "$word" "$val"
   elif [[ $group == *command* || $group == *alias* || $group == *function* || $group == *builtin* ]]; then
     (out=$(tldr --color always "$word") 2>/dev/null && echo $out) || \
@@ -124,16 +124,16 @@ zstyle ':fzf-tab:complete:git:*' fzf-preview \
 # === SOURCE FILES ===
 () {
   local files=(
-    "${ZDOTDIR}/.zsh_aliases"
-    "${ZDOTDIR}/.zsh_keybindings"
-    "${HOME}/.config/op/plugins.sh"
+    "${ZDOTDIR:-${HOME}/.config/zsh}/.zsh_aliases"
+    "${ZDOTDIR:-${HOME}/.config/zsh}/.zsh_keybindings"
+    "${XDG_CONFIG_HOME:-${HOME}/.config}/op/plugins.sh"
   )
   local f
   for f in "${files[@]}"; [[ -f "${f}" ]] && source "${f}"
 }
 
 # === ENVIRONMENT VARIABLES ===
-export CONFIG_DIR="${HOME}/.config/lazygit"
+export CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/lazygit"
 
 # === FNM ===
 # Strip inherited fnm paths to prevent accumulation in nested shells
@@ -143,7 +143,7 @@ if (( $+commands[fnm] )); then
 fi
 
 # === POWERLEVEL10K CONFIGURATION ===
-[[ -f "${ZDOTDIR}/.p10k.zsh" ]] && source "${ZDOTDIR}/.p10k.zsh"
+[[ -f "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh" ]] && source "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh"
 
 # === LOCAL OVERRIDES ===
-[[ -f "${ZDOTDIR}/.zshrc.local" ]] && source "${ZDOTDIR}/.zshrc.local"
+[[ -f "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local" ]] && source "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local"
