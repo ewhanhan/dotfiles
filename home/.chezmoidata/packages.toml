@@ -103,7 +103,7 @@ casks = [
 
 [darwin.terminals]
 ghostty = ["ghostty@tip"]
-wezterm = ["wezterm"]
+wezterm = ["wezterm@nightly"]
 
 [[darwin.base.mas]]
 name = "1Password for Safari"
