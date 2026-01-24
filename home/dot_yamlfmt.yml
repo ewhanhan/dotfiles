@@ -1,0 +1,7 @@
+# === YAMLFMT CONFIGURATION ===
+# https://github.com/google/yamlfmt
+
+formatter:
+  retain_line_breaks_single: true # Preserve visual grouping between sections
+  trim_trailing_whitespace: true # Defensive; editors may miss edge cases
+  eof_newline: true # POSIX compliance, cleaner git diffs
