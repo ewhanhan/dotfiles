@@ -1,0 +1,5 @@
+# === RIPGREP CONFIGURATION ===
+# https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md#configuration-file
+
+# Search hidden files and directories (e.g., dotfiles) by default
+--hidden

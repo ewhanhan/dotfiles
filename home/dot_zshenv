@@ -37,6 +37,9 @@ export NPM_CONFIG_USERCONFIG="${XDG_CONFIG_HOME}/npm/npmrc"
 export VISUAL="nvim"
 export EDITOR="nvim"
 
+# === RIPGREP ===
+export RIPGREP_CONFIG_PATH="${XDG_CONFIG_HOME}/ripgrep/config"
+
 # === 1PASSWORD SSH AGENT ===
 # Use 1Password agent when available (socket test ensures agent is running)
 if [[ -S "${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password.1Password/t/agent.sock" ]]; then
