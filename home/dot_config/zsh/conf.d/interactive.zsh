@@ -38,13 +38,12 @@ alias s="exec $SHELL -l"
 is-callable eza && {
   alias l='eza --icons --show-symlinks -a --group-directories-first --color=always'
   alias ls='l -l'
-  alias ll='l -lF'
   alias lsa='l -lF'
-  alias lr='ll -T'              # Long format, recursive as a tree
-  alias lx='ll -sextension'     # Long format, sort by extension
-  alias lk='ll -ssize'          # Long format, largest file size last
-  alias lt='ll -smodified'      # Long format, newest modification time last
-  alias lc='ll -schanged'       # Long format, newest status change (ctime) last
+  alias lr='lsa -T'             # Long format, recursive as a tree
+  alias lx='lsa -sextension'    # Long format, sort by extension
+  alias lk='lsa -ssize'         # Long format, largest file size last
+  alias lt='lsa -smodified'     # Long format, newest modification time last
+  alias lc='lsa -schanged'      # Long format, newest status change (ctime) last
 }
 
 # Directory navigation shortcuts
