@@ -16,7 +16,7 @@ export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
 export TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME}/tmux/plugins"
 
 # === BUN ===
-export BUN_INSTALL="${HOME}/.bun"
+export BUN_INSTALL="${XDG_DATA_HOME}/bun"
 
 # === PNPM ===
 export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
