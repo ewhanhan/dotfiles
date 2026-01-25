@@ -112,7 +112,6 @@ is-callable npm && {
   alias N='npm run'
   alias npmg='npm list -g --depth=0'
 
-
   # npm-check-updates
   is-callable ncu && {
     alias ncu-patch='ncu -i --target patch --concurrency 12'
