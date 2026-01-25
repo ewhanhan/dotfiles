@@ -63,6 +63,7 @@ alias 9='cd -9'
 
 # Yazi file manager with directory change on exit
 is-callable yazi && y() {
+  emulate -L zsh
   local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
   yazi "$@" --cwd-file="$tmp"
   IFS= read -r -d '' cwd < "$tmp"
