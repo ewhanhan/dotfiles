@@ -10,7 +10,6 @@
 #
 
 typeset -g __compgen_dir="${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/completions"
-typeset -g -a __compgen_tools=(op pnpm)
 
 comp-regen() {
   if [[ -n "$1" ]]; then
@@ -30,6 +29,7 @@ comp-regen() {
     [op]='op completion zsh'
     [pnpm]='pnpm completion zsh'
   )
+  typeset -g -a __compgen_tools=(${(k)tools})
 
   local tool cmd compfile command
   for tool cmd in ${(kv)tools}; do
