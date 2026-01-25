@@ -21,9 +21,9 @@ zstyle ':fzf-tab:complete:*' fzf-preview \
     [[ -z $val ]] && val=$(zsh -c "source \${ZDOTDIR:-\${HOME}/.config/zsh}/.zshrc 2>/dev/null; print -r -- \"\${$word}\"" 2>/dev/null)
     printf '"'"'$%s=%s\n'"'"' "$word" "$val"
   elif [[ $group == *command* || $group == *alias* || $group == *function* || $group == *builtin* ]]; then
-    (out=$(tldr --color always "$word") 2>/dev/null && echo $out) || \
-    (out=$(MANWIDTH=$FZF_PREVIEW_COLUMNS man "$word") 2>/dev/null && echo $out) || \
-    (out=$(command -v "$word") 2>/dev/null && echo $out) || \
+    (out=$(tldr --color always "$word") 2>/dev/null && echo "$out") || \
+    (out=$(MANWIDTH=$FZF_PREVIEW_COLUMNS man "$word") 2>/dev/null && echo "$out") || \
+    (out=$(command -v "$word") 2>/dev/null && echo "$out") || \
     echo "$word"
   elif [[ -d "$realpath" ]]; then
     eza --icons --tree --level=2 --color=always "$realpath"
