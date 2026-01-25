@@ -87,7 +87,7 @@ is-callable brew && {
 }
 
 # Cache management
-alias cacheD='rm -rf ~/Library/Caches/*;'
+alias cacheD='rm -rf ~/Library/Caches/*'
 alias cacheS='du -sh ~/Library/Caches'
 
 # === DEVELOPMENT TOOLS ===
