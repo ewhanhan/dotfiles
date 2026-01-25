@@ -82,7 +82,7 @@ alias macU='softwareupdate -i -a --no-scan --agree-to-license'
 # Homebrew management
 is-callable brew && {
   alias buz='brew uninstall --zap'
-  alias brewup='brew update; brew upgrade; brew cu -a -y --no-quarantine --cleanup; brew autoremove; brew cleanup --prune=all; brew doctor;'
+  alias brewup='brew update && brew upgrade && brew cu -a -y --no-quarantine --cleanup && brew autoremove && brew cleanup --prune=all && brew doctor'
   alias brewdump='brew bundle dump --global --force --describe'
 }
 
