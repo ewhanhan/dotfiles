@@ -141,7 +141,7 @@
 
   # Custom Git status formatter
   # Reference: https://github.com/romkatv/gitstatus/blob/master/gitstatus.plugin.zsh
-  function my_git_formatter() {
+  function my_git_formatter {
     emulate -L zsh
 
     if [[ -n $P9K_CONTENT ]]; then

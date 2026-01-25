@@ -11,7 +11,7 @@
 
 typeset -g __compgen_dir="${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/completions"
 
-comp-regen() {
+function comp-regen {
   if [[ -n "$1" ]]; then
     rm -f "$__compgen_dir/_$1"
   else

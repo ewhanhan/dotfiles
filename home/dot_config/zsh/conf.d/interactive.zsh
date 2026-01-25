@@ -13,7 +13,7 @@ bindkey '^N' history-substring-search-down   # Ctrl+N (alternative)
 # === SHELL & EDITOR CONFIGURATION ===
 
 # Framework and tool management
-is-callable zimfw && zimU() {
+is-callable zimfw && function zimU {
   zimfw install -v
   zimfw uninstall -v
   zimfw update -v
@@ -62,7 +62,7 @@ alias 8='cd -8'
 alias 9='cd -9'
 
 # Yazi file manager with directory change on exit
-is-callable yazi && y() {
+is-callable yazi && function y {
   emulate -L zsh
   local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
   yazi "$@" --cwd-file="$tmp"
@@ -127,7 +127,7 @@ alias myip='curl -4 -s ifconfig.me; echo'
 # === MASTER UPDATE FUNCTION ===
 
 # Master update command - defined at bottom after all dependencies
-uuu() {
+function uuu {
   echo "Starting system updates..."
   is-callable brew && brewup
 

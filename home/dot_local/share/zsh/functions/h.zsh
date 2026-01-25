@@ -48,7 +48,7 @@ function h {
   # Helper: check if text contains error patterns
   # Returns 0 if error pattern found, 1 if clean
   # ─────────────────────────────────────────────────
-  _has_error_pattern() {
+  function _has_error_pattern {
     local lower="${1:l}"
     [[ "$lower" == *"illegal option"* ]] && return 0
     [[ "$lower" == *"unknown option"* ]] && return 0
@@ -62,7 +62,7 @@ function h {
   # ─────────────────────────────────────────────────
   # Helper: validate output isn't an error message
   # ─────────────────────────────────────────────────
-  _is_valid_output() {
+  function _is_valid_output {
     local text="$1"
     local min_len="${2:-$HELP_MIN_LENGTH}"
     [[ -n "$text" ]] || return 1
@@ -76,7 +76,7 @@ function h {
   # ─────────────────────────────────────────────────
   # Helper: call claude with default options
   # ─────────────────────────────────────────────────
-  _call_claude() {
+  function _call_claude {
     local prompt="$1"
     shift
     claude -p "$prompt" --model "$MODEL" "$@"
@@ -86,7 +86,7 @@ function h {
   # Get version info (best effort, graceful fallback)
   # Priority: --version → -v
   # ─────────────────────────────────────────────────
-  _get_version() {
+  function _get_version {
     local v
     # --version: GNU standard (most common)
     if v=$("$cmd" --version 2>&1 | head -1) && [[ -n "$v" ]] && \
