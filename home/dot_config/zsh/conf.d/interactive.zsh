@@ -1,3 +1,15 @@
+# === KEYBINDINGS ===
+
+# Vi Mode
+bindkey -v
+KEYTIMEOUT=1
+
+# History Substring Search
+bindkey '^[[A' history-substring-search-up   # Up arrow
+bindkey '^[[B' history-substring-search-down # Down arrow
+bindkey '^P' history-substring-search-up     # Ctrl+P (alternative)
+bindkey '^N' history-substring-search-down   # Ctrl+N (alternative)
+
 # === SHELL & EDITOR CONFIGURATION ===
 
 # Framework and tool management
