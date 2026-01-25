@@ -20,7 +20,7 @@ bats_load_library bats-file
 _helper_dir="${BASH_SOURCE[0]%/*}"
 TESTS_DIR="${_helper_dir}/.."
 DOTFILES_DIR="${TESTS_DIR}/.."
-ZSH_FUNCTIONS_DIR="${DOTFILES_DIR}/zsh/.zsh/functions"
+ZSH_FUNCTIONS_DIR="${DOTFILES_DIR}/home/dot_local/share/zsh/functions"
 
 export TESTS_DIR DOTFILES_DIR ZSH_FUNCTIONS_DIR
 
