@@ -99,7 +99,7 @@ alias g='git'
 
 # tmux and plugin management
 is-callable tmux && {
-  alias tmuxS='tmux source-file ~/.config/tmux/tmux.conf'
+  alias tmuxS='tmux source-file ${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/tmux.conf'
   alias tpmI="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/install_plugins"
   alias tpmC="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/clean_plugins"
   alias tpmU="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins all"
