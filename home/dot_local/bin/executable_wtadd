@@ -115,11 +115,12 @@ _print_help() {
 wtadd - Create git worktrees with automatic file copying
 
 Usage:
-  ${_ME} [options] <branch-name>
+  ${_ME} [options] <branch-name> [dirname]
   ${_ME} -h | --help
 
 Arguments:
   branch-name    Git branch to checkout (required)
+  dirname        Custom directory name (optional, defaults to branch with / → _)
 
 Options:
   -h --help      Display this help information
@@ -127,7 +128,7 @@ Options:
   --debug        Enable debug mode
 
 Behavior:
-  - Creates worktree in parent directory (slashes in branch → underscores)
+  - Creates worktree in parent directory (slashes in names → underscores)
   - Copies untracked files matching: $(printf '%s, ' "${_COPY_PATTERNS[@]}" | sed 's/, $//')
   - Copies node_modules with copy-on-write when supported
   - Runs 'direnv allow' if .envrc is present
@@ -136,6 +137,10 @@ Behavior:
 Branch handling:
   - If branch exists locally or remotely: checks it out
   - If branch doesn't exist: creates new branch
+
+Examples:
+  ${_ME} feature/login                    # Creates ../feature_login
+  ${_ME} feature/login review/login       # Creates ../review_login
 HEREDOC
 }
 
@@ -146,8 +151,9 @@ HEREDOC
 _PRINT_HELP=0
 _USE_DEBUG=0
 
-# Positional argument
+# Positional arguments
 _BRANCH_NAME=""
+_DIRNAME=""
 
 while ((${#})); do
   __arg="${1:-}"
@@ -177,8 +183,9 @@ while ((${#})); do
   shift
 done
 
-# Capture positional argument
+# Capture positional arguments
 _BRANCH_NAME="${1:-}"
+_DIRNAME="${2:-}"
 
 ###############################################################################
 # Program Functions
@@ -331,33 +338,56 @@ _pull_latest() {
   fi
 }
 
+# _validate_path_component()
+#
+# Usage:
+#   _validate_path_component <name> <value>
+#
+# Description:
+#   Validate a path component for security issues (path traversal,
+#   control characters, shell metacharacters).
+_validate_path_component() {
+  local __name="${1:-}"
+  local __value="${2:-}"
+
+  [[ -n "${__value}" ]] \
+    || _exit_1 printf "%s required\\n" "${__name}"
+  [[ "${__value}" != *..* ]] \
+    || _exit_1 printf "%s cannot contain '..' (path traversal)\\n" "${__name}"
+  [[ ! "${__value}" =~ [[:cntrl:]] ]] \
+    || _exit_1 printf "%s cannot contain control characters\\n" "${__name}"
+  [[ ! "${__value}" =~ [\$\`\;] ]] \
+    || _warn printf "%s contains shell metacharacters\\n" "${__name}"
+}
+
 # _wtadd()
 #
 # Usage:
-#   _wtadd <branch-name>
+#   _wtadd <branch-name> [dirname]
 #
 # Description:
 #   Main function to create a git worktree and copy untracked files.
 _wtadd() {
   local __branch_name="${1:-}"
+  local __custom_dirname="${2:-}"
 
   _debug printf ">> _wtadd started\\n"
   _debug printf "branch_name: %s\\n" "${__branch_name}"
+  _debug printf "custom_dirname: %s\\n" "${__custom_dirname}"
 
   # Validate branch name
-  [[ -n "${__branch_name}" ]] \
-    || _exit_1 printf "Branch name required\\n"
-  [[ "${__branch_name}" != *..* ]] \
-    || _exit_1 printf "Branch cannot contain '..' (path traversal)\\n"
-  [[ ! "${__branch_name}" =~ [[:cntrl:]] ]] \
-    || _exit_1 printf "Branch cannot contain control characters\\n"
-  [[ ! "${__branch_name}" =~ [\$\`\;] ]] \
-    || _warn printf "Branch contains shell metacharacters\\n"
+  _validate_path_component "Branch name" "${__branch_name}"
   git check-ref-format "refs/heads/${__branch_name}" 2>/dev/null \
     || _exit_1 printf "Invalid git branch: '%s'\\n" "${__branch_name}"
 
-  # Replace slashes with underscores for directory name
-  local __dirname="${__branch_name//\//_}"
+  # Determine directory name (custom or derived from branch)
+  local __dirname
+  if [[ -n "${__custom_dirname}" ]]; then
+    _validate_path_component "Directory name" "${__custom_dirname}"
+    __dirname="${__custom_dirname//\//_}"
+  else
+    __dirname="${__branch_name//\//_}"
+  fi
   _debug printf "dirname: %s\\n" "${__dirname}"
 
   # Determine if we're inside a worktree or bare repo
@@ -406,7 +436,7 @@ _main() {
     printf "\\n"
     _exit_1 printf "Error: branch-name is required.\\n"
   else
-    _wtadd "${_BRANCH_NAME}"
+    _wtadd "${_BRANCH_NAME}" "${_DIRNAME}"
   fi
 }
 
