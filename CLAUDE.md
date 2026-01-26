@@ -4,137 +4,91 @@
 
 dotfiles repository using **chezmoi** for configuration management. Source files live in `~/.local/share/chezmoi/home/` and are applied to `$HOME` via `chezmoi apply`. Supports templating, conditional configs, and automated setup scripts.
 
+## Chezmoi Filename Conventions
+
+| Prefix/Suffix      | Meaning                   | Example                                   |
+| ------------------ | ------------------------- | ----------------------------------------- |
+| `dot_`             | Becomes `.` in target     | `dot_zshrc` → `.zshrc`                    |
+| `executable_`      | Sets executable bit       | `executable_script` → `script` (chmod +x) |
+| `.tmpl`            | Go template processing    | `dot_gitconfig.tmpl` → `.gitconfig`       |
+| `run_`             | Script runs on apply      | `run_once_setup.sh`                       |
+| `run_once_`        | Runs only first time      | Tracked in chezmoi state                  |
+| `run_onchange_`    | Runs when content changes | Hash-based change detection               |
+| `before_`/`after_` | Execution order           | `run_onchange_before_install.sh`          |
+
 ## Repository Structure
 
 ```
 ~/.local/share/chezmoi/
 ├── .chezmoiroot              # Points to home/ as source root
-├── .chezmoiversion           # Minimum chezmoi version
-├── install.sh                # Bootstrap script for fresh machines
-├── CLAUDE.md                 # This file
-├── docs/                     # Migration docs
-├── notes/                    # Style guides
+├── notes/                    # Style guides (bash, markdown, typescript)
 ├── tests/                    # Bats test suite
 └── home/                     # Chezmoi source root
-    ├── .chezmoi.toml.tmpl    # Config with prompts (personal, email)
+    ├── .chezmoi.toml.tmpl    # Config with prompts (personal, email, terminal)
     ├── .chezmoiexternal.toml # External repos (nvim)
-    ├── .chezmoiignore.tmpl   # Ignored files
+    ├── .chezmoiignore.tmpl   # Conditional ignores by OS/terminal
     ├── .chezmoidata/         # Data files (packages.toml)
     ├── .chezmoiscripts/      # Setup scripts (brew, macos defaults)
     ├── dot_config/           # XDG configs → ~/.config/
-    ├── dot_local/            # Local files → ~/.local/
-    ├── dot_claude/           # Claude Code → ~/.claude/
-    └── dot_*                 # Home-level dotfiles
+    └── dot_local/            # Local files → ~/.local/
 ```
 
-### Sub-directory Documentation
+## Architecture
 
-- **Tmux**: `home/dot_config/tmux/` (TPM auto-installs on first run)
-- **Neovim**: External git-repo via `.chezmoiexternal.toml`
+**Terminal Stack:** Ghostty → Tmux → Neovim (unified `Ctrl+h/j/k/l` navigation via smart-splits)
 
-## Repository Architecture
+**Zsh Loading Order** (in `.zshrc`):
 
-**Terminal Stack Integration:**
-Ghostty (terminal) → Tmux (multiplexer) → Neovim (editor)
+1. `conf.d.pre/*.zsh` - Module config before Zim (fzf, history, autosuggestions)
+2. `functions/*.zsh` - Custom shell functions from `~/.local/share/zsh/functions/`
+3. Zim framework init - Plugins from `.zimrc`
+4. `conf.d/*.zsh` - Post-init config (env, completion, interactive settings)
+5. `.p10k.zsh` - Powerlevel10k theme
+6. `.zshrc.local` - Machine-specific overrides (not tracked)
 
-- Unified navigation: `Ctrl+h/j/k/l` works across all three via smart-splits
-- Color coordination: Gruvbox Dark theme synchronized across layers
-
-**Plugin Ecosystems:**
-
-- Zsh: Zim framework (`.zimrc`) - manages shell modules
-- Tmux: TPM at `~/.config/tmux/plugins/tpm` - auto-bootstraps
-- Neovim: Lazy.nvim (LazyVim distro) - external git-repo
-
-**Configuration Patterns:**
-
-- XDG compliance: ZDOTDIR at `~/.config/zsh/`
-- Templating: `.tmpl` files for conditional configs
-- Data-driven: Homebrew packages in `.chezmoidata/packages.toml`
-
-## Technology Stack
-
-| Layer       | Tool             | Source Location                    |
-| ----------- | ---------------- | ---------------------------------- |
-| Shell       | Zsh + Zim        | `home/dot_config/zsh/`             |
-| Terminal    | Ghostty          | `home/dot_config/ghostty/`         |
-| Multiplexer | Tmux + TPM       | `home/dot_config/tmux/`            |
-| Editor      | Neovim (LazyVim) | `.chezmoiexternal.toml` (git-repo) |
-| Packages    | Homebrew         | `.chezmoidata/packages.toml`       |
+**Data-Driven Packages:** Homebrew packages defined in `.chezmoidata/packages.toml`, consumed by templated install script. Supports conditional packages via `personal` flag.
 
 ## Development Commands
 
-**Chezmoi Operations:**
-
 ```bash
-chezmoi apply           # Apply all changes
-chezmoi apply -v        # Apply with verbose output
-chezmoi diff            # Preview changes before applying
-chezmoi edit <file>     # Edit source file
-chezmoi add <file>      # Add file to chezmoi
-chezmoi re-add <file>   # Re-add modified file
-chezmoi doctor          # Health check
+# Chezmoi
+chezmoi apply -v              # Apply with verbose output
+chezmoi diff                  # Preview changes
+chezmoi add <file>            # Add file to chezmoi
+chezmoi re-add <file>         # Re-add modified file
+
+# Testing
+./tests/run_tests.bash              # Run all Bats tests
+./tests/run_tests.bash zsh/         # Run specific suite
+./tests/run_tests.bash zsh/cpwd.bats  # Run single test file
+
+# Linting & Formatting
+shellcheck --shell=bash <script>    # Lint shell scripts
+shfmt -i 2 -ci -bn -w <script>      # Format shell (2-space indent)
+stylua <lua-file>                   # Format Lua
+taplo fmt <toml-file>               # Format TOML
 ```
 
-**Testing:**
+## Testing Patterns
 
-```bash
-./tests/run_tests.bash        # Run all Bats tests
-./tests/run_tests.bash zsh/   # Run specific test suite
-```
+Tests use Bats with helper utilities in `tests/test_helper/bats_helper.bash`:
 
-**Validation & Formatting:**
+- `run_zsh_function <name> [args]` - Execute zsh function and capture output
+- `setup_test_tmpdir` / `cleanup_test_tmpdir` - Isolated temp directories
+- `create_mock_script <name> <body>` - Shadow commands with mocks
+- `save_path` / `restore_path` - PATH isolation
 
-```bash
-shellcheck --shell=bash <script>  # Lint bash/zsh scripts
-shfmt -i 2 -ci -bn -w <script>    # Format shell scripts
-selene <lua-file>                 # Lint Lua configs
-stylua <lua-file>                 # Format Lua configs
-taplo fmt <toml-file>             # Format TOML configs
-yamlfmt <yaml-file>               # Format YAML configs
-markdownlint-cli2 --fix <md-file> # Lint Markdown
-```
+Custom zsh functions in `home/dot_local/share/zsh/functions/` should have corresponding tests in `tests/zsh/`.
 
-## Development Guidelines
+## Code Conventions
 
-### Integration Testing
+**Section Headers:** Config files use `# === SECTION NAME ===` (ALL CAPS, `&` for compounds)
 
-Changes to one tool may break others. Test these workflows:
+**Shell Style:** Follow Google Shell Style Guide (see `notes/guides/bash-styleguide.md`):
 
-- Ghostty → Tmux (pane navigation, splits)
-- Tmux → Neovim (smart-splits)
-- Shell startup (ZDOTDIR, Zim initialization)
+- 2-space indent, no tabs
+- `[[ ]]` over `[ ]` for tests
+- `$(command)` over backticks
+- Declare function-local variables with `local`
 
-### Section Header Format
-
-Config files use ASCII section headers:
-
-```
-# === SECTION NAME ===
-```
-
-**Conventions:** ALL CAPS • `&` for compounds • Imperative nouns
-
-## Environment Setup
-
-**Requirements:** macOS with Homebrew installed
-
-**Fresh Machine Setup:**
-
-```bash
-git clone https://github.com/ewhanhan/dotfiles.git ~/.local/share/chezmoi
-~/.local/share/chezmoi/install.sh
-```
-
-**Existing Machine:**
-
-```bash
-chezmoi init --apply
-```
-
-## General Coding Guidelines
-
-- Self-documenting code over comments
-- Comments explain "why", not "what"
-- Validate changes with appropriate linter before committing
-- Commit messages: Conventional Commits format (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`)
+**Commit Messages:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`)
