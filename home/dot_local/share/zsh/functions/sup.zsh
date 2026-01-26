@@ -67,7 +67,6 @@ function sup {
   fi
 
   # === HOMEBREW ===
-  # Note: stderr not suppressed so password prompts are visible
   if is-callable brew; then
     print -n "Homebrew... "
     if {
@@ -76,7 +75,7 @@ function sup {
       brew cu -a -y -q --no-quarantine --cleanup
       brew autoremove -q
       brew cleanup -q --prune=all
-    } >$null; then
+    } &>$null; then
       if (( has_color )); then print -P "%F{green}${check}%f"; else print "$check"; fi
     else
       if (( has_color )); then print -P "%F{red}${fail}%f"; else print "$fail"; fi
