@@ -31,8 +31,4 @@ Temporary Items
 **/*.log
 **/*.zwc
 
-# Local secrets (in repo but not tracked)
-**/.zshrc.local
 **/.claude/settings.local.json
-**/gitconfig.local
-**/gitignore.local
