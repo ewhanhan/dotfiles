@@ -1,12 +1,9 @@
 #
 # sup - sync up development environment
 #
-# Usage: sup [-v]
+# Usage: sup
 #
-# Options:
-#   -v    Verbose mode (show command output)
-#
-# Updates all development tools and frameworks in parallel where possible:
+# Updates all development tools and frameworks sequentially:
 # - Homebrew packages and casks
 # - Zim shell framework
 # - Tmux plugins (TPM)
@@ -22,133 +19,85 @@
 #
 # After completion, reloads the shell to apply changes.
 #
-# Example:
-#   sup     # Run with minimal output
-#   sup -v  # Run with verbose output
-#
 
 # shellcheck shell=bash disable=SC2296,SC2206
 # SC2296,SC2206: shellcheck doesn't understand zsh parameter expansion flags
 
 function sup {
   emulate -L zsh
-  setopt no_monitor  # Suppress job control messages for background jobs
+  setopt no_monitor  # Suppress job control messages
 
-  # Parse options
-  local verbose=0
-  while getopts "v" opt; do
-    case $opt in
-      v) verbose=1 ;;
-      *) print -u2 "Usage: sup [-v]"; return 1 ;;
-    esac
-  done
-
-  # Terminal capability detection
-  local -ri has_color=$(( ${terminfo[colors]:-0} >= 8 ))
-  local -i has_unicode=0
-  [[ ${LC_ALL:-${LC_CTYPE:-${LANG:-}}} == *UTF-8* ]] && has_unicode=1
-
-  # Status symbols (fallback to ASCII)
-  local check="done" fail="FAIL"
-  (( has_unicode )) && { check="✓"; fail="✗"; }
-
-  # Redirection target based on verbosity
-  local null=/dev/null
-  (( verbose )) && null=/dev/stdout
-
-  # Track failures
-  local -a failures=()
-
-  # Print header
-  if (( has_color )); then
-    print -P "%F{blue}%BSystem Update%b%f"
-  else
-    print "=== System Update ==="
-  fi
+  print "=== System Update ==="
 
   # === HOMEBREW ===
   if is-callable brew; then
-    print -n "Homebrew... "
-    if {
-      brew update -q
-      brew upgrade -q
-      brew cu -a -y -q --no-quarantine --cleanup
-      brew autoremove -q
-      brew cleanup -q --prune=all
-    } &>$null; then
-      if (( has_color )); then print -P "%F{green}${check}%f"; else print "$check"; fi
-    else
-      if (( has_color )); then print -P "%F{red}${fail}%f"; else print "$fail"; fi
-      failures+=(Homebrew)
-    fi
+    print "Homebrew..."
+    brew update
+    brew upgrade
+    brew cu -a -y --no-quarantine --cleanup
+    brew autoremove
+    brew cleanup --prune=all
   fi
 
-  # === FRAMEWORKS ===
-  print -n "Frameworks... "
-  {
-    is-callable zimfw && {
-      zimfw install && zimfw uninstall && zimfw update && zimfw upgrade
-    } &>$null &
+  # === ZIM ===
+  if is-callable zimfw; then
+    print "Zim..."
+    zimfw install && zimfw uninstall && zimfw update && zimfw upgrade
+  fi
 
-    is-callable tmux && [[ -n $TMUX_PLUGIN_MANAGER_PATH ]] && {
-      "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" all
-    } &>$null &
+  # === TMUX PLUGINS ===
+  if is-callable tmux && [[ -n $TMUX_PLUGIN_MANAGER_PATH ]]; then
+    print "Tmux plugins..."
+    "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" all
+  fi
 
-    wait
-  }
-  if (( has_color )); then print -P "%F{green}${check}%f"; else print "$check"; fi
+  # === NEOVIM ===
+  if is-callable nvim; then
+    print "Neovim..."
+    nvim --headless "+Lazy! sync" "+TSUpdate all" +qa
+  fi
 
-  # === PACKAGES ===
-  print -n "Packages... "
-  {
-    is-callable mas && mas upgrade &>$null &
+  # === VS CODE ===
+  if is-callable code; then
+    print "VS Code..."
+    code --update-extensions
+  fi
 
-    is-callable nvim && nvim --headless "+Lazy! sync" "+TSUpdate all" +qa &>$null &
+  # === MAC APP STORE ===
+  is-callable mas && { print "Mac App Store..."; mas upgrade; }
 
-    is-callable code && code --update-extensions &>$null &
+  # === NPM ===
+  if is-callable npm; then
+    print "npm..."
+    local -a pkgs=(${(f)"$(npm outdated -g --parseable 2>/dev/null | cut -d: -f4)"})
+    (( ${#pkgs[@]} )) && npm install -g "${pkgs[@]}"
+  fi
 
-    is-callable npm && {
-      local -a pkgs=(${(f)"$(npm outdated -g --parseable 2>/dev/null | cut -d: -f4)"})
-      (( ${#pkgs[@]} )) && npm install -g --silent "${pkgs[@]}"
-    } &>$null &
+  # === PNPM ===
+  is-callable pnpm && { print "pnpm..."; pnpm update -g; }
 
-    is-callable pnpm && pnpm update -g --silent &>$null &
+  # === BUN ===
+  is-callable bun && { print "Bun..."; bun upgrade; bun update --global; }
 
-    is-callable rustup && rustup update --no-self-update &>$null &
+  # === RUSTUP ===
+  is-callable rustup && { print "Rust..."; rustup update --no-self-update; }
 
-    is-callable bun && { bun upgrade; bun update --global; } &>$null &
+  # === TLDR ===
+  is-callable tldr && { print "tldr..."; tldr --update; }
 
-    is-callable tldr && tldr --update &>$null &
+  # === GITHUB CLI ===
+  is-callable gh && { print "GitHub CLI..."; gh extension upgrade --all; }
 
-    is-callable gh && gh extension upgrade --all &>$null &
+  # === UV ===
+  is-callable uv && { print "uv..."; uv tool upgrade --all; }
 
-    is-callable uv && uv tool upgrade --all &>$null &
-
-    is-callable softwareupdate && softwareupdate -i -a --no-scan --agree-to-license &>$null &
-
-    wait
-  }
-  if (( has_color )); then print -P "%F{green}${check}%f"; else print "$check"; fi
+  # === MACOS SOFTWARE UPDATE ===
+  is-callable softwareupdate && { print "macOS..."; softwareupdate -i -a --no-scan --agree-to-license; }
 
   # === POST-UPDATE ===
   is-callable tmux && tmux source-file "${XDG_CONFIG_HOME:-$HOME/.config}/tmux/tmux.conf" 2>/dev/null
 
-  # Summary
-  if (( ${#failures[@]} )); then
-    if (( has_color )); then
-      print -P "%F{blue}%BComplete (with errors)%b%f"
-    else
-      print "=== Complete (with errors) ==="
-    fi
-    print "Failed: ${(j:, :)failures}"
-  else
-    if (( has_color )); then
-      print -P "%F{blue}%BComplete%b%f"
-    else
-      print "=== Complete ==="
-    fi
-  fi
-
+  print "=== Complete ==="
   print "Reloading shell..."
   exec "${SHELL}" -l
 }
