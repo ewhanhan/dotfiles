@@ -37,6 +37,8 @@ dotfiles repository using **chezmoi** for configuration management. Source files
 
 **Terminal Stack:** Ghostty → Tmux → Neovim (unified `Ctrl+h/j/k/l` navigation via smart-splits)
 
+**Tmux config**: `home/dot_config/tmux/tmux.conf` — TPM plugin sources at `~/.config/tmux/plugins/<plugin>/` — check actual source before claiming what a plugin does.
+
 **Zsh Loading Order** (in `.zshrc`):
 
 1. `conf.d.pre/*.zsh` - Module config before Zim (fzf, history, autosuggestions)
