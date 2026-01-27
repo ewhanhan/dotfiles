@@ -1,0 +1,38 @@
+#!/bin/bash
+#
+# Install Claude Code hook dependencies using bun.
+
+# package.json hash: {{ include "dot_claude/hooks/package.json" | sha256sum }}
+
+set -euo pipefail
+
+readonly HOOKS_DIR="${HOME}/.claude/hooks"
+
+main() {
+  # No hooks directory = nothing to do (fresh install or hooks not deployed yet)
+  if [[ ! -d "${HOOKS_DIR}" ]]; then
+    return 0
+  fi
+
+  # Hooks exist but bun missing = error (dependencies won't be installed)
+  if ! command -v bun &>/dev/null; then
+    echo "ERROR: bun required but not installed" >&2
+    echo "Install bun: https://bun.sh" >&2
+    return 1
+  fi
+
+  echo "Installing Claude hook dependencies..."
+
+  if ! cd "${HOOKS_DIR}"; then
+    echo "ERROR: Cannot access ${HOOKS_DIR}" >&2
+    return 1
+  fi
+
+  if ! bun i --frozen-lockfile; then
+    echo "ERROR: Failed to install dependencies" >&2
+    echo "Try running 'bun i' manually in ${HOOKS_DIR}" >&2
+    return 1
+  fi
+}
+
+main "$@"

@@ -1,0 +1,77 @@
+#!/bin/bash
+#
+# Merge Claude Code settings from .chezmoidata/claude.yaml into ~/.claude/settings.json.
+# Works with both real directories and symlinks.
+
+# claude.yaml hash: {{ include ".chezmoidata/claude.yaml" | sha256sum }}
+
+set -euo pipefail
+
+readonly SETTINGS_FILE="${HOME}/.claude/settings.json"
+
+main() {
+  # Check jq is available
+  if ! command -v jq &>/dev/null; then
+    echo "ERROR: jq required but not installed" >&2
+    return 1
+  fi
+
+  # Ensure ~/.claude exists (as directory or symlink target)
+  if [[ ! -e "${HOME}/.claude" ]]; then
+    if ! mkdir -p "${HOME}/.claude"; then
+      echo "ERROR: Cannot create ${HOME}/.claude" >&2
+      return 1
+    fi
+  fi
+
+  # Read existing settings or start with empty object
+  local existing='{}'
+  if [[ -f "${SETTINGS_FILE}" ]]; then
+    if ! existing=$(cat "${SETTINGS_FILE}"); then
+      echo "ERROR: Cannot read ${SETTINGS_FILE}" >&2
+      return 1
+    fi
+    # Validate existing file is valid JSON
+    if ! echo "${existing}" | jq empty 2>/dev/null; then
+      echo "ERROR: ${SETTINGS_FILE} contains invalid JSON" >&2
+      return 1
+    fi
+  fi
+
+  # Settings from .chezmoidata/claude.yaml
+  local settings hooks status_line plugins
+  settings='{{ .settings | toJson }}'
+  hooks='{{ .hooks | toJson }}'
+  status_line='{{ .statusLine | toJson }}'
+  plugins='{{ .plugins | toJson }}'
+
+  # Merge: existing + our settings (ours take precedence)
+  local result
+  if ! result=$(echo "${existing}" | jq \
+    --argjson settings "${settings}" \
+    --argjson hooks "${hooks}" \
+    --argjson statusLine "${status_line}" \
+    --argjson plugins "${plugins}" \
+    '. * $settings * {hooks: $hooks, statusLine: $statusLine, enabledPlugins: $plugins}'); then
+    echo "ERROR: Failed to merge settings" >&2
+    return 1
+  fi
+
+  # Atomic write: write to temp file, then move
+  local tmp_file="${SETTINGS_FILE}.tmp.$$"
+  if ! echo "${result}" >"${tmp_file}"; then
+    echo "ERROR: Failed to write ${tmp_file}" >&2
+    rm -f "${tmp_file}"
+    return 1
+  fi
+
+  if ! mv "${tmp_file}" "${SETTINGS_FILE}"; then
+    echo "ERROR: Failed to move ${tmp_file} to ${SETTINGS_FILE}" >&2
+    rm -f "${tmp_file}"
+    return 1
+  fi
+
+  echo "Updated ${SETTINGS_FILE}"
+}
+
+main "$@"
