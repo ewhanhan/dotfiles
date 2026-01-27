@@ -49,6 +49,10 @@ config.scrollback_lines = SCROLLBACK_LINES
 config.front_end = 'WebGpu'
 config.webgpu_power_preference = 'HighPerformance'
 
+-- === SHELL INTEGRATION ===
+
+config.term = 'wezterm'
+
 -- === APPEARANCE & THEMING ===
 
 -- Color scheme (coordinated with tmux and Neovim)
