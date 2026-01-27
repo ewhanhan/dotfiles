@@ -1,3 +1,8 @@
 # === FILES TO REMOVE FROM TARGET ===
 # Add old filenames here when renaming/converting configs
 # Remove entries once propagated to all machines
+
+# Terminal-specific files (remove when not selected)
+{{- if ne .terminal "wezterm" }}
+.config/zsh/conf.d/wezterm.zsh
+{{- end }}
