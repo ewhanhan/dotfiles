@@ -25,6 +25,7 @@ local MOD = is_macos and 'CMD' or 'SUPER'
 
 local THEME = 'GruvboxDark'
 local MAX_FPS = 120
+local SCROLLBACK_LINES = 100000
 local TMUX_PREFIX = '\x01' -- Ctrl-a
 local FONT_NAME = 'JetBrains Mono'
 local FONT_SIZE = 14
@@ -44,6 +45,7 @@ config.default_prog = {
 
 config.max_fps = MAX_FPS
 config.animation_fps = MAX_FPS
+config.scrollback_lines = SCROLLBACK_LINES
 config.front_end = 'WebGpu'
 config.webgpu_power_preference = 'HighPerformance'
 
