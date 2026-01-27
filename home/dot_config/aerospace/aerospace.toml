@@ -35,7 +35,7 @@ outer.right = 10
 [mode.main.binding]
 
 # Layout
-alt-ctrl-shift-slash = 'layout tiles horizontal vertical'
+alt-shift-ctrl-slash = 'layout tiles horizontal vertical'
 alt-shift-ctrl-f = 'layout floating tiling'
 
 # Window actions
@@ -52,6 +52,7 @@ alt-shift-ctrl-comma = 'move-node-to-monitor --wrap-around prev'
 alt-shift-ctrl-period = 'move-node-to-monitor --wrap-around next'
 
 # Workspace navigation
+# NOTE: both p and n intentionally map to back-and-forth for muscle memory
 cmd-alt-ctrl-shift-p = 'workspace-back-and-forth'
 cmd-alt-ctrl-shift-n = 'workspace-back-and-forth'
 cmd-alt-ctrl-shift-m = 'workspace main'
