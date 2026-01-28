@@ -34,10 +34,61 @@ zstyle ':fzf-tab:complete:*' fzf-preview \
     [[ -n $desc ]] && echo "$desc" || echo "$word"
   fi'
 # Process preview: shows process details for kill/pkill completions
+# State codes: R=Running, S=Sleeping, D=Waiting, Z=Zombie, T=Stopped, t=Tracing,
+#              I=Idle, U=Uninterruptible (macOS), X/x=Dead, K=Wakekill, P=Parked
 zstyle ':fzf-tab:complete:(kill|ps):argument-rest' fzf-preview \
-  '[[ $group == "[process ID]" ]] && ps -p "$word" -o pid=,user=,%cpu=,%mem=,command= -ww 2>/dev/null || echo "$word"'
+  'if [[ $group == "[process ID]" ]]; then
+    result=$(ps -p "$word" -o pid=,state=,etime=,user=,%cpu=,rss=,ppid=,comm= 2>/dev/null)
+    if [[ -n "$result" ]]; then
+      echo "$result" | while read pid state time user cpu rss ppid comm; do
+        case ${state:0:1} in
+          R) pstate="Running" ;; S) pstate="Sleeping" ;; D) pstate="Waiting" ;;
+          Z) pstate="Zombie" ;; T) pstate="Stopped" ;; t) pstate="Tracing" ;;
+          I) pstate="Idle" ;; U) pstate="Waiting" ;; X|x) pstate="Dead" ;;
+          K) pstate="Wakekill" ;; W) pstate="Unknown" ;; P) pstate="Parked" ;;
+          *) pstate="$state" ;;
+        esac
+        parent=$(ps -p "$ppid" -o comm= 2>/dev/null | xargs)
+        printf "%s (PID %s)\n" "${comm##*/}" "$pid"
+        printf "───────────────────\n"
+        printf "Status:  %s\n" "$pstate"
+        printf "Elapsed: %s\n" "$time"
+        printf "CPU:     %s%%\n" "$cpu"
+        printf "Memory:  %dMB\n" "$((rss/1024))"
+        printf "Parent:  %s\n" "${parent##*/}"
+        printf "User:    %s\n" "$user"
+      done
+    else
+      echo "Process not found: $word"
+    fi
+  else
+    echo "$word"
+  fi'
 zstyle ':fzf-tab:complete:(pkill|pgrep):*' fzf-preview \
-  'pgrep -l "$word" 2>/dev/null | head -5 || echo "$word"'
+  'clean_word="${word//\\/}"
+  result=$(ps -eo pid=,state=,etime=,user=,%cpu=,rss=,ppid=,comm= 2>/dev/null | grep -i "$clean_word" | head -5)
+  if [[ -n "$result" ]]; then
+    echo "$result" | while read pid state time user cpu rss ppid comm; do
+      case ${state:0:1} in
+        R) pstate="Running" ;; S) pstate="Sleeping" ;; D) pstate="Waiting" ;;
+        Z) pstate="Zombie" ;; T) pstate="Stopped" ;; t) pstate="Tracing" ;;
+        I) pstate="Idle" ;; U) pstate="Waiting" ;; X|x) pstate="Dead" ;;
+        K) pstate="Wakekill" ;; W) pstate="Unknown" ;; P) pstate="Parked" ;;
+        *) pstate="$state" ;;
+      esac
+      parent=$(ps -p "$ppid" -o comm= 2>/dev/null | xargs)
+      printf "%s (PID %s)\n" "${comm##*/}" "$pid"
+      printf "───────────────────\n"
+      printf "Status:  %s\n" "$pstate"
+      printf "Elapsed: %s\n" "$time"
+      printf "CPU:     %s%%\n" "$cpu"
+      printf "Memory:  %dMB\n" "$((rss/1024))"
+      printf "Parent:  %s\n" "${parent##*/}"
+      printf "User:    %s\n\n" "$user"
+    done
+  else
+    echo "No processes found matching: $clean_word"
+  fi'
 
 # Git preview: shows diffs for staged/modified, content for untracked/files
 zstyle ':fzf-tab:complete:git:*' fzf-preview \
