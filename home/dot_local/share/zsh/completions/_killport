@@ -1,0 +1,21 @@
+#compdef killport
+# shellcheck disable=SC2034,SC2206,SC2296
+#
+# Completion for killport - lists listening TCP ports
+#
+
+_killport() {
+  local -a ports displays
+  local port cmd
+
+  while IFS=: read -r port cmd; do
+    ports+=("$port")
+    displays+=("$(printf '%-5s %s' "$port" "$cmd")")
+  done < <(lsof -iTCP -sTCP:LISTEN -P -n 2>/dev/null \
+    | awk 'NR>1 {split($9,a,":"); p=a[length(a)]; if(p~/^[0-9]+$/) print p":"$1}' \
+    | sort -t: -k1 -nu)
+
+  ((${#ports})) && compadd -d displays -a ports
+}
+
+_killport "$@"

@@ -90,6 +90,41 @@ zstyle ':fzf-tab:complete:(pkill|pgrep):*' fzf-preview \
     echo "No processes found matching: $clean_word"
   fi'
 
+# Port preview: shows process details for killport completion
+zstyle ':fzf-tab:complete:killport:*' fzf-preview \
+  'port="${word%%:*}"
+  lsof_line=$(lsof -i :$port -P -n 2>/dev/null | awk "NR==2")
+  pid=$(echo "$lsof_line" | awk "{print \$2}")
+  addr=$(echo "$lsof_line" | awk "{print \$9}")
+  if [[ -n "$pid" ]]; then
+    listen_addr="${addr%:*}"
+    [[ "$listen_addr" == "*" ]] && addr_desc="* (all interfaces)" || addr_desc="$listen_addr (local only)"
+    comm=$(ps -p "$pid" -o comm= 2>/dev/null | xargs)
+    state=$(ps -p "$pid" -o state= 2>/dev/null | xargs)
+    time=$(ps -p "$pid" -o etime= 2>/dev/null | xargs)
+    user=$(ps -p "$pid" -o user= 2>/dev/null | xargs)
+    cpu=$(ps -p "$pid" -o %cpu= 2>/dev/null | xargs)
+    rss=$(ps -p "$pid" -o rss= 2>/dev/null | xargs)
+    args=$(ps -p "$pid" -o args= 2>/dev/null)
+    case ${state:0:1} in
+      R) pstate="Running" ;; S) pstate="Sleeping" ;; I) pstate="Idle" ;;
+      D) pstate="Waiting" ;; Z) pstate="Zombie" ;; T) pstate="Stopped" ;;
+      *) pstate="$state" ;;
+    esac
+    printf "%s (PID %s)\n" "${comm##*/}" "$pid"
+    printf "───────────────────\n"
+    printf "Port:    %s\n" "$port"
+    printf "Address: %s\n" "$addr_desc"
+    printf "Status:  %s\n" "$pstate"
+    printf "Elapsed: %s\n" "$time"
+    printf "CPU:     %s%%\n" "$cpu"
+    printf "Memory:  %dMB\n" "$((rss/1024))"
+    printf "User:    %s\n" "$user"
+    printf "Command: %s\n" "$args"
+  else
+    echo "No process on port $port"
+  fi'
+
 # Git preview: shows diffs for staged/modified, content for untracked/files
 zstyle ':fzf-tab:complete:git:*' fzf-preview \
   'if [[ $group == *staged* ]]; then
