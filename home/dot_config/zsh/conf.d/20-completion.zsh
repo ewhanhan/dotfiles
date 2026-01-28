@@ -6,5 +6,5 @@ zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS} # colorize files
 zstyle ':completion:*' menu no                        # let fzf-tab handle menu
 
 # Process completion: clean format (details in fzf-tab preview)
-zstyle ':completion:*:*:kill:*:processes' command 'ps -u $USER -o pid,comm'
-zstyle ':completion:*:*:(pkill|pgrep):*:processes-names' command 'ps -u $USER -o comm='
+zstyle ':completion:*:*:kill:*:processes' command 'ps -eo pid,comm'
+zstyle ':completion:*:*:(pkill|pgrep):*:processes-names' command 'ps -eo comm='
