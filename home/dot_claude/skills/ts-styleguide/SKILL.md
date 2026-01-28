@@ -33,7 +33,7 @@ When writing or reviewing TypeScript, verify:
 
 - Explicitly declare types only when it helps narrow them
 - Use `unknown` instead of `any`
-- Avoid type assertions (`as`) and non-nullability assertions (`!`)
+- Avoid type assertions (`as`) and non-null assertion operator (postfix !)
 - Use `@ts-expect-error` with description, never `@ts-ignore`
 - Prefer `type` over `interface` for consistency
 - Use `import type` for type-only imports
