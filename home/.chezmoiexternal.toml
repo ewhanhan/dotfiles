@@ -1,4 +1,0 @@
-[".config/nvim"]
-    type = "git-repo"
-    url = "https://github.com/ewhanhan/nvim.git"
-    refreshPeriod = "0"

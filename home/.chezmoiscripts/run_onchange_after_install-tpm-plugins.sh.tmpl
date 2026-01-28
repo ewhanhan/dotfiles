@@ -1,0 +1,34 @@
+#!/bin/bash
+#
+# Install tmux plugins via TPM when tmux.conf changes.
+# Idempotent: safe to run multiple times.
+
+# tmux.conf hash: {{ include "dot_config/tmux/tmux.conf" | sha256sum }}
+
+set -euo pipefail
+
+readonly TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/plugins"
+readonly TPM_DIR="${TMUX_PLUGIN_MANAGER_PATH}/tpm"
+readonly TPM_BIN="${TPM_DIR}/bin/install_plugins"
+
+main() {
+  # Skip if tmux not installed (optional dependency)
+  if ! command -v tmux &>/dev/null; then
+    return 0
+  fi
+
+  # Install TPM if missing (fallback for chezmoi external failure)
+  if [[ ! -d "${TPM_DIR}" ]]; then
+    echo "TPM not found. Installing..."
+    git clone https://github.com/tmux-plugins/tpm.git "${TPM_DIR}"
+  fi
+
+  # Install plugins
+  if [[ -x "${TPM_BIN}" ]]; then
+    echo "Installing tmux plugins..."
+    export TMUX_PLUGIN_MANAGER_PATH
+    "${TPM_BIN}" >/dev/null || true
+  fi
+}
+
+main "$@"

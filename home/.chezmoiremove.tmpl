@@ -5,4 +5,7 @@
 # Terminal-specific files (remove old names when not selected)
 {{- if ne .terminal "wezterm" }}
 .config/zsh/conf.d/wezterm.zsh
+.local/share/terminfo-sources/
+.local/share/terminfo/w/wezterm*
+.terminfo/w/wezterm*
 {{- end }}

@@ -46,7 +46,7 @@ function sup {
   fi
 
   # === TMUX PLUGINS ===
-  if is-callable tmux && [[ -n $TMUX_PLUGIN_MANAGER_PATH ]]; then
+  if is-callable tmux && [[ -x "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" ]]; then
     print "Tmux plugins..."
     "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" all
   fi

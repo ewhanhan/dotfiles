@@ -9,20 +9,6 @@
 
 Template 4 zsh configuration files with OS conditionals for Linux support.
 
-**Out of scope:** TPM and Wezterm terminfo migration
-**Related:** `external-dependencies.md`
-
----
-
-## Philosophy
-
-**When to use `.chezmoiexternal.toml`:**
-
-- Dependencies WITHOUT native package managers
-- NOT for: Zim modules (`.zimrc`), Homebrew (`packages.toml`), Yazi (`package.toml`)
-
-The zsh stack uses Zim's native module system — no `.chezmoiexternal.toml` needed.
-
 ---
 
 ## Files Modified
@@ -122,11 +108,3 @@ chezmoi apply -v      # Apply
 exec $SHELL -l        # Reload shell
 zimfw info            # Verify zimfw works
 ```
-
----
-
-## Not Changing
-
-- **Zim modules** — Keep in `.zimrc` (native Zim workflow)
-- **TPM** — See `external-dependencies.md`
-- **Wezterm terminfo** — See `external-dependencies.md`
