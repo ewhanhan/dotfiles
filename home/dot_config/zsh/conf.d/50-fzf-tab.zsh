@@ -32,6 +32,12 @@ zstyle ':fzf-tab:complete:*' fzf-preview \
   else
     [[ -n $desc ]] && echo "$desc" || echo "$word"
   fi'
+# Process preview: shows process details for kill/pkill completions
+zstyle ':fzf-tab:complete:(kill|ps):argument-rest' fzf-preview \
+  '[[ $group == "[process ID]" ]] && ps -p "$word" -o pid=,user=,%cpu=,%mem=,command= -ww 2>/dev/null || echo "$word"'
+zstyle ':fzf-tab:complete:(pkill|pgrep):*' fzf-preview \
+  'pgrep -l "$word" 2>/dev/null | head -5 || echo "$word"'
+
 # Git preview: shows diffs for staged/modified, content for untracked/files
 zstyle ':fzf-tab:complete:git:*' fzf-preview \
   'if [[ $group == *staged* ]]; then
