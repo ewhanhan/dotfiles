@@ -10,6 +10,11 @@ set -euo pipefail
 readonly SETTINGS_FILE="${HOME}/.claude/settings.json"
 
 main() {
+  # Skip if Claude Code is not installed
+  if ! command -v claude &>/dev/null; then
+    return 0
+  fi
+
   # Check jq is available
   if ! command -v jq &>/dev/null; then
     echo "ERROR: jq required but not installed" >&2
