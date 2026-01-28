@@ -1,10 +1,11 @@
 {{- $personal := promptBoolOnce . "personal" "Is this a personal machine" -}}
 {{- $email := promptStringOnce . "email" "Git email address" -}}
+{{- $terminal := promptChoiceOnce . "terminal" "Terminal emulator" (list "ghostty" "wezterm") -}}
 
 [data]
     personal = {{ $personal }}
     email = {{ $email | trim | quote }}
-    terminal = "ghostty"
+    terminal = {{ $terminal | quote }}
 
 [diff]
     pager = "delta"
