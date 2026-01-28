@@ -3,11 +3,12 @@
 zstyle ':fzf-tab:*' use-fzf-default-opts yes # inherit FZF_DEFAULT_OPTS for visual consistency
 zstyle ':fzf-tab:*' fzf-min-height 20        # min rows before scrolling (prevents truncation)
 zstyle ':fzf-tab:*' prefix ''                # disable prefix char; reduces visual noise
+zstyle ':fzf-tab:*' single-group color       # no prefix marker when single group
 
 # Navigation
-zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept          # Tab accepts selection (default is toggle)
+zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept --preview-window=down,50%,wrap
 zstyle ':fzf-tab:*' switch-group '<' '>'                 # navigate groups with < and >
-zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:toggle-preview' # toggle preview pane
+zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:change-preview-window(down,50%,wrap|right,50%,wrap|hidden|)'
 
 # Previews
 # Debug: uncomment to see fzf-tab variables
