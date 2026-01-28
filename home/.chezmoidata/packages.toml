@@ -33,7 +33,6 @@ brews = [
   "gh",
   "git",
   "git-delta",
-  "gitleaks",
   "gnu-sed",
   "go",
   "grep",
