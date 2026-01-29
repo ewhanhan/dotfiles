@@ -21,11 +21,11 @@ is-callable eza && {
   alias l='eza --icons --show-symlinks -a --group-directories-first --color=always'
   alias ls='l -l'
   alias lsa='l -lF'
-  alias lr='lsa -T'             # Long format, recursive as a tree
-  alias lx='lsa -sextension'    # Long format, sort by extension
-  alias lk='lsa -ssize'         # Long format, largest file size last
-  alias lt='lsa -smodified'     # Long format, newest modification time last
-  alias lc='lsa -schanged'      # Long format, newest status change (ctime) last
+  alias lr='lsa -T'          # Long format, recursive as a tree
+  alias lx='lsa -sextension' # Long format, sort by extension
+  alias lk='lsa -ssize'      # Long format, largest file size last
+  alias lt='lsa -smodified'  # Long format, newest modification time last
+  alias lc='lsa -schanged'   # Long format, newest status change (ctime) last
 }
 
 # Directory navigation shortcuts
@@ -74,17 +74,17 @@ is-callable tmux && {
 is-callable claude && {
   # Basic shortcuts
   alias cc='claude'
-  alias ccc='claude --continue'                     # Continue last conversation
-  alias ccr='claude --resume'                       # Resume with session picker
+  alias ccc='claude --continue' # Continue last conversation
+  alias ccr='claude --resume'   # Resume with session picker
 
   # Model selection
-  alias cco='claude --model opus'                   # Use Opus for complex tasks
-  alias ccs='claude --model sonnet'                 # Use Sonnet (default)
-  alias cch='claude --model haiku'                  # Use Haiku for quick/cheap tasks
+  alias cco='claude --model opus'   # Use Opus for complex tasks
+  alias ccs='claude --model sonnet' # Use Sonnet (default)
+  alias cch='claude --model haiku'  # Use Haiku for quick/cheap tasks
 
   # Common combos
-  alias ccop='claude --model opus --plan'           # Opus + plan mode for architecture
-  alias cchr='claude --model haiku --continue'      # Quick follow-up with Haiku
+  alias ccop='claude --model opus --plan'      # Opus + plan mode for architecture
+  alias cchr='claude --model haiku --continue' # Quick follow-up with Haiku
 
   # Git workflow (non-interactive)
   alias gpush='claude -p --model haiku --tools "Bash,Read" --allowedTools "Bash(git commit *),Bash(git push *),Bash(git diff *),Bash(git status *),Bash(git log *),Read" "Review staged changes using /writing-conventional-commits. If straightforward: commit and push. If complex or issues: just report analysis without committing."'
