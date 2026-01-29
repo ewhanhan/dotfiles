@@ -17,13 +17,13 @@ function gg {
   local newdir
 
   [[ -d ${newdir_file:h} ]] || mkdir -p "${newdir_file:h}"
-  export LAZYGIT_NEW_DIR_FILE="$newdir_file"
+  export LAZYGIT_NEW_DIR_FILE="${newdir_file}"
 
   lazygit "$@"
 
-  [[ -f $newdir_file ]] && {
-    IFS= read -r newdir < "$newdir_file"
-    rm -f -- "$newdir_file"
-    [[ -n $newdir && $newdir != "$PWD" ]] && builtin cd -- "$newdir"
+  [[ -f ${newdir_file} ]] && {
+    IFS= read -r newdir < "${newdir_file}"
+    rm -f -- "${newdir_file}"
+    [[ -n ${newdir} && ${newdir} != "${PWD}" ]] && builtin cd -- "${newdir}"
   }
 }

@@ -12,7 +12,7 @@ is-callable nvim && {
 
 # Shell utilities
 alias c='clear'
-alias s="exec $SHELL -l"
+alias s="exec ${SHELL} -l"
 
 # === FILE & DIRECTORY OPERATIONS ===
 

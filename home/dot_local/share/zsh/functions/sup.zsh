@@ -95,7 +95,7 @@ function sup {
   is-callable softwareupdate && { print "macOS..."; softwareupdate -i -a --no-scan --agree-to-license; }
 
   # === POST-UPDATE ===
-  is-callable tmux && tmux source-file "${XDG_CONFIG_HOME:-$HOME/.config}/tmux/tmux.conf" 2>/dev/null
+  is-callable tmux && tmux source-file "${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/tmux.conf" 2>/dev/null
 
   print "=== Complete ==="
   print "Reloading shell..."

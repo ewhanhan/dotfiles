@@ -21,14 +21,14 @@ function killport {
 
   local port=$1
   local pid
-  pid=$(lsof -t -i :"$port" 2>/dev/null | head -1)
+  pid=$(lsof -t -i :"${port}" 2>/dev/null | head -1)
 
-  if [[ -z "$pid" ]]; then
-    echo "No process listening on port $port" >&2
+  if [[ -z "${pid}" ]]; then
+    echo "No process listening on port ${port}" >&2
     return 1
   fi
 
   local comm
-  comm=$(ps -p "$pid" -o comm= 2>/dev/null | xargs)
-  kill "$pid" && echo "Killed ${comm##*/} (PID $pid) on port $port"
+  comm=$(ps -p "${pid}" -o comm= 2>/dev/null | xargs)
+  kill "${pid}" && echo "Killed ${comm##*/} (PID ${pid}) on port ${port}"
 }

@@ -13,9 +13,9 @@ typeset -g __compgen_dir="${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/completions"
 
 function comp-regen {
   if [[ -n "$1" ]]; then
-    rm -f "$__compgen_dir/_$1"
+    rm -f "${__compgen_dir}/_$1"
   else
-    for t in $__compgen_tools; do rm -f "$__compgen_dir/_$t"; done
+    for t in ${__compgen_tools}; do rm -f "${__compgen_dir}/_${t}"; done
   fi
   rm -f "${XDG_CACHE_HOME:-${HOME}/.cache}/zsh"/zcompdump*
   exec zsh
@@ -23,7 +23,7 @@ function comp-regen {
 
 () {
   local comp_dir="$1"
-  [[ -d $comp_dir ]] || mkdir -p $comp_dir
+  [[ -d ${comp_dir} ]] || mkdir -p "${comp_dir}"
 
   local -A tools=(
     [op]='op completion zsh'
@@ -34,15 +34,15 @@ function comp-regen {
   local tool cmd compfile command
   for tool cmd in ${(kv)tools}; do
     command=${commands[$tool]}
-    [[ -z $command ]] && continue
+    [[ -z ${command} ]] && continue
 
-    compfile="$comp_dir/_$tool"
-    if [[ ! -e $compfile || $compfile -ot $command ]]; then
-      if ${(z)cmd} >| "$compfile.tmp" 2>/dev/null; then
-        mv "$compfile.tmp" "$compfile"
-        print -u2 -PR "%F{green}*%f Regenerated %B$tool%b completions"
+    compfile="${comp_dir}/_${tool}"
+    if [[ ! -e ${compfile} || ${compfile} -ot ${command} ]]; then
+      if ${(z)cmd} >| "${compfile}.tmp" 2>/dev/null; then
+        mv "${compfile}.tmp" "${compfile}"
+        print -u2 -PR "%F{green}*%f Regenerated %B${tool}%b completions"
       else
-        rm -f "$compfile.tmp" 2>/dev/null
+        rm -f "${compfile}.tmp" 2>/dev/null
       fi
     fi
   done

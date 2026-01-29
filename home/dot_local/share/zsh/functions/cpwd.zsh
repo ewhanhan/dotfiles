@@ -19,14 +19,14 @@ function cpwd {
   local target p
 
   if (( $# == 0 )); then
-    target=$PWD
+    target=${PWD}
   elif (( $# == 1 )); then
     if [[ -z $1 ]]; then
       echo 'cpwd: empty path' >&2
       return 1
     fi
     target=${${~1}:a}
-    if [[ ! -e $target ]]; then
+    if [[ ! -e ${target} ]]; then
       echo "cpwd: not found: $1" >&2
       return 1
     fi
@@ -36,5 +36,5 @@ function cpwd {
   fi
 
   p=${(q)target}
-  print -r -- "$p" | pbcopy && echo "Copied path: $p"
+  print -r -- "${p}" | pbcopy && echo "Copied path: ${p}"
 }
