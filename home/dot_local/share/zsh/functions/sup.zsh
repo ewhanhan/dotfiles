@@ -1,7 +1,7 @@
 #
 # sup - sync up development environment
 #
-# Usage: sup
+# Usage: sup [--no-quit]
 #
 # Updates all development tools and frameworks sequentially:
 # - Homebrew packages and casks
@@ -27,6 +27,9 @@ function sup {
   emulate -L zsh
   setopt no_monitor  # Suppress job control messages
 
+  local -a opt_no_quit
+  zparseopts -D -E -- -no-quit=opt_no_quit
+
   print "=== System Update ==="
 
   # === HOMEBREW ===
@@ -34,7 +37,33 @@ function sup {
     print "Homebrew..."
     brew update
     brew upgrade
+
+    # Quit running cask apps before upgrade, reopen after
+    local -a reopen_apps=()
+    if (( ! ${#opt_no_quit} )) && is-callable jq; then
+      local outdated
+      outdated=$(brew outdated --cask --greedy --quiet 2>/dev/null)
+      if [[ -n ${outdated} ]]; then
+        local -a app_names=(${(f)"$(brew info --json=v2 --cask ${=outdated} 2>/dev/null \
+          | jq -r '.casks[] | .artifacts[] | .app? // empty | .[] | split("/") | last | rtrimstr(".app")')"})
+        local app
+        for app in "${app_names[@]}"; do
+          if [[ $(osascript -e "tell app \"System Events\" to (name of processes) contains \"${app}\"" 2>/dev/null) == "true" ]]; then
+            print "  Quitting ${app}..."
+            osascript -e "quit app \"${app}\"" 2>/dev/null
+            reopen_apps+=("${app}")
+          fi
+        done
+      fi
+    fi
+
     brew upgrade --cask --greedy
+
+    for app in "${reopen_apps[@]}"; do
+      print "  Reopening ${app}..."
+      open -a "${app}"
+    done
+
     brew autoremove
     brew cleanup --prune=all
   fi
