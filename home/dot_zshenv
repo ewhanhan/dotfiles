@@ -1,47 +1,49 @@
-# === XDG BASE DIRECTORIES ===
-export XDG_CACHE_HOME="${HOME}/.cache"
-export XDG_CONFIG_HOME="${HOME}/.config"
-export XDG_DATA_HOME="${HOME}/.local/share"
-export XDG_STATE_HOME="${HOME}/.local/state"
+() {
+  # === XDG BASE DIRECTORIES ===
+  export XDG_CACHE_HOME="${HOME}/.cache"
+  export XDG_CONFIG_HOME="${HOME}/.config"
+  export XDG_DATA_HOME="${HOME}/.local/share"
+  export XDG_STATE_HOME="${HOME}/.local/state"
 
-# === ZSH CONFIGURATION ===
-export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
+  # === ZSH CONFIGURATION ===
+  export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
 
-# Ensure XDG directories exist
-[[ -d "${XDG_STATE_HOME}/zsh" ]] || mkdir -p "${XDG_STATE_HOME}/zsh"
-[[ -d "${XDG_DATA_HOME}/zsh" ]] || mkdir -p "${XDG_DATA_HOME}/zsh"
-[[ -d "${XDG_CACHE_HOME}/zsh/completions" ]] || mkdir -p "${XDG_CACHE_HOME}/zsh/completions"
+  # Ensure XDG directories exist
+  [[ -d "${XDG_STATE_HOME}/zsh" ]] || mkdir -p "${XDG_STATE_HOME}/zsh"
+  [[ -d "${XDG_DATA_HOME}/zsh" ]] || mkdir -p "${XDG_DATA_HOME}/zsh"
+  [[ -d "${XDG_CACHE_HOME}/zsh/completions" ]] || mkdir -p "${XDG_CACHE_HOME}/zsh/completions"
 
-# === TMUX ===
-export TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME}/tmux/plugins"
+  # === TMUX ===
+  export TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME}/tmux/plugins"
 
-# === BUN ===
-export BUN_INSTALL="${XDG_DATA_HOME}/bun"
+  # === BUN ===
+  export BUN_INSTALL="${XDG_DATA_HOME}/bun"
 
-# === PNPM ===
-export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
+  # === PNPM ===
+  export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
 
-# === RUST ===
-export CARGO_HOME="${XDG_DATA_HOME}/cargo"
-export RUSTUP_HOME="${XDG_DATA_HOME}/rustup"
+  # === RUST ===
+  export CARGO_HOME="${XDG_DATA_HOME}/cargo"
+  export RUSTUP_HOME="${XDG_DATA_HOME}/rustup"
 
-# === GO ===
-export GOPATH="${XDG_DATA_HOME}/go"
+  # === GO ===
+  export GOPATH="${XDG_DATA_HOME}/go"
 
-# === NODE ===
-export NODE_REPL_HISTORY="${XDG_STATE_HOME}/node_repl_history"
-export NPM_CONFIG_CACHE="${XDG_CACHE_HOME}/npm"
-export NPM_CONFIG_USERCONFIG="${XDG_CONFIG_HOME}/npm/npmrc"
+  # === NODE ===
+  export NODE_REPL_HISTORY="${XDG_STATE_HOME}/node_repl_history"
+  export NPM_CONFIG_CACHE="${XDG_CACHE_HOME}/npm"
+  export NPM_CONFIG_USERCONFIG="${XDG_CONFIG_HOME}/npm/npmrc"
 
-# === EDITORS ===
-export VISUAL="nvim"
-export EDITOR="nvim"
+  # === EDITORS ===
+  export VISUAL="nvim"
+  export EDITOR="nvim"
 
-# === RIPGREP ===
-export RIPGREP_CONFIG_PATH="${XDG_CONFIG_HOME}/ripgrep/config"
+  # === RIPGREP ===
+  export RIPGREP_CONFIG_PATH="${XDG_CONFIG_HOME}/ripgrep/config"
 
-# === 1PASSWORD SSH AGENT ===
-# Use 1Password agent when available (socket test ensures agent is running)
-if [[ -S "${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password.1Password/t/agent.sock" ]]; then
-  export SSH_AUTH_SOCK="${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password.1Password/t/agent.sock"
-fi
+  # === 1PASSWORD SSH AGENT ===
+  # Use 1Password agent when available (socket test ensures agent is running)
+  if [[ -S "${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password.1Password/t/agent.sock" ]]; then
+    export SSH_AUTH_SOCK="${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password.1Password/t/agent.sock"
+  fi
+}
