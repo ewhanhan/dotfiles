@@ -52,7 +52,7 @@ alias _='sudo'
 is-callable brew && {
   alias buz='brew uninstall --zap'
   alias brewup='brew update && brew upgrade && brew cu -a -y --no-quarantine --cleanup && brew autoremove && brew cleanup --prune=all && brew doctor'
-  alias brewdump='brew bundle dump --file="${HOME}/.homebrew/Brewfile" --force --describe'
+  alias brewdump='brew bundle dump --file="${XDG_CONFIG_HOME}/homebrew/Brewfile" --force --describe --no-cargo'
 }
 
 # Cache management
