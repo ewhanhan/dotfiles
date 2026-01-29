@@ -29,6 +29,11 @@ function cleanup-markdown {
 
   local url=${1} outfile=${2} raw lint_output=""
 
+  if (( ! ${+commands[uvx]} )); then
+    echo "cleanup-markdown: uvx not found (install uv: https://docs.astral.sh/uv/)" >&2
+    return 1
+  fi
+
   raw=$(uvx markitdown "${url}" 2>/dev/null) || { echo "markitdown failed" >&2; return 1; }
 
   if (( ${+commands[prettier]} )); then
