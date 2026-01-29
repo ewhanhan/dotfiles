@@ -51,6 +51,7 @@ path=(
   "${HOME}/.local/bin"(N/)
   "${BUN_INSTALL}/bin"(N/)
   "${PNPM_HOME}"(N/)
+  "/opt/homebrew/opt/rustup/bin"(N/)
   "${CARGO_HOME}/bin"(N/)
   "${GOPATH}/bin"(N/)
   ${path}

@@ -34,6 +34,9 @@ cask {{ . | quote }}
 mas {{ .name | quote }}, id: {{ .id }}
 {{ end }}
 {{- if .personal }}
+{{ range .darwin.personal.brews -}}
+brew {{ . | quote }}
+{{ end }}
 {{ range .darwin.personal.casks -}}
 cask {{ . | quote }}
 {{ end }}
