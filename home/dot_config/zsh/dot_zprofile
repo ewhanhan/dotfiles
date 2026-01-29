@@ -1,9 +1,29 @@
-if [[ -d "/opt/homebrew" ]]; then
-  eval "$(/opt/homebrew/bin/brew shellenv)"
+# === HOMEBREW ===
+for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
+  if [[ -x "${prefix}/bin/brew" ]]; then
+    eval "$("${prefix}/bin/brew" shellenv)"
+    break
+  fi
+done
 
-  # === GNU TOOLS ===
-  # Prepend gnubin paths so GNU versions override BSD equivalents
+# === USER & LANGUAGE PATHS ===
+# Priority: personal overrides > language ecosystems > Homebrew > system
+path=(
+  "${HOME}/.local/bin"(N/)
+  "${BUN_INSTALL}/bin"(N/)
+  "${PNPM_HOME}"(N/)
+  "${CARGO_HOME}/bin"(N/)
+  "${GOPATH}/bin"(N/)
+  ${path}
+)
+
+# === GNU TOOLS ===
+# Prepend gnubin paths so GNU versions override all other PATH entries
+if (( $+HOMEBREW_PREFIX )); then
   for gnubin in "${HOMEBREW_PREFIX}"/opt/*/libexec/gnubin(N/); do
     path=("${gnubin}" ${path})
   done
 fi
+
+# === DEDUPLICATION ===
+typeset -U path

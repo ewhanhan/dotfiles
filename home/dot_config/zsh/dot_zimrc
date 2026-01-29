@@ -12,12 +12,6 @@ zmodule termtitle
 zmodule utility
 
 #
-# System Integration
-#
-
-zmodule homebrew
-
-#
 # Development Tools
 #
 

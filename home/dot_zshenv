@@ -45,13 +45,3 @@ export RIPGREP_CONFIG_PATH="${XDG_CONFIG_HOME}/ripgrep/config"
 if [[ -S "${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password.1Password/t/agent.sock" ]]; then
   export SSH_AUTH_SOCK="${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password.1Password/t/agent.sock"
 fi
-
-# === PATH ===
-path=(
-  "${HOME}/.local/bin"(N/)
-  "${BUN_INSTALL}/bin"(N/)
-  "${PNPM_HOME}"(N/)
-  "${CARGO_HOME}/bin"(N/)
-  "${GOPATH}/bin"(N/)
-  ${path}
-)

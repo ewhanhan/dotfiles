@@ -53,6 +53,38 @@ is-callable brew && {
   alias buz='brew uninstall --zap'
   alias brewup='brew update && brew upgrade && brew upgrade --cask --greedy && brew autoremove && brew cleanup --prune=all && brew doctor'
   alias brewdump='brew bundle dump --file="${XDG_CONFIG_HOME}/homebrew/Brewfile" --force --describe --no-cargo --no-vscode'
+
+  # Homebrew formula
+  alias brewa='brew autoremove'
+  alias brewc='brew cleanup'
+  alias brewC='brew cleanup -s'
+  alias brewd='brew doctor --verbose'
+  alias brewe='brew edit --formula'
+  alias brewi='brew info --formula'
+  alias brewI='brew install --formula'
+  alias brewl='brew list --formula'
+  alias brewL='brew leaves'
+  alias brewo='brew outdated --formula'
+  alias brewr='brew reinstall --formula'
+  alias brews='brew search --formula'
+  alias brewS='brew services'
+  alias brewu='brew update'
+  alias brewU='brew upgrade --formula'
+  alias brewx='brew uninstall --formula'
+  alias brewX='brew uninstall --formula --force'
+
+  # Homebrew cask
+  alias caske='brew edit --cask'
+  alias caski='brew info --cask'
+  alias caskI='brew install --cask'
+  alias caskl='brew list --cask'
+  alias casko='brew outdated --cask'
+  alias caskr='brew reinstall --cask'
+  alias casks='brew search --cask'
+  alias caskU='brew upgrade --cask'
+  alias caskx='brew uninstall --cask'
+  alias caskX='brew uninstall --cask --force'
+  alias caskz='brew uninstall --cask --zap'
 }
 
 # Cache management
