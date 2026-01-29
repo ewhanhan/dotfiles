@@ -13,6 +13,7 @@
   # Priority: personal overrides > language ecosystems > Homebrew > system
   path=(
     "${HOME}/.local/bin"(N/)
+    "${UV_TOOL_BIN_DIR}"(N/)
     "${BUN_INSTALL}/bin"(N/)
     "${PNPM_HOME}"(N/)
     "${CARGO_HOME}/bin"(N/)

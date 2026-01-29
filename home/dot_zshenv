@@ -29,6 +29,9 @@
   # === GO ===
   export GOPATH="${XDG_DATA_HOME}/go"
 
+  # === UV ===
+  export UV_TOOL_BIN_DIR="${HOME}/.local/uv/bin"
+
   # === NODE ===
   export NODE_REPL_HISTORY="${XDG_STATE_HOME}/node_repl_history"
   export NPM_CONFIG_CACHE="${XDG_CACHE_HOME}/npm"
