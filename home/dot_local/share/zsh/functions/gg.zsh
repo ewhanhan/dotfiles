@@ -22,7 +22,7 @@ function gg {
   lazygit "$@"
 
   [[ -f ${newdir_file} ]] && {
-    IFS= read -r newdir < "${newdir_file}"
+    IFS= read -r newdir <"${newdir_file}"
     rm -f -- "${newdir_file}"
     [[ -n ${newdir} && ${newdir} != "${PWD}" ]] && builtin cd -- "${newdir}"
   }

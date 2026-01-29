@@ -73,7 +73,7 @@ create_mock_script() {
   local mock_bin="${TEST_TMPDIR}/bin"
 
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/${name}" <<EOF
+  cat >"${mock_bin}/${name}" <<EOF
 #!/bin/sh
 ${body}
 EOF
@@ -91,7 +91,7 @@ create_logging_mock() {
   local mock_bin="${TEST_TMPDIR}/bin"
 
   mkdir -p "${mock_bin}"
-  cat > "${mock_bin}/${name}" <<EOF
+  cat >"${mock_bin}/${name}" <<EOF
 #!/bin/sh
 printf '%s\n' "\$@" >> "${mock_bin}/${name}.log"
 [ -n "${stdout}" ] && printf '%s\n' "${stdout}"
@@ -127,7 +127,7 @@ create_file() {
   local path="${TEST_TMPDIR}/$1"
   local content="$2"
   mkdir -p "$(dirname "${path}")"
-  printf '%s\n' "${content}" > "${path}"
+  printf '%s\n' "${content}" >"${path}"
 }
 
 # Create an empty file in TEST_TMPDIR

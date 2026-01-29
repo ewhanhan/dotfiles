@@ -89,14 +89,14 @@ function h {
   function _get_version {
     local v
     # --version: GNU standard (most common)
-    if v=$("${cmd}" --version 2>&1 | head -1) && [[ -n "${v}" ]] && \
-       ! _has_error_pattern "${v}"; then
+    if v=$("${cmd}" --version 2>&1 | head -1) && [[ -n "${v}" ]] \
+      && ! _has_error_pattern "${v}"; then
       printf '%s' "${v}"
       return 0
     fi
     # -v: short form fallback
-    if v=$("${cmd}" -v 2>&1 | head -1) && [[ -n "${v}" ]] && \
-       ! _has_error_pattern "${v}"; then
+    if v=$("${cmd}" -v 2>&1 | head -1) && [[ -n "${v}" ]] \
+      && ! _has_error_pattern "${v}"; then
       printf '%s' "${v}"
       return 0
     fi
@@ -133,10 +133,10 @@ function h {
   fi
 
   if [[ -n "${query}" ]]; then
-    printf '%s%s' "${context}" "${help_text}" | \
-      _call_claude "$(printf "${PROMPT_QUERY}" "${query}")"
+    printf '%s%s' "${context}" "${help_text}" \
+      | _call_claude "$(printf "${PROMPT_QUERY}" "${query}")"
   else
-    printf '%s%s' "${context}" "${help_text}" | \
-      _call_claude "${PROMPT_SUMMARY}"
+    printf '%s%s' "${context}" "${help_text}" \
+      | _call_claude "${PROMPT_SUMMARY}"
   fi
 }
