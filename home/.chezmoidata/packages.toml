@@ -44,8 +44,7 @@ brews = [
   "luarocks",
   "markdownlint-cli2",
   "mas",
-  "moreutils",
-  "ncdu",
+  "dua-cli",
   "neovim",
   "npm-check-updates",
   "oven-sh/bun/bun",
@@ -110,9 +109,7 @@ name = "Velja"
 id = 1607635845
 
 [darwin.personal]
-brews = [
-  "cocoapods",
-]
+brews = ["cocoapods"]
 
 casks = [
   "alfred",
