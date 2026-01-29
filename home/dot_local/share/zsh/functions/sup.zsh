@@ -34,7 +34,7 @@ function sup {
     print "Homebrew..."
     brew update
     brew upgrade
-    brew cu -a -y --no-quarantine --cleanup
+    brew upgrade --cask --greedy
     brew autoremove
     brew cleanup --prune=all
   fi

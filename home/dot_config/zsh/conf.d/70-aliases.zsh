@@ -51,7 +51,7 @@ alias _='sudo'
 # Homebrew management
 is-callable brew && {
   alias buz='brew uninstall --zap'
-  alias brewup='brew update && brew upgrade && brew cu -a -y --no-quarantine --cleanup && brew autoremove && brew cleanup --prune=all && brew doctor'
+  alias brewup='brew update && brew upgrade && brew upgrade --cask --greedy && brew autoremove && brew cleanup --prune=all && brew doctor'
   alias brewdump='brew bundle dump --file="${XDG_CONFIG_HOME}/homebrew/Brewfile" --force --describe --no-cargo'
 }
 

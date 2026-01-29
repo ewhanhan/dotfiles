@@ -4,7 +4,6 @@
 [darwin.base]
 taps = [
   "bats-core/bats-core",
-  "buo/cask-upgrade",
   "nikitabobko/tap",
   "oven-sh/bun",
 ]
