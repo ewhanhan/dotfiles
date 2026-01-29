@@ -1,86 +1,117 @@
-# Homebrew packages for macOS
-# Data-driven pattern: https://www.chezmoi.io/reference/special-directories/chezmoidata/
+# Homebrew packages
+# https://www.chezmoi.io/reference/special-directories/chezmoidata/
 
-[darwin.base]
-taps = [
-  "bats-core/bats-core",
-  "nikitabobko/tap",
-  "oven-sh/bun",
-]
-
-brews = [
-  "actionlint",
+# === CORE ===
+[core]
+formulae = [
   "bash",
   "bat",
-  "bats-core",
-  "bats-core/bats-core/bats-assert",
-  "bats-core/bats-core/bats-file",
-  "bats-core/bats-core/bats-support",
-  "btop",
   "chezmoi",
-  "cmake",
   "coreutils",
   "eza",
   "fd",
   "findutils",
-  "fnm",
   "fzf",
   "gawk",
-  "gh",
   "git",
   "git-delta",
   "gnu-sed",
-  "go",
   "grep",
-  "hadolint",
-  "hyperfine",
-  "imagemagick",
-  "jless",
   "jq",
-  "just",
-  "lazygit",
-  "lua",
-  "luarocks",
-  "markdownlint-cli2",
-  "mas",
-  "dua-cli",
   "neovim",
-  "npm-check-updates",
-  "oven-sh/bun/bun",
-  "poppler",
-  "resvg",
   "ripgrep",
   "rsync",
   "sd",
-  "selene",
-  "sesh",
-  "sevenzip",
-  "shellcheck",
-  "shfmt",
-  "stylua",
-  "taplo",
-  "terminal-notifier",
-  "tlrc",
   "tmux",
   "tree-sitter-cli",
-  "uv",
-  "watchexec",
-  "yamlfmt",
-  "yamllint",
-  "yazi",
   "yq",
   "zimfw",
   "zoxide",
 ]
 
+# === DEVTOOLS ===
+# Language toolchains, linters, formatters, and dev CLI tools
+
+[devtools.cli]
+formulae = [
+  "btop",
+  "dua-cli",
+  "gh",
+  "hyperfine",
+  "imagemagick",
+  "jless",
+  "lazygit",
+  "poppler",
+  "resvg",
+  "sesh",
+  "sevenzip",
+  "tlrc",
+  "watchexec",
+  "yazi",
+]
+casks = ["1password-cli", "claude-code", "devtunnel"]
+
+[devtools.cpp]
+formulae = ["cmake"]
+
+[devtools.docker]
+formulae = ["hadolint"]
+
+[devtools.github]
+formulae = ["actionlint"]
+
+[devtools.go]
+formulae = ["go"]
+
+[devtools.lua]
+formulae = ["lua", "luarocks", "selene", "stylua"]
+
+[devtools.markdown]
+formulae = ["markdownlint-cli2"]
+
+[devtools.node]
+taps = ["oven-sh/bun"]
+formulae = [
+  "eslint",
+  "fnm",
+  "npm-check-updates",
+  "oven-sh/bun/bun",
+  "prettier",
+  "typescript",
+]
+
+[devtools.python]
+formulae = ["uv"]
+
+[devtools.shell]
+taps = ["bats-core/bats-core"]
+formulae = [
+  "bats-core",
+  "bats-core/bats-core/bats-assert",
+  "bats-core/bats-core/bats-file",
+  "bats-core/bats-core/bats-support",
+  "shellcheck",
+  "shfmt",
+]
+
+[devtools.toml]
+formulae = ["taplo"]
+
+[devtools.yaml]
+formulae = ["yamlfmt", "yamllint"]
+
+# === DARWIN ===
+
+[darwin.editor]
+casks = ["visual-studio-code"]
+
+[darwin.desktop]
+formulae = ["mas", "terminal-notifier"]
 casks = [
   "1password",
-  "1password-cli",
   "appcleaner",
   "bettertouchtool",
   "claude",
-  "claude-code",
-  "devtunnel",
   "docker-desktop",
   "firefox",
   "font-jetbrains-mono-nerd-font",
@@ -88,28 +119,26 @@ casks = [
   "karabiner-elements",
   "nikitabobko/tap/aerospace",
   "onyx",
-  "visual-studio-code",
 ]
+
+[[darwin.desktop.mas]]
+name = "1Password for Safari"
+id = 1569813296
+
+[[darwin.desktop.mas]]
+name = "Amphetamine"
+id = 937984704
+
+[[darwin.desktop.mas]]
+name = "Velja"
+id = 1607635845
 
 [darwin.terminals]
 ghostty = ["ghostty@tip"]
 wezterm = ["wezterm@nightly"]
 
-[[darwin.base.mas]]
-name = "1Password for Safari"
-id = 1569813296
-
-[[darwin.base.mas]]
-name = "Amphetamine"
-id = 937984704
-
-[[darwin.base.mas]]
-name = "Velja"
-id = 1607635845
-
 [darwin.personal]
-brews = ["cocoapods"]
-
+formulae = ["cocoapods"]
 casks = [
   "alfred",
   "discord",
@@ -119,12 +148,6 @@ casks = [
   "shottr",
   "vlc",
   "whatsapp",
-]
-
-[darwin.work]
-casks = [
-  "raycast",
-  # Add other work-specific apps here
 ]
 
 [[darwin.personal.mas]]
@@ -146,3 +169,6 @@ id = 6745342698
 [[darwin.personal.mas]]
 name = "Xcode"
 id = 497799835
+
+[darwin.work]
+casks = ["raycast"]

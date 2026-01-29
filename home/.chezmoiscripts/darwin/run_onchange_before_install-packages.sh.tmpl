@@ -7,19 +7,37 @@ if ! command -v brew &>/dev/null; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 
-{{- if not .darwin.base.brews }}
-{{ fail "packages.toml: .darwin.base.brews is empty or missing" }}
+{{- if not .core.formulae }}
+{{ fail "packages.toml: .core.formulae is empty or missing" }}
 {{- end }}
 
 brew bundle --file=- <<EOF
-{{ range .darwin.base.taps -}}
+{{ range $lang, $config := .devtools -}}
+{{ range (index $config "taps" | default list) -}}
 tap {{ . | quote }}
+{{ end -}}
 {{ end }}
-{{ range .darwin.base.brews -}}
+{{ range .core.formulae -}}
 brew {{ . | quote }}
+{{ end -}}
+{{ range .darwin.desktop.formulae -}}
+brew {{ . | quote }}
+{{ end -}}
+{{ range $lang, $config := .devtools -}}
+{{ range (index $config "formulae" | default list) -}}
+brew {{ . | quote }}
+{{ end -}}
 {{ end }}
-{{ range .darwin.base.casks -}}
+{{ range .darwin.editor.casks -}}
 cask {{ . | quote }}
+{{ end -}}
+{{ range .darwin.desktop.casks -}}
+cask {{ . | quote }}
+{{ end -}}
+{{ range $lang, $config := .devtools -}}
+{{ range (index $config "casks" | default list) -}}
+cask {{ . | quote }}
+{{ end -}}
 {{ end }}
 {{- if eq .terminal "ghostty" }}
 {{ range .darwin.terminals.ghostty -}}
@@ -30,16 +48,16 @@ cask {{ . | quote }}
 cask {{ . | quote }}
 {{ end }}
 {{- end }}
-{{ range .darwin.base.mas -}}
+{{ range .darwin.desktop.mas -}}
 mas {{ .name | quote }}, id: {{ .id }}
 {{ end }}
 {{- if .personal }}
-{{ range .darwin.personal.brews -}}
+{{ range .darwin.personal.formulae -}}
 brew {{ . | quote }}
-{{ end }}
+{{ end -}}
 {{ range .darwin.personal.casks -}}
 cask {{ . | quote }}
-{{ end }}
+{{ end -}}
 {{ range .darwin.personal.mas -}}
 mas {{ .name | quote }}, id: {{ .id }}
 {{ end }}
