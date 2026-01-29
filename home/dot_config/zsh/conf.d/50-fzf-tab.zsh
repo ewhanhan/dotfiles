@@ -7,7 +7,7 @@ zstyle ':fzf-tab:*' single-group color       # no prefix marker when single grou
 
 # Navigation
 zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept --preview-window=down,50%,wrap
-zstyle ':fzf-tab:*' switch-group '<' '>'                 # navigate groups with < and >
+zstyle ':fzf-tab:*' switch-group '<' '>' # navigate groups with < and >
 zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:change-preview-window(down,50%,wrap|right,50%,wrap|hidden|)'
 
 # Previews
@@ -29,7 +29,11 @@ zstyle ':fzf-tab:complete:*' fzf-preview \
   elif [[ -d "${realpath}" ]]; then
     eza --icons --tree --level=2 --color=always "${realpath}"
   elif [[ -f "${realpath}" ]]; then
-    bat -n --color=always --line-range :500 "${realpath}"
+    if [[ $(file -bL --mime -- "${realpath}") =~ "=binary" ]]; then
+      file -bL "${realpath}"
+    else
+      bat --style=numbers,changes --color=always --line-range :500 "${realpath}"
+    fi
   else
     [[ -n ${desc} ]] && echo "${desc}" || echo "${word}"
   fi'
@@ -123,20 +127,4 @@ zstyle ':fzf-tab:complete:killport:*' fzf-preview \
     printf "Command: %s\n" "${args}"
   else
     echo "No process on port ${port}"
-  fi'
-
-# Git preview: shows diffs for staged/modified, content for untracked/files
-zstyle ':fzf-tab:complete:git:*' fzf-preview \
-  'if [[ ${group} == *staged* ]]; then
-    git diff --staged -- "${word}" | delta
-  elif [[ ${group} == *modified* || ${group} == *deleted* ]]; then
-    git diff -- "${word}" | delta
-  elif [[ ${group} == *untracked* ]]; then
-    bat -n --color=always --line-range=:500 "${word}" 2>/dev/null || eza -la --color=always "${word}"
-  elif [[ -d ${word} ]]; then
-    git diff --quiet -- "${word}" 2>/dev/null && eza --tree --level=2 --all --color=always "${word}" || git diff -- "${word}" | delta
-  elif [[ -f ${word} ]]; then
-    bat -n --color=always --line-range=:500 "${word}"
-  else
-    echo "${word}"
   fi'
