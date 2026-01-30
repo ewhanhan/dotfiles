@@ -1,0 +1,185 @@
+#!/usr/bin/env bats
+#
+# Integration tests for zprofile configuration
+#
+# Verifies PATH structure, ordering, deduplication, and Homebrew
+# integration from ~/.config/zsh/.zprofile.
+#
+# Uses zsh -lc (login, non-interactive) since zprofile is only sourced for
+# login shells. Non-interactive avoids .zshrc side effects (e.g., mise activate).
+#
+# Requires: zsh installed and dotfiles applied
+# Run: ./tests/run_tests.bash integration/zprofile.bats
+#
+
+load '../test_helper/integration_helper'
+
+# === SETUP ===
+
+setup_file() {
+  if ! command -v zsh &>/dev/null; then
+    skip "zsh is not installed"
+  fi
+
+  cache_login_shell_path
+}
+
+# === CORE PATH SEGMENTS ===
+
+# bats test_tags=integration
+@test "zprofile: mise shims directory is in PATH" {
+  assert_core_segment "mise/shims"
+}
+
+# bats test_tags=integration
+@test "zprofile: ~/.local/bin is in PATH" {
+  assert_core_segment ".local/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: Homebrew is in PATH" {
+  local path
+  path="$(login_shell_path)"
+
+  if [[ ":${path}:" == *":/opt/homebrew/"* ]] \
+    || [[ ":${path}:" == *":/usr/local/"* ]] \
+    || [[ ":${path}:" == *":/home/linuxbrew/"* ]]; then
+    return 0
+  fi
+
+  fail "Homebrew not found in PATH"
+}
+
+# === OPTIONAL PATH SEGMENTS ===
+
+# bats test_tags=integration
+@test "zprofile: UV bin in PATH if directory exists" {
+  local uv_bin
+  uv_bin="$(zsh_env_var UV_TOOL_BIN_DIR)"
+  [[ -d "${uv_bin}" ]] || skip "UV_TOOL_BIN_DIR directory does not exist"
+  assert_optional_segment "uv/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: Bun bin in PATH if directory exists" {
+  local bun_bin
+  bun_bin="$(zsh_env_var BUN_INSTALL)/bin"
+  [[ -d "${bun_bin}" ]] || skip "BUN_INSTALL/bin directory does not exist"
+  assert_optional_segment "bun/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: PNPM in PATH if directory exists" {
+  local pnpm_home
+  pnpm_home="$(zsh_env_var PNPM_HOME)"
+  [[ -d "${pnpm_home}" ]] || skip "PNPM_HOME directory does not exist"
+  assert_optional_segment "pnpm"
+}
+
+# bats test_tags=integration
+@test "zprofile: Cargo bin in PATH if directory exists" {
+  local cargo_bin
+  cargo_bin="$(zsh_env_var CARGO_HOME)/bin"
+  [[ -d "${cargo_bin}" ]] || skip "CARGO_HOME/bin directory does not exist"
+  assert_optional_segment "cargo/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: Go bin in PATH if directory exists" {
+  local go_bin
+  go_bin="$(zsh_env_var GOPATH)/bin"
+  [[ -d "${go_bin}" ]] || skip "GOPATH/bin directory does not exist"
+  assert_optional_segment "go/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: GNU gnubin in PATH if installed (macOS only)" {
+  is_macos || skip "GNU gnubin only applies to macOS"
+
+  local brew_prefix
+  brew_prefix="$(zsh_login_env_var HOMEBREW_PREFIX)"
+  [[ -d "${brew_prefix}/opt/coreutils/libexec/gnubin" ]] \
+    || skip "GNU coreutils not installed"
+
+  assert_optional_segment "gnubin"
+}
+
+# === PATH ORDERING ===
+
+# bats test_tags=integration
+@test "zprofile: mise shims appear before ~/.local/bin" {
+  assert_path_order "mise/shims" ".local/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: ~/.local/bin appears before Homebrew" {
+  local brew_prefix
+  brew_prefix="$(zsh_login_env_var HOMEBREW_PREFIX)"
+  [[ -n "${brew_prefix}" ]] || skip "HOMEBREW_PREFIX not set"
+
+  # Use the actual Homebrew bin path for precise ordering check
+  assert_path_order ".local/bin" "${brew_prefix}/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: GNU gnubin appears before mise shims (macOS only)" {
+  is_macos || skip "GNU gnubin ordering only applies to macOS"
+
+  if ! path_contains "gnubin"; then
+    skip "GNU gnubin not in PATH"
+  fi
+
+  assert_path_order "gnubin" "mise/shims"
+}
+
+# bats test_tags=integration
+@test "zprofile: mise shims appear before Homebrew" {
+  local brew_prefix
+  brew_prefix="$(zsh_login_env_var HOMEBREW_PREFIX)"
+  [[ -n "${brew_prefix}" ]] || skip "HOMEBREW_PREFIX not set"
+
+  assert_path_order "mise/shims" "${brew_prefix}/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: Cargo bin before Homebrew if present" {
+  if ! path_contains "cargo/bin"; then
+    skip "cargo/bin not in PATH"
+  fi
+
+  local brew_prefix
+  brew_prefix="$(zsh_login_env_var HOMEBREW_PREFIX)"
+  [[ -n "${brew_prefix}" ]] || skip "HOMEBREW_PREFIX not set"
+
+  assert_path_order "cargo/bin" "${brew_prefix}/bin"
+}
+
+# === HOMEBREW ===
+
+# bats test_tags=integration
+@test "zprofile: HOMEBREW_PREFIX is set in login shell" {
+  local value
+  value="$(zsh_login_env_var HOMEBREW_PREFIX)"
+  [[ -n "${value}" ]] || fail "HOMEBREW_PREFIX is not set"
+}
+
+# bats test_tags=integration
+@test "zprofile: brew --prefix succeeds in login shell" {
+  run zsh -lc 'brew --prefix' 2>/dev/null
+  assert_success
+}
+
+# === PATH DEDUPLICATION ===
+
+# bats test_tags=integration
+@test "zprofile: PATH has no duplicate entries" {
+  local path
+  path="$(login_shell_path)"
+
+  local dupes
+  dupes="$(echo "${path}" | tr ':' '\n' | sort | uniq -d)"
+
+  if [[ -n "${dupes}" ]]; then
+    fail "duplicate PATH entries found: ${dupes}"
+  fi
+}
