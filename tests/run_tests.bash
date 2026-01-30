@@ -3,7 +3,9 @@
 # Test runner for dotfiles using Bats
 #
 # Usage:
-#   ./tests/run_tests.bash              # Run all tests
+#   ./tests/run_tests.bash              # Run unit tests (zsh/, bin/)
+#   ./tests/run_tests.bash --integration # Run integration tests only
+#   ./tests/run_tests.bash --all        # Run unit + integration tests
 #   ./tests/run_tests.bash zsh/         # Run zsh tests only
 #   ./tests/run_tests.bash -j 4         # Run with 4 parallel jobs
 #   ./tests/run_tests.bash --help       # Show bats help
@@ -32,7 +34,23 @@ if ! command -v bats &>/dev/null; then
   exit 1
 fi
 
-# Default: run tests in zsh/ and bin/ directories (not test_helper/)
+# Handle named flags
+case "${1:-}" in
+  --integration)
+    shift
+    exec bats --recursive "${SCRIPT_DIR}/integration" "$@"
+    ;;
+  --all)
+    shift
+    test_dirs=()
+    [[ -d "${SCRIPT_DIR}/zsh" ]] && test_dirs+=("${SCRIPT_DIR}/zsh")
+    [[ -d "${SCRIPT_DIR}/bin" ]] && test_dirs+=("${SCRIPT_DIR}/bin")
+    [[ -d "${SCRIPT_DIR}/integration" ]] && test_dirs+=("${SCRIPT_DIR}/integration")
+    exec bats --recursive "${test_dirs[@]}" "$@"
+    ;;
+esac
+
+# Default: run tests in zsh/ and bin/ directories (not test_helper/ or integration/)
 if [[ $# -eq 0 ]]; then
   test_dirs=()
   [[ -d "${SCRIPT_DIR}/zsh" ]] && test_dirs+=("${SCRIPT_DIR}/zsh")

@@ -13,6 +13,7 @@ utilities = ["uv"]
 [mise.npm]
 tools = [
   "eslint",
+  "markdownlint-cli2",
   "npm-check-updates",
   "prettier",
   "typescript",
