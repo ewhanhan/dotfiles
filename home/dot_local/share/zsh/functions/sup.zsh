@@ -11,7 +11,7 @@
 # - Neovim plugins (Lazy)
 # - VS Code extensions
 # - Mac App Store apps
-# - npm/pnpm/bun global packages
+# - npm/pnpm global packages
 # - Rust toolchain (rustup)
 # - tldr pages cache
 # - GitHub CLI extensions
@@ -110,9 +110,6 @@ function sup {
 
   # === PNPM ===
   is-callable pnpm && { print "pnpm..."; pnpm update -g; }
-
-  # === BUN ===
-  is-callable bun && { print "Bun..."; bun upgrade; bun update --global; }
 
   # === RUSTUP ===
   is-callable rustup && { print "Rust..."; rustup update --no-self-update; }
