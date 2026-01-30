@@ -1,0 +1,52 @@
+#
+# dot - chezmoi convenience functions
+#
+# Usage:
+#   dotwatch             # Live-apply on file changes
+#   dotapply             # Apply with verbose output
+#   dotdiff              # Diff source vs target
+#   dotdata [jq-filter]  # Dump template data as JSON
+#   dotcat <target>      # Show rendered output for a target file
+#   dotedit <target>     # Edit source file, auto-apply on save
+#   dotadd <target>      # Re-add target changes back to source
+#
+
+# Skip if chezmoi is not installed
+(( $+commands[chezmoi] )) || return 0
+
+function dotwatch {
+  local src
+  src=$(chezmoi source-path) || return 1
+  watchexec --debounce=500ms --restart -w "${src}" \
+    -- 'chezmoi diff && chezmoi apply'
+}
+
+function dotapply {
+  chezmoi apply -v "$@"
+}
+
+function dotdiff {
+  chezmoi diff "$@"
+}
+
+function dotdata {
+  if (( $# )) && is-callable jq; then
+    chezmoi data --format=json | jq "$1"
+  elif is-callable jq; then
+    chezmoi data --format=json | jq .
+  else
+    chezmoi data --format=json
+  fi
+}
+
+function dotcat {
+  chezmoi cat "$@"
+}
+
+function dotedit {
+  chezmoi edit --apply "$@"
+}
+
+function dotadd {
+  chezmoi re-add "$@"
+}
