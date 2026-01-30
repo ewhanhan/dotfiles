@@ -1,0 +1,148 @@
+# Claude Code configuration data
+# Access in templates: .settings, .hooks, .plugins (merged at root level)
+#
+# Reference: https://code.claude.com/docs/en/settings
+#
+# === PERMISSIONS FORMAT ===
+# Bash(cmd:*)            - Prefix match (word boundary): Bash(git:*), Bash(npm run:*)
+# Bash(cmd*)             - Glob match (anywhere): Bash(git*), Bash(*test*)
+# Read/Edit/Write(path)  - File operations with glob: Read(~/.config/**)
+# WebFetch(domain:host)  - Domain access: WebFetch(domain:github.com)
+# WebSearch              - Web search capability
+# mcp__SERVER__tool      - MCP tools: mcp__memory__create_entities
+#
+# === HOOK EVENTS ===
+# SessionStart, SessionEnd    - Session lifecycle
+# UserPromptSubmit            - Before prompt processing
+# PreToolUse, PostToolUse     - Tool lifecycle (matcher: "Edit|Write")
+# PermissionRequest           - Permission dialog shown
+# SubagentStart, SubagentStop - Subagent lifecycle
+# Stop, Notification          - Completion and notifications
+# PreCompact, Setup           - Maintenance events
+#
+# === PLUGINS ===
+# Format: name@publisher (e.g., feature-dev@claude-plugins-official)
+
+# === SETTINGS ===
+
+[settings]
+includeCoAuthoredBy = false
+alwaysThinkingEnabled = true
+promptSuggestionEnabled = false
+
+[settings.env]
+DISABLE_TELEMETRY = "1"
+DISABLE_ERROR_REPORTING = "1"
+DISABLE_BUG_COMMAND = "1"
+CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR = "1"
+CLAUDE_CODE_DISABLE_TERMINAL_TITLE = "0"
+
+[settings.permissions]
+allow = [
+  # === BASH: FILE OPERATIONS ===
+  "Bash(cat:*)",
+  "Bash(chmod:*)",
+  "Bash(chown:*)",
+  "Bash(cp:*)",
+  "Bash(ls:*)",
+  "Bash(mkdir:*)",
+  "Bash(mv:*)",
+  "Bash(touch:*)",
+
+  # === BASH: SEARCH ===
+  "Bash(fd:*)",
+  "Bash(grep:*)",
+  "Bash(rg:*)",
+
+  # === BASH: GIT & GITHUB ===
+  "Bash(gh:*)",
+  "Bash(git:*)",
+
+  # === BASH: LANGUAGES & PACKAGE MANAGERS ===
+  "Bash(npx:*)",
+  "Bash(pip:*)",
+  "Bash(pip3:*)",
+  "Bash(pnpm:*)",
+  "Bash(python:*)",
+  "Bash(python3:*)",
+  "Bash(zsh:*)",
+
+  # === BASH: FORMATTERS & LINTERS ===
+  "Bash(black:*)",
+  "Bash(eslint:*)",
+  "Bash(flake8:*)",
+  "Bash(gofmt:*)",
+  "Bash(mypy:*)",
+  "Bash(prettier:*)",
+  "Bash(rustfmt:*)",
+  "Bash(tsc:*)",
+
+  # === BASH: CLOUD ===
+  "Bash(az:*)",
+
+  # === FILE OPERATIONS ===
+  "Edit(//tmp/**)",
+  "Read(//tmp/**)",
+  "Write(//tmp/**)",
+  "Read(~/.claude/**)",
+  "Read(~/.config/**)",
+  "Read(~/.dotfiles/**)",
+  "Read(~/.local/**)",
+
+  # === WEB ACCESS ===
+  "WebSearch",
+  "WebFetch(domain:api.*)",
+  "WebFetch(domain:docs.*)",
+  "WebFetch(domain:docs.anthropic.com)",
+  "WebFetch(domain:developer.mozilla.org)",
+  "WebFetch(domain:github.com)",
+  "WebFetch(domain:raw.githubusercontent.com)",
+  "WebFetch(domain:stackoverflow.com)",
+  "WebFetch(domain:wezterm.org)",
+  "WebFetch(domain:www.lazyvim.org)",
+
+  # === MCP TOOLS ===
+  "mcp__MCP_DOCKER__mcp-find",
+  "mcp__context7__get-library-docs",
+  "mcp__context7__resolve-library-id",
+]
+deny = ["Read(./.env*)"]
+
+# === HOOKS ===
+
+[[hooks.SessionStart]]
+hooks = [{ type = "command", command = "cat ~/.claude/CLAUDE.md 2>/dev/null" }]
+
+[[hooks.UserPromptSubmit]]
+hooks = [
+  { type = "command", command = "bun ~/.claude/hooks/skill-activation-prompt.ts" },
+]
+
+[[hooks.PostToolUse]]
+matcher = "Write|Edit|MultiEdit"
+hooks = [{ type = "command", command = "bun ~/.claude/hooks/auto-format.ts" }]
+
+[[hooks.Notification]]
+hooks = [{ type = "command", command = "~/.local/bin/cc-notifier.sh" }]
+
+[[hooks.Stop]]
+hooks = [{ type = "command", command = "~/.local/bin/cc-notifier.sh" }]
+
+# === STATUS LINE ===
+
+[statusLine]
+type = "command"
+command = "bunx -y ccstatusline@latest"
+
+# === PLUGINS ===
+
+[plugins]
+"feature-dev@claude-plugins-official" = true
+"lua-lsp@claude-plugins-official" = true
+"plugin-dev@claude-plugins-official" = true
+"pr-review-toolkit@claude-plugins-official" = true
+"pyright-lsp@claude-plugins-official" = true
+"typescript-lsp@claude-plugins-official" = true
+"code-review@claude-plugins-official" = true
+"code-simplifier@claude-plugins-official" = true
+"claude-md-management@claude-plugins-official" = true

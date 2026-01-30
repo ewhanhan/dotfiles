@@ -1,9 +1,9 @@
 #!/bin/bash
 #
-# Merge Claude Code settings from .chezmoidata/claude.yaml into ~/.claude/settings.json.
+# Merge Claude Code settings from .chezmoidata/claude.toml into ~/.claude/settings.json.
 # Works with both real directories and symlinks.
 
-# claude.yaml hash: {{ include ".chezmoidata/claude.yaml" | sha256sum }}
+# claude.toml hash: {{ include ".chezmoidata/claude.toml" | sha256sum }}
 
 set -euo pipefail
 
@@ -43,7 +43,7 @@ main() {
     fi
   fi
 
-  # Settings from .chezmoidata/claude.yaml
+  # Settings from .chezmoidata/claude.toml
   local settings hooks status_line plugins
   settings='{{ .settings | toJson }}'
   hooks='{{ .hooks | toJson }}'
