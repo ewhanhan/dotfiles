@@ -4,7 +4,15 @@
 [tools]
 # === LANGUAGES ===
 {{ range .mise.languages -}}
+{{   if eq .name "node" -}}
+{{     if $.personal -}}
+node = "lts"
+{{     else -}}
+node = "{{ .version }}"
+{{     end -}}
+{{   else -}}
 {{ .name }} = "{{ .version }}"
+{{   end -}}
 {{ end }}
 # === UTILITIES ===
 {{ range .mise.utilities -}}
