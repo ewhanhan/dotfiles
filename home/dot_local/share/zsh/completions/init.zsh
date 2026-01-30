@@ -28,6 +28,8 @@ function comp-regen {
   local -A tools=(
     [op]='op completion zsh'
     [pnpm]='pnpm completion zsh'
+    [uv]='uv generate-shell-completion zsh'
+    [uvx]='uvx --generate-shell-completion zsh'
   )
   typeset -g -a __compgen_tools=(${(k)tools})
 
