@@ -49,9 +49,11 @@ function sup {
         local app
         for app in "${app_names[@]}"; do
           if [[ $(osascript -e "tell app \"System Events\" to (name of processes) contains \"${app}\"" 2>/dev/null) == "true" ]]; then
-            print "  Quitting ${app}..."
-            osascript -e "quit app \"${app}\"" 2>/dev/null
-            reopen_apps+=("${app}")
+            read -q "?  Quit ${app}? [y/N] " && {
+              print ""
+              osascript -e "quit app \"${app}\"" 2>/dev/null
+              reopen_apps+=("${app}")
+            } || print ""
           fi
         done
       fi
