@@ -81,7 +81,7 @@ formulae = [
 ]
 
 [devtools.python]
-formulae = ["uv"]
+formulae = ["mise"]
 
 [devtools.shell]
 taps = ["bats-core/bats-core"]

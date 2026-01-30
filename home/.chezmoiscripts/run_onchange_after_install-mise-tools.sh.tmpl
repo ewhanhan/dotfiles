@@ -1,0 +1,17 @@
+{{ if or (eq .chezmoi.os "darwin") (eq .chezmoi.os "linux") -}}
+#!/bin/bash
+# Install mise tools when config changes
+# config: {{ include "dot_config/mise/config.toml.tmpl" | sha256sum }}
+# data: {{ include ".chezmoidata/mise-tools.toml" | sha256sum }}
+set -euo pipefail
+
+if ! command -v mise &>/dev/null; then
+  echo "ERROR: mise not found. Run: curl -fsSL https://mise.run | sh"
+  exit 1
+fi
+
+echo "Installing mise tools..."
+mise install --yes
+
+echo "mise tools installed."
+{{ end -}}

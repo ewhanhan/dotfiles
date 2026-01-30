@@ -1,0 +1,15 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/bin/bash
+# Install mise via mise.run installer (Linux fallback).
+# On macOS, mise is installed via Homebrew.
+set -euo pipefail
+
+if command -v mise &>/dev/null; then
+  exit 0
+fi
+
+echo "Installing mise..."
+curl -fsSL https://mise.run | sh
+
+echo "mise installed: $("${HOME}/.local/bin/mise" --version)"
+{{ end -}}

@@ -1,0 +1,19 @@
+# Mise global configuration
+# Managed by chezmoi — do not edit directly
+
+[tools]
+# === LANGUAGES ===
+{{ range .mise.languages -}}
+{{ .name }} = "{{ .version }}"
+{{ end }}
+# === UTILITIES ===
+{{ range .mise.utilities -}}
+{{ . }} = "latest"
+{{ end }}
+
+[settings]
+# Auto-create/source .venv when uv.lock is present
+python.uv_venv_auto = true
+
+# Support .python-version files
+idiomatic_version_file_enable_tools = ["python"]

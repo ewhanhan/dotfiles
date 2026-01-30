@@ -1,0 +1,9 @@
+# Mise-managed tools
+# https://mise.jdx.dev/
+
+[mise]
+languages = [
+  { name = "python", version = "latest" },
+]
+
+utilities = ["uv"]
