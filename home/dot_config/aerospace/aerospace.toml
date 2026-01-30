@@ -46,10 +46,10 @@ alt-shift-ctrl-q = 'close-all-windows-but-current'
 cmd-alt-ctrl-shift-t = 'flatten-workspace-tree'
 
 # Monitor navigation
-cmd-alt-ctrl-shift-comma = 'focus-monitor --wrap-around prev'
-cmd-alt-ctrl-shift-period = 'focus-monitor --wrap-around next'
-alt-shift-ctrl-comma = 'move-node-to-monitor --wrap-around prev'
-alt-shift-ctrl-period = 'move-node-to-monitor --wrap-around next'
+cmd-alt-ctrl-shift-leftSquareBracket = 'focus-monitor --wrap-around prev'
+cmd-alt-ctrl-shift-rightSquareBracket = 'focus-monitor --wrap-around next'
+alt-shift-ctrl-leftSquareBracket = 'move-node-to-monitor --wrap-around prev'
+alt-shift-ctrl-rightSquareBracket = 'move-node-to-monitor --wrap-around next'
 
 # Workspace navigation
 # NOTE: both p and n intentionally map to back-and-forth for muscle memory
