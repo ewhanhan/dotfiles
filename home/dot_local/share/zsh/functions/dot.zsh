@@ -14,6 +14,10 @@
 # Skip if chezmoi is not installed
 (( $+commands[chezmoi] )) || return 0
 
+function dot {
+  chezmoi cd
+}
+
 function dotwatch {
   local src
   src=$(chezmoi source-path) || return 1
