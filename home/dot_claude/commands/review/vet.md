@@ -1,8 +1,24 @@
 ---
 description: Review Claude's analysis for gaps, risks, and issues with verified confidence scoring
 argument-hint: '[review-aspects]'
-allowed-tools: ['Bash', 'Glob', 'Grep', 'Read', 'Task', 'WebSearch', 'WebFetch']
+allowed-tools:
+  [
+    'AskUserQuestion',
+    'Bash',
+    'Glob',
+    'Grep',
+    'Read',
+    'Task',
+    'WebSearch',
+    'WebFetch',
+  ]
 ---
+
+<tool_usage>
+When the verdict is not VERIFIED, present action items using the AskUserQuestion tool
+with multiSelect: true so the user can select which items to address. Never output action
+items as a plain text checklist — the structured tool lets the user choose interactively.
+</tool_usage>
 
 # Analysis Review
 
@@ -189,19 +205,20 @@ Severity mapping:
 End with clear verdict:
 
 - **VERIFIED**: No issues scoring 70+ found. Analysis/plan is sound.
-- **VERIFIED WITH CONCERNS**: Issues exist but can proceed if addressed. List action items.
+- **VERIFIED WITH CONCERNS**: Issues exist but can proceed if addressed.
 - **NEEDS REVISION**: Critical issues (90+ confidence) that must be addressed before proceeding.
 
-If not VERIFIED, provide action plan:
+If not VERIFIED, present action items via AskUserQuestion with multiSelect: true:
 
-```markdown
-## Recommended Action
+- `question`: "Which action items should we address now?"
+- `header`: "Action Items"
+- `options`: One option per action item (label = short summary, description = what to do and why).
+  Order by severity — critical first, then important, then suggestions.
+  Cap at 4 options; if more than 4 items, group lower-severity items.
+- `multiSelect`: true
 
-1. Address critical issues first
-2. Fix important issues
-3. Consider suggestions
-4. Re-run /vet after changes to verify resolution
-```
+After the user selects, proceed with the chosen items. For unselected items, note them
+as deferred and suggest re-running `/vet` after changes.
 
 ---
 
