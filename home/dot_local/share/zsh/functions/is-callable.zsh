@@ -11,5 +11,5 @@
 #
 
 function is-callable {
-  (($ + builtins[$1] || $ + commands[$1] || $ + functions[$1] || $ + aliases[$1]))
+  (( $+builtins[$1] || $+commands[$1] || $+functions[$1] || $+aliases[$1] ))
 }

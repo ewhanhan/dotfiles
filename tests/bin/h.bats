@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 #
-# h.bats - Bats tests for h() zsh function (help lookup utility)
+# h.bats - Bats tests for h command (help lookup utility)
 #
-# Run: bats tests/zsh/h.bats
+# Run: bats tests/bin/h.bats
 #
 # Test Strategy:
 #   - Mock 'claude' to avoid API calls and capture piped input
@@ -116,13 +116,13 @@ get_claude_args() {
 # === TESTS: ARGUMENT VALIDATION ===
 
 @test "h: no arguments returns error" {
-  run_zsh_function "h"
+  run h
   assert_failure
   assert_output --partial "Usage"
 }
 
 @test "h: empty command returns error" {
-  run_zsh_function "h" ""
+  run h ""
   assert_failure
 }
 
@@ -142,7 +142,7 @@ DESCRIPTION
     We need at least 200 characters for man pages to be considered valid.
 MANPAGE
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_success
 
   # Verify man page content was piped to claude
@@ -174,7 +174,7 @@ exit 1
 SCRIPT
   chmod +x "${mock_bin}/testcmd"
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_success
 
   run get_claude_input
@@ -208,7 +208,7 @@ esac
 SCRIPT
   chmod +x "${mock_bin}/testcmd"
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_success
 
   run get_claude_input
@@ -229,7 +229,7 @@ exit 0
 SCRIPT
   chmod +x "${mock_bin}/testcmd"
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_failure
   assert_output --partial "No help found"
 }
@@ -246,7 +246,7 @@ exit 0
 SCRIPT
   chmod +x "${mock_bin}/testcmd"
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_failure
   assert_output --partial "No help found"
 }
@@ -263,7 +263,7 @@ exit 0
 SCRIPT
   chmod +x "${mock_bin}/testcmd"
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_failure
   assert_output --partial "No help found"
 }
@@ -292,7 +292,7 @@ esac
 SCRIPT
   chmod +x "${mock_bin}/testcmd"
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_success
 
   run get_claude_input
@@ -322,7 +322,7 @@ esac
 SCRIPT
   chmod +x "${mock_bin}/testcmd"
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_success
 
   run get_claude_input
@@ -349,7 +349,7 @@ exit 1
 SCRIPT
   chmod +x "${mock_bin}/testcmd"
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_success
 
   # Should still work, just without version
@@ -372,7 +372,7 @@ DESCRIPTION
     Adding more text to ensure we have at least 200 characters here now today.
 MANPAGE
 
-  run_zsh_function "h" "testcmd" "how do I use recursive mode"
+  run h "testcmd" "how do I use recursive mode"
   assert_success
 
   run get_claude_args
@@ -389,7 +389,7 @@ DESCRIPTION
     Adding more text to ensure we have at least 200 characters here now today.
 MANPAGE
 
-  run_zsh_function "h" "testcmd" "what are all the options for verbose output"
+  run h "testcmd" "what are all the options for verbose output"
   assert_success
 
   run get_claude_args
@@ -408,7 +408,7 @@ DESCRIPTION
     Adding more text to ensure we have at least 200 characters here now today.
 MANPAGE
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_success
 
   run get_claude_args
@@ -427,7 +427,7 @@ DESCRIPTION
     Adding more text to ensure we have at least 200 characters here now today.
 MANPAGE
 
-  run_zsh_function "h" "testcmd"
+  run h "testcmd"
   assert_success
 }
 
@@ -443,7 +443,7 @@ DESCRIPTION
     Adding more text to ensure we have at least 200 characters here now today.
 MANPAGE
 
-  run_zsh_function "h" "test-cmd"
+  run h "test-cmd"
   assert_success
 
   run get_claude_input
@@ -453,7 +453,7 @@ MANPAGE
 # === TESTS: COMMAND NOT FOUND ===
 
 @test "h: handles nonexistent command gracefully" {
-  run_zsh_function "h" "__definitely_not_a_real_command_xyz123__"
+  run h "__definitely_not_a_real_command_xyz123__"
   assert_failure
   assert_output --partial "No help found"
 }
