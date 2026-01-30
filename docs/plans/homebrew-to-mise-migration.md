@@ -12,6 +12,7 @@
 | Phase          | Plan                                                   | Status      |
 | -------------- | ------------------------------------------------------ | ----------- |
 | 1. uv + Python | [minimal-mise-uv-python.md](minimal-mise-uv-python.md) | Implemented |
+| 2. Node.js     | [minimal-mise-node.md](minimal-mise-node.md)           | Draft       |
 
 ---
 
