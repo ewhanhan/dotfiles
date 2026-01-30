@@ -21,6 +21,14 @@
     ${path}
   )
 
+  # === MISE SHIMS ===
+  # Provides mise-managed tools to non-interactive shells (IDEs, scripts, cron).
+  # In interactive shells, zim-mise runs `mise activate` (hook-env) which takes
+  # precedence — `which` then shows the real binary, not the shim.
+  if [[ -d "${HOME}/.local/share/mise/shims" ]]; then
+    path=("${HOME}/.local/share/mise/shims" ${path})
+  fi
+
   # === GNU TOOLS ===
   # Prepend gnubin paths so GNU versions override all other PATH entries
   if (( $+HOMEBREW_PREFIX )); then
