@@ -9,6 +9,7 @@
 #   dotcat <target>      # Show rendered output for a target file
 #   dotedit <target>     # Edit source file, auto-apply on save
 #   dotadd <target>      # Re-add target changes back to source
+#   dotup                # Pull latest changes and apply
 #
 
 # Skip if chezmoi is not installed
@@ -53,4 +54,8 @@ function dotedit {
 
 function dotadd {
   chezmoi re-add "$@"
+}
+
+function dotup {
+  chezmoi update "$@"
 }
