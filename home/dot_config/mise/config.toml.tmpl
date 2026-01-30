@@ -12,8 +12,11 @@
 {{ end }}
 
 [settings]
-# Auto-create/source .venv when uv.lock is present
+# https://mise.jdx.dev/configuration/settings.html#experimental
+experimental = true
+
+# https://mise.jdx.dev/configuration/settings.html#python.uv_venv_auto
 python.uv_venv_auto = true
 
-# Support .python-version files
+# https://mise.jdx.dev/configuration/settings.html#idiomatic_version_file_enable_tools
 idiomatic_version_file_enable_tools = ["python"]
