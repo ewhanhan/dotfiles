@@ -7,6 +7,14 @@
 
 ---
 
+## Progress
+
+| Phase          | Plan                                                   | Status      |
+| -------------- | ------------------------------------------------------ | ----------- |
+| 1. uv + Python | [minimal-mise-uv-python.md](minimal-mise-uv-python.md) | Implemented |
+
+---
+
 ## Executive Summary
 
 Migrate from Homebrew to Mise for global development tool management. Mise replaces Homebrew for CLI dev tools and language runtimes, while Homebrew continues managing GUI apps, system libraries, and macOS-specific packages.

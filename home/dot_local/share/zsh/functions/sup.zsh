@@ -5,6 +5,7 @@
 #
 # Updates all development tools and frameworks sequentially:
 # - Homebrew packages and casks
+# - Mise tools
 # - Zim shell framework
 # - Tmux plugins (TPM)
 # - Neovim plugins (Lazy)
@@ -69,6 +70,9 @@ function sup {
     brew autoremove
     brew cleanup --prune=all
   fi
+
+  # === MISE ===
+  is-callable mise && { print "Mise..."; mise upgrade --yes; }
 
   # === ZIM ===
   if is-callable zimfw; then
