@@ -16,7 +16,7 @@
 (( $+commands[chezmoi] )) || return 0
 
 function dot {
-  chezmoi cd
+  chezmoi cd "$@"
 }
 
 function dotwatch {
