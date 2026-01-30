@@ -1,0 +1,5 @@
+#compdef g
+
+words[1]=git
+service=git
+_git
