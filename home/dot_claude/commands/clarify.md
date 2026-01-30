@@ -15,6 +15,10 @@ You **MUST** consider the user input before proceeding (if not empty).
 
 Goal: Detect and reduce ambiguity or missing decision points in the active feature specification and record the clarifications directly in the file.
 
+<tool_usage>
+Present all clarification questions by calling the AskUserQuestion tool. Never output questions as plain text or markdown tables — the structured tool provides a better interactive experience with selectable options and automatic free-text input. Each question must be a separate AskUserQuestion invocation (one question per call, sequential).
+</tool_usage>
+
 Execution steps:
 
 1. Load the current conversation. Perform a structured ambiguity & coverage scan using this taxonomy. For each category, mark status: Clear / Partial / Missing. Produce an internal coverage map used for prioritization (do not output raw map unless no questions will be asked).
@@ -76,43 +80,30 @@ Execution steps:
 2. Generate (internally) a prioritized queue of candidate clarification questions (maximum 10 in queue). Do NOT output them all at once. Apply these constraints:
    - Ask a maximum of 5 clarification questions per session (queue allows prioritization and dynamic skipping).
    - Each question must be answerable with EITHER:
-     - A short multiple‑choice selection (2–5 distinct, mutually exclusive options), OR
-     - A one-word / short‑phrase answer (explicitly constrain: "Answer in <=5 words").
+     - A short multiple‑choice selection (2–4 distinct, mutually exclusive options), OR
+     - A short‑phrase answer (use 2 options representing the most likely answers when no clear discrete set exists).
    - Only include questions whose answers materially impact architecture, data modeling, task decomposition, test design, UX behavior, operational readiness, or compliance validation.
    - Ensure category coverage balance: attempt to cover the highest impact unresolved categories first; avoid asking two low-impact questions when a single high-impact area (e.g., security posture) is unresolved.
    - Exclude questions already answered, trivial stylistic preferences, or plan-level execution details (unless blocking correctness).
    - Favor clarifications that reduce downstream rework risk or prevent misaligned acceptance tests.
    - If more than 5 categories remain unresolved, select the top 5 by (Impact \* Uncertainty) heuristic.
 
-3. Sequential questioning loop (interactive):
-   - Present EXACTLY ONE question at a time.
-   - For multiple‑choice questions:
-     - **Analyze all options** and determine the **most suitable option** based on:
-       - Best practices for the project type
-       - Common patterns in similar implementations
-       - Risk reduction (security, performance, maintainability)
-       - Alignment with any explicit project goals or constraints visible in the specification
-     - Present your **recommended option prominently** at the top with clear reasoning (1-2 sentences explaining why this is the best choice).
-     - Format as: `**Recommended:** Option [X] - <reasoning>`
-     - Then render all options as a Markdown table:
-
-     | Option | Description                                                                                         |
-     | ------ | --------------------------------------------------------------------------------------------------- |
-     | A      | <Option A description>                                                                              |
-     | B      | <Option B description>                                                                              |
-     | C      | <Option C description> (add D/E as needed up to 5)                                                  |
-     | Short  | Provide a different short answer (<=5 words) (Include only if free-form alternative is appropriate) |
-     - After the table, add: `You can reply with the option letter (e.g., "A"), accept the recommendation by saying "yes" or "recommended", or provide your own short answer.`
-
-   - For short‑answer style (no meaningful discrete options):
-     - Provide your **suggested answer** based on best practices and context.
-     - Format as: `**Suggested:** <your proposed answer> - <brief reasoning>`
-     - Then output: `Format: Short answer (<=5 words). You can accept the suggestion by saying "yes" or "suggested", or provide your own answer.`
+3. Sequential questioning loop — use the AskUserQuestion tool for every question. Never present questions as plain text output; always invoke the tool.
+   - Present EXACTLY ONE question at a time via a single AskUserQuestion call.
+   - For each question, analyze all candidate answers and determine the **most suitable option** based on:
+     - Best practices for the project type
+     - Common patterns in similar implementations
+     - Risk reduction (security, performance, maintainability)
+     - Alignment with any explicit project goals or constraints visible in the specification
+   - Build the AskUserQuestion call as follows:
+     - `question`: The full clarification question. End with a question mark. If you have a recommendation, prepend a one-sentence rationale: "Recommended: <option> because <reason>. <question>?"
+     - `header`: A short label (max 12 characters) derived from the taxonomy category (e.g., "Security", "Data Model", "Edge Cases", "UX Flow", "Scale").
+     - `options`: 2–4 options. Each option has a `label` (concise, 1–5 words) and `description` (what this choice means for implementation). Place the recommended option first and append "(Recommended)" to its label. Do NOT add an "Other" or free-text option — the tool provides one automatically.
+     - `multiSelect`: Set to `false` for all clarification questions (each resolves a single ambiguity).
    - After the user answers:
-     - If the user replies with "yes", "recommended", or "suggested", use your previously stated recommendation/suggestion as the answer.
-     - Otherwise, validate the answer maps to one option or fits the <=5 word constraint.
-     - If ambiguous, ask for a quick disambiguation (count still belongs to same question; do not advance).
-     - Once satisfactory, record it in working memory (do not yet write to disk) and move to the next queued question.
+     - The user may select a predefined option or provide custom text via the automatic "Other" input.
+     - If the answer is ambiguous or contradictory, ask a follow-up disambiguation using AskUserQuestion (this does not count as a new question).
+     - Once satisfactory, record the answer in working memory and move to the next queued question.
    - Stop asking further questions when:
      - All critical ambiguities resolved early (remaining queued items become unnecessary), OR
      - User signals completion ("done", "good", "no more"), OR
