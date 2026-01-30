@@ -6,7 +6,7 @@
     name = ewhanhan
     email = {{ .email | trim }}
 {{- if $opPath }}
-    signingkey = {{ onepasswordRead "op://Personal/GitHub SSH Key/public key" "my.1password.ca" | trim | quote }}
+    signingkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJzxzOUH8tObX0Gr6lVNQ1dZo+ss3kY4HrrBmayfouNB"
 {{- end }}
 
 [init]
