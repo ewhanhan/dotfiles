@@ -1,7 +1,7 @@
 ---
 description: Review Claude's analysis for gaps, risks, and issues with verified confidence scoring
 argument-hint: '[review-aspects]'
-allowed-tools: ['Bash', 'Glob', 'Grep', 'Read', 'Task']
+allowed-tools: ['Bash', 'Glob', 'Grep', 'Read', 'Task', 'WebSearch', 'WebFetch']
 ---
 
 # Analysis Review

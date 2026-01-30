@@ -1,6 +1,7 @@
 ---
 description: Identify underspecified areas in the current feature specification by asking up to 5 highly targeted clarification questions and encoding answers back into the specification.
-allowed-tools: ['AskUserQuestion', 'Read', 'Edit']
+allowed-tools:
+  ['AskUserQuestion', 'Read', 'Edit', 'Glob', 'Grep', 'WebSearch', 'WebFetch']
 ---
 
 ## User Input
