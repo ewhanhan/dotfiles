@@ -1,6 +1,6 @@
 # Minimal Mise Migration: Node.js
 
-**Status:** Draft
+**Status:** Implemented
 **Type:** Implementation
 **Created:** 2026-01-30
 **Parent:** [homebrew-to-mise-migration.md](homebrew-to-mise-migration.md)

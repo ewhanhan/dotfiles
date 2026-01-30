@@ -10,6 +10,10 @@
 {{ range .mise.utilities -}}
 {{ . }} = "latest"
 {{ end }}
+# === NPM BACKEND ===
+{{ range .mise.npm.tools -}}
+"npm:{{ . }}" = "latest"
+{{ end }}
 
 [settings]
 # https://mise.jdx.dev/configuration/settings.html#experimental
@@ -19,4 +23,4 @@ experimental = true
 python.uv_venv_auto = true
 
 # https://mise.jdx.dev/configuration/settings.html#idiomatic_version_file_enable_tools
-idiomatic_version_file_enable_tools = ["python"]
+idiomatic_version_file_enable_tools = ["python", "node"]

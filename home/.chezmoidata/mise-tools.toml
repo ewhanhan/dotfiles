@@ -4,6 +4,16 @@
 [mise]
 languages = [
   { name = "python", version = "latest" },
+  { name = "node", version = "lts" },
+  { name = "bun", version = "latest" },
 ]
 
 utilities = ["uv"]
+
+[mise.npm]
+tools = [
+  "eslint",
+  "npm-check-updates",
+  "prettier",
+  "typescript",
+]

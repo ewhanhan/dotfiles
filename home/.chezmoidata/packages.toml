@@ -69,17 +69,6 @@ formulae = ["lua", "luarocks", "selene", "stylua"]
 [devtools.markdown]
 formulae = ["markdownlint-cli2"]
 
-[devtools.node]
-taps = ["oven-sh/bun"]
-formulae = [
-  "eslint",
-  "fnm",
-  "npm-check-updates",
-  "oven-sh/bun/bun",
-  "prettier",
-  "typescript",
-]
-
 [devtools.python]
 formulae = ["mise"]
 
