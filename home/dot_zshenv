@@ -31,6 +31,7 @@
 
   # === UV ===
   export UV_TOOL_BIN_DIR="${HOME}/.local/uv/bin"
+  export UV_NATIVE_TLS=true
 
   # === NODE ===
   export NODE_REPL_HISTORY="${XDG_STATE_HOME}/node_repl_history"
