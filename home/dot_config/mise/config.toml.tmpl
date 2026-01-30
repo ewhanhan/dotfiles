@@ -22,6 +22,10 @@ node = "{{ .version }}"
 {{ range .mise.npm.tools -}}
 "npm:{{ . }}" = "latest"
 {{ end }}
+# === PIPX BACKEND ===
+{{ range .mise.pipx.tools -}}
+"pipx:{{ . }}" = "latest"
+{{ end }}
 
 [settings]
 # https://mise.jdx.dev/configuration/settings.html#experimental

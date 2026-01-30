@@ -84,7 +84,7 @@ formulae = [
 formulae = ["taplo"]
 
 [devtools.yaml]
-formulae = ["yamlfmt", "yamllint"]
+formulae = ["yamlfmt"]
 
 # === DARWIN ===
 

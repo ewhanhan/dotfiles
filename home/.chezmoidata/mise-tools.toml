@@ -18,3 +18,6 @@ tools = [
   "prettier",
   "typescript",
 ]
+
+[mise.pipx]
+tools = ["yamllint"]

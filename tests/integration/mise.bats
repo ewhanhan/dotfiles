@@ -61,6 +61,13 @@ setup_file() {
 }
 
 # bats test_tags=integration
+@test "mise has pipx:yamllint installed" {
+  run mise list pipx:yamllint
+  assert_success
+  assert_output --partial "yamllint"
+}
+
+# bats test_tags=integration
 @test "mise has npm:npm-check-updates installed" {
   run mise list npm:npm-check-updates
   assert_success
