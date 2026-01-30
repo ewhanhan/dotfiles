@@ -11,6 +11,9 @@
 #   gg -p ~/repos   # Open lazygit in repos directory
 #
 
+# Skip if lazygit is not installed
+(( $+commands[lazygit] )) || return 0
+
 function gg {
   emulate -L zsh
   local newdir_file="${XDG_STATE_HOME:-${HOME}/.local/state}/lazygit/newdir"

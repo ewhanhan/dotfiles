@@ -11,6 +11,9 @@
 #   y ~/Documents  # Open yazi in Documents
 #
 
+# Skip if yazi is not installed
+(( $+commands[yazi] )) || return 0
+
 function y {
   emulate -L zsh
   local tmp cwd
