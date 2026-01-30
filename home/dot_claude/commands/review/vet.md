@@ -14,21 +14,19 @@ allowed-tools:
   ]
 ---
 
+# Analysis Review
+
+Review your previous response as a senior engineer performing quality assurance.
+
 <tool_usage>
 When the verdict is not VERIFIED, present action items using the AskUserQuestion tool
 with multiSelect: true so the user can select which items to address. Never output action
 items as a plain text checklist — the structured tool lets the user choose interactively.
 </tool_usage>
 
-# Analysis Review
-
-Review your previous response as a senior engineer performing quality assurance.
-
 **Review Aspects (optional):** "$ARGUMENTS"
 
----
-
-## 0. Detect Content Type
+## Phase 0: Detect Content Type
 
 Before reviewing, identify what type of content you're analyzing from your previous response:
 
@@ -43,9 +41,7 @@ Before reviewing, identify what type of content you're analyzing from your previ
 
 Adjust review emphasis based on content type. All review aspects still apply, but weight them appropriately.
 
----
-
-## 1. Determine Review Scope
+## Phase 1: Determine Review Scope
 
 Parse arguments to identify requested review aspects. Default: Run all applicable reviews.
 
@@ -71,9 +67,7 @@ Parse arguments to identify requested review aspects. Default: Run all applicabl
 
 - **all** - Run all applicable reviews based on content type (default)
 
----
-
-## 2. Launch Review Agents
+## Phase 2: Launch Review Agents
 
 For each applicable aspect, analyze the content through that specialized lens.
 
@@ -135,11 +129,9 @@ Ground every concern in specifics from the actual codebase—cite file paths, fu
 - Checks for confirmation bias in analysis
 - Identifies alternative interpretations of evidence
 
----
+## Phase 3: Confidence Verification
 
-## 3. Confidence Verification
-
-For each issue identified in Step 2, verify it against the actual codebase and assign a confidence score (0-100):
+For each issue identified in Phase 2, verify it against the actual codebase and assign a confidence score (0-100):
 
 - **0-20 (Speculative)**: Cannot find supporting evidence in the codebase. This is a hypothetical concern or false positive that doesn't hold up to scrutiny.
 - **21-40 (Weak)**: Found tangentially related code, but the concern may not apply to this specific context. Unable to confirm the issue would actually occur.
@@ -147,17 +139,13 @@ For each issue identified in Step 2, verify it against the actual codebase and a
 - **61-80 (High)**: Verified the issue against specific code paths. The concern is real and will likely impact the outcome, but workarounds or partial mitigations may exist.
 - **81-100 (Confirmed)**: Directly confirmed via code inspection. The issue will definitely occur, evidence is unambiguous, and the current analysis/plan does not address it. Cite the exact file:line or code snippet as proof.
 
----
-
-## 4. Filter Results
+## Phase 4: Filter Results
 
 Discard any issues scoring below 70. Do not include them in the final report.
 
-If no issues score 70 or above, skip to Step 6 with verdict: "Analysis verified. No significant issues found."
+If no issues score 70 or above, skip to Phase 6 with verdict: "Analysis verified. No significant issues found."
 
----
-
-## 5. Aggregate Results
+## Phase 5: Aggregate Results
 
 Organize verified findings by severity:
 
@@ -198,9 +186,7 @@ Severity mapping:
 - **Important**: Confidence 70-89, real impact but not catastrophic
 - **Suggestion**: Confidence 70+, but impact is optimization/style/minor improvement
 
----
-
-## 6. Verdict & Recommended Action
+## Phase 6: Verdict & Recommended Action
 
 End with clear verdict:
 
@@ -219,8 +205,6 @@ If not VERIFIED, present action items via AskUserQuestion with multiSelect: true
 
 After the user selects, proceed with the chosen items. For unselected items, note them
 as deferred and suggest re-running `/vet` after changes.
-
----
 
 ## Usage Examples
 
@@ -263,8 +247,6 @@ as deferred and suggest re-running `/vet` after changes.
 /vet assumptions risks
 # Challenges implicit assumptions and identifies concerns
 ```
-
----
 
 ## Tips
 
