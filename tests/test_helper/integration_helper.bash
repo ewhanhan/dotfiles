@@ -21,8 +21,12 @@ source "${BASH_SOURCE[0]%/*}/bats_helper.bash"
 # BATS_FILE_TMPDIR is set by bats-core and shared across setup_file and tests.
 _CACHED_LOGIN_PATH_FILENAME="login_path"
 
-# 1Password agent socket path
-export OP_SSH_SOCK="${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password.1Password/t/agent.sock"
+# 1Password agent socket path (platform-dependent)
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  export OP_SSH_SOCK="${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+else
+  export OP_SSH_SOCK="${HOME}/.1password/agent.sock"
+fi
 
 # === SHELL ENVIRONMENT CAPTURE ===
 
