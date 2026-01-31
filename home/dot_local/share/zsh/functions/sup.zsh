@@ -162,7 +162,12 @@ function sup {
   fi
 
   # === PHASE 2: PARALLEL AFTER HOMEBREW ===
-  is-callable mise && _sup_run "Mise" mise upgrade --yes
+  if is-callable mise; then
+    local _mise_out
+    _mise_out=$(mktemp -t "sup-Mise.XXXXXX")
+    { mise upgrade --yes && mise prune --yes; } &>"${_mise_out}" &
+    _sup_jobs+=("Mise:$!:${_mise_out}")
+  fi
 
   # Compound command — inline instead of _sup_run
   if is-callable zimfw; then
@@ -184,6 +189,7 @@ function sup {
   # Wait for Phase 0 (rustup) and Phase 2 to complete.
   # Mise must finish before Phase 3 (npm/pnpm/uv depend on mise-managed runtimes).
   _sup_collect || _sup_had_failures=1
+  is-callable mise && { mise reshim || _sup_had_failures=1; }
 
   # === PHASE 3: PARALLEL AFTER MISE ===
   # Compound command — inline instead of _sup_run
@@ -203,6 +209,7 @@ function sup {
   is-callable uv && _sup_run "uv" uv tool upgrade --all
 
   _sup_collect || _sup_had_failures=1
+  is-callable mise && { mise reshim || _sup_had_failures=1; }
 
   # === PHASE 4: MACOS SOFTWARE UPDATE (LAST) ===
   if is-callable softwareupdate; then
