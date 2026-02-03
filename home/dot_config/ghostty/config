@@ -6,15 +6,15 @@
 # Color scheme (coordinated with tmux and Neovim)
 theme = gruvbox-material-medium-dark
 
-# Window appearance - no decorations (like WezTerm's RESIZE)
+# Window appearance
 window-theme = dark
 
-# Window padding (matches WezTerm's 12px on all sides)
+# Window padding
+window-padding-balance = true
 window-padding-x = 12
 window-padding-y = 12
-window-padding-balance = true
 
-# Preserve background colors in cells when using window opacity
+# Transparency
 background-opacity-cells = true
 
 # === FONT CONFIGURATION ===
@@ -60,6 +60,7 @@ keybind = super+w=text:\x01x
 # CMD+T creates new tmux window
 keybind = super+t=text:\x01c
 
+# Shift+Enter sends ESC + CR, allowing terminal programs to distinguish it from Enter
 keybind = shift+enter=text:\x1b\r
 
 # === PLATFORM SPECIFIC ===
