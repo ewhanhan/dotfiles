@@ -34,7 +34,6 @@ _ME="$(basename "${0}")"
 _COLOR_RED="\033[0;31m"
 _COLOR_GREEN="\033[0;32m"
 _COLOR_YELLOW="\033[0;33m"
-_COLOR_BOLD="\033[1m"
 _COLOR_RESET="\033[0m"
 
 ###############################################################################
@@ -90,7 +89,7 @@ Usage:
 
 Options:
   -h --help       Display this help information
-  -v --verbose    Show verbose git worktree information
+  -v --verbose    Enable verbose output
   --names-only    Output worktree names only (one per line)
   --debug         Enable debug mode
 
@@ -111,7 +110,6 @@ HEREDOC
 
 _PRINT_HELP=0
 _USE_DEBUG=0
-_VERBOSE=0
 _NAMES_ONLY=0
 
 while ((${#})); do
@@ -125,7 +123,7 @@ while ((${#})); do
       _USE_DEBUG=1
       ;;
     -v | --verbose)
-      _VERBOSE=1
+      _USE_DEBUG=1
       ;;
     --names-only)
       _NAMES_ONLY=1
@@ -156,17 +154,14 @@ done
 # Description:
 #   Get repository name from remote.origin.url or directory name.
 _get_repo_name() {
-  local __repo_url
-  local __repo_name
+  local __repo_url __repo_name
 
   __repo_url="$(git config --get remote.origin.url 2>/dev/null || true)"
 
   if [[ -n "${__repo_url}" ]]; then
-    # Extract from URL, remove .git suffix
     __repo_name="${__repo_url##*/}"
     __repo_name="${__repo_name%.git}"
   else
-    # Fallback to directory name
     __repo_name="$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")"
   fi
 
@@ -180,42 +175,36 @@ _get_repo_name() {
 #   _print_table <title> <row1> [row2] ...
 #
 # Description:
-#   Print data as aligned two-column table.
-#   Each row is formatted as "column1<TAB>column2".
+#   Print data as aligned table.
+#   Each row is formatted as "col1<TAB>col2<TAB>col3".
 _print_table() {
   local __title="${1:-}"
   shift
 
-  local __col1=()
-  local __col2=()
+  local __names=() __details=()
   local __max_width=0
+  local __row __name __detail
 
-  # Parse rows into columns (tab-separated to handle commas in data)
-  local __row
-  local __c1
-  local __c2
+  # Pass 1: parse rows and measure column width
   for __row in "$@"; do
-    IFS=$'\t' read -r __c1 __c2 <<<"${__row}"
-    __col1+=("${__c1}")
-    __col2+=("${__c2}")
+    IFS=$'\t' read -r __name __detail <<<"${__row}"
+    __names+=("${__name}")
+    __details+=("${__detail}")
 
-    # Track max width of column 1
-    if ((${#__c1} > __max_width)); then
-      __max_width=${#__c1}
+    if ((${#__name} > __max_width)); then
+      __max_width=${#__name}
     fi
   done
 
-  # Add padding
   ((__max_width += 2))
 
   # Print header
-  printf "\\n${_COLOR_GREEN}Worktrees for repository: ${_COLOR_BOLD}%s${_COLOR_RESET}\\n\\n" "${__title}"
+  printf "\\n${_COLOR_GREEN}Worktrees for repository: %s${_COLOR_RESET}\\n\\n" "${__title}"
 
-  # Print rows
+  # Pass 2: print aligned rows
   local __i
-  local __num_rows=${#__col1[@]}
-  for ((__i = 0; __i < __num_rows; __i++)); do
-    printf "%-${__max_width}s %s\\n" "${__col1[__i]}" "${__col2[__i]}"
+  for ((__i = 0; __i < ${#__names[@]}; __i++)); do
+    printf "%-${__max_width}s %s\\n" "${__names[__i]}" "${__details[__i]}"
   done
 }
 
@@ -234,67 +223,80 @@ _wtlist() {
     _exit_1 printf "Not a git repository\\n"
   fi
 
-  # Get repository name
   local __repo_name
   __repo_name="$(_get_repo_name)"
 
-  # Get worktree list
-  local __worktrees
-  if ((_VERBOSE)); then
-    _debug printf "Using verbose mode\\n"
-    __worktrees="$(git worktree list --verbose 2>/dev/null || true)"
-  else
-    __worktrees="$(git worktree list 2>/dev/null || true)"
-  fi
+  # Parse porcelain output for structured data
+  local __porcelain
+  __porcelain="$(git worktree list --porcelain 2>/dev/null || true)"
 
-  _debug printf "worktrees output:\\n%s\\n" "${__worktrees}"
+  _debug printf "porcelain output:\\n%s\\n" "${__porcelain}"
 
-  # Check if empty
-  if [[ -z "${__worktrees}" ]]; then
+  if [[ -z "${__porcelain}" ]]; then
     _warn printf "No worktrees found. Make sure you're inside a git worktree repository.\\n"
     return 0
   fi
 
-  # Parse worktree lines into table data
   local __table_data=()
-  local __path
-  local __rest
-  local __dir_name
+  local __names_data=()
+  local __line __path="" __head="" __branch=""
 
-  while IFS=$' \t' read -r __path __rest; do
-    # Skip empty lines
-    [[ -z "${__path}" ]] && continue
+  while IFS= read -r __line; do
+    if [[ "${__line}" =~ ^worktree\ (.+)$ ]]; then
+      __path="${BASH_REMATCH[1]}"
+      __head=""
+      __branch=""
+    elif [[ "${__line}" =~ ^HEAD\ ([a-f0-9]+)$ ]]; then
+      __head="${BASH_REMATCH[1]:0:7}"
+    elif [[ "${__line}" =~ ^branch\ refs/heads/(.+)$ ]]; then
+      __branch="${BASH_REMATCH[1]}"
+    elif [[ "${__line}" == "detached" ]]; then
+      __branch="(detached)"
+    elif [[ -z "${__line}" ]] && [[ -n "${__path}" ]]; then
+      # Blank line = end of worktree entry
 
-    # Skip .bare entries
-    if [[ "${__path}" == *".bare"* ]]; then
-      _debug printf "Skipping bare entry: %s\\n" "${__path}"
-      continue
+      # Skip .bare entries
+      if [[ "${__path}" == *".bare"* ]]; then
+        _debug printf "Skipping bare entry: %s\\n" "${__path}"
+        __path=""
+        continue
+      fi
+
+      local __dir_name="${__path##*/}"
+      local __detail="${__head} [${__branch}]"
+
+      _debug printf "Adding: %s -> %s\\n" "${__dir_name}" "${__detail}"
+      __table_data+=("${__dir_name}"$'\t'"${__detail}")
+      __names_data+=("${__dir_name}")
+      __path=""
     fi
+  done <<<"${__porcelain}"
 
-    # Extract directory name (basename)
-    __dir_name="${__path##*/}"
+  # Handle last entry (porcelain may not end with blank line)
+  if [[ -n "${__path}" ]] && [[ "${__path}" != *".bare"* ]]; then
+    local __dir_name="${__path##*/}"
+    local __detail="${__head} [${__branch}]"
 
-    _debug printf "Adding: %s -> %s\\n" "${__dir_name}" "${__rest}"
-    __table_data+=("${__dir_name}"$'\t'"${__rest}")
-  done <<<"${__worktrees}"
+    _debug printf "Adding: %s -> %s\\n" "${__dir_name}" "${__detail}"
+    __table_data+=("${__dir_name}"$'\t'"${__detail}")
+    __names_data+=("${__dir_name}")
+  fi
 
-  # Check if any worktrees remain after filtering
   if [[ ${#__table_data[@]} -eq 0 ]]; then
     _warn printf "No worktrees found (only bare repository present).\\n"
     return 0
   fi
 
-  # Names-only mode: output just directory names
+  # Names-only mode
   if ((_NAMES_ONLY)); then
-    for __row in "${__table_data[@]}"; do
-      printf "%s\n" "${__row%%$'\t'*}"
+    local __name
+    for __name in "${__names_data[@]}"; do
+      printf "%s\n" "${__name}"
     done
     return 0
   fi
 
-  # Print table
   _print_table "${__repo_name}" "${__table_data[@]}"
-
   printf "\\n"
 }
 
