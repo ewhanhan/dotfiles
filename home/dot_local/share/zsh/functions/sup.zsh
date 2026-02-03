@@ -10,7 +10,7 @@
 # - Phase 3: npm, pnpm, uv (after Mise completes)
 # - Phase 4: macOS software updates (last)
 #
-# Output from parallel steps is captured and replayed after completion.
+# Foreground steps stream output live; background steps are captured and replayed.
 # After all updates, reloads tmux config and restarts the shell.
 #
 
@@ -106,18 +106,13 @@ function sup {
 
   # === PHASE 1: HOMEBREW (FOREGROUND, INTERACTIVE) ===
   if is-callable brew; then
-    local _brew_out _brew_rc
-    _brew_out=$(mktemp -t "sup-Homebrew.XXXXXX")
+    local _brew_rc
 
-    {
-      brew update
-      brew upgrade
-    } &>"${_brew_out}"
+    print -P "\n%F{cyan}Homebrew%f"
+    brew update
+    brew upgrade
     _brew_rc=$?
-
     _sup_header "Homebrew" "${_brew_rc}"
-    if [[ -s ${_brew_out} ]]; then cat "${_brew_out}"; elif (( _brew_rc == 0 )); then print "Nothing to update"; fi
-    rm -f "${_brew_out}"
     (( _brew_rc != 0 )) && _sup_had_failures=1
 
     # Quit running cask apps before upgrade, reopen after
@@ -141,7 +136,7 @@ function sup {
       fi
     fi
 
-    _brew_out=$(mktemp -t "sup-Homebrew-cask.XXXXXX")
+    print -P "\n%F{cyan}Homebrew casks & cleanup%f"
     {
       brew upgrade --cask --greedy
 
@@ -152,12 +147,9 @@ function sup {
 
       brew autoremove
       brew cleanup --prune=all
-    } &>"${_brew_out}"
+    }
     _brew_rc=$?
-
     _sup_header "Homebrew casks & cleanup" "${_brew_rc}"
-    if [[ -s ${_brew_out} ]]; then cat "${_brew_out}"; elif (( _brew_rc == 0 )); then print "Nothing to update"; fi
-    rm -f "${_brew_out}"
     (( _brew_rc != 0 )) && _sup_had_failures=1
   fi
 
@@ -213,15 +205,12 @@ function sup {
 
   # === PHASE 4: MACOS SOFTWARE UPDATE (LAST) ===
   if is-callable softwareupdate; then
-    local _swu_out _swu_rc
-    _swu_out=$(mktemp -t "sup-macOS.XXXXXX")
+    local _swu_rc
 
-    softwareupdate -i -a --no-scan --agree-to-license &>"${_swu_out}"
+    print -P "\n%F{cyan}macOS%f"
+    softwareupdate -i -a --no-scan --agree-to-license
     _swu_rc=$?
-
     _sup_header "macOS" "${_swu_rc}"
-    if [[ -s ${_swu_out} ]]; then cat "${_swu_out}"; elif (( _swu_rc == 0 )); then print "Nothing to update"; fi
-    rm -f "${_swu_out}"
     (( _swu_rc != 0 )) && _sup_had_failures=1
   fi
 
