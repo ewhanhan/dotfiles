@@ -174,8 +174,7 @@ _DIR_NAME="${2:-}"
 #   git@github.com:user/repo.git      → repo
 #   /path/to/repo                     → repo
 _extract_repo_name() {
-  local __url="${1:-}"
-  local __basename
+  local __url="${1:-}" __basename
 
   # Remove trailing slashes
   __url="${__url%/}"
@@ -189,6 +188,28 @@ _extract_repo_name() {
   __basename="${__basename%.git}"
 
   printf "%s" "${__basename}"
+}
+
+# _validate_path_component()
+#
+# Usage:
+#   _validate_path_component <name> <value>
+#
+# Description:
+#   Validate a path component for security issues (path traversal,
+#   control characters, shell metacharacters).
+_validate_path_component() {
+  local __name="${1:-}"
+  local __value="${2:-}"
+
+  [[ -n "${__value}" ]] \
+    || _exit_1 printf "%s required\\n" "${__name}"
+  [[ "${__value}" != *..* ]] \
+    || _exit_1 printf "%s cannot contain '..' (path traversal)\\n" "${__name}"
+  [[ ! "${__value}" =~ [[:cntrl:]] ]] \
+    || _exit_1 printf "%s cannot contain control characters\\n" "${__name}"
+  [[ ! "${__value}" =~ [\$\`\;] ]] \
+    || _warn printf "%s contains shell metacharacters\\n" "${__name}"
 }
 
 # _clone_bare()
@@ -310,14 +331,17 @@ _wtclone() {
   _debug printf "repo_url: %s\\n" "${__repo_url}"
   _debug printf "dir_name: %s\\n" "${__dir_name}"
 
-  # Validate directory doesn't already exist
-  if [[ -e "${__dir_name}" ]]; then
-    _exit_1 printf "Directory already exists: %s\\n" "${__dir_name}"
-  fi
-
   # Validate extracted name is not empty
   if [[ -z "${__dir_name}" ]]; then
     _exit_1 printf "Could not derive directory name from URL: %s\\n" "${__repo_url}"
+  fi
+
+  # Validate directory name for security issues
+  _validate_path_component "Directory name" "${__dir_name}"
+
+  # Validate directory doesn't already exist
+  if [[ -e "${__dir_name}" ]]; then
+    _exit_1 printf "Directory already exists: %s\\n" "${__dir_name}"
   fi
 
   # Create and enter directory
