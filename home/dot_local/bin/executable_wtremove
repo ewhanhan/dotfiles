@@ -94,20 +94,26 @@ Arguments:
 Options:
   -h --help      Display this help information
   -v --verbose   Enable verbose output
+  -f --force     Force removal even with uncommitted changes
   --debug        Enable debug mode
 
 Behavior:
   For each worktree name provided:
-  1. Removes the worktree directory (rm -rf)
-  2. Prunes the worktree from git's list
-  3. Force-deletes the associated branch (git branch -D)
+  1. Validates the worktree name
+  2. Verifies the directory is a registered git worktree
+  3. Removes the worktree using 'git worktree remove'
+  4. Force-deletes the associated branch (git branch -D)
 
-Branch name conversion:
-  Underscores in directory names are converted back to slashes.
-  Example: feature_test-branch → feature/test-branch
-  
-  Note: This conversion is lossy. If the original branch name contained
-  underscores, they cannot be distinguished from converted slashes.
+  Without --force: fails if the worktree has uncommitted or untracked changes.
+  With --force: removes despite uncommitted changes. Non-worktree directories
+  are always skipped regardless of --force.
+
+Branch name resolution:
+  Uses 'git worktree list --porcelain' to resolve the actual branch name.
+  This correctly handles custom directory names and branches with underscores.
+
+  Fallback: if porcelain lookup fails (e.g., detached HEAD), converts
+  underscores to slashes for backward compatibility.
 
 Protected branches:
   The 'main' and 'master' branches cannot be removed.
@@ -124,6 +130,7 @@ HEREDOC
 
 _PRINT_HELP=0
 _USE_DEBUG=0
+_FORCE=0
 
 # Positional arguments (multiple worktree names)
 _WORKTREE_NAMES=()
@@ -140,6 +147,9 @@ while ((${#})); do
       ;;
     -v | --verbose)
       _USE_DEBUG=1
+      ;;
+    -f | --force)
+      _FORCE=1
       ;;
     --endopts)
       shift
@@ -181,22 +191,90 @@ _get_parent_dir() {
   fi
 }
 
-# _get_branch_name()
+# _get_worktree_branch()
 #
 # Usage:
-#   _get_branch_name <dir-name>
+#   _get_worktree_branch <worktree-path>
 #
 # Description:
-#   Convert directory name back to branch name.
-#   Replaces underscores with slashes (reverse of wtadd).
+#   Get the actual branch name for a worktree using git's porcelain output.
+#   Returns empty string if worktree not found or detached HEAD.
+_get_worktree_branch() {
+  local __worktree_path="${1:-}"
+  local __current_worktree="" __line __branch_name=""
+
+  # Normalize to absolute path for reliable comparison
+  __worktree_path="$(cd "${__worktree_path}" 2>/dev/null && pwd)" || return 0
+
+  while IFS= read -r __line; do
+    if [[ "${__line}" =~ ^worktree\ (.+)$ ]]; then
+      __current_worktree="${BASH_REMATCH[1]}"
+    elif [[ "${__current_worktree}" == "${__worktree_path}" ]] \
+      && [[ "${__line}" =~ ^branch\ refs/heads/(.+)$ ]]; then
+      __branch_name="${BASH_REMATCH[1]}"
+      break
+    fi
+  done < <(git worktree list --porcelain 2>/dev/null)
+
+  printf "%s" "${__branch_name}"
+}
+
+# _get_branch_name_legacy()
 #
-# Note:
-#   This conversion is lossy - original underscores in branch names
-#   are indistinguishable from converted slashes.
-_get_branch_name() {
+# Usage:
+#   _get_branch_name_legacy <dir-name>
+#
+# Description:
+#   Fallback: convert directory name to branch name via underscore → slash.
+#   This is lossy but provides backward compatibility when porcelain fails.
+_get_branch_name_legacy() {
   local __dir_name="${1:-}"
-  # Convert underscores to slashes
   printf "%s" "${__dir_name//_//}"
+}
+
+# _validate_worktree_name()
+#
+# Usage:
+#   _validate_worktree_name <name>
+#
+# Description:
+#   Validate worktree name for path traversal, control characters,
+#   and shell metacharacters. Consistent with wtadd's validation.
+_validate_worktree_name() {
+  local __name="${1:-}"
+
+  [[ -n "${__name}" ]] \
+    || _exit_1 printf "Worktree name required\\n"
+  [[ "${__name}" != *..* ]] \
+    || _exit_1 printf "Worktree name cannot contain '..' (path traversal)\\n"
+  [[ ! "${__name}" =~ [[:cntrl:]] ]] \
+    || _exit_1 printf "Worktree name cannot contain control characters\\n"
+  [[ ! "${__name}" =~ [\$\`\;] ]] \
+    || _warn printf "Worktree name contains shell metacharacters\\n"
+}
+
+# _is_registered_worktree()
+#
+# Usage:
+#   _is_registered_worktree <path>
+#
+# Description:
+#   Check if the given path is a registered git worktree.
+#   Returns 0 if yes, 1 if no.
+_is_registered_worktree() {
+  local __path="${1:-}"
+  local __line
+
+  # Normalize to absolute path
+  __path="$(cd "${__path}" 2>/dev/null && pwd)" || return 1
+
+  while IFS= read -r __line; do
+    if [[ "${__line}" == "worktree ${__path}" ]]; then
+      return 0
+    fi
+  done < <(git worktree list --porcelain 2>/dev/null)
+
+  return 1
 }
 
 # _remove_single()
@@ -228,10 +306,54 @@ _remove_single() {
     return 0
   fi
 
-  # Get branch name from directory name
+  # Verify this is a registered git worktree
+  if ! _is_registered_worktree "${__full_path}"; then
+    if ((_FORCE)); then
+      _warn printf "Directory '%s' is not a registered worktree, skipping\\n" "${__dir_name}"
+      return 0
+    fi
+    _warn printf "Directory '%s' is not a registered worktree.\\n" "${__dir_name}"
+    if [[ ! -t 0 ]] && ! [[ -e /dev/tty ]]; then
+      _warn printf "Non-interactive session, skipping. Use --force to suppress.\\n"
+      return 0
+    fi
+    local __reply=""
+    read -r -p "Remove anyway? [y/N] " __reply </dev/tty
+    if [[ "${__reply}" != [yY] ]]; then
+      _warn printf "Skipping '%s'\\n" "${__dir_name}"
+      return 0
+    fi
+
+    # Non-worktree directory: fall back to rm -rf with legacy branch delete
+    _warn printf "Removing directory %s\\n" "${__dir_name}"
+    if ! rm -rf "${__full_path}"; then
+      _warn printf "Failed to remove directory: %s\\n" "${__full_path}"
+      return 1
+    fi
+
+    local __legacy_branch
+    __legacy_branch="$(_get_branch_name_legacy "${__dir_name}")"
+    if [[ "${__legacy_branch}" != "main" ]] && [[ "${__legacy_branch}" != "master" ]]; then
+      _debug printf "Attempting legacy branch delete: %s\\n" "${__legacy_branch}"
+      if ! git branch -D "${__legacy_branch}" 2>/dev/null; then
+        _warn printf "Could not delete branch '%s' (may not exist)\\n" "${__legacy_branch}"
+      fi
+    fi
+
+    _success "Removed ${__dir_name}"
+    return 0
+  fi
+
+  # Get branch name from porcelain output (authoritative)
   local __branch_name
-  __branch_name="$(_get_branch_name "${__dir_name}")"
-  _debug printf "Branch name: %s\\n" "${__branch_name}"
+  __branch_name="$(_get_worktree_branch "${__full_path}")"
+
+  # Fallback to legacy underscore → slash conversion
+  if [[ -z "${__branch_name}" ]]; then
+    __branch_name="$(_get_branch_name_legacy "${__dir_name}")"
+    _debug printf "Porcelain lookup failed, using legacy: %s\\n" "${__branch_name}"
+  fi
+  _debug printf "Resolved branch: %s\\n" "${__branch_name}"
 
   # Block removal of main/master branches
   if [[ "${__branch_name}" == "main" ]] || [[ "${__branch_name}" == "master" ]]; then
@@ -242,18 +364,19 @@ _remove_single() {
   # Inform user
   _warn printf "Removing %s\\n" "${__dir_name}"
 
-  # Remove directory
-  _debug printf "Removing directory: %s\\n" "${__full_path}"
-  if ! rm -rf "${__full_path}"; then
-    _warn printf "Failed to remove directory: %s\\n" "${__full_path}"
-    return 1
-  fi
-
-  # Prune worktree
-  _debug printf "Pruning worktree\\n"
-  if ! git worktree prune; then
-    _warn printf "Failed to prune worktree\\n"
-    return 1
+  # Remove worktree using git command (respects uncommitted changes unless --force)
+  _debug printf "Removing worktree: %s\\n" "${__full_path}"
+  if ((_FORCE)); then
+    if ! git worktree remove --force "${__full_path}" 2>&1; then
+      _warn printf "Failed to remove worktree: %s\\n" "${__full_path}"
+      return 1
+    fi
+  else
+    if ! git worktree remove "${__full_path}" 2>&1; then
+      _warn printf "Failed to remove worktree: %s\\n" "${__full_path}"
+      _warn printf "Use --force (-f) to override safety checks.\\n"
+      return 1
+    fi
   fi
 
   # Delete branch (force delete, may fail if branch doesn't exist)
@@ -291,6 +414,7 @@ _wtremove() {
   # Process each worktree
   local __dir_name
   for __dir_name in "$@"; do
+    _validate_worktree_name "${__dir_name}"
     _remove_single "${__dir_name}" "${__parent_dir}" || true
   done
 }
