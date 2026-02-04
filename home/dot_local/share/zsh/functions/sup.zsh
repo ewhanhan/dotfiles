@@ -6,9 +6,10 @@
 # Updates all development tools and frameworks in parallel where safe:
 # - Phase 0: Rustup (background, no dependencies)
 # - Phase 1: Homebrew packages and casks (foreground, interactive)
-# - Phase 2: Mise, Zim, Tmux plugins, Neovim, VS Code, mas, gh
+# - Phase 2: Mise, Zim, Tmux plugins, Neovim, VS Code, gh
 # - Phase 3: npm, pnpm, uv (after Mise completes)
-# - Phase 4: macOS software updates (last)
+# - Phase 4: Mac App Store (foreground, may need password)
+# - Phase 5: macOS software updates (last)
 #
 # Foreground steps stream output live; background steps are captured and replayed.
 # After all updates, reloads tmux config and restarts the shell.
@@ -175,7 +176,6 @@ function sup {
 
   is-callable nvim && _sup_run "Neovim" nvim --headless "+Lazy! sync" "+TSUpdate all" +qa
   is-callable code && _sup_run "VS Code" code --update-extensions
-  is-callable mas && _sup_run "Mac App Store" mas upgrade
   is-callable gh && _sup_run "GitHub CLI" gh extension upgrade --all
 
   # Wait for Phase 0 (rustup) and Phase 2 to complete.
@@ -203,7 +203,18 @@ function sup {
   _sup_collect || _sup_had_failures=1
   is-callable mise && { mise reshim || _sup_had_failures=1; }
 
-  # === PHASE 4: MACOS SOFTWARE UPDATE (LAST) ===
+  # === PHASE 4: MAC APP STORE (FOREGROUND, MAY NEED PASSWORD) ===
+  if is-callable mas; then
+    local _mas_rc
+
+    print -P "\n%F{cyan}Mac App Store%f"
+    mas upgrade
+    _mas_rc=$?
+    _sup_header "Mac App Store" "${_mas_rc}"
+    (( _mas_rc != 0 )) && _sup_had_failures=1
+  fi
+
+  # === PHASE 5: MACOS SOFTWARE UPDATE (LAST) ===
   if is-callable softwareupdate; then
     local _swu_rc
 
