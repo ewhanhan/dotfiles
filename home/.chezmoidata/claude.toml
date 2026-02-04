@@ -26,6 +26,7 @@
 # === SETTINGS ===
 
 [settings]
+cleanupPeriodDays = 7
 includeCoAuthoredBy = false
 alwaysThinkingEnabled = true
 promptSuggestionEnabled = false
