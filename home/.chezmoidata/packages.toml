@@ -60,9 +60,6 @@ formulae = ["hadolint"]
 [devtools.github]
 formulae = ["actionlint"]
 
-[devtools.go]
-formulae = ["go"]
-
 [devtools.lua]
 formulae = ["lua", "luarocks", "selene", "stylua"]
 

@@ -13,6 +13,7 @@
 | -------------- | ------------------------------------------------------ | ----------- |
 | 1. uv + Python | [minimal-mise-uv-python.md](minimal-mise-uv-python.md) | Implemented |
 | 2. Node.js     | [minimal-mise-node.md](minimal-mise-node.md)           | Implemented |
+| 3. Go          | [minimal-mise-go.md](minimal-mise-go.md)               | Implemented |
 
 ---
 
