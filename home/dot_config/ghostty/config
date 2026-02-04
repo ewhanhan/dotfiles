@@ -63,6 +63,9 @@ keybind = super+t=text:\x01c
 # Shift+Enter sends ESC + CR, allowing terminal programs to distinguish it from Enter
 keybind = shift+enter=text:\x1b\r
 
+# CMD+F triggers tmux copy-mode search (prefix + /)
+keybind = super+f=text:\x01/
+
 # === PLATFORM SPECIFIC ===
 
 config-file = ?config-macos
