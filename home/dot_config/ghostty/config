@@ -15,8 +15,6 @@ window-padding-x = 12
 window-padding-y = 12
 
 # Transparency
-background-blur = 10
-background-opacity = 0.9
 background-opacity-cells = true
 
 # === FONT CONFIGURATION ===
