@@ -4,12 +4,16 @@
 # On macOS, mise is installed via Homebrew.
 set -euo pipefail
 
-if command -v mise &>/dev/null; then
-  exit 0
-fi
+main() {
+  if command -v mise &>/dev/null; then
+    return 0
+  fi
 
-echo "Installing mise..."
-curl -fsSL https://mise.run | sh
+  echo "Installing mise..."
+  curl -fsSL https://mise.run | sh
 
-echo "mise installed: $("${HOME}/.local/bin/mise" --version)"
+  echo "mise installed: $("${HOME}/.local/bin/mise" --version)"
+}
+
+main "$@"
 {{ end -}}

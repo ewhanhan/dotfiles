@@ -4,17 +4,21 @@
 # Uses --no-modify-path since PATH is managed in dot_zshenv.
 set -euo pipefail
 
-export CARGO_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/cargo"
-export RUSTUP_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/rustup"
+main() {
+  export CARGO_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/cargo"
+  export RUSTUP_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/rustup"
 
-if [[ -x "${CARGO_HOME}/bin/rustup" ]]; then
-  echo "rustup already installed: $("${CARGO_HOME}/bin/rustup" --version)"
-  exit 0
-fi
+  if [[ -x "${CARGO_HOME}/bin/rustup" ]]; then
+    echo "rustup already installed: $("${CARGO_HOME}/bin/rustup" --version)"
+    return 0
+  fi
 
-echo "Installing rustup..."
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-  | sh -s -- -y --no-modify-path
+  echo "Installing rustup..."
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+    | sh -s -- -y --no-modify-path
 
-echo "rustup installed: $("${CARGO_HOME}/bin/rustup" --version)"
+  echo "rustup installed: $("${CARGO_HOME}/bin/rustup" --version)"
+}
+
+main "$@"
 {{ end -}}

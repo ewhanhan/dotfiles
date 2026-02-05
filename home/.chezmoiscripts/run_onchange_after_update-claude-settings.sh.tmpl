@@ -8,6 +8,8 @@
 set -euo pipefail
 
 readonly SETTINGS_FILE="${HOME}/.claude/settings.json"
+readonly TMP_FILE="${SETTINGS_FILE}.tmp.$$"
+trap 'rm -f "${TMP_FILE}"' EXIT
 
 main() {
   # Skip if Claude Code is not installed
@@ -62,20 +64,24 @@ main() {
     return 1
   fi
 
+  # Validate merge produced valid JSON
+  if ! echo "${result}" | jq empty 2>/dev/null; then
+    echo "ERROR: Merge produced invalid JSON" >&2
+    return 1
+  fi
+
   # Atomic write: write to temp file, then move
-  local tmp_file="${SETTINGS_FILE}.tmp.$$"
-  if ! echo "${result}" >"${tmp_file}"; then
-    echo "ERROR: Failed to write ${tmp_file}" >&2
-    rm -f "${tmp_file}"
+  if ! echo "${result}" >"${TMP_FILE}"; then
+    echo "ERROR: Failed to write ${TMP_FILE}" >&2
     return 1
   fi
 
-  if ! mv "${tmp_file}" "${SETTINGS_FILE}"; then
-    echo "ERROR: Failed to move ${tmp_file} to ${SETTINGS_FILE}" >&2
-    rm -f "${tmp_file}"
+  if ! mv "${TMP_FILE}" "${SETTINGS_FILE}"; then
+    echo "ERROR: Failed to move ${TMP_FILE} to ${SETTINGS_FILE}" >&2
     return 1
   fi
 
+  trap - EXIT
   echo "Updated ${SETTINGS_FILE}"
 }
 
