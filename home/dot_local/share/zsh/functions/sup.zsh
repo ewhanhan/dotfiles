@@ -3,15 +3,19 @@
 #
 # Usage: sup [--no-quit]
 #
-# Updates all development tools and frameworks in parallel where safe:
-# - Phase 0: Rustup (background, no dependencies)
-# - Phase 1: Homebrew packages and casks (foreground, interactive)
-# - Phase 2: Mise, Zim, Tmux plugins, Neovim, VS Code, gh
-# - Phase 3: npm, pnpm, uv (after Mise completes)
-# - Phase 4: Mac App Store (foreground, may need password)
-# - Phase 5: macOS software updates (last)
+# Updates all development tools and frameworks sequentially:
+# 1. Homebrew packages, casks, and cleanup
+# 2. Mise runtimes
+# 3. Rust toolchain
+# 4. npm, pnpm, uv global packages
+# 5. Zim framework
+# 6. Tmux plugins
+# 7. Neovim plugins and parsers
+# 8. VS Code extensions
+# 9. GitHub CLI extensions
+# 10. Mac App Store
+# 11. macOS software updates
 #
-# Foreground steps stream output live; background steps are captured and replayed.
 # After all updates, reloads tmux config and restarts the shell.
 #
 
@@ -30,91 +34,52 @@ function _sup_header {
   fi
 }
 
-# Start a background job with output captured to a temp file.
-# Usage: _sup_run <label> <command> [args...]
-# Appends "label:pid:tempfile" to _sup_jobs array.
-function _sup_run {
+# Run a labeled update step.
+# Usage: _sup_step <label> <command> [args...]
+function _sup_step {
   emulate -L zsh
-  setopt no_monitor
   local label=$1; shift
-  local outfile
-  outfile=$(mktemp -t "sup-${label}.XXXXXX")
-
-  "$@" &>"${outfile}" &
-  _sup_jobs+=("${label}:$!:${outfile}")
+  print -P "\n%F{cyan}${label}%f"
+  "$@"
+  local rc=$?
+  _sup_header "${label}" "${rc}"
+  return ${rc}
 }
 
-# Wait for all tracked jobs, replay output, clean up temp files, report failures.
-# Clears _sup_jobs after processing. Returns 1 if any job failed.
-function _sup_collect {
-  emulate -L zsh
-  local entry label pid outfile rc
-  local -a failed=()
+function _sup_mise_upgrade {
+  mise upgrade --yes && mise prune --yes
+}
 
-  for entry in "${_sup_jobs[@]}"; do
-    label=${entry%%:*}
-    pid=${${entry#*:}%%:*}
-    outfile=${entry##*:}
-
-    wait "${pid}"
-    rc=$?
-
-    _sup_header "${label}" "${rc}"
-
-    # Replay captured output
-    if [[ -s ${outfile} ]]; then
-      cat "${outfile}"
-    elif (( rc == 0 )); then
-      print "Nothing to update"
-    fi
-
-    if (( rc != 0 )); then
-      failed+=("${label}")
-    fi
-
-    rm -f "${outfile}"
-  done
-
-  _sup_jobs=()
-
-  if (( ${#failed} )); then
-    print -P "\n%F{red}Failed steps: ${(j:, :)failed}%f" >&2
-    return 1
+function _sup_npm_upgrade {
+  local -a pkgs=(${(f)"$(npm outdated -g --parseable 2>/dev/null | cut -d: -f4)"})
+  if (( ${#pkgs[@]} )); then
+    npm install -g "${pkgs[@]}"
   fi
+}
+
+function _sup_zim_update {
+  zimfw upgrade && zimfw install && zimfw uninstall && zimfw update
 }
 
 function sup {
   emulate -L zsh
-  setopt no_monitor  # Suppress job control messages
 
   local -a opt_no_quit
   zparseopts -D -E -- -no-quit=opt_no_quit
 
-  local -a _sup_jobs=()
   local _sup_had_failures=0
-
-  # Clean up temp files on interrupt
-  trap '
-    for _entry in "${_sup_jobs[@]}"; do
-      rm -f "${_entry##*:}"
-    done
-  ' INT TERM HUP
 
   print -P "%B=== System Update ===%b"
 
-  # === PHASE 0: RUSTUP (BACKGROUND, NO DEPENDENCIES) ===
-  is-callable rustup && _sup_run "Rust" rustup update --no-self-update
-
-  # === PHASE 1: HOMEBREW (FOREGROUND, INTERACTIVE) ===
+  # === HOMEBREW ===
   if is-callable brew; then
-    local _brew_rc
-
+    local _rc
     print -P "\n%F{cyan}Homebrew%f"
     brew update
     brew upgrade
-    _brew_rc=$?
-    _sup_header "Homebrew" "${_brew_rc}"
-    (( _brew_rc != 0 )) && _sup_had_failures=1
+    _rc=$?
+    _sup_header "Homebrew" "${_rc}"
+    (( _rc != 0 )) && _sup_had_failures=1
 
     # Quit running cask apps before upgrade, reopen after
     local -a reopen_apps=()
@@ -149,84 +114,76 @@ function sup {
       brew autoremove
       brew cleanup --prune=all
     }
-    _brew_rc=$?
-    _sup_header "Homebrew casks & cleanup" "${_brew_rc}"
-    (( _brew_rc != 0 )) && _sup_had_failures=1
+    _rc=$?
+    _sup_header "Homebrew casks & cleanup" "${_rc}"
+    (( _rc != 0 )) && _sup_had_failures=1
   fi
 
-  # === PHASE 2: PARALLEL AFTER HOMEBREW ===
+  # === MISE ===
   if is-callable mise; then
-    local _mise_out
-    _mise_out=$(mktemp -t "sup-Mise.XXXXXX")
-    { mise upgrade --yes && mise prune --yes; } &>"${_mise_out}" &
-    _sup_jobs+=("Mise:$!:${_mise_out}")
+    _sup_step "Mise" _sup_mise_upgrade || _sup_had_failures=1
+    mise reshim || _sup_had_failures=1
   fi
 
-  # Compound command — inline instead of _sup_run
-  if is-callable zimfw; then
-    local _zim_out
-    _zim_out=$(mktemp -t "sup-Zim.XXXXXX")
-    { zimfw install && zimfw uninstall && zimfw update && zimfw upgrade; } &>"${_zim_out}" &
-    _sup_jobs+=("Zim:$!:${_zim_out}")
+  # === RUST ===
+  if is-callable rustup; then
+    _sup_step "Rust" rustup update || _sup_had_failures=1
   fi
 
-  if is-callable tmux && [[ -x "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" ]]; then
-    _sup_run "Tmux plugins" "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" all
-  fi
-
-  is-callable nvim && _sup_run "Neovim" nvim --headless "+Lazy! sync" "+TSUpdate all" +qa
-  is-callable code && _sup_run "VS Code" code --update-extensions
-  is-callable gh && _sup_run "GitHub CLI" gh extension upgrade --all
-
-  # Wait for Phase 0 (rustup) and Phase 2 to complete.
-  # Mise must finish before Phase 3 (npm/pnpm/uv depend on mise-managed runtimes).
-  _sup_collect || _sup_had_failures=1
-  is-callable mise && { mise reshim || _sup_had_failures=1; }
-
-  # === PHASE 3: PARALLEL AFTER MISE ===
-  # Compound command — inline instead of _sup_run
+  # === NPM ===
   if is-callable npm; then
-    local _npm_out
-    _npm_out=$(mktemp -t "sup-npm.XXXXXX")
-    {
-      local -a pkgs=(${(f)"$(npm outdated -g --parseable 2>/dev/null | cut -d: -f4)"})
-      if (( ${#pkgs[@]} )); then
-        npm install -g "${pkgs[@]}"
-      fi
-    } &>"${_npm_out}" &
-    _sup_jobs+=("npm:$!:${_npm_out}")
+    _sup_step "npm" _sup_npm_upgrade || _sup_had_failures=1
   fi
 
-  is-callable pnpm && _sup_run "pnpm" pnpm update -g
-  is-callable uv && _sup_run "uv" uv tool upgrade --all
+  # === PNPM ===
+  if is-callable pnpm; then
+    _sup_step "pnpm" pnpm update -g || _sup_had_failures=1
+  fi
 
-  _sup_collect || _sup_had_failures=1
-  is-callable mise && { mise reshim || _sup_had_failures=1; }
+  # === UV ===
+  if is-callable uv; then
+    _sup_step "uv" uv tool upgrade --all || _sup_had_failures=1
+  fi
 
-  # === PHASE 4: MAC APP STORE (FOREGROUND, MAY NEED PASSWORD) ===
+  # === ZIM ===
+  if is-callable zimfw; then
+    _sup_step "Zim" _sup_zim_update || _sup_had_failures=1
+  fi
+
+  # === TMUX PLUGINS ===
+  if is-callable tmux && [[ -x "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" ]]; then
+    _sup_step "Tmux plugins" "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" all || _sup_had_failures=1
+  fi
+
+  # === NEOVIM ===
+  if is-callable nvim; then
+    _sup_step "Neovim" nvim --headless "+Lazy! sync" "+TSUpdate all" +qa || _sup_had_failures=1
+  fi
+
+  # === VS CODE ===
+  if is-callable code; then
+    _sup_step "VS Code" code --update-extensions || _sup_had_failures=1
+  fi
+
+  # === GITHUB CLI ===
+  if is-callable gh; then
+    _sup_step "GitHub CLI" gh extension upgrade --all || _sup_had_failures=1
+  fi
+
+  # === MAC APP STORE ===
   if is-callable mas; then
-    local _mas_rc
-
-    print -P "\n%F{cyan}Mac App Store%f"
-    mas upgrade
-    _mas_rc=$?
-    _sup_header "Mac App Store" "${_mas_rc}"
-    (( _mas_rc != 0 )) && _sup_had_failures=1
+    _sup_step "Mac App Store" mas upgrade || _sup_had_failures=1
   fi
 
-  # === PHASE 5: MACOS SOFTWARE UPDATE (LAST) ===
+  # === MACOS SOFTWARE UPDATE ===
   if is-callable softwareupdate; then
-    local _swu_rc
-
-    print -P "\n%F{cyan}macOS%f"
-    softwareupdate -i -a --no-scan --agree-to-license
-    _swu_rc=$?
-    _sup_header "macOS" "${_swu_rc}"
-    (( _swu_rc != 0 )) && _sup_had_failures=1
+    _sup_step "macOS" softwareupdate -i -a --no-scan --agree-to-license || _sup_had_failures=1
   fi
 
   # === POST-UPDATE ===
-  is-callable tmux && tmux source-file "${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/tmux.conf" 2>/dev/null
+  if is-callable tmux; then
+    tmux source-file "${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/tmux.conf" 2>/dev/null
+  fi
 
   if (( _sup_had_failures )); then
     print -P "\n%B%F{red}=== Complete (with failures) ===%f%b"
