@@ -157,7 +157,7 @@ function sup {
 
   # === NEOVIM ===
   if is-callable nvim; then
-    _sup_step "Neovim" nvim --headless "+Lazy! sync" "+TSUpdate all" +qa || _sup_had_failures=1
+    _sup_step "Neovim" nvim --headless "+Lazy! sync" "+TSUpdate all" "+lua require('mason')" "+MasonUpdate" +qa || _sup_had_failures=1
   fi
 
   # === VS CODE ===
