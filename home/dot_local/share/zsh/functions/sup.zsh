@@ -57,6 +57,32 @@ function _sup_npm_upgrade {
   fi
 }
 
+function _sup_nvim_update {
+  local mason_sync
+  mason_sync=$(cat <<'LUA'
+local r = require('mason-registry')
+r.refresh(function()
+  local pkgs = r.get_installed_packages()
+  local n = #pkgs
+  if n == 0 then
+    vim.schedule(function() vim.cmd('qa') end)
+    return
+  end
+  for _, p in ipairs(pkgs) do
+    p:install({}, vim.schedule_wrap(function()
+      n = n - 1
+      if n == 0 then vim.cmd('qa') end
+    end))
+  end
+end)
+LUA
+)
+  nvim --headless \
+    "+Lazy! sync" \
+    "+TSUpdate all" \
+    "+lua ${mason_sync}"
+}
+
 function _sup_zim_update {
   zimfw upgrade && zimfw install && zimfw uninstall && zimfw update
 }
@@ -157,7 +183,7 @@ function sup {
 
   # === NEOVIM ===
   if is-callable nvim; then
-    _sup_step "Neovim" nvim --headless "+Lazy! sync" "+TSUpdate all" "+lua require('mason')" "+MasonUpdate" +qa || _sup_had_failures=1
+    _sup_step "Neovim" _sup_nvim_update || _sup_had_failures=1
   fi
 
   # === VS CODE ===
