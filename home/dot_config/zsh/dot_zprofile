@@ -25,9 +25,7 @@
   # Provides mise-managed tools to non-interactive shells (IDEs, scripts, cron).
   # In interactive shells, zim-mise runs `mise activate` (hook-env) which takes
   # precedence — `which` then shows the real binary, not the shim.
-  if [[ -d "${XDG_DATA_HOME:-${HOME}/.local/share}/mise/shims" ]]; then
-    path=("${XDG_DATA_HOME:-${HOME}/.local/share}/mise/shims" ${path})
-  fi
+  path=("${XDG_DATA_HOME:-${HOME}/.local/share}/mise/shims"(N/) ${path})
 
   # === GNU TOOLS ===
   # Prepend gnubin paths so GNU versions override all other PATH entries
@@ -36,6 +34,10 @@
       path=("${gnubin}" ${path})
     done
   fi
+
+  # === MASON ===
+  # Append so system tools always win; Mason fills gaps
+  path+=("${XDG_DATA_HOME:-${HOME}/.local/share}/nvim/mason/bin"(N/))
 
   # === DEDUPLICATION ===
   typeset -gU path

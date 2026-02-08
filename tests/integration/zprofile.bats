@@ -93,6 +93,13 @@ setup_file() {
 }
 
 # bats test_tags=integration
+@test "zprofile: Mason bin in PATH if directory exists" {
+  local mason_bin="${HOME}/.local/share/nvim/mason/bin"
+  [[ -d "${mason_bin}" ]] || skip "Mason bin directory does not exist"
+  assert_optional_segment "nvim/mason/bin"
+}
+
+# bats test_tags=integration
 @test "zprofile: GNU gnubin in PATH if installed (macOS only)" {
   is_macos || skip "GNU gnubin only applies to macOS"
 
@@ -152,6 +159,28 @@ setup_file() {
   [[ -n "${brew_prefix}" ]] || skip "HOMEBREW_PREFIX not set"
 
   assert_path_order "cargo/bin" "${brew_prefix}/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: Homebrew appears before Mason bin" {
+  if ! path_contains "nvim/mason/bin"; then
+    skip "Mason bin not in PATH"
+  fi
+
+  local brew_prefix
+  brew_prefix="$(zsh_login_env_var HOMEBREW_PREFIX)"
+  [[ -n "${brew_prefix}" ]] || skip "HOMEBREW_PREFIX not set"
+
+  assert_path_order "${brew_prefix}/bin" "nvim/mason/bin"
+}
+
+# bats test_tags=integration
+@test "zprofile: /usr/bin appears before Mason bin" {
+  if ! path_contains "nvim/mason/bin"; then
+    skip "Mason bin not in PATH"
+  fi
+
+  assert_path_order "/usr/bin" "nvim/mason/bin"
 }
 
 # === HOMEBREW ===
