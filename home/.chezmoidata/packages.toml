@@ -120,7 +120,7 @@ ghostty = ["ghostty@tip"]
 wezterm = ["wezterm@nightly"]
 
 [darwin.personal]
-formulae = ["cocoapods"]
+formulae = []
 casks = [
   "alfred",
   "discord",
