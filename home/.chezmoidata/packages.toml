@@ -23,7 +23,6 @@ formulae = [
   "rsync",
   "sd",
   "tmux",
-  "tree-sitter-cli",
   "yq",
   "zimfw",
   "zoxide",

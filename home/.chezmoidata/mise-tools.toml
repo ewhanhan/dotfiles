@@ -18,6 +18,7 @@ tools = [
   "markdownlint-cli2",
   "npm-check-updates",
   "prettier",
+  "tree-sitter-cli",
   "typescript",
 ]
 
