@@ -113,15 +113,16 @@ function sup {
       local outdated
       outdated=$(brew outdated --cask --greedy --quiet 2>/dev/null)
       if [[ -n ${outdated} ]]; then
-        local -a app_names=(${(f)"$(brew info --json=v2 --cask ${=outdated} 2>/dev/null \
-          | jq -r '.casks[] | .artifacts[] | .app? // empty | .[] | split("/") | last | rtrimstr(".app")')"})
-        local app
-        for app in "${app_names[@]}"; do
-          if [[ $(osascript -e "tell app \"System Events\" to (name of processes) contains \"${app}\"" 2>/dev/null) == "true" ]]; then
-            read -q "?  Quit ${app}? [y/N] " && {
+        local -a app_files=(${(f)"$(brew info --json=v2 --cask ${=outdated} 2>/dev/null \
+          | jq -r '.casks[] | .artifacts[] | .app? // empty | .[] | split("/") | last')"})
+        local app_file app_path
+        for app_file in "${app_files[@]}"; do
+          app_path="/Applications/${app_file}"
+          if [[ $(osascript -e "application \"${app_path}\" is running" 2>/dev/null) == "true" ]]; then
+            read -q "?  Quit ${app_file%.app}? [y/N] " && {
               print ""
-              osascript -e "quit app \"${app}\"" 2>/dev/null
-              reopen_apps+=("${app}")
+              osascript -e "quit application \"${app_path}\"" 2>/dev/null
+              reopen_apps+=("${app_path}")
             } || print ""
           fi
         done
@@ -133,7 +134,7 @@ function sup {
       brew upgrade --cask --greedy
 
       for app in "${reopen_apps[@]}"; do
-        print "  Reopening ${app}..."
+        print "  Reopening ${app:t:r}..."
         open -a "${app}"
       done
 
