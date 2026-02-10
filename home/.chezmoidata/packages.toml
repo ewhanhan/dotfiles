@@ -60,7 +60,7 @@ formulae = ["hadolint"]
 formulae = ["actionlint"]
 
 [devtools.lua]
-formulae = ["lua", "luarocks", "selene", "stylua"]
+formulae = ["lua", "selene", "stylua"]
 
 [devtools.python]
 formulae = ["mise"]
