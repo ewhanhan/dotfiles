@@ -114,7 +114,11 @@ function sup {
       outdated=$(brew outdated --cask --greedy --quiet 2>/dev/null)
       if [[ -n ${outdated} ]]; then
         local -a app_files=(${(f)"$(brew info --json=v2 --cask ${=outdated} 2>/dev/null \
-          | jq -r '.casks[] | .artifacts[] | .app? // empty | .[] | split("/") | last')"})
+          | jq -r '.casks[] |
+              if [.artifacts[] | has("app")] | any
+              then (.artifacts[] | .app? // empty | .[] | split("/") | last)
+              else (.name[0] + ".app")
+              end')"})
         local app_file app_path
         for app_file in "${app_files[@]}"; do
           app_path="/Applications/${app_file}"
