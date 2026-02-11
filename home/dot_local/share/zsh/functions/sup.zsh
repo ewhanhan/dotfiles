@@ -61,19 +61,29 @@ function _sup_nvim_update {
   local mason_sync
   mason_sync=$(cat <<'LUA'
 local r = require('mason-registry')
-r.refresh(function()
-  local pkgs = r.get_installed_packages()
-  local n = #pkgs
-  if n == 0 then
-    vim.schedule(function() vim.cmd('qa') end)
+r.update(function(ok, err)
+  if not ok then
+    io.stderr:write('mason: registry update failed: ' .. tostring(err) .. '\n')
+    vim.schedule(function() vim.cmd('cq') end)
     return
   end
-  for _, p in ipairs(pkgs) do
-    p:install({}, vim.schedule_wrap(function()
-      n = n - 1
-      if n == 0 then vim.cmd('qa') end
-    end))
+  local pkgs = r.get_installed_packages()
+  local n = 0
+  local function check_done()
+    if n == 0 then vim.schedule(function() vim.cmd('qa') end) end
   end
+  for _, p in ipairs(pkgs) do
+    local cur = p:get_installed_version()
+    local lat = p:get_latest_version()
+    if cur ~= lat then
+      n = n + 1
+      p:install():on('closed', function()
+        n = n - 1
+        check_done()
+      end)
+    end
+  end
+  check_done()
 end)
 LUA
 )
