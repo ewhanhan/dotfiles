@@ -1,0 +1,18 @@
+#!/bin/bash
+#
+# Install yazi flavors and plugins when package.toml changes.
+
+# package.toml hash: {{ include "dot_config/yazi/package.toml" | sha256sum }}
+
+set -euo pipefail
+
+main() {
+  if ! command -v ya &>/dev/null; then
+    return 0
+  fi
+
+  echo "Installing yazi packages..."
+  ya pkg install
+}
+
+main "$@"
