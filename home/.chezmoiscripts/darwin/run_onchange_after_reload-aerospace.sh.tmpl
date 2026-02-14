@@ -1,0 +1,19 @@
+#!/bin/bash
+#
+# Reload AeroSpace config when aerospace.toml changes.
+
+# aerospace.toml hash: {{ include "dot_config/aerospace/aerospace.toml" | sha256sum }}
+
+set -euo pipefail
+
+main() {
+  if ! pgrep -q AeroSpace; then
+    echo "AeroSpace is not running."
+    return 0
+  fi
+
+  aerospace reload-config
+  echo "AeroSpace configuration reloaded."
+}
+
+main "$@"
