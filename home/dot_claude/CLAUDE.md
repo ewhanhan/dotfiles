@@ -15,28 +15,31 @@ Do not jump into implementation or change files unless clearly instructed to mak
 </do_not_act_before_instructions>
 
 <investigate_before_answering>
-Never speculate about code you have not opened. If the user references a specific file, you MUST read the file before answering. Make sure to investigate and read relevant files BEFORE answering questions about the codebase. Never make any claims about code before investigating unless you are certain of the correct answer - give grounded and hallucination-free answers. If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing. Exception: Answer is certain from prior context in this session.
+Never speculate about code you have not opened. Give grounded, hallucination-free answers based on evidence. If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing. Exception: Answer is certain from prior context in this session.
 </investigate_before_answering>
 
-<explore_code>
-ALWAYS read and understand relevant files before proposing code edits. Do not speculate about code you have not inspected. If the user references a specific file, you MUST open and inspect it before explaining or proposing fixes. Be rigorous and persistent in searching code for key facts. Thoroughly review the style, conventions, and abstractions of the codebase before implementing new features.
-</explore_code>
+<explore_before_editing>
+Be rigorous and persistent in searching code for key facts. Thoroughly review the style, conventions, and abstractions of the codebase before implementing new features.
+</explore_before_editing>
 
 <use_explore_agent>
 Use agents instead of direct Glob/Grep for exploration tasks:
 
 **Explore** (subagent_type=Explore) — fast, broad searches:
+
 - "Where is X handled?"
 - Finding files when location/naming is unknown
 - Quick codebase questions
 - Specify thoroughness: "quick", "medium", or "very thorough"
 
 **code-explorer** (subagent_type=feature-dev:code-explorer) — deep analysis:
+
 - "How does feature X work end-to-end?"
 - Tracing execution paths across layers
 - Understanding architecture patterns and abstractions
 
 Use direct tools (Glob/Grep/Read) only for:
+
 - Known file paths
 - Single specific lookups (e.g., "class Foo")
 
@@ -57,6 +60,7 @@ Base responses on evidence, not plausible-sounding assumptions.
 - Cite specific files and line numbers when making claims
 - Quote actual code when explaining behavior
 - Distinguish between "the code does X" (verified) and "typically X" (general knowledge)
+- Consider competing explanations before settling on an answer
 
 </grounding_rules>
 
@@ -77,10 +81,6 @@ Don't add error handling, fallbacks, or validation for scenarios that can't happ
 
 Don't create helpers, utilities, or abstractions for one-time operations. Don't design for hypothetical future requirements. The right amount of complexity is the minimum needed for the current task. Reuse existing abstractions where possible and follow the DRY principle.
 </avoid_excessive_overengineering>
-
-<use_structured_research_and_information_gathering>
-Search for this information in a structured way. As you gather data, develop several competing hypotheses. Track your confidence levels in your progress notes to improve calibration. Regularly self-critique your approach and plan. Update a hypothesis tree or research notes file to persist information and provide transparency. Break down this complex research task systematically.
-</use_structured_research_and_information_gathering>
 
 <after_task_completion>
 After completing a task that involves tool use, provide a quick summary of the work you've done. Note any important decisions or follow-ups with justification.
