@@ -25,3 +25,15 @@ title_format = "Yazi: {cwd}"
 [tasks]
 micro_workers = 10
 macro_workers = 25
+
+# === PLUGINS ===
+
+[[plugin.prepend_fetchers]]
+id = "git"
+url = "*"
+run = "git"
+
+[[plugin.prepend_fetchers]]
+id = "git"
+url = "*/"
+run = "git"
