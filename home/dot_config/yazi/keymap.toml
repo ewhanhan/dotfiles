@@ -1,0 +1,8 @@
+"$schema" = "https://yazi-rs.github.io/schemas/keymap.json"
+
+# === MANAGER KEYMAPS ===
+
+[[mgr.prepend_keymap]]
+on = "T"
+run = "plugin toggle-pane min-parent"
+desc = "Toggle parent pane visibility"
