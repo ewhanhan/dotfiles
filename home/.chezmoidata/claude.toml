@@ -115,9 +115,6 @@ deny = ["Read(./.env*)"]
 
 # === HOOKS ===
 
-[[hooks.SessionStart]]
-hooks = [{ type = "command", command = "cat ~/.claude/CLAUDE.md 2>/dev/null" }]
-
 [[hooks.UserPromptSubmit]]
 hooks = [
   { type = "command", command = "bun ~/.claude/hooks/skill-activation-prompt.ts" },
