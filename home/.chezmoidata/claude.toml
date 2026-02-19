@@ -30,6 +30,8 @@ cleanupPeriodDays = 7
 includeCoAuthoredBy = false
 alwaysThinkingEnabled = true
 promptSuggestionEnabled = false
+spinnerTipsEnabled = false
+prefersReducedMotion = true
 
 [settings.env]
 DISABLE_TELEMETRY = "1"
@@ -38,6 +40,7 @@ DISABLE_BUG_COMMAND = "1"
 CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR = "1"
 CLAUDE_CODE_DISABLE_TERMINAL_TITLE = "0"
 CLAUDE_CODE_HIDE_ACCOUNT_INFO = "1"
+CLAUDE_AUTOCOMPACT_PCT_OVERRIDE = "100"
 
 [settings.permissions]
 allow = [
