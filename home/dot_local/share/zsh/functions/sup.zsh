@@ -46,6 +46,17 @@ function _sup_step {
   return ${rc}
 }
 
+function _sup_brew_upgrade {
+  brew update
+  brew upgrade
+}
+
+function _sup_brew_cask_cleanup {
+  brew upgrade --cask --greedy
+  brew autoremove
+  brew cleanup --prune=all
+}
+
 function _sup_mise_upgrade {
   mise upgrade --yes && mise prune --yes
 }
@@ -106,23 +117,8 @@ function sup {
 
   # === HOMEBREW ===
   if is-callable brew; then
-    local _rc
-    print -P "\n%F{cyan}Homebrew%f"
-    brew update
-    brew upgrade
-    _rc=$?
-    _sup_header "Homebrew" "${_rc}"
-    (( _rc != 0 )) && _sup_had_failures=1
-
-    print -P "\n%F{cyan}Homebrew casks & cleanup%f"
-    {
-      brew upgrade --cask --greedy
-      brew autoremove
-      brew cleanup --prune=all
-    }
-    _rc=$?
-    _sup_header "Homebrew casks & cleanup" "${_rc}"
-    (( _rc != 0 )) && _sup_had_failures=1
+    _sup_step "Homebrew" _sup_brew_upgrade || _sup_had_failures=1
+    _sup_step "Homebrew casks & cleanup" _sup_brew_cask_cleanup || _sup_had_failures=1
   fi
 
   # === MISE ===
