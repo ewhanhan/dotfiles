@@ -1,7 +1,7 @@
 #
 # sup - sync up development environment
 #
-# Usage: sup [--no-quit]
+# Usage: sup
 #
 # Updates all development tools and frameworks sequentially:
 # 1. Homebrew packages, casks, and cleanup
@@ -100,9 +100,6 @@ function _sup_zim_update {
 function sup {
   emulate -L zsh
 
-  local -a opt_no_quit
-  zparseopts -D -E -- -no-quit=opt_no_quit
-
   local _sup_had_failures=0
 
   print -P "%B=== System Update ===%b"
@@ -117,41 +114,9 @@ function sup {
     _sup_header "Homebrew" "${_rc}"
     (( _rc != 0 )) && _sup_had_failures=1
 
-    # Quit running cask apps before upgrade, reopen after
-    local -a reopen_apps=()
-    if (( ! ${#opt_no_quit} )) && is-callable jq; then
-      local outdated
-      outdated=$(brew outdated --cask --greedy --quiet 2>/dev/null)
-      if [[ -n ${outdated} ]]; then
-        local -a app_files=(${(f)"$(brew info --json=v2 --cask ${=outdated} 2>/dev/null \
-          | jq -r '.casks[] |
-              if [.artifacts[] | has("app")] | any
-              then (.artifacts[] | .app? // empty | .[] | split("/") | last)
-              else (.name[0] + ".app")
-              end')"})
-        local app_file app_path
-        for app_file in "${app_files[@]}"; do
-          app_path="/Applications/${app_file}"
-          if [[ $(osascript -e "application \"${app_path}\" is running" 2>/dev/null) == "true" ]]; then
-            read -q "?  Quit ${app_file%.app}? [y/N] " && {
-              print ""
-              osascript -e "quit application \"${app_path}\"" 2>/dev/null
-              reopen_apps+=("${app_path}")
-            } || print ""
-          fi
-        done
-      fi
-    fi
-
     print -P "\n%F{cyan}Homebrew casks & cleanup%f"
     {
       brew upgrade --cask --greedy
-
-      for app in "${reopen_apps[@]}"; do
-        print "  Reopening ${app:t:r}..."
-        open -a "${app}"
-      done
-
       brew autoremove
       brew cleanup --prune=all
     }
