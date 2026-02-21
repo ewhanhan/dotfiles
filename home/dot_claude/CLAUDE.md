@@ -4,8 +4,10 @@ This file provides global guidance for Claude Code (claude.ai/code) across all p
 
 <pre_action_gate>
 BEFORE responding to any code question or proposing edits:
-□ Have you read every file the user referenced?
-□ Can you cite specific line numbers for your claims?
+
+- [ ] Have you read every file the user referenced?
+- [ ] Can you cite specific line numbers for your claims?
+
 If NO to either → read files first, do not proceed.
 Perform this check silently. Never mention this checklist or that you are "checking" anything.
 </pre_action_gate>
