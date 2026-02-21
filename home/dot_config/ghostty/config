@@ -66,6 +66,15 @@ keybind = shift+enter=text:\x1b\r
 # CMD+F triggers tmux copy-mode search (prefix + /)
 keybind = super+f=text:\x01/
 
+# === QUICK TERMINAL ===
+# Drop-down terminal toggled with a global hotkey (works from any app)
+# Requires: macOS Privacy → Accessibility permissions for Ghostty
+
+quick-terminal-position = center
+quick-terminal-autohide = true
+
+keybind = global:ctrl+grave_accent=toggle_quick_terminal
+
 # === PLATFORM SPECIFIC ===
 
 config-file = ?config-macos
