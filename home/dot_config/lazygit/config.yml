@@ -24,6 +24,11 @@ gui:
   showBranchCommitHash: true
   showDivergenceFromBaseBranch: 'arrowAndNumber'
 
+  # GUI: Theme — SYNC(theme) — keep in sync with terminal theme
+  theme:
+    selectedLineBgColor:
+      - '#3c3836'
+
 # === GIT ===
 git:
   overrideGpg: true
