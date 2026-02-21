@@ -4,7 +4,7 @@
 # Reference: https://code.claude.com/docs/en/settings
 #
 # === PERMISSIONS FORMAT ===
-# Bash(cmd:*)            - Prefix match (word boundary): Bash(git:*), Bash(npm run:*)
+# Bash(cmd *)            - Prefix match (word boundary): Bash(git *), Bash(npm run *)
 # Bash(cmd*)             - Glob match (anywhere): Bash(git*), Bash(*test*)
 # Read/Edit/Write(path)  - File operations with glob: Read(~/.config/**)
 # WebFetch(domain:host)  - Domain access: WebFetch(domain:github.com)
@@ -46,45 +46,64 @@ CLAUDE_CODE_MAX_OUTPUT_TOKENS = "64000"
 [settings.permissions]
 allow = [
   # === BASH: FILE OPERATIONS ===
-  "Bash(cat:*)",
-  "Bash(chmod:*)",
-  "Bash(chown:*)",
-  "Bash(cp:*)",
-  "Bash(ls:*)",
-  "Bash(mkdir:*)",
-  "Bash(mv:*)",
-  "Bash(touch:*)",
+  "Bash(cat *)",
+  "Bash(chmod *)",
+  "Bash(chown *)",
+  "Bash(cp *)",
+  "Bash(ls *)",
+  "Bash(mkdir *)",
+  "Bash(mv *)",
+  "Bash(touch *)",
 
   # === BASH: SEARCH ===
-  "Bash(fd:*)",
-  "Bash(grep:*)",
-  "Bash(rg:*)",
+  "Bash(fd *)",
+  "Bash(grep *)",
+  "Bash(rg *)",
 
   # === BASH: GIT & GITHUB ===
-  "Bash(gh:*)",
-  "Bash(git:*)",
+  "Bash(gh *)",
+  "Bash(git *)",
 
   # === BASH: LANGUAGES & PACKAGE MANAGERS ===
-  "Bash(npx:*)",
-  "Bash(pip:*)",
-  "Bash(pip3:*)",
-  "Bash(pnpm:*)",
-  "Bash(python:*)",
-  "Bash(python3:*)",
-  "Bash(zsh:*)",
+  "Bash(bun *)",
+  "Bash(go *)",
+  "Bash(node *)",
+  "Bash(npx *)",
+  "Bash(pip *)",
+  "Bash(pip3 *)",
+  "Bash(pnpm *)",
+  "Bash(python *)",
+  "Bash(python3 *)",
+  "Bash(uv *)",
+  "Bash(zsh *)",
 
   # === BASH: FORMATTERS & LINTERS ===
-  "Bash(black:*)",
-  "Bash(eslint:*)",
-  "Bash(flake8:*)",
-  "Bash(gofmt:*)",
-  "Bash(mypy:*)",
-  "Bash(prettier:*)",
-  "Bash(rustfmt:*)",
-  "Bash(tsc:*)",
+  "Bash(actionlint *)",
+  "Bash(black *)",
+  "Bash(eslint *)",
+  "Bash(flake8 *)",
+  "Bash(gofmt *)",
+  "Bash(hadolint *)",
+  "Bash(markdownlint-cli2 *)",
+  "Bash(mypy *)",
+  "Bash(prettier *)",
+  "Bash(rustfmt *)",
+  "Bash(selene *)",
+  "Bash(shellcheck *)",
+  "Bash(shfmt *)",
+  "Bash(stylua *)",
+  "Bash(taplo *)",
+  "Bash(tsc *)",
+  "Bash(yamlfmt *)",
+  "Bash(yamllint *)",
 
   # === BASH: CLOUD ===
-  "Bash(az:*)",
+  "Bash(az *)",
+
+  # === BASH: TOOLS ===
+  "Bash(chezmoi *)",
+  "Bash(jq *)",
+  "Bash(yq *)",
 
   # === FILE OPERATIONS ===
   "Edit(//tmp/**)",
@@ -106,11 +125,6 @@ allow = [
   "WebFetch(domain:stackoverflow.com)",
   "WebFetch(domain:wezterm.org)",
   "WebFetch(domain:www.lazyvim.org)",
-
-  # === MCP TOOLS ===
-  "mcp__MCP_DOCKER__mcp-find",
-  "mcp__context7__get-library-docs",
-  "mcp__context7__resolve-library-id",
 ]
 deny = ["Read(./.env*)"]
 
