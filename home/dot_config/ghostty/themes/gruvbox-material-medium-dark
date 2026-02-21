@@ -14,8 +14,8 @@ palette = 12=#7daea3
 palette = 13=#d3869b
 palette = 14=#89b482
 palette = 15=#d4be98
-background = 282828
-foreground = d4be98
-cursor-color = d4be98
-selection-background = 3c3836
-selection-foreground = d4be98
+background = #282828
+foreground = #d4be98
+cursor-color = #d4be98
+selection-background = #3c3836
+selection-foreground = #d4be98
