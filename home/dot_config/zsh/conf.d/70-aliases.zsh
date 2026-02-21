@@ -114,12 +114,11 @@ is-callable claude && {
   alias ccs='claude --model sonnet' # Use Sonnet (default)
   alias cch='claude --model haiku'  # Use Haiku for quick/cheap tasks
 
-  # Common combos
-  alias ccop='claude --model opus --plan'      # Opus + plan mode for architecture
-  alias cchr='claude --model haiku --continue' # Quick follow-up with Haiku
-
-  # Git workflow (non-interactive)
-  alias gpush='claude -p --model haiku --tools "Bash,Read" --allowedTools "Bash(git commit *),Bash(git push *),Bash(git diff *),Bash(git status *),Bash(git log *),Read" "Review staged changes using /writing-conventional-commits. If straightforward: commit and push. If complex or issues: just report analysis without committing."'
+  # Dangerously skip permissions (yolo mode)
+  alias ccy='claude --dangerously-skip-permissions'
+  alias ccoy='claude --model opus --dangerously-skip-permissions'
+  alias ccsy='claude --model sonnet --dangerously-skip-permissions'
+  alias cchy='claude --model haiku --dangerously-skip-permissions'
 }
 
 # === NODE.JS & NPM ===
