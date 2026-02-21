@@ -1,3 +1,5 @@
+# SYNC(theme) — grep for this tag to find all coupled files
+# grep -r "SYNC(theme)"
 palette = 0=#1b1b1b
 palette = 1=#ea6962
 palette = 2=#a9b665

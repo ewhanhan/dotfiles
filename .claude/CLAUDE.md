@@ -94,6 +94,8 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 - `$(command)` over backticks
 - Declare function-local variables with `local`
 
+**Sync Tags:** Cross-file dependencies use `# SYNC(<id>)` comments. Grep for the tag to find all coupled files (e.g., `grep -r "SYNC(theme)"`).
+
 **Commit Messages:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`)
 
 ## References
