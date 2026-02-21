@@ -71,6 +71,7 @@ keybind = super+f=text:\x01/
 # Requires: macOS Privacy → Accessibility permissions for Ghostty
 
 quick-terminal-position = center
+quick-terminal-animation-duration = 0
 quick-terminal-autohide = true
 
 keybind = global:ctrl+grave_accent=toggle_quick_terminal
