@@ -7,3 +7,6 @@ end
 require("git"):setup {
 	order = 1500,
 }
+
+-- Remove the status bar
+require("no-status"):setup()
