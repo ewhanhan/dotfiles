@@ -41,9 +41,18 @@ git:
 
 # === KEYBINDINGS ===
 keybinding:
+  universal:
+    undo: 'u'
+    redo: 'U'
   commits:
     moveDownCommit: '<c-n>'
     moveUpCommit: '<c-p>'
+  branches:
+    setUpstream: 'z'
+  submodules:
+    update: 'z'
+  status:
+    checkForUpdate: 'z'
 
 # === CUSTOM COMMANDS ===
 customCommands:
