@@ -3,6 +3,3 @@
 
 # Search hidden files and directories (e.g., dotfiles) by default
 --hidden
-
-# Search files ignored by .gitignore, .ignore, etc.
---no-ignore
