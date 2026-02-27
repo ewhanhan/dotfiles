@@ -75,6 +75,32 @@ customCommands:
     description: 'Prune local branches no longer on its remote'
     loadingText: 'Pruning gone...'
 
+  - key: 'S'
+    context: 'localBranches'
+    description: 'Squash all commits and rebase onto selected branch'
+    prompts:
+      - type: 'input'
+        title: 'Commit message for squashed commit'
+        key: 'Message'
+        initialValue: ''
+      - type: 'confirm'
+        key: 'Confirm'
+        title: 'Squash and rebase'
+        body: 'This will squash all commits onto {{.SelectedLocalBranch.Name}} into one and rebase. Original history will be lost. Continue?'
+    command: |
+      set -e
+      BASE="{{.SelectedLocalBranch.Name}}"
+      MSG={{.Form.Message | quote}}
+      CURRENT=$(git branch --show-current)
+      [ "$BASE" != "$CURRENT" ] || { echo "Error: Cannot squash onto current branch"; exit 1; }
+      [ -z "$(git status --porcelain)" ] || { echo "Error: Working tree is dirty"; exit 1; }
+      [ -n "$MSG" ] || { echo "Error: Commit message cannot be empty"; exit 1; }
+      merge_base=$(git merge-base "$BASE" HEAD)
+      git reset --soft "$merge_base"
+      git commit -m "$MSG"
+      git rebase "$BASE"
+    loadingText: 'Squashing and rebasing...'
+
   - key: 'O'
     context: 'commits'
     command: 'gh browse {{.SelectedLocalCommit.Hash}}'
