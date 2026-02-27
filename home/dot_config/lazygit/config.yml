@@ -65,12 +65,6 @@ customCommands:
     description: 'Open in browser'
     loadingText: 'Opening...'
 
-  - key: 'Y'
-    context: 'commits'
-    command: 'printf %s "{{.SelectedLocalCommit.Hash}}" | pbcopy'
-    description: 'Copy commit hash'
-    loadingText: 'Copied!'
-
   - key: '<c-v>'
     context: 'global'
     description: 'Create new conventional commit'
