@@ -1811,6 +1811,7 @@
 
   # Worktree scripts - create worktrees with automatic file copying
   wta = "!wtadd"
+  wtb = "!wtbare"
   wtc = "!wtclone"
   wtl = "!wtlist"
   wtr = "!wtremove"
