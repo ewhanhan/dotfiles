@@ -190,9 +190,9 @@ _extract_repo_name() {
   # Remove trailing slashes
   __url="${__url%/}"
 
-  # Extract basename (handles both / and : separators)
+  # Extract basename (last component after / or :)
   __basename="${__url##*/}"
-  # Handle SSH URLs with : separator (git@host:user/repo)
+  # Strip host prefix for SSH URLs with no slash (git@host:repo.git)
   __basename="${__basename##*:}"
 
   # Remove .git suffix
@@ -221,49 +221,6 @@ _validate_path_component() {
     || _exit_1 printf "%s cannot contain control characters\\n" "${__name}"
   [[ ! "${__value}" =~ [\$\`\;] ]] \
     || _warn printf "%s contains shell metacharacters\\n" "${__name}"
-}
-
-# _clone_bare()
-#
-# Usage:
-#   _clone_bare <url>
-#
-# Description:
-#   Clone repository as bare into .bare directory.
-_clone_bare() {
-  local __url="${1:-}"
-
-  _debug printf "Cloning bare: %s\\n" "${__url}"
-
-  if ! git clone --bare "${__url}" .bare; then
-    _exit_1 printf "Failed to clone repository: %s\\n" "${__url}"
-  fi
-}
-
-# _setup_gitfile()
-#
-# Usage:
-#   _setup_gitfile
-#
-# Description:
-#   Create .git file pointing to .bare directory.
-#   This allows git commands to work from the parent directory.
-_setup_gitfile() {
-  _debug printf "Creating .git file\\n"
-  printf "gitdir: ./.bare\\n" >.git
-}
-
-# _configure_fetch()
-#
-# Usage:
-#   _configure_fetch
-#
-# Description:
-#   Configure remote.origin.fetch to track all branches.
-#   Bare clones don't do this by default.
-_configure_fetch() {
-  _debug printf "Configuring fetch refspec\\n"
-  git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
 }
 
 # _get_default_branch()
@@ -304,23 +261,6 @@ _get_default_branch() {
   _exit_1 printf "Could not determine default branch\\n"
 }
 
-# _create_initial_worktree()
-#
-# Usage:
-#   _create_initial_worktree <branch>
-#
-# Description:
-#   Create worktree for the specified branch.
-_create_initial_worktree() {
-  local __branch="${1:-}"
-
-  _debug printf "Creating worktree for: %s\\n" "${__branch}"
-
-  if ! git worktree add "${__branch}"; then
-    _exit_1 printf "Failed to create worktree for branch: %s\\n" "${__branch}"
-  fi
-}
-
 # _wtclone()
 #
 # Usage:
@@ -350,25 +290,27 @@ _wtclone() {
   # Validate directory name for security issues
   _validate_path_component "Directory name" "${__dir_name}"
 
-  # Validate directory doesn't already exist
-  if [[ -e "${__dir_name}" ]]; then
-    _exit_1 printf "Directory already exists: %s\\n" "${__dir_name}"
-  fi
-
   # Create and enter directory
-  mkdir "${__dir_name}"
+  if ! mkdir "${__dir_name}"; then
+    _exit_1 printf "Failed to create directory: %s\\n" "${__dir_name}"
+  fi
   cd "${__dir_name}"
 
   # Clone as bare repository
-  _clone_bare "${__repo_url}"
+  _debug printf "Cloning bare: %s\\n" "${__repo_url}"
+  if ! git clone --bare "${__repo_url}" .bare; then
+    _exit_1 printf "Failed to clone repository: %s\\n" "${__repo_url}"
+  fi
 
-  # Set up gitfile
-  _setup_gitfile
+  # Create .git file pointing to .bare
+  _debug printf "Creating .git file\\n"
+  printf "gitdir: ./.bare\\n" >.git
 
-  # Configure fetch refspec
-  _configure_fetch
+  # Configure fetch refspec (bare clones don't track remote branches by default)
+  _debug printf "Configuring fetch refspec\\n"
+  git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
 
-  # Fetch all branches
+  # Fetch to populate remote-tracking refs
   _debug printf "Fetching all branches\\n"
   if ! git fetch origin; then
     _exit_1 printf "Failed to fetch from origin\\n"
@@ -377,7 +319,11 @@ _wtclone() {
   # Get default branch and create worktree
   local __default_branch
   __default_branch="$(_get_default_branch)"
-  _create_initial_worktree "${__default_branch}"
+
+  _debug printf "Creating worktree for: %s\\n" "${__default_branch}"
+  if ! git worktree add "${__default_branch}"; then
+    _exit_1 printf "Failed to create worktree for branch: %s\\n" "${__default_branch}"
+  fi
 
   _success printf "Cloned repo to %s\\n" "${__dir_name}"
 }
