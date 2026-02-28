@@ -51,13 +51,20 @@ readonly _COPY_PATTERNS=(
   # Environment and secrets
   '.env'
   '.env.*'
+  '.envrc'
   # Version managers
   '.tool-versions'
-  'mise.toml'
+  'mise.*'
+  '.mise.*'
+  '.nvmrc'
+  '.node-version'
+  '.python-version'
+  '.ruby-version'
   # IDE/editor configs
   '.vscode'
   '.lazy.lua'
   '.nvim.lua'
+  '.neoconf.json'
   # AI tools
   '.claude'
   'CLAUDE.md'
