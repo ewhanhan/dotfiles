@@ -138,8 +138,9 @@ function sup {
   _sup_run zimfw "Zim" _sup_zim_update
 
   # Tmux plugins require both the binary and the TPM update script.
-  if is-callable tmux && [[ -x "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" ]]; then
-    _sup_step "Tmux plugins" "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" all || _sup_had_failures=1
+  local tpm="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins"
+  if is-callable tmux && [[ -x "${tpm}" ]]; then
+    _sup_step "Tmux plugins" "${tpm}" all || _sup_had_failures=1
   fi
 
   _sup_run nvim "Neovim" _sup_nvim_update
