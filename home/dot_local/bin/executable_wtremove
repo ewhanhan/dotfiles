@@ -31,10 +31,10 @@ IFS=$'\n\t'
 _ME="$(basename "${0}")"
 
 # Colors (ANSI codes for portability)
-_COLOR_RED="\033[0;31m"
-_COLOR_GREEN="\033[0;32m"
-_COLOR_YELLOW="\033[0;33m"
-_COLOR_RESET="\033[0m"
+_COLOR_RED=$'\033[0;31m'
+_COLOR_GREEN=$'\033[0;32m'
+_COLOR_YELLOW=$'\033[0;33m'
+_COLOR_RESET=$'\033[0m'
 
 ###############################################################################
 # Debug
@@ -58,7 +58,7 @@ _debug() {
 
 _exit_1() {
   {
-    printf "${_COLOR_RED}%s${_COLOR_RESET} " "!"
+    printf '%s%s%s ' "${_COLOR_RED}" "!" "${_COLOR_RESET}"
     "${@}"
   } 1>&2
   exit 1
@@ -66,7 +66,7 @@ _exit_1() {
 
 _warn() {
   {
-    printf "${_COLOR_YELLOW}%s${_COLOR_RESET} " "!"
+    printf '%s%s%s ' "${_COLOR_YELLOW}" "!" "${_COLOR_RESET}"
     "${@}"
   } 1>&2
 }
