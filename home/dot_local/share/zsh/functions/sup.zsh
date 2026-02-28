@@ -46,6 +46,16 @@ function _sup_step {
   return ${rc}
 }
 
+# Run a labeled step if the required tool is callable.
+# Sets _sup_had_failures=1 on failure (caller must declare this variable).
+# Usage: _sup_run <tool> <label> <command> [args...]
+function _sup_run {
+  emulate -L zsh
+  local tool=$1 label=$2; shift 2
+  is-callable "${tool}" || return 0
+  _sup_step "${label}" "$@" || _sup_had_failures=1
+}
+
 function _sup_brew_upgrade {
   brew update
   brew upgrade
@@ -59,6 +69,9 @@ function _sup_brew_cask_cleanup {
 
 function _sup_mise_upgrade {
   mise upgrade --yes && mise prune --yes
+  local rc=$?
+  mise reshim
+  return ${rc}
 }
 
 function _sup_npm_upgrade {
@@ -115,74 +128,26 @@ function sup {
 
   print -P "%B=== System Update ===%b"
 
-  # === HOMEBREW ===
-  if is-callable brew; then
-    _sup_step "Homebrew" _sup_brew_upgrade || _sup_had_failures=1
-    _sup_step "Homebrew casks & cleanup" _sup_brew_cask_cleanup || _sup_had_failures=1
-  fi
+  _sup_run brew "Homebrew" _sup_brew_upgrade
+  _sup_run brew "Homebrew casks & cleanup" _sup_brew_cask_cleanup
+  _sup_run mise "Mise" _sup_mise_upgrade
+  _sup_run rustup "Rust" rustup update
+  _sup_run npm "npm" _sup_npm_upgrade
+  _sup_run pnpm "pnpm" pnpm update -g
+  _sup_run uv "uv" uv tool upgrade --all
+  _sup_run zimfw "Zim" _sup_zim_update
 
-  # === MISE ===
-  if is-callable mise; then
-    _sup_step "Mise" _sup_mise_upgrade || _sup_had_failures=1
-    mise reshim || _sup_had_failures=1
-  fi
-
-  # === RUST ===
-  if is-callable rustup; then
-    _sup_step "Rust" rustup update || _sup_had_failures=1
-  fi
-
-  # === NPM ===
-  if is-callable npm; then
-    _sup_step "npm" _sup_npm_upgrade || _sup_had_failures=1
-  fi
-
-  # === PNPM ===
-  if is-callable pnpm; then
-    _sup_step "pnpm" pnpm update -g || _sup_had_failures=1
-  fi
-
-  # === UV ===
-  if is-callable uv; then
-    _sup_step "uv" uv tool upgrade --all || _sup_had_failures=1
-  fi
-
-  # === ZIM ===
-  if is-callable zimfw; then
-    _sup_step "Zim" _sup_zim_update || _sup_had_failures=1
-  fi
-
-  # === TMUX PLUGINS ===
+  # Tmux plugins require both the binary and the TPM update script.
   if is-callable tmux && [[ -x "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" ]]; then
     _sup_step "Tmux plugins" "${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins" all || _sup_had_failures=1
   fi
 
-  # === NEOVIM ===
-  if is-callable nvim; then
-    _sup_step "Neovim" _sup_nvim_update || _sup_had_failures=1
-  fi
+  _sup_run nvim "Neovim" _sup_nvim_update
+  _sup_run code "VS Code" code --update-extensions
+  _sup_run gh "GitHub CLI" gh extension upgrade --all
+  _sup_run mas "Mac App Store" mas upgrade
+  _sup_run softwareupdate "macOS" softwareupdate -i -a --no-scan --agree-to-license
 
-  # === VS CODE ===
-  if is-callable code; then
-    _sup_step "VS Code" code --update-extensions || _sup_had_failures=1
-  fi
-
-  # === GITHUB CLI ===
-  if is-callable gh; then
-    _sup_step "GitHub CLI" gh extension upgrade --all || _sup_had_failures=1
-  fi
-
-  # === MAC APP STORE ===
-  if is-callable mas; then
-    _sup_step "Mac App Store" mas upgrade || _sup_had_failures=1
-  fi
-
-  # === MACOS SOFTWARE UPDATE ===
-  if is-callable softwareupdate; then
-    _sup_step "macOS" softwareupdate -i -a --no-scan --agree-to-license || _sup_had_failures=1
-  fi
-
-  # === POST-UPDATE ===
   if is-callable tmux; then
     tmux source-file "${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/tmux.conf" 2>/dev/null
   fi
