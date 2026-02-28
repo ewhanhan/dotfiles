@@ -294,22 +294,13 @@ _copy_matching_files() {
 # _copy_untracked_files()
 #
 # Usage:
-#   _copy_untracked_files <target-dir> <is-worktree>
+#   _copy_untracked_files <target-dir> <source-dir>
 #
 # Description:
 #   Copy node_modules and environment files to new worktree.
 _copy_untracked_files() {
   local __target_dir="${1:-}"
-  local __is_worktree="${2:-false}"
-  local __copy_source
-
-  # Determine source directory
-  if [[ "${__is_worktree}" == "true" ]]; then
-    __copy_source="."
-  else
-    # Bare repo: source is current branch directory
-    __copy_source="./$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo ".")"
-  fi
+  local __copy_source="${2:-.}"
 
   _debug printf "Copy source: %s\\n" "${__copy_source}"
 
@@ -379,6 +370,11 @@ _wtadd() {
   _debug printf "branch_name: %s\\n" "${__branch_name}"
   _debug printf "custom_dirname: %s\\n" "${__custom_dirname}"
 
+  # Verify we're in a git repository
+  if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    _exit_1 printf "Not a git repository\\n"
+  fi
+
   # Validate branch name
   _validate_path_component "Branch name" "${__branch_name}"
   git check-ref-format "refs/heads/${__branch_name}" 2>/dev/null \
@@ -399,12 +395,16 @@ _wtadd() {
   __is_worktree="$(git rev-parse --is-inside-work-tree 2>/dev/null || echo "false")"
   _debug printf "is_worktree: %s\\n" "${__is_worktree}"
 
-  # Set parent directory based on repo type
+  # Set parent directory based on repo type (absolute paths)
   local __parent_dir
   if [[ "${__is_worktree}" == "true" ]]; then
-    __parent_dir=".."
+    # Worktree: create sibling alongside current worktree
+    __parent_dir="$(dirname "$(git rev-parse --show-toplevel)")" \
+      || _exit_1 printf "Failed to determine worktree root directory\\n"
   else
-    __parent_dir="."
+    # Bare repo: create inside project root (contains .bare, worktrees)
+    __parent_dir="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)" \
+      || _exit_1 printf "Failed to determine repository root directory\\n"
   fi
   _debug printf "parent_dir: %s\\n" "${__parent_dir}"
 
@@ -413,8 +413,25 @@ _wtadd() {
   # Create the worktree
   _create_worktree "${__branch_name}" "${__target_path}"
 
-  # Copy untracked files
-  _copy_untracked_files "${__target_path}" "${__is_worktree}"
+  # Determine copy source for untracked files
+  local __copy_source=""
+  if [[ "${__is_worktree}" == "true" ]]; then
+    __copy_source="$(git rev-parse --show-toplevel)"
+  else
+    # Bare repo: source is current branch's worktree directory
+    local __head_branch
+    __head_branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" || true
+    if [[ -n "${__head_branch}" && "${__head_branch}" != "HEAD" ]]; then
+      __copy_source="${__parent_dir}/${__head_branch//\//_}"
+    fi
+  fi
+
+  # Copy untracked files (skip if no valid source)
+  if [[ -n "${__copy_source}" && -d "${__copy_source}" ]]; then
+    _copy_untracked_files "${__target_path}" "${__copy_source}"
+  else
+    _debug printf "No valid copy source found: skipping untracked file copy\\n"
+  fi
 
   # Pull latest changes
   _pull_latest "${__target_path}"
