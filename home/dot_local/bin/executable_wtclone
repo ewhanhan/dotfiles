@@ -75,7 +75,11 @@ _warn() {
 }
 
 _success() {
-  printf "${_COLOR_GREEN}%s${_COLOR_RESET}\n" "$*"
+  local __rc=0
+  printf '%s' "${_COLOR_GREEN}"
+  "${@}" || __rc=$?
+  printf '%s' "${_COLOR_RESET}"
+  return "${__rc}"
 }
 
 ###############################################################################
@@ -368,7 +372,7 @@ _wtclone() {
   __default_branch="$(_get_default_branch)"
   _create_initial_worktree "${__default_branch}"
 
-  _success "Cloned repo to ${__dir_name}"
+  _success printf "Cloned repo to %s\\n" "${__dir_name}"
 }
 
 ###############################################################################

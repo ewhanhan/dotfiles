@@ -72,7 +72,11 @@ _warn() {
 }
 
 _success() {
-  printf "${_COLOR_GREEN}%s${_COLOR_RESET}\n" "$*"
+  local __rc=0
+  printf '%s' "${_COLOR_GREEN}"
+  "${@}" || __rc=$?
+  printf '%s' "${_COLOR_RESET}"
+  return "${__rc}"
 }
 
 ###############################################################################
@@ -340,7 +344,7 @@ _remove_single() {
       fi
     fi
 
-    _success "Removed ${__dir_name}"
+    _success printf "Removed %s\\n" "${__dir_name}"
     return 0
   fi
 
@@ -386,7 +390,7 @@ _remove_single() {
     # Don't return 1 - branch deletion failure is not fatal
   fi
 
-  _success "Removed ${__dir_name}"
+  _success printf "Removed %s\\n" "${__dir_name}"
   return 0
 }
 

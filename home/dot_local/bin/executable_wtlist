@@ -72,7 +72,11 @@ _warn() {
 }
 
 _success() {
-  printf "${_COLOR_GREEN}%s${_COLOR_RESET}\n" "$*"
+  local __rc=0
+  printf '%s' "${_COLOR_GREEN}"
+  "${@}" || __rc=$?
+  printf '%s' "${_COLOR_RESET}"
+  return "${__rc}"
 }
 
 ###############################################################################

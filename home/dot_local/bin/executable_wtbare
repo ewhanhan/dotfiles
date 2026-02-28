@@ -75,7 +75,11 @@ _warn() {
 }
 
 _success() {
-  printf "${_COLOR_GREEN}%s${_COLOR_RESET}\n" "$*"
+  local __rc=0
+  printf '%s' "${_COLOR_GREEN}"
+  "${@}" || __rc=$?
+  printf '%s' "${_COLOR_RESET}"
+  return "${__rc}"
 }
 
 ###############################################################################
@@ -389,7 +393,7 @@ _wtbare() {
   # Clean up old working tree files
   _cleanup_working_tree "${__toplevel}" "${__worktree_dirname}"
 
-  _success "Converted to bare worktree layout"
+  _success printf "Converted to bare worktree layout\\n"
   printf "  Bare repo: %s/.bare\\n" "${__toplevel}"
   printf "  Worktree:  %s/%s\\n" "${__toplevel}" "${__worktree_dirname}"
 }
