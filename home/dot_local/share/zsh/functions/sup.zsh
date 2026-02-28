@@ -68,8 +68,9 @@ function _sup_brew_cask_cleanup {
 }
 
 function _sup_mise_upgrade {
-  mise upgrade --yes && mise prune --yes
+  mise upgrade --yes
   local rc=$?
+  (( rc == 0 )) && mise prune --yes
   mise reshim
   return ${rc}
 }
