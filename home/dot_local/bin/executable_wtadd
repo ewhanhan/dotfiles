@@ -103,7 +103,11 @@ _warn() {
 }
 
 _success() {
-  printf "${_COLOR_GREEN}%s${_COLOR_RESET}\n" "$*"
+  local __rc=0
+  printf '%s' "${_COLOR_GREEN}"
+  "${@}" || __rc=$?
+  printf '%s' "${_COLOR_RESET}"
+  return "${__rc}"
 }
 
 ###############################################################################
@@ -198,7 +202,7 @@ _DIRNAME="${2:-}"
 #
 # Description:
 #   Copy files/directories using copy-on-write when available.
-#   Tries macOS CoW (-c), then GNU reflink, then regular copy.
+#   Tries macOS CoW (-c), then falls back to regular copy.
 _cp_cow() {
   local __src="${1:-}"
   local __dst="${2:-}"
@@ -421,7 +425,7 @@ _wtadd() {
     direnv allow "${__target_path}" 2>/dev/null || true
   fi
 
-  _success "Created worktree ${__target_path}"
+  _success printf "Created worktree %s\\n" "${__target_path}"
 }
 
 ###############################################################################
