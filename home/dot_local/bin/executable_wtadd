@@ -17,6 +17,7 @@
 #   git
 #   find
 #   cp
+#   fd (optional, preferred over find for pattern matching)
 #   direnv (optional)
 
 ###############################################################################
@@ -73,6 +74,15 @@ readonly _COPY_PATTERNS=(
   'local.settings.json'
   'docker-compose.override.yml'
 )
+
+###############################################################################
+# Capability Detection
+###############################################################################
+
+# Prefer fd over find for pattern matching (faster, simpler glob handling).
+_HAS_FD=0
+command -v fd >/dev/null 2>&1 && _HAS_FD=1
+readonly _HAS_FD
 
 ###############################################################################
 # Debug
@@ -140,7 +150,7 @@ Options:
 
 Behavior:
   - Creates worktree in parent directory (slashes in names → underscores)
-  - Copies untracked files matching: $(printf '%s, ' "${_COPY_PATTERNS[@]}" | sed 's/, $//')
+  - Copies untracked files matching: $(printf '%s, ' "${_COPY_PATTERNS[@]}" | sed 's/, $//') (uses fd when available)
   - Copies node_modules with copy-on-write when supported
   - Runs 'direnv allow' if .envrc is present
   - Pulls latest changes from remote
@@ -271,6 +281,47 @@ _create_worktree() {
   fi
 }
 
+# _find_matching_files()
+#
+# Usage:
+#   _find_matching_files <source-dir>
+#
+# Description:
+#   Emit NUL-delimited paths under source-dir matching _COPY_PATTERNS.
+#   Prunes node_modules and .git directories. Uses fd when available
+#   (faster, native glob support), falls back to find.
+_find_matching_files() {
+  local __src="${1:-}"
+  local __pattern
+
+  if ((_HAS_FD)); then
+    # fd: one invocation per pattern in glob mode.
+    #   --hidden     include dotfiles (fd excludes by default)
+    #   --no-ignore  bypass .gitignore (find doesn't respect it)
+    #   --exclude    prune directories
+    #   --print0     NUL-delimited output
+    for __pattern in "${_COPY_PATTERNS[@]}"; do
+      fd --glob "${__pattern}" \
+        --hidden \
+        --no-ignore \
+        --exclude 'node_modules' \
+        --exclude '.git' \
+        --print0 \
+        "${__src}" || true
+    done
+  else
+    # find fallback: build ( -name X -o -name Y -o ... ) expression
+    local __args=()
+    for __pattern in "${_COPY_PATTERNS[@]}"; do
+      ((${#__args[@]})) && __args+=(-o)
+      __args+=(-name "${__pattern}")
+    done
+
+    find "${__src}" \( -name 'node_modules' -o -name '.git' \) -prune \
+      -o \( "${__args[@]}" \) -print0
+  fi
+}
+
 # _copy_matching_files()
 #
 # Usage:
@@ -278,24 +329,23 @@ _create_worktree() {
 #
 # Description:
 #   Copy files matching _COPY_PATTERNS from source to target directory.
-#   Excludes node_modules. Handles filenames with spaces/newlines safely.
+#   Prunes node_modules and .git directories. Handles filenames with
+#   spaces/newlines safely.
 _copy_matching_files() {
   local __src="${1:-}"
   local __dst="${2:-}"
-  local __args=() __pattern __found __relpath
+  local __found __relpath
 
-  # Build find expression: ( -name X -o -name Y -o ... )
-  for __pattern in "${_COPY_PATTERNS[@]}"; do
-    ((${#__args[@]})) && __args+=(-o)
-    __args+=(-name "${__pattern}")
-  done
+  [[ -d "${__src}" ]] || {
+    _warn printf "Copy source is not a directory: %s\\n" "${__src}"
+    return 1
+  }
 
-  # Process files safely (handles spaces/newlines in names)
   while IFS= read -r -d '' __found; do
     __relpath="${__found#"${__src}"/}"
     _debug printf "Copying: %s\\n" "${__relpath}"
     _cp_cow "${__found}" "${__dst}/${__relpath}" || true
-  done < <(find "${__src}" -not -path '*node_modules*' \( "${__args[@]}" \) -print0 2>/dev/null)
+  done < <(_find_matching_files "${__src}")
 }
 
 # _copy_untracked_files()
@@ -318,7 +368,7 @@ _copy_untracked_files() {
   fi
 
   # Copy matching config files
-  _copy_matching_files "${__copy_source}" "${__target_dir}"
+  _copy_matching_files "${__copy_source}" "${__target_dir}" || true
 }
 
 # _pull_latest()
