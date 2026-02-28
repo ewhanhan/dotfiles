@@ -173,8 +173,7 @@ _PRINT_HELP=0
 _USE_DEBUG=0
 
 # Positional arguments
-_BRANCH_NAME=""
-_DIRNAME=""
+_POSITIONAL_ARGS=()
 
 while ((${#})); do
   __arg="${1:-}"
@@ -197,16 +196,22 @@ while ((${#})); do
       _exit_1 printf "Unexpected option: %s\\n" "${__arg}"
       ;;
     *)
-      # First positional argument encountered, break to capture
-      break
+      _POSITIONAL_ARGS+=("${1}")
       ;;
   esac
   shift
 done
 
-# Capture positional arguments
-_BRANCH_NAME="${1:-}"
-_DIRNAME="${2:-}"
+# Capture remaining args (after --endopts)
+_POSITIONAL_ARGS+=("$@")
+
+_BRANCH_NAME="${_POSITIONAL_ARGS[0]:-}"
+_DIRNAME="${_POSITIONAL_ARGS[1]:-}"
+
+if ((${#_POSITIONAL_ARGS[@]} > 2)); then
+  _exit_1 printf "Too many arguments (expected at most 2, got %d). See '%s --help'.\\n" \
+    "${#_POSITIONAL_ARGS[@]}" "${_ME}"
+fi
 
 ###############################################################################
 # Program Functions

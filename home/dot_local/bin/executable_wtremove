@@ -163,14 +163,14 @@ while ((${#})); do
       _exit_1 printf "Unexpected option: %s\\n" "${__arg}"
       ;;
     *)
-      break
+      _WORKTREE_NAMES+=("${1}")
       ;;
   esac
   shift
 done
 
-# Capture remaining positional arguments as worktree names
-_WORKTREE_NAMES=("$@")
+# Capture remaining args (after --endopts)
+_WORKTREE_NAMES+=("$@")
 
 ###############################################################################
 # Program Functions

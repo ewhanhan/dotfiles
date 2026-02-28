@@ -127,8 +127,7 @@ _PRINT_HELP=0
 _USE_DEBUG=0
 
 # Positional arguments
-_REPO_URL=""
-_DIR_NAME=""
+_POSITIONAL_ARGS=()
 
 while ((${#})); do
   __arg="${1:-}"
@@ -151,14 +150,22 @@ while ((${#})); do
       _exit_1 printf "Unexpected option: %s\\n" "${__arg}"
       ;;
     *)
-      break
+      _POSITIONAL_ARGS+=("${1}")
       ;;
   esac
   shift
 done
 
-_REPO_URL="${1:-}"
-_DIR_NAME="${2:-}"
+# Capture remaining args (after --endopts)
+_POSITIONAL_ARGS+=("$@")
+
+_REPO_URL="${_POSITIONAL_ARGS[0]:-}"
+_DIR_NAME="${_POSITIONAL_ARGS[1]:-}"
+
+if ((${#_POSITIONAL_ARGS[@]} > 2)); then
+  _exit_1 printf "Too many arguments (expected at most 2, got %d). See '%s --help'.\\n" \
+    "${#_POSITIONAL_ARGS[@]}" "${_ME}"
+fi
 
 ###############################################################################
 # Program Functions
