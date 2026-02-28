@@ -77,9 +77,8 @@ function _sup_mise_upgrade {
 
 function _sup_npm_upgrade {
   local -a pkgs=(${(f)"$(npm outdated -g --parseable 2>/dev/null | cut -d: -f4)"})
-  if (( ${#pkgs[@]} )); then
-    npm install -g "${pkgs[@]}"
-  fi
+  (( ${#pkgs[@]} )) || return 0
+  npm install -g "${pkgs[@]}"
 }
 
 function _sup_nvim_update {
