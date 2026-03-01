@@ -1,33 +1,17 @@
 ---
 name: systematic-debugging
 description: Enforces systematic root cause investigation before proposing fixes. Prevents guess-and-check thrashing with four-phase methodology (investigate, analyze patterns, hypothesis, implement). Use when encountering bugs, test failures, unexpected behavior, errors, crashes, or broken functionality. Activates for debugging, troubleshooting, diagnosing issues, investigating errors, stack traces, exceptions. Triggers on "why is", "why does", "why isn't", "not working", "doesn't work".
-allowed-tools: Read, Grep, Bash(git:*)
 ---
 
 # Systematic Debugging
 
 > Enforce disciplined root cause investigation before proposing fixes. Eliminates guess-and-check debugging with structured four-phase methodology.
 
-## The Iron Law
+## The Core Principle
 
-```
-NO FIXES WITHOUT ROOT CAUSE INVESTIGATION FIRST
-```
-
-Random fixes waste time and create new bugs. If you haven't completed Phase 1, you cannot propose fixes.
-
-**Violating the letter of this process is violating the spirit of debugging.**
+Investigate the root cause before proposing fixes. When you skip investigation and jump to fixes, you're gambling — most guesses are wrong, each wrong fix wastes time, and some introduce new bugs. A fix without understanding is just another thing to debug.
 
 ## When to Use
-
-Use for ANY technical issue:
-
-- Test failures
-- Bugs in production
-- Unexpected behavior
-- Performance problems
-- Build failures
-- Integration issues
 
 **Use ESPECIALLY when:**
 
@@ -48,7 +32,7 @@ Complete each phase before proceeding to the next.
 
 ### Phase 1: Root Cause Investigation
 
-**BEFORE attempting ANY fix:**
+Complete these steps before proposing any fix — understanding the problem is faster than guessing at solutions:
 
 1. **Read Error Messages Carefully**
    - Don't skip past errors or warnings - they often contain the exact solution
@@ -77,13 +61,13 @@ Complete each phase before proceeding to the next.
    THEN analyze to identify failing component
    ```
 
-   See [DIAGNOSTIC_INSTRUMENTATION.md](DIAGNOSTIC_INSTRUMENTATION.md) for detailed patterns.
+   See [DIAGNOSTIC_INSTRUMENTATION.md](references/DIAGNOSTIC_INSTRUMENTATION.md) for detailed patterns.
 
 5. **Trace Data Flow**
 
    When error is deep in call stack - trace backward to find origin.
 
-   See [ROOT_CAUSE_TRACING.md](ROOT_CAUSE_TRACING.md) for complete technique.
+   See [ROOT_CAUSE_TRACING.md](references/ROOT_CAUSE_TRACING.md) for complete technique.
 
 ### Phase 2: Pattern Analysis
 
@@ -103,9 +87,8 @@ Complete each phase before proceeding to the next.
    - Write it down, be specific
 
 2. **Test Minimally**
-   - Make the SMALLEST possible change to test hypothesis
-   - One variable at a time
-   - Don't fix multiple things at once
+   - Make the smallest possible change to test hypothesis
+   - One variable at a time — changing multiple things means you can't tell which one worked
 
 3. **Verify Before Continuing**
    - Did it work? Yes → Phase 4
@@ -119,27 +102,26 @@ Complete each phase before proceeding to the next.
 
 **Fix the root cause, not the symptom:**
 
-1. **Create Failing Test Case**
-   - Simplest possible reproduction
-   - MUST have before fixing
+1. **Create a Reproduction**
+   - Simplest possible way to trigger the bug (test, script, or documented steps)
+   - This confirms your understanding of the root cause and catches regressions
 
 2. **Implement Single Fix**
    - Address the root cause identified
-   - ONE change at a time
-   - No "while I'm here" improvements
+   - One change at a time — bundling unrelated changes makes it impossible to isolate what fixed the bug
 
 3. **Verify Fix**
    - Test passes now?
    - No other tests broken?
 
 4. **If Fix Doesn't Work**
-   - STOP. Count: How many fixes have you tried?
-   - If < 3: Return to Phase 1, re-analyze
-   - **If ≥ 3: STOP and question the architecture**
+   - How many fixes have you tried?
+   - If < 3: Return to Phase 1, re-analyze with fresh eyes
+   - If ≥ 3: Repeated failures suggest the problem is structural, not a simple bug — question the architecture
 
 5. **If 3+ Fixes Failed: Question Architecture**
 
-   See [ARCHITECTURAL_ASSESSMENT.md](ARCHITECTURAL_ASSESSMENT.md) for when fixes reveal structural problems.
+   See [ARCHITECTURAL_ASSESSMENT.md](references/ARCHITECTURAL_ASSESSMENT.md) for when fixes reveal structural problems.
 
 ## Red Flags - STOP and Return to Phase 1
 
@@ -155,7 +137,7 @@ If you catch yourself thinking:
 - Proposing solutions before tracing data flow
 - "One more fix attempt" (when already tried 2+)
 
-**ALL of these mean: STOP. Return to Phase 1.**
+Any of these patterns indicate you're proposing fixes without sufficient understanding. Return to Phase 1.
 
 ## User Signals You're Doing It Wrong
 
@@ -167,19 +149,19 @@ Watch for these redirections:
 - "Ultrathink this" - Question fundamentals, not just symptoms
 - "We're stuck?" (frustrated) - Your approach isn't working
 
-**When you see these:** STOP. Return to Phase 1.
+These signals mean your approach isn't grounded in evidence. Return to Phase 1.
 
-## Common Rationalizations (All Wrong)
+## Common Rationalizations
 
-| Excuse                                  | Reality                                  |
-| --------------------------------------- | ---------------------------------------- |
-| "Issue is simple, don't need process"   | Simple issues have root causes too       |
-| "Emergency, no time for process"        | Systematic is FASTER than thrashing      |
-| "Just try this first, then investigate" | First fix sets the pattern. Do it right. |
-| "I'll write test after confirming fix"  | Untested fixes don't stick               |
-| "Multiple fixes at once saves time"     | Can't isolate what worked                |
-| "Reference too long, I'll adapt"        | Partial understanding guarantees bugs    |
-| "One more fix attempt" (after 2+)       | 3+ failures = architectural problem      |
+| Temptation                              | Why it backfires                                                              |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| "Issue is simple, don't need process"   | Simple issues have root causes too                                            |
+| "Emergency, no time for process"        | Systematic is faster than thrashing — urgency makes discipline more important |
+| "Just try this first, then investigate" | Once a quick fix appears to work, the investigation never happens             |
+| "I'll write test after confirming fix"  | Without a reproduction, you can't verify the fix or catch regressions         |
+| "Multiple fixes at once saves time"     | Can't isolate what worked — and untested changes may introduce new bugs       |
+| "Reference too long, I'll adapt"        | Partial understanding guarantees gaps in your solution                        |
+| "One more fix attempt" (after 2+)       | Repeated failures often indicate a structural problem, not a simple bug       |
 
 ## Quick Reference
 
@@ -192,16 +174,7 @@ Watch for these redirections:
 
 ## Supporting Techniques
 
-**Root cause tracing**: See [ROOT_CAUSE_TRACING.md](ROOT_CAUSE_TRACING.md) for backward call stack tracing
-**Diagnostic instrumentation**: See [DIAGNOSTIC_INSTRUMENTATION.md](DIAGNOSTIC_INSTRUMENTATION.md) for component boundary logging
-**Architectural assessment**: See [ARCHITECTURAL_ASSESSMENT.md](ARCHITECTURAL_ASSESSMENT.md) for when to question the pattern
-**Condition-based waiting**: See [CONDITION_BASED_WAITING.md](CONDITION_BASED_WAITING.md) for polling instead of timeouts
-
-## Real-World Impact
-
-Typical improvements observed:
-
-- Systematic approach: ~15-30 minutes to fix
-- Random fixes approach: ~2-3 hours of thrashing
-- First-time fix rate: Higher success rate
-- New bugs introduced: Significantly reduced
+**Root cause tracing**: See [ROOT_CAUSE_TRACING.md](references/ROOT_CAUSE_TRACING.md) for backward call stack tracing
+**Diagnostic instrumentation**: See [DIAGNOSTIC_INSTRUMENTATION.md](references/DIAGNOSTIC_INSTRUMENTATION.md) for component boundary logging
+**Architectural assessment**: See [ARCHITECTURAL_ASSESSMENT.md](references/ARCHITECTURAL_ASSESSMENT.md) for when to question the pattern
+**Condition-based waiting**: See [CONDITION_BASED_WAITING.md](references/CONDITION_BASED_WAITING.md) for polling instead of timeouts
