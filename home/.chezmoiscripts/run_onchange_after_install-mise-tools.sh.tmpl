@@ -7,7 +7,7 @@ set -euo pipefail
 
 main() {
   if ! command -v mise &>/dev/null; then
-    echo "ERROR: mise not found. Run: curl -fsSL https://mise.run | sh" >&2
+    echo "ERROR: mise not found. Install via Homebrew (macOS) or https://mise.run (Linux)" >&2
     return 1
   fi
 
