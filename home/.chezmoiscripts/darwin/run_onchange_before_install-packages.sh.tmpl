@@ -1,17 +1,18 @@
 #!/bin/bash
 set -euo pipefail
 
-if ! command -v brew &>/dev/null; then
-  echo "Installing Homebrew..."
-  /bin/bash -c "$(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  eval "$(/opt/homebrew/bin/brew shellenv)"
-fi
+main() {
+  if ! command -v brew &>/dev/null; then
+    echo "Installing Homebrew..."
+    /bin/bash -c "$(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+  fi
 
 {{- if not .core.formulae }}
 {{ fail "packages.toml: .core.formulae is empty or missing" }}
 {{- end }}
 
-brew bundle --file=- <<EOF
+  brew bundle --file=- <<EOF
 {{ range $lang, $config := .devtools -}}
 {{ range (index $config "taps" | default list) -}}
 tap {{ . | quote }}
@@ -68,4 +69,7 @@ cask {{ . | quote }}
 {{- end }}
 EOF
 
-echo "Package installation complete. Run 'brew bundle check' to verify."
+  echo "Package installation complete. Run 'brew bundle check' to verify."
+}
+
+main "$@"
