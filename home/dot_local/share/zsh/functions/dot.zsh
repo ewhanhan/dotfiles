@@ -57,5 +57,5 @@ function dotadd {
 }
 
 function dotup {
-  chezmoi update "$@"
+  chezmoi update -R "$@"
 }
