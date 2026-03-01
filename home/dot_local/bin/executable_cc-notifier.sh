@@ -6,14 +6,12 @@ set -euo pipefail
 # Read JSON input from stdin
 input=$(cat)
 
-# Validate and parse JSON input
-if ! jq -e . >/dev/null 2>&1 <<<"${input}"; then
-  # Fallback if jq unavailable or invalid JSON
-  message="Claude Code Notification"
-  hook_event="Unknown"
+# Validate and parse JSON input in a single jq call
+if parsed=$(jq -r '[.hook_event_name // "Unknown", .message // "Claude Code Notification"] | @tsv' <<<"${input}" 2>/dev/null); then
+  IFS=$'\t' read -r hook_event message <<<"${parsed}"
 else
-  message=$(jq -r '.message // "Claude Code Notification"' <<<"${input}")
-  hook_event=$(jq -r '.hook_event_name // "Unknown"' <<<"${input}")
+  hook_event="Unknown"
+  message="Claude Code Notification"
 fi
 
 # Customize message based on event type
@@ -35,22 +33,15 @@ case "${hook_event}" in
     ;;
 esac
 
-# Show notification based on platform
+# Show notification based on platform, falling back to stdout
 case "$(uname -s)" in
   Darwin*)
-    if command -v terminal-notifier >/dev/null 2>&1; then
-      terminal-notifier -title "Claude Code" -message "${message}" -sound default
-    else
-      echo "Claude Code: ${message}"
-    fi
+    terminal-notifier -title "Claude Code" -message "${message}" -sound default 2>/dev/null \
+      || echo "Claude Code: ${message}"
     ;;
   Linux*)
-    if command -v notify-send >/dev/null 2>&1; then
-      notify-send "Claude Code" "${message}" -i dialog-information
-    else
-      echo "notify-send not found. Install libnotify-bin package." >&2
-      echo "Claude Code: ${message}"
-    fi
+    notify-send "Claude Code" "${message}" -i dialog-information 2>/dev/null \
+      || echo "Claude Code: ${message}"
     ;;
   *)
     echo "Claude Code: ${message}"
