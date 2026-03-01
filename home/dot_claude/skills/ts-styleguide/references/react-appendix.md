@@ -165,7 +165,11 @@ export const Foo = ({ name, score }: FooProps) => {...
   ```tsx
   // PriceList.tsx
   const PriceListRoot = ({ children }) => <ul>{children}</ul>;
-  const PriceListItem = ({ title, amount }) => <li>Name: {name} - Amount: {amount}<li/>;
+  const PriceListItem = ({ title, amount }) => (
+    <li>
+      Title: {title} - Amount: {amount}
+    </li>
+  );
 
   // ❌
   export const PriceList = {
@@ -173,17 +177,16 @@ export const Foo = ({ name, score }: FooProps) => {...
     Item: PriceListItem,
   };
   // ❌
-  PriceList.Item = Item;
+  PriceList.Item = PriceListItem;
   export default PriceList;
 
   // ✅
-  export const PriceList = PriceListRoot as typeof PriceListRoot & {
-    Item: typeof PriceListItem;
-  };
-  PriceList.Item = PriceListItem;
+  export const PriceList = Object.assign(PriceListRoot, {
+    Item: PriceListItem,
+  });
 
   // App.tsx
-  import { PriceList } from "./PriceList";
+  import { PriceList } from './PriceList';
 
   <PriceList>
     <PriceList.Item title="Item 1" amount={8} />

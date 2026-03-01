@@ -45,7 +45,7 @@ Examples:
   // ✅ Use
   const RATE_LIMIT = 25;
   const RATE_LIMIT_MESSAGE =
-    `Max number of requests/min is ${RATE_LIMIT}.` as const; // Type 'Rate limit exceeded! Max number of requests/min is 25.'
+    `Max number of requests/min is ${RATE_LIMIT}.` as const; // Type "Max number of requests/min is 25."
   ```
 
 ## Enums & Const Assertion

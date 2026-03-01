@@ -173,12 +173,12 @@ Treat acronyms as whole words, with capitalized first letter only.
 
 ```ts
 // ❌ Avoid
-const FAQList = ['qa-1', 'qa-2'];
-const generateUserURL(params) => {...}
+const getUserFAQs = (params) => {...}
+const generateUserURL = (params) => {...}
 
 // ✅ Use
-const FaqList = ['qa-1', 'qa-2'];
-const generateUserUrl(params) => {...}
+const getUserFaqs = (params) => {...}
+const generateUserUrl = (params) => {...}
 ```
 
 In favor of readability, strive to avoid abbreviations, unless they are widely accepted and necessary.
