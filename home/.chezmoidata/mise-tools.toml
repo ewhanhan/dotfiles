@@ -4,7 +4,7 @@
 [mise]
 languages = [
   { name = "python", version = "latest" },
-  { name = "node", version = "22" },       # Jod LTS — EOL April 2027
+  { name = "node", version = "lts" },
   { name = "bun", version = "latest" },
   { name = "go", version = "latest" },
   { name = "rust", version = "latest" },
