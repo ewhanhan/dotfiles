@@ -64,12 +64,6 @@ main() {
     return 1
   fi
 
-  # Validate merge produced valid JSON
-  if ! echo "${result}" | jq empty 2>/dev/null; then
-    echo "ERROR: Merge produced invalid JSON" >&2
-    return 1
-  fi
-
   # Atomic write: write to temp file, then move
   if ! echo "${result}" >"${TMP_FILE}"; then
     echo "ERROR: Failed to write ${TMP_FILE}" >&2
