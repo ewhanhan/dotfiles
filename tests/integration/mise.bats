@@ -33,6 +33,13 @@ setup_file() {
 }
 
 # bats test_tags=integration
+@test "mise has uv installed" {
+  run mise list uv
+  assert_success
+  assert_output --regexp '^uv '
+}
+
+# bats test_tags=integration
 @test "mise has npm:eslint installed" {
   run mise list npm:eslint
   assert_success
@@ -61,6 +68,13 @@ setup_file() {
 }
 
 # bats test_tags=integration
+@test "mise has pipx:pyright installed" {
+  run mise list pipx:pyright
+  assert_success
+  assert_output --partial "pyright"
+}
+
+# bats test_tags=integration
 @test "mise has pipx:yamllint installed" {
   run mise list pipx:yamllint
   assert_success
@@ -72,6 +86,13 @@ setup_file() {
   run mise list npm:npm-check-updates
   assert_success
   assert_output --partial "npm-check-updates"
+}
+
+# bats test_tags=integration
+@test "mise has npm:typescript-language-server installed" {
+  run mise list npm:typescript-language-server
+  assert_success
+  assert_output --partial "typescript-language-server"
 }
 
 # === TOOL EXEC ===
