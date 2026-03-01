@@ -10,7 +10,7 @@ main() {
   fi
 
   echo "Installing mise..."
-  curl -fsSL https://mise.run | sh
+  curl --proto '=https' --tlsv1.2 -sSfL https://mise.run | sh
 
   echo "mise installed: $("${HOME}/.local/bin/mise" --version)"
 }
