@@ -17,8 +17,8 @@ main() {
   fi
 
   echo "Compiling wezterm terminfo..."
-  tic -x -o ~/.local/share/terminfo "${TERMINFO_FILE}"
-  tic -x -o ~/.terminfo "${TERMINFO_FILE}"
+  tic -x -o "${HOME}/.local/share/terminfo" "${TERMINFO_FILE}"
+  tic -x -o "${HOME}/.terminfo" "${TERMINFO_FILE}"
 }
 
 main "$@"
