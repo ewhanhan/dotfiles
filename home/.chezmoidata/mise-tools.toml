@@ -23,5 +23,8 @@ tools = [
   "typescript-language-server",
 ]
 
+[mise.go]
+tools = ["golang.org/x/tools/gopls"]
+
 [mise.pipx]
 tools = ["pyright", "yamllint"]

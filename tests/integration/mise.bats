@@ -68,6 +68,13 @@ setup_file() {
 }
 
 # bats test_tags=integration
+@test "mise has go:gopls installed" {
+  run mise list go:golang.org/x/tools/gopls
+  assert_success
+  assert_output --partial "gopls"
+}
+
+# bats test_tags=integration
 @test "mise has pipx:pyright installed" {
   run mise list pipx:pyright
   assert_success
