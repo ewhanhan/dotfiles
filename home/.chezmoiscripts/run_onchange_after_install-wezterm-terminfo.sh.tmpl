@@ -8,7 +8,7 @@
 
 set -euo pipefail
 
-readonly TERMINFO_FILE="${HOME}/.local/share/terminfo-sources/wezterm.terminfo"
+readonly TERMINFO_FILE="${XDG_DATA_HOME:-${HOME}/.local/share}/terminfo-sources/wezterm.terminfo"
 
 main() {
   if [[ ! -f "${TERMINFO_FILE}" ]]; then
@@ -17,7 +17,7 @@ main() {
   fi
 
   echo "Compiling wezterm terminfo..."
-  tic -x -o "${HOME}/.local/share/terminfo" "${TERMINFO_FILE}"
+  tic -x -o "${XDG_DATA_HOME:-${HOME}/.local/share}/terminfo" "${TERMINFO_FILE}"
   tic -x -o "${HOME}/.terminfo" "${TERMINFO_FILE}"
 }
 
