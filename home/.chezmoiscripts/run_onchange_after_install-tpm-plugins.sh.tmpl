@@ -27,7 +27,7 @@ main() {
   if [[ -x "${TPM_BIN}" ]]; then
     echo "Installing tmux plugins..."
     export TMUX_PLUGIN_MANAGER_PATH
-    "${TPM_BIN}" >/dev/null || true
+    "${TPM_BIN}" >/dev/null || echo "WARNING: TPM plugin installation reported failures" >&2
   fi
 }
 
