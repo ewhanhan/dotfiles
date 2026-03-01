@@ -96,6 +96,13 @@ setup_file() {
 }
 
 # bats test_tags=integration
+@test "mise has rust installed" {
+  run mise list rust
+  assert_success
+  assert_output --partial "rust"
+}
+
+# bats test_tags=integration
 @test "mise has npm:typescript-language-server installed" {
   run mise list npm:typescript-language-server
   assert_success
@@ -103,6 +110,13 @@ setup_file() {
 }
 
 # === TOOL EXEC ===
+
+# bats test_tags=integration
+@test "mise exec rustc --version succeeds" {
+  run mise exec -- rustc --version
+  assert_success
+  assert_output --regexp '^rustc [0-9]'
+}
 
 # bats test_tags=integration
 @test "mise exec node --version succeeds" {

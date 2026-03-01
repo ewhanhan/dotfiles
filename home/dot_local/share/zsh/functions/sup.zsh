@@ -6,15 +6,14 @@
 # Updates all development tools and frameworks sequentially:
 # 1. Homebrew packages, casks, and cleanup
 # 2. Mise runtimes
-# 3. Rust toolchain
-# 4. npm, pnpm, uv global packages
-# 5. Zim framework
-# 6. Tmux plugins
-# 7. Neovim plugins and parsers
-# 8. VS Code extensions
-# 9. GitHub CLI extensions
-# 10. Mac App Store
-# 11. macOS software updates
+# 3. npm, pnpm, uv global packages
+# 4. Zim framework
+# 5. Tmux plugins
+# 6. Neovim plugins and parsers
+# 7. VS Code extensions
+# 8. GitHub CLI extensions
+# 9. Mac App Store
+# 10. macOS software updates
 #
 # After all updates, reloads tmux config and restarts the shell.
 #
@@ -131,7 +130,6 @@ function sup {
   _sup_run brew "Homebrew" _sup_brew_upgrade
   _sup_run brew "Homebrew casks & cleanup" _sup_brew_cask_cleanup
   _sup_run mise "Mise" _sup_mise_upgrade
-  _sup_run rustup "Rust" rustup update
   _sup_run npm "npm" _sup_npm_upgrade
   _sup_run pnpm "pnpm" pnpm update -g
   _sup_run uv "uv" uv tool upgrade --all

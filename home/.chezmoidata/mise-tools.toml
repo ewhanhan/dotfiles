@@ -7,6 +7,7 @@ languages = [
   { name = "node", version = "22" },       # Jod LTS — EOL April 2027
   { name = "bun", version = "latest" },
   { name = "go", version = "latest" },
+  { name = "rust", version = "latest" },
 ]
 
 utilities = ["uv"]

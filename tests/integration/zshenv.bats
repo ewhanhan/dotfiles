@@ -120,6 +120,20 @@ setup_file() {
   assert_equal "${value}" "${HOME}/.local/share/rustup"
 }
 
+# bats test_tags=integration
+@test "zshenv: MISE_RUSTUP_HOME uses XDG_DATA_HOME" {
+  local value
+  value="$(zsh_env_var MISE_RUSTUP_HOME)"
+  assert_equal "${value}" "${HOME}/.local/share/rustup"
+}
+
+# bats test_tags=integration
+@test "zshenv: MISE_CARGO_HOME uses XDG_DATA_HOME" {
+  local value
+  value="$(zsh_env_var MISE_CARGO_HOME)"
+  assert_equal "${value}" "${HOME}/.local/share/cargo"
+}
+
 # === GO ===
 
 # bats test_tags=integration
