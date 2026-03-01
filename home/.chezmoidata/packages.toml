@@ -61,7 +61,7 @@ formulae = ["hadolint"]
 formulae = ["actionlint"]
 
 [devtools.lua]
-formulae = ["lua", "selene", "stylua"]
+formulae = ["lua", "lua-language-server", "selene", "stylua"]
 
 [devtools.shell]
 taps = ["bats-core/bats-core"]

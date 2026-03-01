@@ -20,7 +20,8 @@ tools = [
   "prettier",
   "tree-sitter-cli",
   "typescript",
+  "typescript-language-server",
 ]
 
 [mise.pipx]
-tools = ["yamllint"]
+tools = ["pyright", "yamllint"]
