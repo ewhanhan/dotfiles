@@ -78,6 +78,19 @@ quick-terminal-autohide = true
 
 keybind = global:ctrl+grave_accent=toggle_quick_terminal
 
+# === PRESENTATION MODE ===
+# Toggle large font for screen sharing.
+# Enter/exit: Cmd+Ctrl+P (key table toggle)
+
+keybind = super+ctrl+p=set_font_size:18
+keybind = chain=activate_key_table:presentation
+
+keybind = presentation/super+ctrl+p=reset_font_size
+keybind = chain=deactivate_key_table
+
+command-palette-entry = title:Presentation: Large Font (18pt),description:Set font size to 18pt for screen sharing.,action:set_font_size:18
+command-palette-entry = title:Presentation: Reset Font,description:Reset font size to default.,action:reset_font_size
+
 # === PLATFORM SPECIFIC ===
 
 config-file = ?config-macos
