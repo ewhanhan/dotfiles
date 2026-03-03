@@ -48,6 +48,8 @@ keybinding:
     moveDownCommit: '<c-n>'
     moveUpCommit: '<c-p>'
   branches:
+    renameBranch: 'r'
+    rebaseBranch: 'R'
     setUpstream: 'z'
   submodules:
     update: 'z'
