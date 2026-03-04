@@ -1,0 +1,113 @@
+#!/bin/bash
+#
+# Remove stale files from chezmoi-managed directories.
+# Compares `chezmoi managed` against actual target files and prompts to
+# remove anything that exists on disk but is no longer tracked by chezmoi.
+#
+# === DEV NOTES ===
+#
+# Trigger: The hash covers file paths under home/ (not content), so the script
+# re-runs when source files are added or removed, not on content edits.
+#
+# Adding a directory: Only add directories where every file comes from chezmoi.
+# Dirs with app-generated files will produce false-positive stale reports.
+# To suppress specific filename patterns, add them to EXCLUDE_NAMES.
+# Files in removed directories are left in place — this script only acts on
+# listed directories.
+#
+# Testing: `chezmoi execute-template < this-file | bash` renders and runs the
+# script without triggering the onchange mechanism.
+
+# source: {{ output "sh" "-c" (printf "find %q/home -type f -not -path '*/.git/*' | sort | sha256sum" .chezmoi.workingTree) }}
+
+set -euo pipefail
+
+# Directories that are fully managed by chezmoi.
+# Files in these directories that aren't in `chezmoi managed` are stale.
+readonly MANAGED_DIRS=(
+  "${HOME}/.claude/commands"
+  "${HOME}/.claude/skills"
+  "${HOME}/.claude/hooks"
+  "${HOME}/.config/zsh/conf.d"
+  "${HOME}/.config/zsh/conf.d.pre"
+  "${HOME}/.local/share/zsh/functions"
+  "${HOME}/.local/share/zsh/completions"
+)
+
+# Filename patterns to ignore when scanning for stale files.
+# Add one entry per pattern; each becomes a -not -name arg to find.
+readonly EXCLUDE_NAMES=(
+  '.DS_Store'
+  '*.zwc'
+)
+
+main() {
+  if ! command -v chezmoi &>/dev/null; then
+    return 0
+  fi
+
+  # Consistent C locale for sort/comm — the shell's default locale
+  # (e.g. UTF-8) collates differently and causes comm false positives.
+  export LC_ALL=C
+
+  local all_managed dir file
+  local stale=()
+
+  # Build find exclusion args from EXCLUDE_NAMES.
+  local exclude_args=()
+  for name in "${EXCLUDE_NAMES[@]}"; do
+    exclude_args+=(-not -name "${name}")
+  done
+
+  # Single call — chezmoi managed reads the entire source state each time.
+  # Failure here is intentional: set -e aborts the script if chezmoi is
+  # broken, preventing an empty managed list from flagging every file as stale.
+  all_managed=$(chezmoi managed --include=files --path-style=absolute)
+
+  for dir in "${MANAGED_DIRS[@]}"; do
+    if [[ ! -d "${dir}" ]]; then
+      continue
+    fi
+
+    while IFS= read -r file; do
+      stale+=("${file}")
+    done < <(
+      comm -13 \
+        <({ grep -F "${dir}/" <<< "${all_managed}" || true; } | sort) \
+        <(find "${dir}" -type f "${exclude_args[@]}" | sort)
+    )
+  done
+
+  if ((${#stale[@]} == 0)); then
+    return 0
+  fi
+
+  echo "Found ${#stale[@]} stale file(s) not tracked by chezmoi:"
+  for file in "${stale[@]}"; do
+    echo "  ${file}"
+  done
+
+  local reply
+  read -rp "Remove ${#stale[@]} stale file(s)? [y/N] " reply
+  if [[ "${reply}" != [yY] ]]; then
+    echo "Skipped."
+    return 0
+  fi
+
+  local failures=0
+  for file in "${stale[@]}"; do
+    rm -f "${file}" || { echo "  Failed: ${file}" >&2; failures=$((failures + 1)); }
+  done
+
+  # Clean up empty directories left behind
+  for dir in "${MANAGED_DIRS[@]}"; do
+    find "${dir}" -mindepth 1 -type d -empty -delete 2>/dev/null || true
+  done
+
+  echo "Removed $(( ${#stale[@]} - failures )) file(s)."
+  if ((failures > 0)); then
+    echo "Failed to remove ${failures} file(s)." >&2
+  fi
+}
+
+main "$@"
