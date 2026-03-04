@@ -390,6 +390,17 @@ _remove_single() {
     # Don't return 1 - branch deletion failure is not fatal
   fi
 
+  # Delete remote branch if it exists
+  local __remote
+  __remote="$(git config "branch.${__branch_name}.remote" 2>/dev/null || echo "origin")"
+
+  if git remote get-url "${__remote}" >/dev/null 2>&1; then
+    _debug printf "Deleting remote branch: %s/%s\\n" "${__remote}" "${__branch_name}"
+    if ! git push "${__remote}" --delete "${__branch_name}" 2>/dev/null; then
+      _debug printf "Remote branch '%s/%s' not found or could not be deleted\\n" "${__remote}" "${__branch_name}"
+    fi
+  fi
+
   _success printf "Removed %s\\n" "${__dir_name}"
   return 0
 }
