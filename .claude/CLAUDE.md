@@ -96,6 +96,8 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 
 **Sync Tags:** Cross-file dependencies use `# SYNC(<id>)` comments. Grep for the tag to find all coupled files (e.g., `grep -r "SYNC(theme)"`).
 
+**Partial Staging:** No `git add -p`. For intra-file splits: `git diff file > /tmp/p.patch`, write selective patch (desired hunks only), `git apply --cached /tmp/p.patch`, commit. Working tree untouched.
+
 **Commit Messages:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`)
 
 ## References
