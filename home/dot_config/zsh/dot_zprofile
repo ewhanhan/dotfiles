@@ -39,9 +39,6 @@
   # Append so system tools always win; Mason fills gaps
   path+=("${XDG_DATA_HOME:-${HOME}/.local/share}/nvim/mason/bin"(N/))
 
-  # === APPLICATIONS ===
-  path+=("/Applications/Obsidian.app/Contents/MacOS"(N/))
-
   # === DEDUPLICATION ===
   typeset -gU path
 }
