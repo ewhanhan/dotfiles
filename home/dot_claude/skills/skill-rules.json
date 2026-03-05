@@ -161,7 +161,7 @@
         ]
       }
     },
-    "review-vet": {
+    "vet": {
       "type": "domain",
       "enforcement": "suggest",
       "priority": "high",

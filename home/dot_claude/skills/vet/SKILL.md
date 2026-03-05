@@ -1,5 +1,5 @@
 ---
-name: review-vet
+name: vet
 description: >
   Reviews and validates Claude's previous analysis, plan, or recommendation
   as a senior engineer performing QA. Use this skill when the user asks to
@@ -8,6 +8,7 @@ description: >
   gaps", "any risks?", or "is this sound?". Activates after Claude provides
   substantive analysis, plans, debugging hypotheses, architecture assessments,
   or recommendations when the user wants quality assurance verification.
+user-invocable: false
 allowed-tools: AskUserQuestion, Bash, Glob, Grep, Read, Task, WebSearch, WebFetch
 ---
 
@@ -34,7 +35,7 @@ Users can narrow scope via natural language (e.g., "check for risks" runs only t
 
 ## Phase 0: Detect Content Type
 
-Before reviewing, identify what type of content you're analyzing from your previous response:
+Before reviewing, identify what type of content you're analyzing from your previous response. If the previous response is not substantive analysis (e.g., a short confirmation, a one-liner, or a status update), the review target is ambiguous — use AskUserQuestion to clarify what the user wants reviewed before proceeding.
 
 | Content Type                   | Indicators                                         | Review Focus                             |
 | ------------------------------ | -------------------------------------------------- | ---------------------------------------- |
