@@ -202,6 +202,36 @@
         ]
       }
     },
+    "interview": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "In-depth interview about any document or topic using structured Q&A to surface hidden assumptions and underspecified details",
+      "promptTriggers": {
+        "keywords": [
+          "interview",
+          "interview me",
+          "ask me questions",
+          "flesh out",
+          "deep dive",
+          "explore topic",
+          "extract requirements",
+          "enrich document",
+          "think through",
+          "question me",
+          "probe this",
+          "in-depth questions"
+        ],
+        "intentPatterns": [
+          "(interview|question).*?(me|about|this|document|spec|topic)",
+          "(flesh out|think through|deep dive|explore).*?(spec|document|topic|feature|design)",
+          "(ask|probe).*?(questions|about|details|requirements)",
+          "(enrich|expand|elaborate).*?(document|spec|requirements)",
+          "(help me).*?(think through|articulate|define)",
+          "(in-depth|thorough|exhaustive).*?(questions|review|exploration)"
+        ]
+      }
+    },
     "ts-styleguide": {
       "type": "domain",
       "enforcement": "suggest",
