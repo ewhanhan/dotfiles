@@ -1,12 +1,15 @@
 ---
 name: ts-styleguide
 description: >
-  This skill should be used when the user asks to "write TypeScript code",
-  "review TypeScript style", "refactor TypeScript", "create a type", "define an interface",
-  "use discriminated unions", "add const assertion", "name a variable", "name a function",
-  "organize imports", "structure a React component", "write tests", or discusses
-  TypeScript conventions, naming patterns, or code organization.
-version: 1.0.0
+  TypeScript and React conventions, best practices, and style guidance for writing
+  consistent, type-safe code. Use this skill when writing, reviewing, or refactoring
+  TypeScript code; creating types, interfaces, or discriminated unions; naming variables,
+  functions, or components; organizing imports or project structure; designing React
+  component props or state; replacing enums; handling null/undefined; setting up ESLint
+  for TypeScript; or working in any TypeScript codebase. Even if TypeScript conventions
+  aren't explicitly mentioned, use this skill when writing or reviewing code in a
+  TypeScript or React + TypeScript project.
+version: 1.1.0
 ---
 
 # TypeScript Style Guide
@@ -25,18 +28,19 @@ When writing or reviewing TypeScript, verify:
 - [ ] **Functions** are pure, stateless, single responsibility
 - [ ] **Naming conventions** consistent and readable
 - [ ] **Named exports** used (no default exports)
+- [ ] **Comments** explain "why", not "what" — no section dividers or obvious annotations
 - [ ] **Code organized by feature** with collocated related code
 
 ## Core Principles
 
 ### Types: Keep Narrow
 
-- Explicitly declare types only when it helps narrow them
-- Use `unknown` instead of `any`
-- Avoid type assertions (`as`) and non-null assertion operator (postfix !)
-- Use `@ts-expect-error` with description, never `@ts-ignore`
-- Prefer `type` over `interface` for consistency
-- Use `import type` for type-only imports
+- Explicitly declare types only when it helps narrow them -- let TypeScript infer where it can, but add annotations when inference produces a type that's wider than intended
+- Use `unknown` instead of `any` -- `any` disables type checking entirely, while `unknown` forces safe narrowing before use
+- Avoid type assertions (`as`) and non-null assertion operator (postfix `!`) -- they silence the compiler and shift errors to runtime
+- Use `@ts-expect-error` with description, never `@ts-ignore` -- `@ts-expect-error` alerts you when the suppressed error is fixed, while `@ts-ignore` silently lingers
+- Prefer `type` over `interface` -- keeps definitions consistent across unions, intersections, and aliases; use `interface` only when you need declaration merging
+- Use `import type` for type-only imports -- ensures types are erased at build time and prevents unnecessary runtime bundling
 
 ### Discriminated Unions
 
@@ -61,17 +65,17 @@ const ROLES = ['admin', 'editor'] as const satisfies ReadonlyArray<UserRole>;
 
 ### Functions
 
-- Single responsibility, stateless, pure
-- Use single object argument for multiple parameters
-- Prefer required args, use discriminated unions to eliminate optionals
-- Explicit return types for public APIs, inference for internal logic
+- Single responsibility, stateless, pure -- easier to test (pass args, check return value) and reason about
+- Use single object argument for multiple parameters -- named properties are self-documenting and order-independent
+- Prefer required args, use discriminated unions to eliminate optionals -- reduces ambiguous states and optional chaining
+- Explicit return types for public APIs, inference for internal logic -- catches accidental breaking changes at boundaries while keeping internals lean
 
 ### Variables
 
 - **Locals**: camelCase (`products`, `isDisabled`)
-- **Booleans**: prefix with `is`, `has`, `should`, `can`
-- **Constants**: SCREAMING_SNAKE_CASE with `as const`
-- **Enums**: Avoid. Use literal types or const assertions instead
+- **Booleans**: prefix with `is`, `has`, `should`, `can` -- reads as a question, making conditionals self-documenting
+- **Constants**: SCREAMING_SNAKE_CASE with `as const` -- `as const` narrows to literal types and makes objects/arrays readonly
+- **Enums**: Avoid -- they generate runtime code, have quirks with reverse mappings, and are blocked by `--erasableSyntaxOnly`. Use literal types or const assertions instead
 
 ## Naming Conventions
 
@@ -87,6 +91,12 @@ const ROLES = ['admin', 'editor'] as const satisfies ReadonlyArray<UserRole>;
 | Props      | Component + Props | `UserCardProps`         |
 | Handlers   | handle + Event    | `handleClick`           |
 | Callbacks  | on + Event        | `onClick`               |
+
+## Comments
+
+- Only comment the "why", never the "what" or "how" -- the code should speak for itself through expressive names
+- Don't add section dividers (`// === TYPES ===`), file-level summaries, or obvious annotations -- a senior developer reading the code doesn't need them
+- Use comments for: non-obvious context, workarounds, TODOs with issue links, and TSDoc on public APIs
 
 ## Source Organization
 
@@ -142,28 +152,26 @@ Load reference files based on the task at hand. Each contains detailed patterns,
 
 ### When to Load Each Reference
 
-**`references/types.md`** (comprehensive, ~500 lines)
-Load when: creating types, using discriminated unions, working with `satisfies`, handling `unknown`/`any`, suppressing errors, or configuring type imports.
-
-- Search patterns: `Discriminated Union`, `Template Literal`, `as const satisfies`, `Type Inference`, `Type Definition`
+**`references/types.md`**
+Load when: creating types, using discriminated unions, working with `satisfies`, handling `unknown`/`any`, suppressing type errors, configuring type imports, choosing `type` vs `interface`, using template literal types, defining array types with generic syntax, or generating types from API contracts.
 
 **`references/functions.md`**
-Load when: designing function signatures, choosing between multiple args vs object arg, or defining return types.
+Load when: designing function signatures, choosing between multiple args vs object arg, using discriminated union args, or deciding when to add explicit return types.
 
 **`references/variables.md`**
-Load when: declaring constants, replacing enums, choosing between `null`/`undefined`, or using const assertions.
+Load when: declaring constants with `as const`, replacing enums with literal types or const assertions, choosing between `null`/`undefined`, or replacing boolean flags with type unions.
 
-**`references/naming.md`**
-Load when: naming variables/functions/types, writing comments, using TSDoc, or configuring naming ESLint rules.
+**`references/naming.md`** — covers **naming conventions** for all code elements
+Load when: naming variables, functions, types, or generics; choosing named vs default exports; handling abbreviations/acronyms; naming React components, prop types, callback props, or hooks; writing comments or TSDoc; or configuring naming ESLint rules.
 
 **`references/source-organization.md`**
-Load when: structuring project directories, configuring imports, or setting up a monorepo.
+Load when: structuring project directories by feature, configuring relative vs absolute imports, or setting up a monorepo project layout.
 
-**`references/react-appendix.md`**
-Load when: designing React component props, choosing component types (Container/UI), or managing state.
+**`references/react-appendix.md`** — covers React **component architecture and prop design**
+Load when: designing React component props (required vs optional, discriminated props), choosing component types (Container/UI/design system), managing state and data flow, using compound components, avoiding props-to-state anti-patterns, choosing against `React.FC`, or deciding data fetching patterns.
 
 **`references/tests-appendix.md`**
-Load when: writing test descriptions, following AAA pattern, or configuring test tooling.
+Load when: writing test descriptions (`should...when`), following AAA pattern, deciding what to test vs skip, configuring test tooling (Vitest/Playwright), evaluating snapshot test tradeoffs, or ensuring test isolation.
 
 ## How to Use This Skill
 
