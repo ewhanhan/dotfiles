@@ -1,5 +1,21 @@
 # Types
 
+## Table of Contents
+
+- [Type Inference](#type-inference)
+- [Data Immutability](#data-immutability)
+- [Required & Optional Object Properties](#required--optional-object-properties)
+- [Discriminated Union](#discriminated-union)
+- [Type-Safe Constants With Satisfies](#type-safe-constants-with-satisfies)
+- [Template Literal Types](#template-literal-types)
+- [Type any & unknown](#type-any--unknown)
+- [Type & Non-nullability Assertions](#type--non-nullability-assertions)
+- [Type Errors](#type-errors)
+- [Type Definition](#type-definition)
+- [Array Types](#array-types)
+- [Type Imports and Exports](#type-imports-and-exports)
+- [Services & Types Generation](#services--types-generation)
+
 When creating types, consider how they would best **describe our code**.
 Being expressive and keeping types as **narrow as possible** offers several benefits to the codebase:
 

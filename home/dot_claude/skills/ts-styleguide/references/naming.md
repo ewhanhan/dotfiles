@@ -1,5 +1,15 @@
 # Naming
 
+## Table of Contents
+
+- [Named Export](#named-export)
+- [Naming Conventions](#naming-conventions) (Variables, Booleans, Constants, Functions, Types, Generics, Abbreviations & Acronyms)
+- [React Components](#react-components)
+- [Prop Types](#prop-types)
+- [Callback Props](#callback-props)
+- [React Hooks](#react-hooks)
+- [Comments](#comments) & [TSDoc Comments](#tsdoc-comments)
+
 Strive to keep naming conventions consistent and readable, with important context provided, because another person will maintain the code.
 
 ## Named Export
