@@ -161,6 +161,47 @@
         ]
       }
     },
+    "review-vet": {
+      "type": "domain",
+      "enforcement": "suggest",
+      "priority": "high",
+      "description": "Reviews and validates Claude's previous analysis, plan, or recommendation with confidence-scored findings",
+      "promptTriggers": {
+        "keywords": [
+          "vet",
+          "vet this",
+          "review analysis",
+          "review your analysis",
+          "review this plan",
+          "validate plan",
+          "validate this",
+          "check your work",
+          "any issues",
+          "does this look right",
+          "what am I missing",
+          "check for gaps",
+          "any risks",
+          "is this sound",
+          "sanity check",
+          "quality check",
+          "double check",
+          "verify analysis",
+          "review your response",
+          "anything wrong",
+          "what could go wrong",
+          "check my work"
+        ],
+        "intentPatterns": [
+          "(review|vet|validate|verify|check|audit).*?(analysis|plan|response|recommendation|assessment|approach|work)",
+          "(any|are there).*?(issues|gaps|risks|concerns|problems|flaws)",
+          "(does|is).*?(this|it|that).*?(right|correct|sound|good|solid|complete)",
+          "what.*?(missing|overlooked|wrong|could go wrong)",
+          "(sanity|quality|double).*?check",
+          "(look|seem).*?(right|correct|off|wrong)",
+          "anything.*?(wrong|missing|risky|concerning)"
+        ]
+      }
+    },
     "ts-styleguide": {
       "type": "domain",
       "enforcement": "suggest",
