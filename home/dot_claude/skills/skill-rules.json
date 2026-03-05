@@ -228,7 +228,7 @@
           "(ask|probe).*?(questions|about|details|requirements)",
           "(enrich|expand|elaborate).*?(document|spec|requirements)",
           "(help me).*?(think through|articulate|define)",
-          "(in-depth|thorough|exhaustive).*?(questions|review|exploration)"
+          "(in-depth|thorough|exhaustive).*?(questions|exploration)"
         ]
       }
     },
