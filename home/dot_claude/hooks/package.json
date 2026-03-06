@@ -1,12 +1,11 @@
 {
   "name": "claude-hooks",
   "version": "1.0.0",
-  "description": "TypeScript hooks for Claude Code skill auto-activation",
+  "description": "TypeScript hooks for Claude Code",
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "bunx tsc --noEmit",
-    "test": "bun run skill-activation-prompt.ts < test-input.json"
+    "check": "bunx tsc --noEmit"
   },
   "dependencies": {
     "@types/node": "^22.19.3",

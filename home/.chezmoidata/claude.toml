@@ -131,11 +131,6 @@ deny = ["Read(./.env*)"]
 
 # === HOOKS ===
 
-[[hooks.UserPromptSubmit]]
-hooks = [
-  { type = "command", command = "bun ~/.claude/hooks/skill-activation-prompt.ts" },
-]
-
 [[hooks.PostToolUse]]
 matcher = "Write|Edit|MultiEdit"
 hooks = [{ type = "command", command = "bun ~/.claude/hooks/auto-format.ts" }]

@@ -109,4 +109,4 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 
 - This repo does not use git worktrees — chezmoi manages source-to-target mapping directly
 - `.chezmoiroot` sets `home/` as the source root — all chezmoi-managed files live under `home/`, not the repo root
-- Claude Code skills live in `home/dot_claude/skills/` with `skill-rules.json` as the index
+- Claude Code skills live in `home/dot_claude/skills/`

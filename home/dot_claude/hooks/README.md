@@ -1,6 +1,6 @@
 # Hooks
 
-Claude Code hooks for skill auto-activation.
+Claude Code hooks for automating workflow tasks.
 
 ---
 
@@ -14,47 +14,6 @@ Hooks are scripts that run at specific points in Claude's workflow:
 - **Stop**: When Claude finishes responding
 
 **Key capability:** Hooks can modify prompts, block actions, and track state.
-
----
-
-## Current Hook
-
-### skill-activation-prompt (UserPromptSubmit)
-
-**Purpose:** Suggests relevant skills based on user prompts
-
-**How it works:**
-
-1. Reads `~/.claude/skills/skill-rules.json`
-2. Matches user prompt against keyword and intent pattern triggers
-3. Groups matches by priority (critical, high, medium, low)
-4. Injects skill suggestions into Claude's context
-
-**Registration:** Already configured in `~/.claude/settings.json`:
-
-```json
-{
-  "hooks": {
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/skill-activation-prompt.ts"
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-**Dependencies:**
-
-```bash
-cd ~/.claude/hooks
-bun install
-```
 
 ---
 

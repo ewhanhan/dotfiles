@@ -4,93 +4,6 @@ This guide explains how to configure and customize the hooks system.
 
 ---
 
-## Current Setup
-
-| Component    | Value                               |
-| ------------ | ----------------------------------- |
-| Hook         | `skill-activation-prompt.ts`        |
-| Runtime      | Bun                                 |
-| Registration | `~/.claude/settings.json`           |
-| Skill Rules  | `~/.claude/skills/skill-rules.json` |
-
----
-
-## Installation
-
-The hook is already registered. To install dependencies:
-
-```bash
-cd ~/.claude/hooks
-bun install
-```
-
-To verify TypeScript compiles:
-
-```bash
-bun run check
-```
-
----
-
-## Customizing skill-activation-prompt
-
-### How It Works
-
-1. Reads skill rules from `~/.claude/skills/skill-rules.json`
-2. Matches the user's prompt against trigger patterns
-3. Groups matches by priority level
-4. Outputs formatted suggestions to stdout
-
-### Skill Rules Format
-
-```json
-{
-  "version": "1.0",
-  "skills": {
-    "skill-name": {
-      "type": "domain",
-      "enforcement": "suggest",
-      "priority": "high",
-      "promptTriggers": {
-        "keywords": ["keyword1", "keyword2"],
-        "intentPatterns": ["regex pattern"]
-      }
-    }
-  }
-}
-```
-
-### Priority Levels
-
-| Priority   | Display     | Use Case             |
-| ---------- | ----------- | -------------------- |
-| `critical` | Required    | Security, compliance |
-| `high`     | Recommended | Core workflows       |
-| `medium`   | Suggested   | Helpful additions    |
-| `low`      | Optional    | Nice-to-have         |
-
-### Adding New Skill Triggers
-
-Edit `~/.claude/skills/skill-rules.json`:
-
-```json
-{
-  "skills": {
-    "my-new-skill": {
-      "type": "domain",
-      "enforcement": "suggest",
-      "priority": "high",
-      "promptTriggers": {
-        "keywords": ["trigger word"],
-        "intentPatterns": ["(create|build).*?something"]
-      }
-    }
-  }
-}
-```
-
----
-
 ## Creating New Hooks
 
 ### Step 1: Create the Script
@@ -189,7 +102,7 @@ console.error('DEBUG: data =', JSON.stringify(data));
 ### Testing Hooks Manually
 
 ```bash
-echo '{"prompt": "test prompt", "cwd": "/tmp"}' | bun run skill-activation-prompt.ts
+echo '{"tool_name": "Write", "tool_input": {"file_path": "/tmp/test.ts"}, "cwd": "/tmp"}' | bun run auto-format.ts
 ```
 
 ---
@@ -197,5 +110,3 @@ echo '{"prompt": "test prompt", "cwd": "/tmp"}' | bun run skill-activation-promp
 ## See Also
 
 - [README.md](./README.md) - Hooks overview
-- [skill-rules.json](../skills/skill-rules.json) - Skill trigger configuration
-- [settings.json](../settings.json) - Hook registration
