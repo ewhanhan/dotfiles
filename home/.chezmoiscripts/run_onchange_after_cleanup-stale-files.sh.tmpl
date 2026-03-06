@@ -12,6 +12,7 @@
 # Adding a directory: Only add directories where every file comes from chezmoi.
 # Dirs with app-generated files will produce false-positive stale reports.
 # To suppress specific filename patterns, add them to EXCLUDE_NAMES.
+# To suppress entire directory trees, add them to EXCLUDE_DIRS.
 # Files in removed directories are left in place — this script only acts on
 # listed directories.
 #
@@ -41,6 +42,11 @@ readonly EXCLUDE_NAMES=(
   '*.zwc'
 )
 
+# Directory names to skip entirely when scanning for stale files.
+readonly EXCLUDE_DIRS=(
+  'node_modules'
+)
+
 main() {
   if ! command -v chezmoi &>/dev/null; then
     return 0
@@ -57,6 +63,9 @@ main() {
   local exclude_args=()
   for name in "${EXCLUDE_NAMES[@]}"; do
     exclude_args+=(-not -name "${name}")
+  done
+  for dname in "${EXCLUDE_DIRS[@]}"; do
+    exclude_args+=(-not -path "*/${dname}/*")
   done
 
   # Single call — chezmoi managed reads the entire source state each time.
