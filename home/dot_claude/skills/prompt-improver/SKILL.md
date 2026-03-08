@@ -1,13 +1,12 @@
 ---
 name: prompt-improver
 description: >
-  Improves prompts by applying best practices for clarity, structure, tool use,
-  and effectiveness. Use this skill when the user asks to "improve this prompt",
+  This skill should be used when the user asks to "improve this prompt",
   "make this prompt better", "optimize this prompt", "review my prompt",
   "rewrite this prompt", "strengthen this prompt", "refine my instructions",
-  or provides a prompt/system prompt and asks for feedback on it. Also use when
-  the user mentions prompt engineering, prompt quality, or prompt optimization,
-  even if they don't use the word "improve".
+  or provides a prompt/system prompt and asks for feedback on it. Also triggers
+  when the user mentions prompt engineering, prompt quality, or prompt
+  optimization, even if they don't use the word "improve".
 allowed-tools: AskUserQuestion, Read, Glob, Grep
 ---
 
@@ -122,8 +121,6 @@ Output two sections:
 **Self-checking**: Add verification steps: "Before you finish, verify your answer against [criteria]." This catches errors reliably for coding and math tasks.
 
 **Overthinking prevention**: If Claude over-analyzes or revisits decisions, add: "Choose an approach and commit to it. Avoid revisiting decisions unless you encounter new information that directly contradicts your reasoning."
-
-**Word sensitivity**: When extended thinking is disabled, Opus 4.5 is sensitive to the word "think." Use alternatives: "consider," "evaluate," "reason through."
 
 ### Agentic Prompts
 

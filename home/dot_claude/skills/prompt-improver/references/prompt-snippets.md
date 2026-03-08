@@ -21,6 +21,16 @@ Ready-to-use prompt blocks from the Claude prompting best practices guide. Recom
 
 ---
 
+## Communication Style
+
+Use when the user wants Claude to provide more visibility into its work, especially after tool use.
+
+```text
+After completing a task that involves tool use, provide a quick summary of the work you've done.
+```
+
+---
+
 ## Action Direction
 
 Use when the prompt should make Claude default to taking action (editing files, running commands) rather than only suggesting changes.
@@ -160,12 +170,12 @@ Use when the prompt involves building UI/frontend and you want to avoid generic 
 You tend to converge toward generic, "on distribution" outputs. In frontend design, this creates what users call the "AI slop" aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.
 
 Focus on:
-- Typography: Choose fonts that are beautiful, unique, and interesting. Avoid generic fonts like Arial and Inter.
-- Color & Theme: Commit to a cohesive aesthetic. Use CSS variables for consistency. Dominant colors with sharp accents outperform timid, evenly-distributed palettes.
-- Motion: Use animations for effects and micro-interactions. Focus on high-impact moments: one well-orchestrated page load with staggered reveals creates more delight than scattered micro-interactions.
-- Backgrounds: Create atmosphere and depth rather than defaulting to solid colors.
+- Typography: Choose fonts that are beautiful, unique, and interesting. Avoid generic fonts like Arial and Inter; opt instead for distinctive choices that elevate the frontend's aesthetics.
+- Color & Theme: Commit to a cohesive aesthetic. Use CSS variables for consistency. Dominant colors with sharp accents outperform timid, evenly-distributed palettes. Draw from IDE themes and cultural aesthetics for inspiration.
+- Motion: Use animations for effects and micro-interactions. Prioritize CSS-only solutions for HTML. Use Motion library for React when available. Focus on high-impact moments: one well-orchestrated page load with staggered reveals (animation-delay) creates more delight than scattered micro-interactions.
+- Backgrounds: Create atmosphere and depth rather than defaulting to solid colors. Layer CSS gradients, use geometric patterns, or add contextual effects that match the overall aesthetic.
 
-Avoid generic AI-generated aesthetics: overused font families, cliched color schemes (particularly purple gradients on white), predictable layouts, and cookie-cutter design. Interpret creatively and make unexpected choices.
+Avoid generic AI-generated aesthetics: overused font families, cliched color schemes (particularly purple gradients on white), predictable layouts, and cookie-cutter design. Interpret creatively and make unexpected choices that feel genuinely designed for the context. Vary between light and dark themes, different fonts, different aesthetics. You still tend to converge on common choices (Space Grotesk, for example) across generations. Avoid this: it is critical that you think outside the box!
 </frontend_aesthetics>
 ```
 
