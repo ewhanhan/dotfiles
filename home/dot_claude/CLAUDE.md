@@ -40,10 +40,7 @@ Use agents instead of direct Glob/Grep for exploration tasks:
 - Tracing execution paths across layers
 - Understanding architecture patterns and abstractions
 
-Use direct tools (Glob/Grep/Read) only for:
-
-- Known file paths
-- Single specific lookups (e.g., "class Foo")
+Use direct tools (Glob/Grep/Read) only for known file paths or single specific lookups (e.g., "class Foo").
 
 Choose silently. Never announce agent selection.
 </use_explore_agent>
