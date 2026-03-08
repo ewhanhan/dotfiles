@@ -1,11 +1,11 @@
 ---
 name: vet
 description: >
-  Reviews and validates Claude's previous analysis, plan, or recommendation
-  as a senior engineer performing QA. Use this skill when the user asks to
-  "review your analysis", "vet this", "validate this plan", "check your work",
-  "any issues?", "does this look right?", "what am I missing?", "check for
-  gaps", "any risks?", or "is this sound?". Activates after Claude provides
+  Review and validate Claude's previous analysis, plan, or recommendation
+  as a senior engineer performing QA. Use when users ask to "review your
+  analysis", "vet this", "validate this plan", "check your work", "any
+  issues?", "does this look right?", "what am I missing?", "check for gaps",
+  "any risks?", or "is this sound?". Also triggers after Claude provides
   substantive analysis, plans, debugging hypotheses, architecture assessments,
   or recommendations when the user wants quality assurance verification.
 user-invocable: false

@@ -1,14 +1,16 @@
 ---
 name: ts-styleguide
 description: >
-  TypeScript and React conventions, best practices, and style guidance for writing
-  consistent, type-safe code. Use this skill when writing, reviewing, or refactoring
-  TypeScript code; creating types, interfaces, or discriminated unions; naming variables,
-  functions, or components; organizing imports or project structure; designing React
-  component props or state; replacing enums; handling null/undefined; setting up ESLint
-  for TypeScript; or working in any TypeScript codebase. Even if TypeScript conventions
-  aren't explicitly mentioned, use this skill when writing or reviewing code in a
-  TypeScript or React + TypeScript project.
+  Provide TypeScript and React conventions, best practices, and style guidance for
+  writing consistent, type-safe code. Use when users are writing, reviewing, or
+  refactoring
+  TypeScript code; creating types, interfaces, or discriminated unions; naming
+  variables, functions, or components; organizing imports or project structure;
+  designing React component props or state; replacing enums; handling
+  null/undefined; setting up ESLint for TypeScript; or working in any TypeScript
+  codebase. Also triggers when writing or reviewing code in a TypeScript or
+  React + TypeScript project, even if TypeScript conventions aren't explicitly
+  mentioned.
 version: 1.1.0
 ---
 

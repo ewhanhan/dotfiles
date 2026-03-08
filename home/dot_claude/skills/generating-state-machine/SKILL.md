@@ -1,6 +1,6 @@
 ---
 name: generating-state-machine
-description: This skill should be used when the user asks to "generate a state diagram", "create a state machine", "visualize FSM", "model state transitions", "add fork/join", "create choice nodes", "nested states", "concurrent states". Covers Mermaid stateDiagram-v2 syntax including states, transitions, start/end nodes, composite states, concurrency, notes, and styling.
+description: Generate state diagrams using Mermaid stateDiagram-v2 syntax including states, transitions, start/end nodes, composite states, concurrency, notes, and styling. Use when users want to "generate a state diagram", "create a state machine", "visualize FSM", "model state transitions", "add fork/join", "create choice nodes", "nested states", or "concurrent states".
 ---
 
 # State Machine Diagrams

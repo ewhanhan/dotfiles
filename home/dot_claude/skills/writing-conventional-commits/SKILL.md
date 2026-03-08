@@ -1,6 +1,6 @@
 ---
 name: writing-conventional-commits
-description: This skill should be used when the user asks to "write a commit message", "create a git commit", "format a commit", "follow conventional commits", "write a feat commit", "write a fix commit", or mentions commit message conventions, git commit formatting, or reviewing commit history. Use this skill whenever commits are being created, reviewed, or discussed, even if the user doesn't explicitly mention 'conventional commits'. Provides Conventional Commits v1.0.0 specification guidance including format rules, commit types (feat, fix, docs, etc.), scopes, and best practices.
+description: Provide Conventional Commits v1.0.0 specification guidance including format rules, commit types (feat, fix, docs, etc.), scopes, and best practices. Use when users want to "write a commit message", "create a git commit", "format a commit", "follow conventional commits", "write a feat commit", "write a fix commit", or mention commit message conventions, git commit formatting, or reviewing commit history. Also triggers whenever commits are being created, reviewed, or discussed, even if the user doesn't explicitly mention "conventional commits".
 allowed-tools: Read, Grep, Glob, Bash(git:*)
 ---
 
