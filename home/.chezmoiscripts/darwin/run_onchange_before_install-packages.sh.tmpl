@@ -13,11 +13,6 @@ main() {
 {{- end }}
 
   brew bundle --file=- <<EOF
-{{ range $lang, $config := .devtools -}}
-{{ range (index $config "taps" | default list) -}}
-tap {{ . | quote }}
-{{ end -}}
-{{ end }}
 {{ range .core.formulae -}}
 brew {{ . | quote }}
 {{ end -}}

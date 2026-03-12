@@ -64,7 +64,6 @@ formulae = ["actionlint"]
 formulae = ["lua", "lua-language-server", "selene", "stylua"]
 
 [devtools.shell]
-taps = ["bats-core/bats-core"]
 formulae = [
   "bats-core",
   "bats-core/bats-core/bats-assert",
