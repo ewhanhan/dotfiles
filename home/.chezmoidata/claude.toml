@@ -54,15 +54,37 @@ allow = [
   "Bash(chmod *)",
   "Bash(chown *)",
   "Bash(cp *)",
+  "Bash(diff *)",
+  "Bash(file *)",
+  "Bash(find *)",
+  "Bash(ln *)",
   "Bash(ls *)",
   "Bash(mkdir *)",
   "Bash(mv *)",
+  "Bash(realpath *)",
+  "Bash(stat *)",
   "Bash(touch *)",
+  "Bash(tree *)",
+  "Bash(wc *)",
 
   # === BASH: SEARCH ===
   "Bash(fd *)",
   "Bash(grep *)",
   "Bash(rg *)",
+
+  # === BASH: TEXT PROCESSING ===
+  "Bash(cut *)",
+  "Bash(sort *)",
+  "Bash(tee *)",
+  "Bash(tr *)",
+  "Bash(uniq *)",
+  "Bash(xargs *)",
+
+  # === BASH: SYSTEM INFO ===
+  "Bash(date *)",
+  "Bash(env *)",
+  "Bash(uname *)",
+  "Bash(which *)",
 
   # === BASH: GIT & GITHUB ===
   "Bash(gh *)",
