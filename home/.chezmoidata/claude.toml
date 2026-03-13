@@ -26,7 +26,7 @@
 # === SETTINGS ===
 
 [settings]
-effortLevel = "max"
+effortLevel = "high"
 cleanupPeriodDays = 7
 includeCoAuthoredBy = false
 alwaysThinkingEnabled = true
@@ -36,7 +36,10 @@ prefersReducedMotion = true
 teammateMode = "tmux"
 
 [settings.env]
-CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC = "1"
+DISABLE_ERROR_REPORTING = "1"
+DISABLE_BUG_COMMAND = "1"
+DISABLE_FEEDBACK_COMMAND = "1"
+CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1"
 CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR = "1"
 CLAUDE_CODE_DISABLE_TERMINAL_TITLE = "0"
 CLAUDE_CODE_HIDE_ACCOUNT_INFO = "1"
@@ -156,7 +159,6 @@ command = "bunx -y ccstatusline@latest"
 "pr-review-toolkit@claude-plugins-official" = true
 "pyright-lsp@claude-plugins-official" = true
 "typescript-lsp@claude-plugins-official" = true
-"code-review@claude-plugins-official" = true
 "code-simplifier@claude-plugins-official" = true
 "claude-md-management@claude-plugins-official" = true
 "playground@claude-plugins-official" = true
