@@ -8,7 +8,7 @@ description: >
   or provide a prompt/system prompt and ask for feedback on it. Also triggers
   when the user mentions prompt engineering, prompt quality, or prompt
   optimization, even if they don't use the word "improve".
-allowed-tools: AskUserQuestion, Read, Glob, Grep
+allowed-tools: AskUserQuestion, Skill, Read, Glob, Grep
 ---
 
 # Prompt Improver
@@ -29,18 +29,25 @@ Identify the prompt type to determine which improvements apply. Most prompts fit
 | **Tool-use**     | Configures how/when to use specific tools                         |
 | **Long-context** | Includes or references large documents (20K+ tokens)              |
 
-After classifying, assess whether the prompt has enough context to produce targeted improvements. Prioritize questions that surface hidden assumptions, unexamined tradeoffs, or underspecified details the user may not have considered — the same gaps that would make or break the improved prompt's effectiveness.
+**Decision test: Would answers change the output?**
 
-**When to ask (up to 3 questions via AskUserQuestion):**
+After classifying, identify your assumptions — things you'd fill in if you proceeded without asking. For each assumption, ask: if this assumption is wrong, would the improved prompt be materially different? "Materially" means a different structure, different techniques applied, or different deliverable framing — not just slightly different wording.
 
-- The prompt type is genuinely ambiguous and the distinction changes which techniques apply
-- The prompt is missing context that would meaningfully change the improvement — a system prompt with no domain or audience, an agentic prompt that mentions "tools" without specifying them, or instructions so vague that improvements would be generic rather than targeted
+If the assumption is materially load-bearing AND it's not explicitly stated in the prompt, ask. "Explicitly stated" means the text contains the information or the specific details given make it the only possible reading — not that you can infer a reasonable default. Being able to guess a plausible answer is not the same as the prompt stating it.
 
-**When to skip questions and proceed directly:**
+**When you infer instead of asking, state the assumption explicitly in the Changes Applied section** so the user can correct it. Example: "Assumed this targets a single handler, not a batch refactor — if that's wrong, the generalized pattern section should be the primary output."
 
-- The prompt has clear intent even if it's short ("Build a REST API with Express and Postgres" — domain is obvious)
-- The prompt has anti-patterns but sufficient context to improve without asking ("Never use markdown. Don't make things up." — can reframe these without more context)
-- Do not re-ask about details already stated in the prompt
+Examples where you should ask:
+
+- A prompt with role and tone but no domain specifics → "You are a helpful customer support agent for Acme Corp. Be friendly and professional." looks complete, but product catalog, escalation policy, and agent capabilities are nowhere in the text. Those gaps change which techniques apply.
+- "Improve this prompt for my agent" → could be an agentic system prompt or a task prompt fed to an agent. Different technique sets apply, and neither reading is more likely than the other.
+- A long behavioral prompt with no stated purpose → nine lines of formatting and tone rules, but zero domain, audience, or purpose. Length creates an illusion of completeness. The missing context changes everything.
+- A prompt that is all negations → "Don't be formal. Don't use bullet points. Never make assumptions." Every negation can be mechanically reframed, but that's not evidence of sufficient context. Domain, audience, and purpose are still absent.
+- A task prompt where scope is ambiguous → "fix this handler" vs "fix all my filter handlers" leads to different deliverable framing.
+
+**Bias toward asking when the prompt is short and task-typed.** Short task prompts have the least context and the most room for wrong assumptions. A single question often doubles the useful context. This bias is a tiebreaker — it applies when the two-part test is borderline, not as an override when the test clearly says "infer."
+
+**Typical range: 1–3 questions.** Most prompts need at most 3 clarifications. If you identify more than 3 load-bearing gaps, the prompt likely needs deeper exploration — use the `interview` skill to systematically explore the prompt, then proceed to Step 2.
 
 **Question format:**
 
@@ -64,9 +71,16 @@ Output two sections:
 
 1. **Improved Prompt** — the full improved text in a fenced code block, ready to copy and use.
 
-2. **Changes Applied** — a concise bulleted list (typically 3-10 items). Each item names the change, explains the reasoning, and cites the technique. Example:
+2. **Changes Applied** — a concise bulleted list (typically 3-10 items). Each item names the change, explains the reasoning, and cites the technique. When you inferred instead of asking, state the assumption here so the user can correct it. Examples:
    - **Added role setting**: "You are an expert Python developer" — establishing expertise in the first sentence focuses Claude's behavior and tone for the specific domain.
    - **Replaced negation with positive framing**: Changed "don't use markdown" to "write in flowing prose paragraphs" — Claude follows positive instructions more reliably than prohibitions, and this also conveys the desired style.
+   - **Assumed single-endpoint scope**: Structured improvements for a focused handler prompt — if this targets multiple endpoints, the generalized pattern section should be the primary output.
+
+### Step 4: Revision Checkpoint
+
+After presenting results, use AskUserQuestion to let the user approve or request changes. This always runs — it catches wrong assumptions, unexpected technique choices, and missing improvements.
+
+If the user requests changes, apply them and re-output the full improved prompt with an updated Changes Applied section.
 
 ---
 
