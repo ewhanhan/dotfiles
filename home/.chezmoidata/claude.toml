@@ -160,6 +160,10 @@ deny = ["Read(./.env*)"]
 matcher = "Write|Edit|MultiEdit"
 hooks = [{ type = "command", command = "bun ~/.claude/hooks/auto-format.ts" }]
 
+[[hooks.PreToolUse]]
+matcher = "Bash"
+hooks = [{ type = "command", command = "bash ~/.claude/hooks/approve-allowed-commands.sh" }]
+
 [[hooks.Notification]]
 hooks = [{ type = "command", command = "~/.local/bin/cc-notifier.sh" }]
 
