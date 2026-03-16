@@ -73,8 +73,16 @@ allow = [
   "Bash(rg *)",
 
   # === BASH: TEXT PROCESSING ===
+  "Bash(awk *)",
+  "Bash(basename *)",
   "Bash(cut *)",
+  "Bash(dirname *)",
+  "Bash(echo *)",
+  "Bash(head *)",
+  "Bash(printf *)",
+  "Bash(sed *)",
   "Bash(sort *)",
+  "Bash(tail *)",
   "Bash(tee *)",
   "Bash(tr *)",
   "Bash(uniq *)",
