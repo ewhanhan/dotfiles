@@ -6,7 +6,7 @@ zstyle ':fzf-tab:*' prefix ''                # disable prefix char; reduces visu
 zstyle ':fzf-tab:*' single-group color       # no prefix marker when single group
 
 # Navigation
-zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept --preview-window=down,50%,wrap
+zstyle ':fzf-tab:*' fzf-flags --bind=tab:accept --height=~70% --preview-window=down,50%,wrap
 zstyle ':fzf-tab:*' switch-group '<' '>' # navigate groups with < and >
 zstyle ':fzf-tab:*' fzf-bindings 'ctrl-/:change-preview-window(down,50%,wrap|right,50%,wrap|hidden|)'
 
