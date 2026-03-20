@@ -11,6 +11,11 @@ dotfiles repository using **chezmoi** for configuration management. Source files
 - `.tmpl` → Go template processing
 - `run_` → script runs on apply; `run_once_` → first time only; `run_onchange_` → on content change
 - `before_`/`after_` → execution order
+- `modify_` → non-destructive merge (existing target piped to stdin, script outputs merged result)
+
+## Template Variables
+
+Defined in `.chezmoi.toml.tmpl`, these drive conditional behavior throughout the repo.
 
 ## Repository Structure
 
@@ -45,7 +50,17 @@ dotfiles repository using **chezmoi** for configuration management. Source files
 5. `.p10k.zsh` - Powerlevel10k theme
 6. `.zshrc.local` - Machine-specific overrides (not tracked)
 
-**Data-Driven Packages:** Homebrew packages defined in `.chezmoidata/packages.toml`, consumed by templated install script. Supports conditional packages via `personal` flag.
+**Data Pipeline:** Data in `.chezmoidata/*.toml` → consumed by `.tmpl` templates → `chezmoi apply` → `run_onchange_after_*` scripts react to content changes:
+
+- `packages.toml` → `install-packages.sh.tmpl` (Homebrew)
+- `mise-tools.toml` → `install-mise-tools.sh.tmpl` (mise runtimes)
+- `claude.toml` → `update-claude-settings.sh.tmpl` (jq merge into `~/.claude/settings.json`)
+
+`run_onchange_` scripts embed `{{ include "file" | sha256sum }}` in a comment — chezmoi hashes the rendered script, so when the data file changes, the hash changes and chezmoi re-runs the script.
+
+**modify\_ Scripts:** For configs that shouldn't be fully replaced, `modify_` prefix pipes existing target content to stdin and outputs the merged result. Example: `btop/modify_btop.conf` uses `chezmoi:modify-template` to set specific keys (theme, vim_keys) without overwriting other user preferences.
+
+**External Repos:** Nvim config (`ewhanhan/nvim.git`) and TPM are managed as separate git repos via `.chezmoiexternal.toml.tmpl` — not stored in this repo.
 
 **Tool Management:** mise handles language runtimes; Homebrew handles CLI tools and system packages. mise config in `home/dot_config/mise/config.toml.tmpl`, tool definitions in `.chezmoidata/mise-tools.toml`.
 
@@ -58,10 +73,13 @@ chezmoi diff                  # Preview changes
 chezmoi add <file>            # Add file to chezmoi
 chezmoi re-add <file>         # Re-add modified file
 
-# Testing
-./tests/run_tests.bash              # Run all Bats tests
-./tests/run_tests.bash zsh/         # Run specific suite
+# Testing (default runs zsh/ + bin/, NOT integration/)
+./tests/run_tests.bash                # Run unit tests
+./tests/run_tests.bash --integration  # Run integration tests only
+./tests/run_tests.bash --all          # Run unit + integration tests
+./tests/run_tests.bash zsh/           # Run specific suite
 ./tests/run_tests.bash zsh/cpwd.bats  # Run single test file
+./tests/run_tests.bash -j 4           # Run with parallel jobs
 
 # Linting & Formatting
 shellcheck --shell=bash <script>    # Lint shell scripts
@@ -75,8 +93,11 @@ taplo fmt <toml-file>               # Format TOML
 Tests use Bats with helper utilities in `tests/test_helper/bats_helper.bash`:
 
 - `run_zsh_function <name> [args]` - Execute zsh function and capture output
+- `run_zsh '<code>'` - Run arbitrary zsh code
 - `setup_test_tmpdir` / `cleanup_test_tmpdir` - Isolated temp directories
 - `create_mock_script <name> <body>` - Shadow commands with mocks
+- `create_logging_mock <name> <exit_code> [stdout]` - Mock that logs calls
+- `get_mock_log <name>` - Retrieve mock invocation log
 - `save_path` / `restore_path` - PATH isolation
 
 Custom zsh functions in `home/dot_local/share/zsh/functions/` should have corresponding tests in `tests/zsh/`.
@@ -94,7 +115,7 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 - `$(command)` over backticks
 - Declare function-local variables with `local`
 
-**Sync Tags:** Cross-file dependencies use `# SYNC(<id>)` comments. Grep for the tag to find all coupled files (e.g., `grep -r "SYNC(theme)"`).
+**Sync Tags:** Cross-file dependencies use `# SYNC(<id>)` comments. Grep for the tag to find all coupled files (e.g., `grep -r "SYNC(theme)"`). Example: `SYNC(theme)` links ghostty config, btop modify script, tmux.conf, lazygit config, yazi theme, bat config, and git config (delta syntax-theme) — all must stay in sync when changing the color scheme.
 
 **Partial Staging:** No `git add -p`. For intra-file splits: `git diff file > /tmp/p.patch`, write selective patch (desired hunks only), `git apply --cached /tmp/p.patch`, commit. Working tree untouched.
 
@@ -110,3 +131,4 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 - This repo does not use git worktrees — chezmoi manages source-to-target mapping directly
 - `.chezmoiroot` sets `home/` as the source root — all chezmoi-managed files live under `home/`, not the repo root
 - Claude Code skills live in `home/dot_claude/skills/`
+- Two CLAUDE.md files: `.claude/CLAUDE.md` (this file — project-level guidance about this repo) vs. `home/dot_claude/CLAUDE.md` (deploys to `~/.claude/CLAUDE.md` — global Claude Code agent behavior). Don't confuse them.
