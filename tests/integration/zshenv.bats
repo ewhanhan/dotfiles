@@ -95,6 +95,27 @@ setup_file() {
   assert_equal "${value}" "${HOME}/.local/share/bun"
 }
 
+# bats test_tags=integration
+@test "zshenv: BUN_INSTALL_CACHE_DIR uses XDG_CACHE_HOME" {
+  local value
+  value="$(zsh_env_var BUN_INSTALL_CACHE_DIR)"
+  assert_equal "${value}" "${HOME}/.cache/bun"
+}
+
+# bats test_tags=integration
+@test "zshenv: BUN_INSTALL_GLOBAL_DIR uses BUN_INSTALL" {
+  local value
+  value="$(zsh_env_var BUN_INSTALL_GLOBAL_DIR)"
+  assert_equal "${value}" "${HOME}/.local/share/bun/install/global"
+}
+
+# bats test_tags=integration
+@test "zshenv: BUN_INSTALL_BIN uses BUN_INSTALL" {
+  local value
+  value="$(zsh_env_var BUN_INSTALL_BIN)"
+  assert_equal "${value}" "${HOME}/.local/share/bun/bin"
+}
+
 # === PNPM ===
 
 # bats test_tags=integration

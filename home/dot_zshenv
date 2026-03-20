@@ -18,6 +18,9 @@
 
   # === BUN ===
   export BUN_INSTALL="${XDG_DATA_HOME}/bun"
+  export BUN_INSTALL_CACHE_DIR="${XDG_CACHE_HOME}/bun"
+  export BUN_INSTALL_GLOBAL_DIR="${BUN_INSTALL}/install/global"
+  export BUN_INSTALL_BIN="${BUN_INSTALL}/bin"
 
   # === PNPM ===
   export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
