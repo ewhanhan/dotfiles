@@ -15,7 +15,7 @@ dotfiles repository using **chezmoi** for configuration management. Source files
 
 ## Template Variables
 
-Defined in `.chezmoi.toml.tmpl`, these drive conditional behavior throughout the repo.
+Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`). These variables drive conditional behavior in `.chezmoiignore.tmpl` and terminal-specific configs throughout the repo.
 
 ## Repository Structure
 
@@ -26,7 +26,7 @@ Defined in `.chezmoi.toml.tmpl`, these drive conditional behavior throughout the
 ├── tests/                    # Bats test suite
 └── home/                     # Chezmoi source root
     ├── .chezmoi.toml.tmpl    # Config with prompts (personal, email, terminal)
-    ├── .chezmoiexternal.toml # External repos (nvim)
+    ├── .chezmoiexternal.toml.tmpl # External repos (nvim, tpm)
     ├── .chezmoiignore.tmpl   # Conditional ignores by OS/terminal
     ├── .chezmoidata/         # Data files (packages.toml, mise-tools.toml, claude.toml)
     ├── .chezmoiscripts/      # Setup scripts (brew, macos defaults)
