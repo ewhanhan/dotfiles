@@ -64,6 +64,26 @@ Defined in `.chezmoi.toml.tmpl`, these drive conditional behavior throughout the
 
 **Tool Management:** mise handles language runtimes; Homebrew handles CLI tools and system packages. mise config in `home/dot_config/mise/config.toml.tmpl`, tool definitions in `.chezmoidata/mise-tools.toml`.
 
+## Script Creation
+
+Boilerplate templates live in @boilerplate/bash-boilerplate/. All new scripts should use the appropriate boilerplate:
+
+| If the script…                          | Use                | Repo example                     |
+| --------------------------------------- | ------------------ | -------------------------------- |
+| Is a simple utility (no option parsing) | `bash-simple`      | `executable_killport`            |
+| Needs option parsing, debug, or errors  | `bash-simple-plus` | `executable_wtadd`               |
+| Has subcommands                         | `bash-subcommands` | —                                |
+| Is an interactive shell function        | `functions.bash`   | `dot_local/share/zsh/functions/` |
+
+**Shebang**: Use `#!/bin/bash` for all scripts (per Google Shell Style Guide). The boilerplate uses `#!/usr/bin/env bash` — change it when copying. This ensures scripts run against the system bash for POSIX compatibility rather than silently depending on Homebrew's bash 5.x.
+
+**Workflow**: Copy the chosen boilerplate file to the target location with the correct name, then adapt it — strip verbose inline comments and ASCII art, keep the structural patterns (strict mode, `_main()`, `###` section headers), and fill in the actual logic.
+
+```bash
+shfmt -i 2 -ci -bn -w <script>
+shellcheck --shell=bash <script>
+```
+
 ## Development Commands
 
 ```bash
