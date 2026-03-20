@@ -22,6 +22,7 @@ Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`). These var
 ```
 ~/.local/share/chezmoi/
 ├── .chezmoiroot              # Points to home/ as source root
+├── boilerplate/              # Script boilerplate templates
 ├── notes/                    # Style guides and references
 ├── tests/                    # Bats test suite
 └── home/                     # Chezmoi source root
@@ -52,9 +53,9 @@ Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`). These var
 
 **Data Pipeline:** Data in `.chezmoidata/*.toml` → consumed by `.tmpl` templates → `chezmoi apply` → `run_onchange_after_*` scripts react to content changes:
 
-- `packages.toml` → `install-packages.sh.tmpl` (Homebrew)
-- `mise-tools.toml` → `install-mise-tools.sh.tmpl` (mise runtimes)
-- `claude.toml` → `update-claude-settings.sh.tmpl` (jq merge into `~/.claude/settings.json`)
+- `packages.toml` → `darwin/run_onchange_before_install-packages.sh.tmpl` (Homebrew)
+- `mise-tools.toml` → `run_onchange_after_install-mise-tools.sh.tmpl` (mise runtimes)
+- `claude.toml` → `run_onchange_after_update-claude-settings.sh.tmpl` (jq merge into `~/.claude/settings.json`)
 
 `run_onchange_` scripts embed `{{ include "file" | sha256sum }}` in a comment — chezmoi hashes the rendered script, so when the data file changes, the hash changes and chezmoi re-runs the script.
 
@@ -93,7 +94,7 @@ chezmoi diff                  # Preview changes
 chezmoi add <file>            # Add file to chezmoi
 chezmoi re-add <file>         # Re-add modified file
 
-# Testing (default runs zsh/ + bin/, NOT integration/)
+# Testing (default runs zsh/, NOT integration/)
 ./tests/run_tests.bash                # Run unit tests
 ./tests/run_tests.bash --integration  # Run integration tests only
 ./tests/run_tests.bash --all          # Run unit + integration tests
