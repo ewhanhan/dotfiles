@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # Claude Code notification hook - display system notifications for hook events
 
 set -euo pipefail

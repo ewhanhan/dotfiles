@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 # === approve-allowed-commands ===
 #
 # PreToolUse hook: auto-approve Bash commands with shell operators (escaped

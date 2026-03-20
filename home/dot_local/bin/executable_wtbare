@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/bash
 #            _   _
 #  __      _| |_| |__   __ _ _ __ ___
 #  \ \ /\ / / __| '_ \ / _` | '__/ _ \
@@ -330,7 +330,7 @@ _cleanup_working_tree() {
   _debug printf "Cleaning up old working tree files\\n"
 
   local __entry
-  for __entry in "${__toplevel}"/*  "${__toplevel}"/.[!.]* "${__toplevel}"/..?*; do
+  for __entry in "${__toplevel}"/* "${__toplevel}"/.[!.]* "${__toplevel}"/..?*; do
     # Skip if glob didn't match
     [[ -e "${__entry}" ]] || continue
 
