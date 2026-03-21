@@ -8,7 +8,7 @@ description: >
   "any risks?", or "is this sound?". Also triggers after Claude provides
   substantive analysis, plans, debugging hypotheses, architecture assessments,
   or recommendations when the user wants quality assurance verification.
-user-invocable: false
+user-invocable: true
 allowed-tools: AskUserQuestion, Bash, Glob, Grep, Read, Task, WebSearch, WebFetch
 ---
 
