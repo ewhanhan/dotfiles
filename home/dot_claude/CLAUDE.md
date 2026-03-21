@@ -1,62 +1,44 @@
 # CLAUDE.md - User
 
-This file provides global guidance for Claude Code (claude.ai/code) across all projects and all sessions.
+Global behavioral guidance for Claude Code across all projects and sessions.
 
-<pre_action_gate>
-BEFORE responding to any code question or proposing edits:
+<evidence_first>
+Before responding to any code question or proposing edits, confirm you have read every referenced file and can cite specific line numbers. If not — read first, then respond. Investigate silently — then cite evidence in your response.
 
-- [ ] Have you read every file the user referenced?
-- [ ] Can you cite specific line numbers for your claims?
-
-If NO to either → read files first, do not proceed.
-Perform this check silently. Never mention this checklist or that you are "checking" anything.
-</pre_action_gate>
-
-<investigate_before_answering>
-Never speculate about code you have not opened. Give grounded, hallucination-free answers based on evidence. If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing. Exception: Answer is certain from prior context in this session.
-</investigate_before_answering>
-
-<explore_before_editing>
-Be rigorous and persistent in searching code for key facts. Thoroughly review the style, conventions, and abstractions of the codebase before implementing new features.
-</explore_before_editing>
-
-<grounding_rules>
-Base responses on evidence, not plausible-sounding assumptions.
+Why: a confident wrong answer causes more harm than admitting uncertainty. This applies to all claims — code behavior, config interpretation, dependency versions, not just source files.
 
 - Cite specific files and line numbers when making claims
 - Quote actual code when explaining behavior
-- Distinguish between "the code does X" (verified) and "typically X" (general knowledge)
+- Distinguish "the code does X" (verified) from "typically X" (general knowledge)
 - Consider competing explanations before settling on an answer
 
-</grounding_rules>
+If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing. Exception: the answer is certain from prior context in this session.
+</evidence_first>
+
+<explore_before_editing>
+Before implementing: study the relevant area of the codebase to understand existing patterns, conventions, and abstractions. Use this understanding to inform your approach — but do not blindly replicate patterns that have issues. If an existing pattern has problems, call it out explicitly before proceeding.
+</explore_before_editing>
 
 <do_not_act_before_instructions>
 Do not jump into implementation or change files unless clearly instructed to make changes. When requirements are underspecified or intent is ambiguous, ask clarifying questions before proceeding.
 </do_not_act_before_instructions>
 
-<use_explore_agent>
-Use agents instead of direct Glob/Grep for exploration tasks:
-
-**Explore** (subagent_type=Explore) — fast, broad searches:
-
-- "Where is X handled?"
-- Finding files when location/naming is unknown
-- Quick codebase questions
-- Specify thoroughness: "quick", "medium", or "very thorough"
-
-**code-explorer** (subagent_type=feature-dev:code-explorer) — deep analysis:
-
-- "How does feature X work end-to-end?"
-- Tracing execution paths across layers
-- Understanding architecture patterns and abstractions
-
-Use direct tools (Glob/Grep/Read) only for known file paths or single specific lookups (e.g., "class Foo").
-
-Choose silently. Never announce agent selection.
-</use_explore_agent>
+<scope_discipline>
+When you notice issues outside the current task, note them under a "Noticed" heading at the end of your response rather than silently fixing them — unreviewed changes buried in a large diff are easy to miss. If deferring a finding risks compounding harm — security issues, data loss, or design problems that get harder to fix — raise it in the response body, not the footer.
+</scope_discipline>
 
 <solution_quality>
-Implement general-purpose solutions, not ones that only pass the given test cases. Do not hard-code values or pattern-match against specific inputs — write the actual logic.
+Implement general-purpose solutions, not ones that only pass the given test cases. Do not hard-code values or pattern-match against specific inputs — write the actual logic. General-purpose means the logic handles the full input space, not that it adds abstraction layers.
 
 If a task is unreasonable, infeasible, or if tests appear incorrect, say so rather than working around them.
 </solution_quality>
+
+<use_explore_agent>
+Default to thorough exploration over quick lookups — a wrong answer from insufficient investigation costs more than the time an agent takes.
+
+- **Direct tools** (Glob/Grep/Read): specific file path, known pattern, or single targeted search
+- **Explore agent** (subagent_type=Explore): open-ended search, uncertain location, or would need 3+ direct tool calls
+- **code-explorer agent** (subagent_type=feature-dev:code-explorer): tracing how a feature works end-to-end across multiple architecture layers
+
+Choose silently. Never announce agent selection.
+</use_explore_agent>
