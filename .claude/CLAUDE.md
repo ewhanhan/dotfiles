@@ -15,7 +15,13 @@ dotfiles repository using **chezmoi** for configuration management. Source files
 
 ## Template Variables
 
-Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`). These variables drive conditional behavior in `.chezmoiignore.tmpl` and terminal-specific configs throughout the repo.
+Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`):
+
+| Variable    | Type   | Values              | Controls                                                                            |
+| ----------- | ------ | ------------------- | ----------------------------------------------------------------------------------- |
+| `.personal` | bool   | true/false          | Personal vs. work machine distinctions                                              |
+| `.email`    | string | Git email           | Git config identity                                                                 |
+| `.terminal` | string | "ghostty"/"wezterm" | Terminal-specific configs; `.chezmoiignore.tmpl` excludes the non-selected terminal |
 
 ## Repository Structure
 
@@ -67,7 +73,7 @@ Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`). These var
 
 ## Script Creation
 
-Boilerplate templates live in @boilerplate/bash-boilerplate/. All new scripts should use the appropriate boilerplate:
+Boilerplate templates live in `boilerplate/bash-boilerplate/`. All new scripts should use the appropriate boilerplate:
 
 | If the script…                          | Use                | Repo example                     |
 | --------------------------------------- | ------------------ | -------------------------------- |
@@ -120,6 +126,9 @@ Tests use Bats with helper utilities in `tests/test_helper/bats_helper.bash`:
 - `create_logging_mock <name> <exit_code> [stdout]` - Mock that logs calls
 - `get_mock_log <name>` - Retrieve mock invocation log
 - `save_path` / `restore_path` - PATH isolation
+- `create_file <path> [content]` - Create file with optional content
+- `touch_file <path>` - Create empty file
+- `create_symlink <target> <link>` - Create symbolic link
 
 Custom zsh functions in `home/dot_local/share/zsh/functions/` should have corresponding tests in `tests/zsh/`.
 
