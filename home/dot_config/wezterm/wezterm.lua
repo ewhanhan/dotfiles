@@ -23,6 +23,7 @@ local MOD = is_macos and 'CMD' or 'SUPER'
 
 -- === CONFIGURATION CONSTANTS ===
 
+-- SYNC(theme) — keep in sync with terminal theme
 local THEME = 'GruvboxDark'
 local MAX_FPS = 120
 local SCROLLBACK_LINES = 100000
@@ -67,10 +68,10 @@ end
 
 -- Window padding
 config.window_padding = {
-  left = 12,
-  right = 12,
-  top = 12,
-  bottom = 12,
+  left = 24,
+  right = 24,
+  top = 24,
+  bottom = 24,
 }
 
 -- Hide WezTerm's tab bar entirely (tmux provides the status bar)
@@ -98,13 +99,6 @@ config.adjust_window_size_when_changing_font_size = false
 -- Platform-adaptive shortcuts: CMD on macOS, SUPER on Linux/Windows
 
 config.keys = {
-  -- MOD+N creates new tmux session (prefix + S)
-  {
-    key = 'n',
-    mods = MOD,
-    action = act.SendString(TMUX_PREFIX .. 'S'),
-  },
-
   -- MOD+W closes current tmux pane (prefix + x)
   {
     key = 'w',
@@ -117,6 +111,27 @@ config.keys = {
     key = 't',
     mods = MOD,
     action = act.SendString(TMUX_PREFIX .. 'c'),
+  },
+
+  -- MOD+D splits right (prefix + |)
+  {
+    key = 'd',
+    mods = MOD,
+    action = act.SendString(TMUX_PREFIX .. '|'),
+  },
+
+  -- MOD+Shift+D splits down (prefix + -)
+  {
+    key = 'd',
+    mods = MOD .. '|SHIFT',
+    action = act.SendString(TMUX_PREFIX .. '-'),
+  },
+
+  -- MOD+F triggers tmux copy-mode search (prefix + /)
+  {
+    key = 'f',
+    mods = MOD,
+    action = act.SendString(TMUX_PREFIX .. '/'),
   },
 
   -- MOD+Enter for fullscreen toggle
