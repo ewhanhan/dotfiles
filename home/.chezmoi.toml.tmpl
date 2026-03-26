@@ -1,5 +1,5 @@
 {{- $personal := promptBoolOnce . "personal" "Is this a personal machine" -}}
-{{- $email := promptStringOnce . "email" "Git email address" -}}
+{{- $email := promptStringOnce . "email" "Git email address" "40779221+ewhanhan@users.noreply.github.com" -}}
 {{- $terminal := promptChoiceOnce . "terminal" "Terminal emulator" (list "ghostty" "wezterm") -}}
 
 [data]
