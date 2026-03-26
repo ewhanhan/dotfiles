@@ -1,24 +1,23 @@
 # === MACOS SPECIFIC SETTINGS ===
 
 macos-option-as-alt = true
+
+# Transparency
+background-blur = true
+background-opacity = 0.9
+background-opacity-cells = true
+
+# === QUICK TERMINAL ===
+# Drop-down terminal toggled with a global hotkey (works from any app)
+# Requires: macOS Privacy → Accessibility permissions for Ghostty
+
+quick-terminal-position = center
+quick-terminal-animation-duration = 0
+quick-terminal-autohide = true
+
+keybind = global:ctrl+grave_accent=toggle_quick_terminal
+
 macos-titlebar-style = hidden
 mouse-hide-while-typing = true
 quit-after-last-window-closed = true
 
-# === MACOS KEYBINDINGS ===
-# CMD+1-9 switches to tmux window N (like browser tabs)
-# Using physical key (digit_N) to properly override Ghostty defaults
-# Sends tmux prefix (Ctrl-a) + window number
-keybind = command+digit_1=text:\x01\x31
-keybind = command+digit_2=text:\x01\x32
-keybind = command+digit_3=text:\x01\x33
-keybind = command+digit_4=text:\x01\x34
-keybind = command+digit_5=text:\x01\x35
-keybind = command+digit_6=text:\x01\x36
-keybind = command+digit_7=text:\x01\x37
-keybind = command+digit_8=text:\x01\x38
-keybind = command+digit_9=text:\x01\x39
-
-# CMD+D splits right, CMD+Shift+D splits down (mirrors tmux prefix+| and prefix+-)
-keybind = command+d=text:\x01\x7c
-keybind = command+shift+d=text:\x01\x2d
