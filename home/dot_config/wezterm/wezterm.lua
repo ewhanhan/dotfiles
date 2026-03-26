@@ -31,40 +31,15 @@ local TMUX_PREFIX = '\x01' -- Ctrl-a
 local FONT_NAME = 'JetBrains Mono'
 local FONT_SIZE = 14
 
--- === TMUX AUTO-START ===
--- Automatically attach to existing tmux session or create a new one.
--- This ensures every WezTerm window is inside tmux.
-
-config.default_prog = {
-  '/bin/zsh',
-  '-l',
-  '-c',
-  'tmux attach || tmux new-session -A -s "home (~)"',
-}
-
--- === PERFORMANCE SETTINGS ===
-
-config.max_fps = MAX_FPS
-config.animation_fps = MAX_FPS
-config.scrollback_lines = SCROLLBACK_LINES
-config.front_end = 'WebGpu'
-config.webgpu_power_preference = 'HighPerformance'
-
--- === SHELL INTEGRATION ===
-
-config.term = 'wezterm'
-
 -- === APPEARANCE & THEMING ===
 
 -- Color scheme (coordinated with tmux and Neovim)
 config.color_scheme = THEME
 
--- Window appearance
+-- Window chrome (tmux provides the status bar)
 config.window_decorations = 'RESIZE'
-config.window_close_confirmation = 'NeverPrompt'
-if is_macos then
-  config.native_macos_fullscreen_mode = false
-end
+config.enable_tab_bar = false
+config.enable_scroll_bar = false
 
 -- Window padding
 config.window_padding = {
@@ -73,13 +48,6 @@ config.window_padding = {
   top = 24,
   bottom = 24,
 }
-
--- Hide WezTerm's tab bar entirely (tmux provides the status bar)
-config.enable_tab_bar = false
-config.enable_scroll_bar = false
-
--- Bell configuration
-config.audible_bell = 'Disabled'
 
 -- === FONT CONFIGURATION ===
 
@@ -92,8 +60,37 @@ config.window_frame = {
   font_size = FONT_SIZE,
 }
 
+-- === SHELL & TMUX AUTO-START ===
+-- Automatically attach to existing tmux session or create a new one.
+-- This ensures every WezTerm window is inside tmux.
+
+config.term = 'wezterm'
+config.default_prog = {
+  '/bin/zsh',
+  '-l',
+  '-c',
+  'tmux attach || tmux new-session -A -s "home (~)"',
+}
+
+-- === BEHAVIOR SETTINGS ===
+
+config.window_close_confirmation = 'NeverPrompt'
+config.audible_bell = 'Disabled'
+
 -- Don't adjust window size because of tiling window manager
 config.adjust_window_size_when_changing_font_size = false
+
+if is_macos then
+  config.native_macos_fullscreen_mode = false
+end
+
+-- === PERFORMANCE SETTINGS ===
+
+config.max_fps = MAX_FPS
+config.animation_fps = MAX_FPS
+config.scrollback_lines = SCROLLBACK_LINES
+config.front_end = 'WebGpu'
+config.webgpu_power_preference = 'HighPerformance'
 
 -- === KEYBINDINGS ===
 -- Platform-adaptive shortcuts: CMD on macOS, SUPER on Linux/Windows
@@ -164,13 +161,6 @@ config.keys = {
     key = '0',
     mods = MOD,
     action = act.ResetFontSize,
-  },
-
-  -- MOD+K clears scrollback (useful before entering tmux copy-mode)
-  {
-    key = 'k',
-    mods = MOD,
-    action = act.ClearScrollback 'ScrollbackAndViewport',
   },
 }
 
