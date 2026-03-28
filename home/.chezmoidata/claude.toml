@@ -89,8 +89,14 @@ allow = [
   "Bash(xargs *)",
 
   # === BASH: SYSTEM INFO ===
+  "Bash(bash *)",
+  "Bash(command *)",
   "Bash(date *)",
   "Bash(env *)",
+  "Bash(lsappinfo *)",
+  "Bash(open *)",
+  "Bash(osascript *)",
+  "Bash(source *)",
   "Bash(uname *)",
   "Bash(which *)",
 
@@ -99,6 +105,7 @@ allow = [
   "Bash(git *)",
 
   # === BASH: LANGUAGES & PACKAGE MANAGERS ===
+  "Bash(brew *)",
   "Bash(bun *)",
   "Bash(go *)",
   "Bash(node *)",
@@ -135,8 +142,19 @@ allow = [
   "Bash(az *)",
 
   # === BASH: TOOLS ===
+  "Bash(aerospace *)",
+  "Bash(bats *)",
   "Bash(chezmoi *)",
+  "Bash(curl *)",
+  "Bash(ghostty *)",
   "Bash(jq *)",
+  "Bash(mise *)",
+  "Bash(nvim *)",
+  "Bash(op *)",
+  "Bash(tmux *)",
+  "Bash(xxd *)",
+  "Bash(ya *)",
+  "Bash(yazi *)",
   "Bash(yq *)",
 
   # === FILE OPERATIONS ===
@@ -158,7 +176,14 @@ allow = [
   "WebFetch(domain:raw.githubusercontent.com)",
   "WebFetch(domain:stackoverflow.com)",
   "WebFetch(domain:wezterm.org)",
+  "WebFetch(domain:www.chezmoi.io)",
   "WebFetch(domain:www.lazyvim.org)",
+  "WebFetch(domain:ghostty.org)",
+  "WebFetch(domain:mise.jdx.dev)",
+  "WebFetch(domain:nikitabobko.github.io)",
+  "WebFetch(domain:wezfurlong.org)",
+  "WebFetch(domain:yazi-rs.github.io)",
+  "WebFetch(domain:zsh.sourceforge.io)",
 ]
 deny = ["Read(./.env*)"]
 
@@ -170,7 +195,9 @@ hooks = [{ type = "command", command = "bun ~/.claude/hooks/auto-format.ts" }]
 
 [[hooks.PreToolUse]]
 matcher = "Bash"
-hooks = [{ type = "command", command = "bash ~/.claude/hooks/approve-allowed-commands.sh" }]
+hooks = [
+  { type = "command", command = "bash ~/.claude/hooks/approve-allowed-commands.sh" },
+]
 
 [[hooks.Notification]]
 hooks = [{ type = "command", command = "~/.local/bin/cc-notifier.sh" }]
