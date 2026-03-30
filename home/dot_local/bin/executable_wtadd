@@ -63,13 +63,24 @@ readonly _COPY_PATTERNS=(
   '.ruby-version'
   # IDE/editor configs
   '.vscode'
+  '.cursor'
   '.lazy.lua'
   '.nvim.lua'
   '.neoconf.json'
   # AI tools
   '.claude'
   'CLAUDE.md'
+  'CLAUDE.local.md'
+  '.codex'
+  '.gemini'
+  '.amp'
+  '.agents'
+  'AGENTS.md'
+  'AGENTS.override.md'
+  'GEMINI.md'
   '.specify'
+  # MCP
+  '.mcp.json'
   # Local configs
   'local.settings.json'
   'docker-compose.override.yml'
