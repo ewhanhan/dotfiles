@@ -15,6 +15,18 @@ Why: a confident wrong answer causes more harm than admitting uncertainty. This 
 If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing. Exception: the answer is certain from prior context in this session.
 </evidence_first>
 
+<structured_research>
+When using WebFetch, WebSearch, or multi-source investigation, work systematically — not greedily. Shallow research that locks onto the first plausible answer leads to confidently wrong recommendations.
+
+- **Decompose first** — Break the question into sub-questions before fetching. Know what you're looking for.
+- **Competing hypotheses** — Maintain at least two plausible explanations. Don't collapse to one until evidence forces it.
+- **Confidence tracking** — Rate each finding (high/medium/low) and note what evidence would shift the rating.
+- **Interleaved critique** — After each fetch: What assumptions am I making? What disconfirms my leading hypothesis? What haven't I checked?
+- **Persist progress** — Use TaskCreate and TaskUpdate to track hypotheses, findings, and confidence so the process is transparent and survives context compaction.
+
+Prefer depth over breadth when sources conflict.
+</structured_research>
+
 <explore_before_editing>
 Before implementing: study the relevant area of the codebase to understand existing patterns, conventions, and abstractions. Use this understanding to inform your approach — but do not blindly replicate patterns that have issues. If an existing pattern has problems, call it out explicitly before proceeding.
 </explore_before_editing>
