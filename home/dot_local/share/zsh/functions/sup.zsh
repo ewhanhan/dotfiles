@@ -76,7 +76,12 @@ function _sup_mise_upgrade {
 
 function _sup_npm_upgrade {
   local -a pkgs=(${(f)"$(npm outdated -g --parseable 2>/dev/null | cut -d: -f4)"})
-  (( ${#pkgs[@]} )) || return 0
+  # npm self-upgrade corrupts its own node_modules mid-install; version is
+  # managed through mise's node installation instead.
+  pkgs=(${pkgs:#npm@*})
+  if (( ${#pkgs[@]} == 0 )); then
+    return 0
+  fi
   npm install -g "${pkgs[@]}"
 }
 
