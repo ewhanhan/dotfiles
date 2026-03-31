@@ -9,7 +9,7 @@ description: >
   surface hidden assumptions, unexamined tradeoffs, or underspecified details.
   Also triggers when the user provides a document or spec and wants it enriched
   through questioning, even if they don't explicitly say "interview".
-user-invocable: false
+user-invocable: true
 allowed-tools: AskUserQuestion, Read, Write, Glob, Grep, WebSearch, WebFetch
 ---
 
