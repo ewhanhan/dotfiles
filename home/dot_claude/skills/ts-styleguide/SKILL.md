@@ -11,7 +11,6 @@ description: >
   codebase. Also triggers when writing or reviewing code in a TypeScript or
   React + TypeScript project, even if TypeScript conventions aren't explicitly
   mentioned.
-version: 1.1.0
 ---
 
 # TypeScript Style Guide
