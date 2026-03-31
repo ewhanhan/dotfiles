@@ -49,7 +49,7 @@ formulae = [
   "watchexec",
   "yazi",
 ]
-casks = ["1password-cli", "claude-code", "devtunnel"]
+casks = ["1password-cli", "claude-code@latest", "devtunnel"]
 
 [devtools.cpp]
 formulae = ["cmake"]
