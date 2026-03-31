@@ -51,8 +51,12 @@ function _sup_step {
 function _sup_run {
   emulate -L zsh
   local tool=$1 label=$2; shift 2
-  is-callable "${tool}" || return 0
-  _sup_step "${label}" "$@" || _sup_had_failures=1
+  if ! is-callable "${tool}"; then
+    return 0
+  fi
+  if ! _sup_step "${label}" "$@"; then
+    _sup_had_failures=1
+  fi
 }
 
 function _sup_brew_upgrade {
@@ -69,7 +73,9 @@ function _sup_brew_cask_cleanup {
 function _sup_mise_upgrade {
   mise upgrade --yes
   local rc=$?
-  (( rc == 0 )) && mise prune --yes
+  if (( rc == 0 )); then
+    mise prune --yes
+  fi
   mise reshim
   return ${rc}
 }
@@ -143,7 +149,9 @@ function sup {
   # Tmux plugins require both the binary and the TPM update script.
   local tpm="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins"
   if is-callable tmux && [[ -x "${tpm}" ]]; then
-    _sup_step "Tmux plugins" "${tpm}" all || _sup_had_failures=1
+    if ! _sup_step "Tmux plugins" "${tpm}" all; then
+      _sup_had_failures=1
+    fi
   fi
 
   _sup_run nvim "Neovim" _sup_nvim_update
