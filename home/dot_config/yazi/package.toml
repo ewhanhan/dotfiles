@@ -18,6 +18,11 @@ use = "yazi-rs/plugins:no-status"
 rev = "e84f4fe"
 hash = "3e023d31f29201efdac2a6ae35fedb78"
 
+[[plugin.deps]]
+use = "yazi-rs/plugins:chmod"
+rev = "e84f4fe"
+hash = "f0c8c378184d5f8abd1b095a443d336d"
+
 [[flavor.deps]]
 use = "bennyyip/gruvbox-dark"
 rev = "619fdc5"
