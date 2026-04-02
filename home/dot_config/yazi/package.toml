@@ -23,6 +23,11 @@ use = "yazi-rs/plugins:chmod"
 rev = "e84f4fe"
 hash = "f0c8c378184d5f8abd1b095a443d336d"
 
+[[plugin.deps]]
+use = "yazi-rs/plugins:smart-paste"
+rev = "e84f4fe"
+hash = "3f8d49413bc8691b4c652eb417a20178"
+
 [[flavor.deps]]
 use = "bennyyip/gruvbox-dark"
 rev = "619fdc5"
