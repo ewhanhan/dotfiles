@@ -28,6 +28,11 @@ use = "yazi-rs/plugins:smart-paste"
 rev = "e84f4fe"
 hash = "3f8d49413bc8691b4c652eb417a20178"
 
+[[plugin.deps]]
+use = "KKV9/compress"
+rev = "46a6b9f"
+hash = "771af2becc575a3f43d0542de823969d"
+
 [[flavor.deps]]
 use = "bennyyip/gruvbox-dark"
 rev = "619fdc5"
