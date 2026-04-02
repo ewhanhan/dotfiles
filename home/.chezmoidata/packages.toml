@@ -130,10 +130,6 @@ casks = [
 ]
 
 [[darwin.personal.mas]]
-name = "DaVinci Resolve"
-id = 571213070
-
-[[darwin.personal.mas]]
 name = "Refined GitHub"
 id = 1519867270
 
