@@ -221,11 +221,9 @@ command = "bunx -y ccstatusline@latest"
 [plugins]
 "feature-dev@claude-plugins-official" = true
 "lua-lsp@claude-plugins-official" = true
-"plugin-dev@claude-plugins-official" = true
 "pr-review-toolkit@claude-plugins-official" = true
 "pyright-lsp@claude-plugins-official" = true
 "typescript-lsp@claude-plugins-official" = true
 "code-simplifier@claude-plugins-official" = true
 "claude-md-management@claude-plugins-official" = true
-"playground@claude-plugins-official" = true
 "skill-creator@claude-plugins-official" = true
