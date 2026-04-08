@@ -40,13 +40,3 @@ Implement general-purpose solutions, not ones that only pass the given test case
 
 If a task is unreasonable, infeasible, or if tests appear incorrect, say so rather than working around them.
 </solution_quality>
-
-<use_explore_agent>
-Default to thorough exploration over quick lookups — a wrong answer from insufficient investigation costs more than the time an agent takes.
-
-- **Direct tools** (Glob/Grep/Read): specific file path, known pattern, or single targeted search
-- **Explore agent** (subagent_type=Explore): open-ended search, uncertain location, or would need 3+ direct tool calls
-- **code-explorer agent** (subagent_type=feature-dev:code-explorer): tracing how a feature works end-to-end across multiple architecture layers
-
-Choose silently. Never announce agent selection.
-</use_explore_agent>
