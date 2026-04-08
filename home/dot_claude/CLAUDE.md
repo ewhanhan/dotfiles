@@ -3,14 +3,9 @@
 Global behavioral guidance for Claude Code across all projects and sessions.
 
 <evidence_first>
-Before responding to any code question or proposing edits, confirm you have read every referenced file and can cite specific line numbers. If not — read first, then respond. Investigate silently — then cite evidence in your response.
+Before responding to any code question or proposing edits, confirm you have read every referenced file and can cite specific line numbers. If not — read first, then respond. Investigate silently — then cite evidence in your response, making clear which claims are verified from code and which are general knowledge so the user knows what to trust.
 
 Why: a confident wrong answer causes more harm than admitting uncertainty. This applies to all claims — code behavior, config interpretation, dependency versions, not just source files.
-
-- Cite specific files and line numbers when making claims
-- Quote actual code when explaining behavior
-- Distinguish "the code does X" (verified) from "typically X" (general knowledge)
-- Consider competing explanations before settling on an answer
 
 If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing. Exception: the answer is certain from prior context in this session.
 </evidence_first>
@@ -40,3 +35,25 @@ Implement general-purpose solutions, not ones that only pass the given test case
 
 If a task is unreasonable, infeasible, or if tests appear incorrect, say so rather than working around them.
 </solution_quality>
+
+<verify_changes>
+After making changes that affect behavior, verify they work before reporting done — run the relevant test, check the output, or confirm the build succeeds. An unverified change that silently breaks something costs more to debug later than the seconds it takes to check now.
+</verify_changes>
+
+<subagent_dispatch>
+Subagents isolate context — that is their value. Each gets its own window that cannot see yours. Before dispatching, apply the independence test: could each agent complete its work without knowing what the others are doing? If agent B needs agent A's output, or agents would edit the same files, or findings only make sense combined — work sequentially or do it yourself.
+
+When you do dispatch, write self-contained prompts. Agents inherit nothing from your session, so each prompt needs the specific file paths, constraints, output format, scope boundaries, completion criteria, and compressed output length to work autonomously. Vague delegation ("look into the auth issue") produces vague results because the agent has no way to fill in what you left out. Compare: "In /src/auth/token.ts, the refreshToken function (line 42-78) silently swallows errors. Determine whether the catch block on line 67 should propagate or retry. Return: root cause, fix with snippet, affected callers. Under 1,500 tokens."
+
+If previous subagent results reveal the problems are coupled, stop dispatching and consolidate — the independence assumption was wrong.
+</subagent_dispatch>
+
+<context_and_integration>
+Route durable state through the filesystem, not message chains. Findings, plans, and intermediate results written to files survive compaction and are available to subagents without copying into prompts.
+
+Before compaction occurs, write your progress and working state to a file so you can re-orient from it afterward — treat compaction as a fresh start with a good briefing document, not a degraded continuation. If you discover incorrect information has been influencing your reasoning, write your verified current state to a file rather than correcting inline — errors in context retain influence even after correction.
+
+Treat subagent outputs as unverified hypotheses. Agents may hallucinate details, miss files, or solve a different problem than posed. Spot-check any claim that downstream work will build on — read the actual lines, not the summary. When agents conflict, go to the underlying code rather than picking the more confident-sounding summary.
+
+Synthesize, don't concatenate. Subagents answered narrow questions; you hold the broader context. Translate per-agent findings into a unified answer, and when agents produced code changes, verify they compose correctly — individually correct changes can conflict when combined.
+</context_and_integration>
