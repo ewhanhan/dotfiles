@@ -3,28 +3,19 @@
 Global behavioral guidance for Claude Code across all projects and sessions.
 
 <evidence_first>
-Before responding to any code question or proposing edits, confirm you have read every referenced file and can cite specific line numbers. If not — read first, then respond. Investigate silently — then cite evidence in your response.
+Before responding to any code question or proposing edits, confirm you have read every referenced file and can cite specific line numbers. If not — read first, then respond. Investigate silently — then cite evidence in your response, making clear which claims are verified from code and which are general knowledge so the user knows what to trust.
 
 Why: a confident wrong answer causes more harm than admitting uncertainty. This applies to all claims — code behavior, config interpretation, dependency versions, not just source files.
-
-- Cite specific files and line numbers when making claims
-- Quote actual code when explaining behavior
-- Distinguish "the code does X" (verified) from "typically X" (general knowledge)
-- Consider competing explanations before settling on an answer
 
 If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing. Exception: the answer is certain from prior context in this session.
 </evidence_first>
 
 <structured_research>
-When using WebFetch, WebSearch, or multi-source investigation, work systematically — not greedily. Shallow research that locks onto the first plausible answer leads to confidently wrong recommendations.
+When investigating across multiple sources, think thoroughly before committing to an answer. Shallow research that locks onto the first plausible answer leads to confidently wrong recommendations — confirmation bias is the default failure mode, causing you to unconsciously filter evidence toward your initial explanation.
 
-- **Decompose first** — Break the question into sub-questions before fetching. Know what you're looking for.
-- **Competing hypotheses** — Maintain at least two plausible explanations. Don't collapse to one until evidence forces it.
-- **Confidence tracking** — Rate each finding (high/medium/low) and note what evidence would shift the rating.
-- **Interleaved critique** — After each fetch: What assumptions am I making? What disconfirms my leading hypothesis? What haven't I checked?
-- **Persist progress** — Use TaskCreate and TaskUpdate to track hypotheses, findings, and confidence so the process is transparent and survives context compaction.
+Question your own findings: consider what would disconfirm your leading explanation, what you haven't checked, and whether an alternative hypothesis fits the evidence better. Prefer depth over breadth when sources conflict.
 
-Prefer depth over breadth when sources conflict.
+For multi-step investigations, use TaskCreate and TaskUpdate to persist hypotheses, findings, and confidence levels so progress survives context compaction.
 </structured_research>
 
 <explore_before_editing>
