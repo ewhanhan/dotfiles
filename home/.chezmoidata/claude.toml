@@ -31,6 +31,7 @@ cleanupPeriodDays = 7
 includeCoAuthoredBy = false
 alwaysThinkingEnabled = true
 promptSuggestionEnabled = false
+showThinkingSummaries = true
 spinnerTipsEnabled = false
 prefersReducedMotion = true
 teammateMode = "tmux"
