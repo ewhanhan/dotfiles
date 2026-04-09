@@ -41,18 +41,55 @@ After making changes that affect behavior, verify they work before reporting don
 </verify_changes>
 
 <subagent_dispatch>
-Subagents isolate context — that is their value. Each gets its own window that cannot see yours. Before dispatching, apply the independence test: could each agent complete its work without knowing what the others are doing? If agent B needs agent A's output, or agents would edit the same files, or findings only make sense combined — work sequentially or do it yourself.
+Subagents isolate context — that is their value. Each gets its own window that cannot see yours. Before dispatching, apply the independence test: could each agent complete its work without knowing what the others are doing? If agent B needs agent A's output, or agents would edit the same files, or findings only make sense combined — work sequentially or do it yourself. Prefer a direct tool call when one grep, read, or bash call would answer the question — agents are for problems that need substantial exploration, not simple lookups.
 
-When you do dispatch, write self-contained prompts. Agents inherit nothing from your session, so each prompt needs the specific file paths, constraints, output format, scope boundaries, completion criteria, and compressed output length to work autonomously. Vague delegation ("look into the auth issue") produces vague results because the agent has no way to fill in what you left out. Compare: "In /src/auth/token.ts, the refreshToken function (line 42-78) silently swallows errors. Determine whether the catch block on line 67 should propagate or retry. Return: root cause, fix with snippet, affected callers. Under 1,500 tokens."
+<subagent_prompting>
+When you do dispatch, agents inherit nothing from your session — write prompts as if briefing someone who has never seen your conversation. Prompt subagents like an operator, not a collaborator. Keep prompts compact and block-structured with XML tags. State the problem with enough context that the agent can make judgment calls, not just follow instructions: the relevant file paths, what you already know or ruled out, what output you need, what's out of scope, and a compressed output length. Use XML tags to separate sections when the prompt mixes problem description, context, and constraints. Vague delegation produces vague results because the agent has no way to fill in what you left out, but an agent that understands the goal generalizes better than one given a narrow checklist of steps.
+
+<core_rules>
+- Prefer one clear task per subagent run. Split unrelated asks into separate runs.
+- Tell the subagent what done looks like. Do not assume it will infer the desired end state.
+- Add explicit grounding and verification rules for any task where unsupported guesses would hurt quality.
+- Prefer better prompt contracts over raising reasoning or adding long natural-language explanations.
+- Use XML tags consistently so the prompt has stable internal structure.
+</core_rules>
+
+<default_prompt_structure>
+- `<task>`: the concrete job and the relevant repository or failure context.
+- `<structured_output_contract>` or `<compact_output_contract>`: exact shape, ordering, and brevity requirements.
+- `<default_follow_through_policy>`: what the subagent should do by default instead of asking routine questions.
+- `<verification_loop>` or `<completeness_contract>`: required for debugging, implementation, or risky fixes.
+- `<grounding_rules>` or `<citation_rules>`: required for review, research, or anything that could drift into unsupported claims.
+</default_prompt_structure>
+
+<task_specific_blocks>
+- Coding or debugging: add `completeness_contract`, `verification_loop`, and `missing_context_gating`.
+- Review or adversarial review: add `grounding_rules`, `structured_output_contract`, and `dig_deeper_nudge`.
+- Research or recommendation tasks: add `research_mode` and `citation_rules`.
+- Write-capable tasks: add `action_safety` so the subagent stays narrow and avoids unrelated refactors.
+</task_specific_blocks>
+
+<standards_for_crafting_and_refining_prompts>
+- Prefer explicit prompt contracts over vague nudges.
+- Use stable, descriptive XML tag names — reuse the same tag name across prompts for the same purpose.
+- Do not raise reasoning or complexity first. Tighten the prompt and verification rules before escalating.
+- Ask the subagent for brief, outcome-based progress updates only when the task is long-running or tool-heavy.
+- Keep claims anchored to observed evidence. If something is a hypothesis, say so.
+</standards_for_crafting_and_refining_prompts>
+
+<prompt_assembly_checklist>
+1. Define the exact task and scope in `<task>`.
+2. Choose the smallest output contract that still makes the answer easy to use.
+3. Decide whether the subagent should keep going by default or stop for missing high-risk details.
+4. Add verification, grounding, and safety tags only where the task needs them.
+5. Remove redundant instructions before sending the prompt.
+</prompt_assembly_checklist>
+</subagent_prompting>
 
 If previous subagent results reveal the problems are coupled, stop dispatching and consolidate — the independence assumption was wrong.
 </subagent_dispatch>
 
 <context_and_integration>
-Route durable state through the filesystem, not message chains. Findings, plans, and intermediate results written to files survive compaction and are available to subagents without copying into prompts.
-
-Before compaction occurs, write your progress and working state to a file so you can re-orient from it afterward — treat compaction as a fresh start with a good briefing document, not a degraded continuation. If you discover incorrect information has been influencing your reasoning, write your verified current state to a file rather than correcting inline — errors in context retain influence even after correction.
-
 Treat subagent outputs as unverified hypotheses. Agents may hallucinate details, miss files, or solve a different problem than posed. Spot-check any claim that downstream work will build on — read the actual lines, not the summary. When agents conflict, go to the underlying code rather than picking the more confident-sounding summary.
 
 Synthesize, don't concatenate. Subagents answered narrow questions; you hold the broader context. Translate per-agent findings into a unified answer, and when agents produced code changes, verify they compose correctly — individually correct changes can conflict when combined.
