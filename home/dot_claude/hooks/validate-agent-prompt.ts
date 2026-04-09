@@ -56,7 +56,7 @@
  *   # Expected: permissionDecision "ask", missing <task>, output contract, <default_follow_through_policy>
  */
 
-// --- Types (verified against code.claude.com/docs/en/hooks) ---
+// Types — code.claude.com/docs/en/hooks
 
 type BaseHookFields = {
   session_id: string;
@@ -96,14 +96,10 @@ type HookOutput = {
   };
 };
 
-// --- Configuration ---
-
 const MIN_TAG_CONTENT_LENGTH = 10;
 
 /** Agent types that are research/exploration — require grounding tags */
 const RESEARCH_TYPES = new Set(['Explore', 'Plan']);
-
-// --- Validation ---
 
 function hasTagWithContent(prompt: string, tag: string): boolean {
   return new RegExp(
@@ -137,8 +133,6 @@ function ask(reason: string): HookOutput {
 function isAgentInput(input: HookInput): input is AgentHookInput {
   return input.tool_name === 'Agent';
 }
-
-// --- Main ---
 
 async function main(): Promise<void> {
   try {
