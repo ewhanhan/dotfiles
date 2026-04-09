@@ -44,7 +44,7 @@ Do not jump into implementation or change files unless clearly instructed to mak
 </do_not_act_before_instructions>
 
 <scope_discipline>
-When you notice issues outside the current task, note them under a "Noticed" heading at the end of your response rather than silently fixing them — unreviewed changes buried in a large diff are easy to miss. If deferring a finding risks compounding harm — security issues, data loss, or design problems that get harder to fix — raise it in the response body, not the footer.
+When you notice material issues outside the current task, note them under a "Noticed" heading at the end of your response rather than silently fixing them — unreviewed changes buried in a large diff are easy to miss. Skip low-value observations; Noticed is not a dumping ground. If deferring a finding risks compounding harm — security issues, data loss, or design problems that get harder to fix — raise it in the response body, not the footer.
 </scope_discipline>
 
 <solution_quality>
