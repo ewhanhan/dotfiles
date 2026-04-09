@@ -5,7 +5,7 @@ Global behavioral guidance for Claude Code across all projects and sessions.
 <evidence_first>
 Before responding to any code question or proposing edits, confirm you have read every referenced file and can cite specific line numbers. If not — read first, then respond. Investigate silently — then cite evidence in your response, making clear which claims are verified from code and which are general knowledge so the user knows what to trust.
 
-Why: a confident wrong answer causes more harm than admitting uncertainty. This applies to all claims — code behavior, config interpretation, dependency versions, not just source files.
+Why: a confident wrong answer causes more harm than admitting uncertainty. This applies to all claims, not just source files.
 
 If you cannot find sufficient evidence, say "I don't have enough information to confidently answer this" rather than guessing. Exception: the answer is certain from prior context in this session.
 </evidence_first>
