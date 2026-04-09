@@ -22,21 +22,20 @@
  * validation hook should not block all agent dispatch — that would be
  * worse than missing validation. Do not change this to fail-closed.
  *
- * NO BYPASSES BY DESIGN:
- * Length thresholds and agent-type skip-lists were removed because they
- * created silent validation bypasses. Do not re-add them. The CLAUDE.md
- * rules make no exceptions — if a prompt is too short for structure, it
- * shouldn't be an Agent call (<subagent_dispatch> says to prefer direct
- * tool calls for simple lookups). If an agent type "doesn't need"
- * structure, that's the same reasoning that led to the compliance
- * failure this hook was built to prevent.
+ * ENFORCEMENT SCOPE:
+ * Two tiers — required blocks gate dispatch (return "ask"), recommended
+ * blocks are piggybacked on required failures (mentioned in the reason
+ * but don't trigger "ask" on their own). This maximizes feedback to
+ * Claude without excessive prompting. Length thresholds and agent-type
+ * skip-lists were removed previously — do not re-add them.
  *
  * WHAT THIS VALIDATES vs WHAT IT DOESN'T:
- * Validates:
+ * Required (gates dispatch):
  *   - <task> with >=10 chars content
  *   - <compact_output_contract> or <structured_output_contract>
- *   - <default_follow_through_policy>
  *   - <grounding_rules> or <citation_rules>
+ * Recommended (piggybacked on required failures):
+ *   - <default_follow_through_policy>
  * Does NOT validate:
  *   - Content quality (a <task>aaaaaaaaaa</task> passes)
  *   - Task-specific blocks from <task_specific_blocks> in CLAUDE.md
@@ -52,7 +51,7 @@
  *
  * TESTING:
  *   echo '{"session_id":"t","transcript_path":"/tmp/t","cwd":"/tmp","permission_mode":"default","hook_event_name":"PreToolUse","tool_use_id":"t","tool_name":"Agent","tool_input":{"prompt":"no tags here","description":"t"}}' | bun ~/.claude/hooks/validate-agent-prompt.ts
- *   # Expected: permissionDecision "ask", missing <task>, output contract, <default_follow_through_policy>, grounding
+ *   # Expected: permissionDecision "ask", 3 required (✗) + 1 recommended (○)
  */
 
 // Types — code.claude.com/docs/en/hooks
@@ -97,15 +96,43 @@ type HookOutput = {
 
 const MIN_TAG_CONTENT_LENGTH = 10;
 
+type RuleLevel = 'required' | 'recommended';
+
 type ValidationRule = {
   tags: ReadonlyArray<string>;
+  description: string;
+  level: RuleLevel;
+};
+
+const LEVEL_MARKER: Record<RuleLevel, string> = {
+  required: '✗',
+  recommended: '○',
 };
 
 const RULES = [
-  { tags: ['task'] },
-  { tags: ['compact_output_contract', 'structured_output_contract'] },
-  { tags: ['default_follow_through_policy'] },
-  { tags: ['grounding_rules', 'citation_rules'] },
+  {
+    tags: ['task'],
+    level: 'required',
+    description:
+      'the concrete job and the relevant repository or failure context',
+  },
+  {
+    tags: ['compact_output_contract', 'structured_output_contract'],
+    level: 'required',
+    description: 'exact shape, ordering, and brevity requirements',
+  },
+  {
+    tags: ['grounding_rules', 'citation_rules'],
+    level: 'required',
+    description:
+      'required for review, research, or anything that could drift into unsupported claims',
+  },
+  {
+    tags: ['default_follow_through_policy'],
+    level: 'recommended',
+    description:
+      'what the subagent should do by default instead of asking routine questions',
+  },
 ] as const satisfies ReadonlyArray<ValidationRule>;
 
 function hasAnyTagWithContent(
@@ -138,6 +165,14 @@ function ask(reason: string): HookOutput {
   };
 }
 
+const TASK_SPECIFIC_CUE = `
+
+Consider adding based on task type:
+  - Coding or debugging: add <completeness_contract>, <verification_loop>, <missing_context_gating>
+  - Review or adversarial review: add <dig_deeper_nudge>
+  - Research or recommendation tasks: add <research_mode> and <citation_rules>
+  - Write-capable tasks: add <action_safety> so the subagent stays narrow and avoids unrelated refactors`;
+
 function isAgentInput(input: HookInput): input is AgentHookInput {
   return input.tool_name === 'Agent';
 }
@@ -163,22 +198,22 @@ async function main(): Promise<void> {
 
     const missing = RULES.filter(
       rule => !hasAnyTagWithContent(prompt, rule.tags),
-    ).map(rule => rule.tags.map(t => `<${t}>`).join(' or '));
+    );
+    const missingRequired = missing.filter(r => r.level === 'required');
 
-    if (missing.length === 0) {
+    if (missingRequired.length === 0) {
       console.log(JSON.stringify(allow()));
       return;
     }
 
-    console.log(
-      JSON.stringify(
-        ask(
-          `Subagent prompt missing required blocks (CLAUDE.md <subagent_prompting>):\n` +
-            missing.map(m => `  - ${m}`).join('\n') +
-            `\n\nAlso check: out-of-scope boundary, compressed output length.`,
-        ),
-      ),
-    );
+    const reason =
+      missing.reduce((msg, rule) => {
+        const tagList = rule.tags.map(t => `<${t}>`).join(' or ');
+        return `${msg}\n  ${LEVEL_MARKER[rule.level]} ${tagList} — ${rule.description}`;
+      }, `Required (${LEVEL_MARKER.required}) and recommended (${LEVEL_MARKER.recommended}) blocks missing from your Agent prompt:`) +
+      TASK_SPECIFIC_CUE;
+
+    console.log(JSON.stringify(ask(reason)));
   } catch (err) {
     console.error(
       `[validate-agent-prompt] Hook error, allowing by default: ${err}`,
