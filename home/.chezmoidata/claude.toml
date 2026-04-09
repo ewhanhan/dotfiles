@@ -205,6 +205,10 @@ hooks = [{ type = "command", command = "~/.local/bin/cc-notifier.sh" }]
 [[hooks.Stop]]
 hooks = [{ type = "command", command = "~/.local/bin/cc-notifier.sh" }]
 
+[[hooks.PreToolUse]]
+matcher = "Agent"
+hooks = [{ type = "command", command = "bun ~/.claude/hooks/validate-agent-prompt.ts" }]
+
 # === STATUS LINE ===
 
 [statusLine]
