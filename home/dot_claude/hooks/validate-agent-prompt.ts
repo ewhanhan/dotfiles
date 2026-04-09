@@ -1,15 +1,16 @@
 /**
  * PreToolUse hook that validates Agent tool call prompts for required XML
- * structural blocks before execution. When blocks are missing, returns
- * permissionDecision "ask" — Claude Code shows the user a dialog listing
- * what's missing, and the user can approve (proceed anyway) or deny
- * (the tool call is blocked). This fires on every Agent dispatch.
+ * structural blocks before execution. When required blocks are missing,
+ * returns permissionDecision "deny" — Claude sees the reason directly
+ * and can fix its prompt. When only recommended blocks are missing,
+ * returns "allow" with additionalContext so Claude gets soft feedback
+ * without prompting the user. This fires on every Agent dispatch.
  * The only skip condition is a missing/empty prompt (safety guard
  * for malformed input).
  *
- * Rules enforced: ~/.claude/CLAUDE.md <subagent_prompting> section,
- * specifically <default_prompt_structure> (universal requirements
- * including grounding_rules).
+ * Rules: ~/.claude/CLAUDE.md <subagent_prompting> section —
+ * <default_prompt_structure> blocks are enforced,
+ * <task_specific_blocks> are included as cues.
  *
  * WHY THIS EXISTS:
  * CLAUDE.md is passive context — Claude reads it but doesn't reliably
@@ -23,24 +24,26 @@
  * worse than missing validation. Do not change this to fail-closed.
  *
  * ENFORCEMENT SCOPE:
- * Two tiers — required blocks gate dispatch (return "ask"), recommended
- * blocks are piggybacked on required failures (mentioned in the reason
- * but don't trigger "ask" on their own). This maximizes feedback to
- * Claude without excessive prompting. Length thresholds and agent-type
- * skip-lists were removed previously — do not re-add them.
+ * Two tiers — required blocks gate dispatch (return "deny" with reason
+ * shown to Claude), recommended blocks return "allow" with
+ * additionalContext when they're the only thing missing, or are
+ * piggybacked on required failures in the deny reason. The deny path
+ * also includes task-specific block cues from <task_specific_blocks>.
+ * Length thresholds and agent-type skip-lists were removed previously
+ * — do not re-add them.
  *
  * WHAT THIS VALIDATES vs WHAT IT DOESN'T:
  * Required (gates dispatch):
  *   - <task> with >=10 chars content
  *   - <compact_output_contract> or <structured_output_contract>
  *   - <grounding_rules> or <citation_rules>
- * Recommended (piggybacked on required failures):
+ * Recommended (additionalContext on allow, piggybacked on deny):
  *   - <default_follow_through_policy>
  * Does NOT validate:
  *   - Content quality (a <task>aaaaaaaaaa</task> passes)
  *   - Task-specific blocks from <task_specific_blocks> in CLAUDE.md
- *     (verification_loop, action_safety, etc. — heuristic task-type
- *     detection has too high a false-positive rate)
+ *     (verification_loop, action_safety, etc. — included as cues in
+ *     the deny reason but not structurally validated)
  *
  * SOURCE OF TRUTH:
  * This file is managed by chezmoi. Edit the source at:
@@ -51,20 +54,26 @@
  *
  * TESTING:
  *   echo '{"session_id":"t","transcript_path":"/tmp/t","cwd":"/tmp","permission_mode":"default","hook_event_name":"PreToolUse","tool_use_id":"t","tool_name":"Agent","tool_input":{"prompt":"no tags here","description":"t"}}' | bun ~/.claude/hooks/validate-agent-prompt.ts
- *   # Expected: permissionDecision "ask", 3 required (✗) + 1 recommended (○)
+ *   # Expected: permissionDecision "deny", 3 required (✗) + 1 recommended (○) + task-specific cues
  */
 
-// Types — code.claude.com/docs/en/hooks
+// Types — @anthropic-ai/claude-agent-sdk
+// Source: code.claude.com/docs/en/agent-sdk/typescript
 
-type BaseHookFields = {
+type BaseHookInput = {
   session_id: string;
   transcript_path: string;
   cwd: string;
-  permission_mode: string;
-  hook_event_name: 'PreToolUse';
-  tool_use_id: string;
+  permission_mode?: string;
   agent_id?: string;
   agent_type?: string;
+};
+
+type PreToolUseHookInput = BaseHookInput & {
+  hook_event_name: 'PreToolUse';
+  tool_name: string;
+  tool_input: unknown;
+  tool_use_id: string;
 };
 
 type AgentToolInput = {
@@ -74,27 +83,26 @@ type AgentToolInput = {
   model?: string;
 };
 
-type AgentHookInput = BaseHookFields & {
+type AgentHookInput = PreToolUseHookInput & {
   tool_name: 'Agent';
   tool_input: AgentToolInput;
 };
 
-type OtherHookInput = BaseHookFields & {
-  tool_name: string;
-  tool_input: Record<string, unknown>;
+type PreToolUseHookOutput = {
+  hookEventName: 'PreToolUse';
+  permissionDecision?: 'allow' | 'deny' | 'ask' | 'defer';
+  permissionDecisionReason?: string;
+  updatedInput?: Record<string, unknown>;
+  additionalContext?: string;
 };
-
-type HookInput = AgentHookInput | OtherHookInput;
 
 type HookOutput = {
-  hookSpecificOutput: {
-    hookEventName: 'PreToolUse';
-    permissionDecision: 'allow' | 'ask';
-    permissionDecisionReason?: string;
-  };
+  continue?: boolean;
+  stopReason?: string;
+  suppressOutput?: boolean;
+  systemMessage?: string;
+  hookSpecificOutput?: PreToolUseHookOutput;
 };
-
-const MIN_TAG_CONTENT_LENGTH = 10;
 
 type RuleLevel = 'required' | 'recommended';
 
@@ -103,6 +111,8 @@ type ValidationRule = {
   description: string;
   level: RuleLevel;
 };
+
+const MIN_TAG_CONTENT_LENGTH = 10;
 
 const LEVEL_MARKER: Record<RuleLevel, string> = {
   required: '✗',
@@ -135,6 +145,17 @@ const RULES = [
   },
 ] as const satisfies ReadonlyArray<ValidationRule>;
 
+const TASK_SPECIFIC_CUE = `
+Consider adding based on task type:
+  - Coding or debugging: add <completeness_contract>, <verification_loop>, <missing_context_gating>
+  - Review or adversarial review: add <dig_deeper_nudge>
+  - Research or recommendation tasks: add <research_mode> and <citation_rules>
+  - Write-capable tasks: add <action_safety> so the subagent stays narrow and avoids unrelated refactors`;
+
+const ALLOW_HEADER = 'Recommended blocks missing from your Agent prompt:';
+const DENY_HEADER = `Required (${LEVEL_MARKER.required}) and recommended (${LEVEL_MARKER.recommended}) blocks missing from your Agent prompt:`;
+const INDENT = '  ';
+
 function hasAnyTagWithContent(
   prompt: string,
   tags: ReadonlyArray<string>,
@@ -146,53 +167,59 @@ function hasAnyTagWithContent(
   );
 }
 
-function allow(): HookOutput {
+function formatTags(rule: ValidationRule): string {
+  return rule.tags.map(t => `<${t}>`).join(' or ');
+}
+
+function formatRule(rule: ValidationRule): string {
+  return `${INDENT}${LEVEL_MARKER[rule.level]} ${formatTags(rule)} — ${rule.description}`;
+}
+
+function formatDenyReason(rules: ReadonlyArray<ValidationRule>): string {
+  return [DENY_HEADER, ...rules.map(formatRule), TASK_SPECIFIC_CUE].join('\n');
+}
+
+function isAgentInput(input: PreToolUseHookInput): input is AgentHookInput {
+  return input.tool_name === 'Agent';
+}
+
+function allow(additionalContext?: string): HookOutput {
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       permissionDecision: 'allow',
+      ...(additionalContext && { additionalContext }),
     },
   };
 }
 
-function ask(reason: string): HookOutput {
+function deny(reason: string): HookOutput {
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
-      permissionDecision: 'ask',
+      permissionDecision: 'deny',
       permissionDecisionReason: reason,
     },
   };
 }
 
-const TASK_SPECIFIC_CUE = `
-
-Consider adding based on task type:
-  - Coding or debugging: add <completeness_contract>, <verification_loop>, <missing_context_gating>
-  - Review or adversarial review: add <dig_deeper_nudge>
-  - Research or recommendation tasks: add <research_mode> and <citation_rules>
-  - Write-capable tasks: add <action_safety> so the subagent stays narrow and avoids unrelated refactors`;
-
-function isAgentInput(input: HookInput): input is AgentHookInput {
-  return input.tool_name === 'Agent';
+function respond(result: HookOutput): void {
+  console.log(JSON.stringify(result));
 }
 
 async function main(): Promise<void> {
   try {
-    const input: HookInput = JSON.parse(await Bun.stdin.text());
+    const input: PreToolUseHookInput = JSON.parse(await Bun.stdin.text());
 
     if (!isAgentInput(input)) {
-      console.log(JSON.stringify(allow()));
+      respond(allow());
       return;
     }
 
     const { prompt } = input.tool_input;
 
     if (!prompt) {
-      console.error(
-        '[validate-agent-prompt] No prompt in tool_input, skipping',
-      );
-      console.log(JSON.stringify(allow()));
+      respond(deny(formatDenyReason(RULES)));
       return;
     }
 
@@ -201,24 +228,23 @@ async function main(): Promise<void> {
     );
     const missingRequired = missing.filter(r => r.level === 'required');
 
-    if (missingRequired.length === 0) {
-      console.log(JSON.stringify(allow()));
+    if (!missingRequired.length) {
+      respond(
+        allow(
+          missing.length > 0 ?
+            [ALLOW_HEADER, ...missing.map(formatRule)].join('\n')
+          : undefined,
+        ),
+      );
       return;
     }
 
-    const reason =
-      missing.reduce((msg, rule) => {
-        const tagList = rule.tags.map(t => `<${t}>`).join(' or ');
-        return `${msg}\n  ${LEVEL_MARKER[rule.level]} ${tagList} — ${rule.description}`;
-      }, `Required (${LEVEL_MARKER.required}) and recommended (${LEVEL_MARKER.recommended}) blocks missing from your Agent prompt:`) +
-      TASK_SPECIFIC_CUE;
-
-    console.log(JSON.stringify(ask(reason)));
+    respond(deny(formatDenyReason(missing)));
   } catch (err) {
     console.error(
       `[validate-agent-prompt] Hook error, allowing by default: ${err}`,
     );
-    console.log(JSON.stringify(allow()));
+    respond(allow());
   }
 }
 
