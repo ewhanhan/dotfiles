@@ -9,7 +9,7 @@
  *
  * Rules enforced: ~/.claude/CLAUDE.md <subagent_prompting> section,
  * specifically <default_prompt_structure> (universal requirements
- * including grounding_rules for research — Explore/Plan types).
+ * including grounding_rules).
  *
  * WHY THIS EXISTS:
  * CLAUDE.md is passive context — Claude reads it but doesn't reliably
@@ -36,8 +36,7 @@
  *   - <task> with >=10 chars content
  *   - <compact_output_contract> or <structured_output_contract>
  *   - <default_follow_through_policy>
- *   - <grounding_rules> or <citation_rules> (only for Explore/Plan
- *     subagent_type — these are Claude Code's research-oriented agents)
+ *   - <grounding_rules> or <citation_rules>
  * Does NOT validate:
  *   - Content quality (a <task>aaaaaaaaaa</task> passes)
  *   - Task-specific blocks from <task_specific_blocks> in CLAUDE.md
@@ -53,7 +52,7 @@
  *
  * TESTING:
  *   echo '{"session_id":"t","transcript_path":"/tmp/t","cwd":"/tmp","permission_mode":"default","hook_event_name":"PreToolUse","tool_use_id":"t","tool_name":"Agent","tool_input":{"prompt":"no tags here","description":"t"}}' | bun ~/.claude/hooks/validate-agent-prompt.ts
- *   # Expected: permissionDecision "ask", missing <task>, output contract, <default_follow_through_policy>
+ *   # Expected: permissionDecision "ask", missing <task>, output contract, <default_follow_through_policy>, grounding
  */
 
 // Types — code.claude.com/docs/en/hooks
@@ -98,17 +97,26 @@ type HookOutput = {
 
 const MIN_TAG_CONTENT_LENGTH = 10;
 
-/** Agent types that are research/exploration — require grounding tags */
-const RESEARCH_TYPES = new Set(['Explore', 'Plan']);
+type ValidationRule = {
+  tags: ReadonlyArray<string>;
+};
 
-function hasTagWithContent(prompt: string, tag: string): boolean {
-  return new RegExp(
-    `<${tag}[\\s>][\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${tag}>`,
-  ).test(prompt);
-}
+const RULES = [
+  { tags: ['task'] },
+  { tags: ['compact_output_contract', 'structured_output_contract'] },
+  { tags: ['default_follow_through_policy'] },
+  { tags: ['grounding_rules', 'citation_rules'] },
+] as const satisfies ReadonlyArray<ValidationRule>;
 
-function hasAnyTagWithContent(prompt: string, tags: string[]): boolean {
-  return tags.some(t => hasTagWithContent(prompt, t));
+function hasAnyTagWithContent(
+  prompt: string,
+  tags: ReadonlyArray<string>,
+): boolean {
+  return tags.some(tag =>
+    new RegExp(
+      `<${tag}(?:\\s[^>]*)?>[\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${tag}>`,
+    ).test(prompt),
+  );
 }
 
 function allow(): HookOutput {
@@ -143,7 +151,7 @@ async function main(): Promise<void> {
       return;
     }
 
-    const { prompt, subagent_type } = input.tool_input;
+    const { prompt } = input.tool_input;
 
     if (!prompt) {
       console.error(
@@ -153,32 +161,9 @@ async function main(): Promise<void> {
       return;
     }
 
-    const missing: string[] = [];
-
-    if (!hasTagWithContent(prompt, 'task')) {
-      missing.push('<task>');
-    }
-
-    if (
-      !hasAnyTagWithContent(prompt, [
-        'compact_output_contract',
-        'structured_output_contract',
-      ])
-    ) {
-      missing.push('<compact_output_contract> or <structured_output_contract>');
-    }
-
-    if (!hasTagWithContent(prompt, 'default_follow_through_policy')) {
-      missing.push('<default_follow_through_policy>');
-    }
-
-    if (
-      subagent_type &&
-      RESEARCH_TYPES.has(subagent_type) &&
-      !hasAnyTagWithContent(prompt, ['grounding_rules', 'citation_rules'])
-    ) {
-      missing.push('<grounding_rules> or <citation_rules>');
-    }
+    const missing = RULES.filter(
+      rule => !hasAnyTagWithContent(prompt, rule.tags),
+    ).map(rule => rule.tags.map(t => `<${t}>`).join(' or '));
 
     if (missing.length === 0) {
       console.log(JSON.stringify(allow()));
