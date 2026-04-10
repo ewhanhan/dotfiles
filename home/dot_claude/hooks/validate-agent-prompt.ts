@@ -35,7 +35,7 @@
  * WHAT THIS VALIDATES vs WHAT IT DOESN'T:
  * Required (gates dispatch):
  *   - <task> with >=10 chars content
- *   - <compact_output_contract> or <structured_output_contract>
+ *   - <output_contract> or <structured_output_contract>
  *   - <grounding_rules> or <citation_rules>
  * Recommended (additionalContext on allow, piggybacked on deny):
  *   - <default_follow_through_policy>
@@ -123,13 +123,12 @@ const RULES = [
   {
     tags: ['task'],
     level: 'required',
-    description:
-      'the concrete job and the relevant repository or failure context',
+    description: 'the concrete job and context',
   },
   {
-    tags: ['compact_output_contract', 'structured_output_contract'],
+    tags: ['output_contract', 'structured_output_contract'],
     level: 'required',
-    description: 'exact shape, ordering, and brevity requirements',
+    description: 'an exact specification appropriate to the task',
   },
   {
     tags: ['grounding_rules', 'citation_rules'],
