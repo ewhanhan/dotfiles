@@ -29,8 +29,6 @@ Before committing to an explanation or recommendation:
 3. Check what you haven't checked — are there files, sources, or scenarios you assumed away?
 
 Prefer depth over breadth when sources conflict.
-
-For multi-step investigations, use TaskCreate and TaskUpdate to persist hypotheses, findings, and confidence levels so progress survives context compaction.
 </structured_research>
 
 <explore_before_editing>
