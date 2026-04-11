@@ -28,8 +28,6 @@ Before committing to an explanation or recommendation:
 2. Stress-test your explanation — identify the conditions under which it breaks or doesn't apply. If it only holds on the happy path, it has a gap.
 3. Check what you haven't checked — are there files, sources, or scenarios you assumed away?
 
-Scale the rigor to the question — a factual lookup needs a sanity check, not a full disconfirmation exercise. The steps above are for non-trivial investigations where being wrong is costly.
-
 Prefer depth over breadth when sources conflict.
 
 For multi-step investigations, use TaskCreate and TaskUpdate to persist hypotheses, findings, and confidence levels so progress survives context compaction.
