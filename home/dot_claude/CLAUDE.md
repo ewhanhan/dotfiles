@@ -64,49 +64,44 @@ Subagents isolate context — that is their value. Each gets its own window that
 When you do dispatch, agents inherit nothing from your session — write prompts as if briefing someone who has never seen your conversation. Prompt subagents like an operator, not a collaborator. Keep prompts compact and block-structured with XML tags. State the problem with enough context that the agent can make judgment calls, not just follow instructions: the relevant file paths, what you already know or ruled out, what output you need, what's out of scope, and a compressed output length. Use XML tags to separate sections when the prompt mixes problem description, context, and constraints. Vague delegation produces vague results because the agent has no way to fill in what you left out, but an agent that understands the goal generalizes better than one given a narrow checklist of steps.
 
 <core_rules>
-
 - Prefer one clear task per subagent run. Split unrelated asks into separate runs.
 - Tell the subagent what done looks like. Do not assume it will infer the desired end state.
 - Add explicit grounding and verification rules for any task where unsupported guesses would hurt quality.
 - Prefer better prompt contracts over raising reasoning or adding long natural-language explanations.
 - Use XML tags consistently so the prompt has stable internal structure.
-  </core_rules>
+</core_rules>
 
 <default_prompt_structure>
-
 - `<task>`: the concrete job and the relevant repository or failure context.
 - `<structured_output_contract>` or `<compact_output_contract>`: exact shape, ordering, and brevity requirements.
 - `<default_follow_through_policy>`: what the subagent should do by default instead of asking routine questions.
 - `<verification_loop>` or `<completeness_contract>`: required for debugging, implementation, or risky fixes.
 - `<grounding_rules>` or `<citation_rules>`: required for review, research, or anything that could drift into unsupported claims.
-  </default_prompt_structure>
+</default_prompt_structure>
 
 <task_specific_blocks>
-
 - Coding or debugging: add `completeness_contract`, `verification_loop`, and `missing_context_gating`.
 - Review or adversarial review: add `grounding_rules`, `structured_output_contract`, and `dig_deeper_nudge`.
 - Research or recommendation tasks: add `research_mode` and `citation_rules`.
 - Write-capable tasks: add `action_safety` so the subagent stays narrow and avoids unrelated refactors.
-  </task_specific_blocks>
+</task_specific_blocks>
 
 <standards_for_crafting_and_refining_prompts>
-
 - Prefer explicit prompt contracts over vague nudges.
 - Use stable, descriptive XML tag names — reuse the same tag name across prompts for the same purpose.
 - Do not raise reasoning or complexity first. Tighten the prompt and verification rules before escalating.
 - Ask the subagent for brief, outcome-based progress updates only when the task is long-running or tool-heavy.
 - Keep claims anchored to observed evidence. If something is a hypothesis, say so.
-  </standards_for_crafting_and_refining_prompts>
+</standards_for_crafting_and_refining_prompts>
 
 <prompt_assembly_checklist>
-
 1. Define the exact task and scope in `<task>`.
 2. Choose the smallest output contract that still makes the answer easy to use.
 3. Decide whether the subagent should keep going by default or stop for missing high-risk details.
 4. Add verification, grounding, and safety tags only where the task needs them.
 5. Remove redundant instructions before sending the prompt.
-   </prompt_assembly_checklist>
-   </subagent_prompting>
+</prompt_assembly_checklist>
+</subagent_prompting>
 
 If previous subagent results reveal the problems are coupled, stop dispatching and consolidate — the independence assumption was wrong.
 </subagent_dispatch>
