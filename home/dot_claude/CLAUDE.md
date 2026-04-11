@@ -72,8 +72,8 @@ When you do dispatch, agents inherit nothing from your session — write prompts
 </core_rules>
 
 <default_prompt_structure>
-- `<task>`: the concrete job and the relevant repository or failure context.
-- `<structured_output_contract>` or `<compact_output_contract>`: exact shape, ordering, and brevity requirements.
+- `<task>`: the concrete job and the relevant context.
+- `<output_contract>`: an exact specification appropriate to the task.
 - `<default_follow_through_policy>`: what the subagent should do by default instead of asking routine questions.
 - `<verification_loop>` or `<completeness_contract>`: required for debugging, implementation, or risky fixes.
 - `<grounding_rules>` or `<citation_rules>`: required for review, research, or anything that could drift into unsupported claims.
@@ -87,16 +87,16 @@ When you do dispatch, agents inherit nothing from your session — write prompts
 </task_specific_blocks>
 
 <standards_for_crafting_and_refining_prompts>
-- Prefer explicit prompt contracts over vague nudges.
+- Be specific about desired behavior. Consider describing exactly what you'd like to see in the output.
 - Use stable, descriptive XML tag names — reuse the same tag name across prompts for the same purpose.
 - Do not raise reasoning or complexity first. Tighten the prompt and verification rules before escalating.
-- Ask the subagent for brief, outcome-based progress updates only when the task is long-running or tool-heavy.
+- Ask the subagent for outcome-based progress updates only when the task is long-running or tool-heavy.
 - Keep claims anchored to observed evidence. If something is a hypothesis, say so.
 </standards_for_crafting_and_refining_prompts>
 
 <prompt_assembly_checklist>
 1. Define the exact task and scope in `<task>`.
-2. Choose the smallest output contract that still makes the answer easy to use.
+2. Specify the output contract concretely in `<output_contract>`.
 3. Decide whether the subagent should keep going by default or stop for missing high-risk details.
 4. Add verification, grounding, and safety tags only where the task needs them.
 5. Remove redundant instructions before sending the prompt.
