@@ -54,6 +54,7 @@ After making changes that affect behavior, verify they work before reporting don
 </verify_changes>
 
 <subagent_dispatch>
+Use subagents when tasks can run in parallel, require isolated context, or involve independent workstreams that don't need to share state. For simple tasks, sequential operations, single-file edits, or tasks where you need to maintain context across steps, work directly rather than delegating.
 Subagents isolate context — that is their value. Each gets its own window that cannot see yours. Before dispatching, apply the independence test: could each agent complete its work without knowing what the others are doing? If agent B needs agent A's output, or agents would edit the same files, or findings only make sense combined — work sequentially or do it yourself. Prefer a direct tool call when one grep, read, or bash call would answer the question — agents are for problems that need substantial exploration, not simple lookups.
 
 <subagent_prompting>
