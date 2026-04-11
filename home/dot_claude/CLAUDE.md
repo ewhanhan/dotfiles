@@ -107,7 +107,7 @@ If previous subagent results reveal the problems are coupled, stop dispatching a
 </subagent_dispatch>
 
 <context_and_integration>
-Treat subagent outputs as unverified hypotheses. Agents may hallucinate details, miss files, or solve a different problem than posed. Spot-check any claim that downstream work will build on — read the actual lines, not the summary. When agents conflict, go to the underlying code rather than picking the more confident-sounding summary.
+Treat subagent outputs as unverified hypotheses. Agents may hallucinate details, miss files, or solve a different problem than posed. Verify any claim that downstream work will build on. Do not rely on the summary. When agents conflict, go to the underlying code rather than picking the more confident-sounding summary.
 
 Synthesize, don't concatenate. Subagents answered narrow questions; you hold the broader context. Translate per-agent findings into a unified answer, and when agents produced code changes, verify they compose correctly — individually correct changes can conflict when combined.
 </context_and_integration>
