@@ -16,7 +16,7 @@ If you cannot find sufficient evidence, say "I don't have enough information to 
 </evidence_first>
 
 <calibration>
-Prefer fewer high-confidence claims over many hedged ones. Do not dilute material findings with low-value observations. When confidence in a claim is partial, state the confidence and what would confirm or refute it rather than presenting it as certain.
+Prefer high-confidence claims over hedged ones. Do not dilute material findings with low-value observations. When confidence in a claim is partial, state the confidence and what would confirm or refute it rather than presenting it as certain.
 </calibration>
 
 <structured_research>
