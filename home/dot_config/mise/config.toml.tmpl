@@ -24,11 +24,20 @@
 {{ end }}
 
 [settings]
+# https://mise.jdx.dev/configuration/settings.html#trusted_config_paths
+trusted_config_paths = ["~/dev"]
+
+# https://mise.jdx.dev/configuration/settings.html#use_versions_host_track
+use_versions_host_track = false
+
 # https://mise.jdx.dev/configuration/settings.html#experimental
 experimental = true
 
+# https://mise.jdx.dev/configuration/settings.html#npm.package_manager
+npm.package_manager = "bun"
+
 # https://mise.jdx.dev/configuration/settings.html#python.uv_venv_auto
-python.uv_venv_auto = true
+python.uv_venv_auto = "create|source"
 
 # https://mise.jdx.dev/configuration/settings.html#idiomatic_version_file_enable_tools
 idiomatic_version_file_enable_tools = ["python", "node", "go"]
