@@ -1,8 +1,101 @@
 # Prompting best practices
 
+Comprehensive guide to prompt engineering techniques for Claude's latest models, covering clarity, examples, XML structuring, thinking, and agentic systems.
+
 ---
 
-Prompt engineering techniques for Claude's latest models (Opus 4.6, Sonnet 4.6, Haiku 4.5). Covers foundational techniques, output control, tool use, thinking, and agentic systems.
+This is the single reference for prompt engineering with Claude's latest models, including Claude Opus 4.7, Claude Opus 4.6, Claude Sonnet 4.6, and Claude Haiku 4.5. It covers foundational techniques, output control, tool use, thinking, and agentic systems. Jump to the section that matches your situation.
+
+## Prompting Claude Opus 4.7
+
+Claude Opus 4.7 is our most capable generally available model, with particular strengths in long-horizon agentic work, knowledge work, vision, and memory tasks. It performs well out of the box on existing Claude Opus 4.6 prompts. The patterns below cover the behaviors that most often require tuning.
+
+### Response length and verbosity
+
+Claude Opus 4.7 calibrates response length to how complex it judges the task to be, rather than defaulting to a fixed verbosity. This usually means shorter answers on simple lookups and much longer ones on open-ended analysis.
+
+If your product depends on a certain style or verbosity of output, you may need to tune your prompts. As an example, to decrease verbosity, you might add:
+
+```text
+Provide concise, focused responses. Skip non-essential context, and keep examples minimal.
+```
+
+If you see specific examples of kinds of verbosity (i.e. over-explaining), you can add additional instructions in your prompt to prevent them. Positive examples showing how Claude can communicate with the appropriate level of concision tend to be more effective than negative examples or instructions that tell the model what not to do.
+
+### Tool use triggering
+
+Claude Opus 4.7 has a tendency to use tools less often than Claude Opus 4.6 and to use reasoning more. This produces better results in most cases. For scenarios where you want more tool use, adjust your prompt to explicitly instruct the model about when and how to properly use its tools. For instance, if you find that the model is not using your web search tools, clearly describe why and how it should.
+
+### User-facing progress updates
+
+Claude Opus 4.7 provides more regular, higher-quality updates to the user throughout long agentic traces. If you've added scaffolding to force interim status messages ("After every 3 tool calls, summarize progress"), try removing it. If you find that the length or contents of Claude Opus 4.7's user-facing updates are not well-calibrated to your use case, explicitly describe what these updates should look like in the prompt and provide examples.
+
+### More literal instruction following
+
+Claude Opus 4.7 interprets prompts more literally and explicitly than Claude Opus 4.6. It will not silently generalize an instruction from one item to another, and it will not infer requests you didn't make. The upside of this literalism is precision and less thrash. If you need Claude to apply an instruction broadly, state the scope explicitly (for example, "Apply this formatting to every section, not just the first one").
+
+### Tone and writing style
+
+As with any new model, prose style on long-form writing may shift. Claude Opus 4.7 is more direct and opinionated, with less validation-forward phrasing and fewer emoji than Claude Opus 4.6's warmer style. If your product relies on a specific voice, re-evaluate style prompts against the new baseline.
+
+For instance, if your product voice is warmer or more conversational, add:
+
+```text
+Use a warm, collaborative tone. Acknowledge the user's framing before answering.
+```
+
+### Controlling subagent spawning
+
+Claude Opus 4.7 tends to spawn fewer subagents by default. However, this behavior is steerable through prompting; give Claude Opus 4.7 explicit guidance around when subagents are desirable. A toy example for a coding use case:
+
+```text
+Do not spawn a subagent for work you can complete directly in a single response (e.g. refactoring a function you can already see).
+
+Spawn multiple subagents in the same turn when fanning out across items or reading multiple files.
+```
+
+### Design and frontend defaults
+
+Claude Opus 4.7 has stronger design instincts than Claude Opus 4.6, with a consistent default house style: warm cream/off-white backgrounds (~`#F4F1EA`), serif display type (Georgia, Fraunces, Playfair), italic word-accents, and a terracotta/amber accent. This reads well for editorial, hospitality, and portfolio briefs, but will feel off for dashboards, dev tools, fintech, healthcare, or enterprise apps — and it appears in slide decks as well as web UIs.
+
+This default is persistent. Generic instructions ("don't use cream," "make it clean and minimal") tend to shift the model to a different fixed palette rather than producing variety. Two approaches work reliably:
+
+**1. Specify a concrete alternative.** The model follows explicit specs precisely:
+
+```text Sample prompt specifying a concrete design
+Design a desktop landing page for a supplement brand called AEFRM.
+
+The visual direction should come from a cold monochrome atmosphere using pale silver-gray tones that gradually deepen into blue-gray and near-black, similar to a misted metallic surface.
+
+The page should feel sharp and controlled, with a strong sense of structure and restraint.
+
+Use this tonal system across the full page instead of introducing bright accent colors.
+
+Use the uploaded image on the hero design in black and white.
+
+The layout should be built with clear horizontal sections and a centered max-width container. Use 4px corner radius consistently across cards, buttons, inputs, and media frames. Margins should feel generous, with enough empty space around each section so the page breathes.
+
+Typography should use a square, angular sans-serif with wider letter spacing than usual, especially in headings and navigation, so the text feels more engineered and less compressed. Headline text can be large and uppercase, while supporting copy remains short and sparse. The sub texts should be written with Alumni Sans SC in 4-6px like tiny little texts on corners bottom centre like that.
+
+For the structure, start with a hero section containing a strong product statement, one short supporting paragraph, and a clean product placeholder or packshot frame. Below that, add a benefit grid with three or four blocks, then a formulation or ingredients section, and finally a cta.
+
+Buttons should be flat and precise, with subtle hover changes using transition: all 160ms ease out where brightness and border contrast shift slightly rather than using dramatic motion.
+
+Color palette should stay within this range:
+#E9ECEC, #C9D2D4, #8C9A9E, #44545B, #11171B.
+```
+
+**2. Have the model propose options before building.** This breaks the default and gives users control. This approach produces meaningfully different directions across runs. Example prompt:
+
+```text Sample prompt proposing visual directions first
+Before building, propose 4 distinct visual directions tailored to this brief (each as: bg hex / accent hex / typeface — one-line rationale). Ask the user to pick one, then implement only that direction.
+```
+
+```text Sample prompt enforcing distinctive aesthetics
+<frontend_aesthetics>
+NEVER use generic AI-generated aesthetics like overused font families (Inter, Roboto, Arial, system fonts), cliched color schemes (particularly purple gradients on white or dark backgrounds), predictable layouts and component patterns, and cookie-cutter design that lacks context-specific character. Use unique fonts, cohesive colors and themes, and animations for effects and micro-interactions.
+</frontend_aesthetics>
+```
 
 ## General principles
 
@@ -61,7 +154,7 @@ When adding examples, make them:
 - **Diverse:** Cover edge cases and vary enough that Claude doesn't pick up unintended patterns.
 - **Structured:** Wrap examples in `<example>` tags (multiple examples in `<examples>` tags) so Claude can distinguish them from instructions.
 
-Include 3–5 examples for best results. You can also ask Claude to evaluate your examples for relevance and diversity, or to generate additional ones based on your initial set.
+> **Tip:** Include 3–5 examples for best results. You can also ask Claude to evaluate your examples for relevance and diversity, or to generate additional ones based on your initial set.
 
 ### Structure prompts with XML tags
 
@@ -74,43 +167,68 @@ Best practices:
 
 ### Give Claude a role
 
-Setting a role in the system prompt focuses Claude's behavior and tone for your use case. Even a single sentence makes a difference — for example: "You are a helpful coding assistant specializing in Python."
+Setting a role in the system prompt focuses Claude's behavior and tone for your use case. Even a single sentence makes a difference.
 
 ### Long context prompting
 
-When working with large documents or data-rich inputs (20K+ tokens), structure your prompt carefully to get the best results:
+When working with large documents or data-rich inputs (20k+ tokens), structure your prompt carefully to get the best results:
 
-- **Put longform data at the top**: Place your long documents and inputs near the top of your prompt, above your query, instructions, and examples. Queries at the end can improve response quality by up to 30% in tests, especially with complex, multi-document inputs.
+- **Put longform data at the top**: Place your long documents and inputs near the top of your prompt, above your query, instructions, and examples. This can significantly improve performance across all models.
+
+  > **Note:** Queries at the end can improve response quality by up to 30% in tests, especially with complex, multi-document inputs.
 
 - **Structure document content and metadata with XML tags**: When using multiple documents, wrap each document in `<document>` tags with `<document_content>` and `<source>` (and other metadata) subtags for clarity.
 
-  ```xml
-  <documents>
-    <document index="1">
-      <source>annual_report_2023.pdf</source>
-      <document_content>
-        {{ANNUAL_REPORT}}
-      </document_content>
-    </document>
-    <document index="2">
-      <source>competitor_analysis_q2.xlsx</source>
-      <document_content>
-        {{COMPETITOR_ANALYSIS}}
-      </document_content>
-    </document>
-  </documents>
+#### Example multi-document structure
 
-  Analyze the annual report and competitor analysis. Identify strategic advantages and recommend Q3 focus areas.
-  ```
+```xml
+<documents>
+  <document index="1">
+    <source>annual_report_2023.pdf</source>
+    <document_content>
+      {{ANNUAL_REPORT}}
+    </document_content>
+  </document>
+  <document index="2">
+    <source>competitor_analysis_q2.xlsx</source>
+    <document_content>
+      {{COMPETITOR_ANALYSIS}}
+    </document_content>
+  </document>
+</documents>
+
+Analyze the annual report and competitor analysis. Identify strategic advantages and recommend Q3 focus areas.
+```
 
 - **Ground responses in quotes**: For long document tasks, ask Claude to quote relevant parts of the documents first before carrying out its task. This helps Claude cut through the noise of the rest of the document's contents.
 
-### Model self-knowledge
+#### Example quote extraction
 
-If you would like Claude to identify itself correctly in your application, provide identity context in the system prompt:
+```xml
+You are an AI physician's assistant. Your task is to help doctors diagnose possible patient illnesses.
 
-```text
-The assistant is Claude, created by Anthropic. The current model is Claude Opus 4.6.
+<documents>
+  <document index="1">
+    <source>patient_symptoms.txt</source>
+    <document_content>
+      {{PATIENT_SYMPTOMS}}
+    </document_content>
+  </document>
+  <document index="2">
+    <source>patient_records.txt</source>
+    <document_content>
+      {{PATIENT_RECORDS}}
+    </document_content>
+  </document>
+  <document index="3">
+    <source>patient01_appt_history.txt</source>
+    <document_content>
+      {{PATIENT01_APPOINTMENT_HISTORY}}
+    </document_content>
+  </document>
+</documents>
+
+Find quotes from the patient records and appointment history that are relevant to diagnosing the patient's reported symptoms. Place these in <quotes> tags. Then, based on these quotes, list all information that would help the doctor diagnose the patient's symptoms. Place your diagnostic information in <info> tags.
 ```
 
 ## Output and formatting
@@ -125,7 +243,7 @@ Claude's latest models have a more concise and natural communication style compa
 
 This means Claude may skip verbal summaries after tool calls, jumping directly to the next action. If you prefer more visibility into its reasoning:
 
-```text
+```text Sample prompt
 After completing a task that involves tool use, provide a quick summary of the work you've done.
 ```
 
@@ -148,7 +266,7 @@ There are a few particularly effective ways to steer output formatting:
 
    For more control over markdown and formatting usage, provide explicit guidance:
 
-````text
+````text Sample prompt to minimize markdown
 <avoid_excessive_markdown_and_bullet_points>
 When writing reports, documents, technical explanations, analyses, or any long-form content, write in clear, flowing prose using complete paragraphs and sentences. Use standard paragraph breaks for organization and reserve markdown primarily for `inline code`, code blocks (```...```), and simple headings (###, and ###). Avoid using **bold** and *italics*.
 
@@ -166,9 +284,33 @@ Claude's latest models excel at creating presentations, animations, and visual d
 
 For best results with document creation:
 
-```text
+```text Sample prompt
 Create a professional presentation on [topic]. Include thoughtful design elements, visual hierarchy, and engaging animations where appropriate.
 ```
+
+### Steering response shape
+
+#### Eliminating preambles
+
+To skip introductory text like "Here is the requested summary:", use direct instructions in the system prompt:
+
+```text Sample prompt
+Respond directly without preamble. Do not start with phrases like "Here is...", "Based on...", etc.
+```
+
+Alternatively, direct the model to output within XML tags or use tool calling. If the occasional preamble slips through, strip it in post-processing.
+
+#### Continuations
+
+To resume a response that was cut off (e.g., hit an output limit), move the continuation into a new user turn and include the final text from the interrupted response:
+
+```text Sample prompt
+Your previous response was interrupted and ended with `[previous_response]`. Continue from where you left off.
+```
+
+#### Context hydration and role consistency
+
+For very long conversations, periodically inject reminders of role, constraints, or key context into user turns so they stay salient. In more complex agentic systems, consider hydrating context via tools (expose or encourage use of tools containing context based on heuristics such as number of turns) or during context compaction.
 
 ### Increase output consistency
 
@@ -178,7 +320,7 @@ Techniques for making Claude's responses structurally consistent across invocati
 
 Precisely define your desired output format using JSON, XML, or custom templates so Claude understands every formatting element you require.
 
-```text
+```text Sample prompt
 Analyze this feedback and output in JSON format with keys: "sentiment" (positive/negative/neutral), "key_issues" (list), and "action_items" (list of dicts with "team" and "task").
 ```
 
@@ -186,7 +328,7 @@ Analyze this feedback and output in JSON format with keys: "sentiment" (positive
 
 Provide examples of your desired output. This trains Claude's understanding better than abstract instructions. See also [Use examples effectively](#use-examples-effectively) for general best practices on few-shot prompting.
 
-```text
+```text Sample prompt
 Output following this example format:
 
 <competitor>
@@ -208,7 +350,7 @@ Now, analyze AcmeGiant and AcmeDataCo using this format.
 
 For tasks requiring consistent context (e.g., chatbots, knowledge bases), use retrieval to ground Claude's responses in a fixed information set. Provide the knowledge base in structured XML and instruct Claude to always check it first.
 
-```text
+```text Sample prompt
 Here are entries from your knowledge base:
 
 <kb>
@@ -234,7 +376,7 @@ When helping users, always check the knowledge base first. Respond in this forma
 
 For role-based applications, maintaining consistent character requires deliberate prompting. Use system prompts to define Claude's role, personality, and boundaries. Prepare for common scenarios with expected responses so Claude handles diverse situations without breaking character.
 
-```text
+```text Sample prompt
 You are AcmeBot, the enterprise-grade AI assistant for AcmeTechCo. Your role:
   - Analyze technical documents (TDDs, PRDs, RFCs)
   - Provide actionable insights for engineering, product, and ops teams
@@ -259,6 +401,8 @@ Claude's latest models are trained for precise instruction following and benefit
 
 For Claude to take action, be more explicit:
 
+#### Example: Explicit instructions
+
 **Less effective (Claude will only suggest):**
 
 ```text
@@ -279,21 +423,21 @@ Make these edits to the authentication flow.
 
 To make Claude more proactive about taking action by default, you can add this to your system prompt:
 
-```text
+```text Sample prompt for proactive action
 <default_to_action>
 By default, implement changes rather than only suggesting them. If the user's intent is unclear, infer the most useful likely action and proceed, using tools to discover any missing details instead of guessing. Try to infer the user's intent about whether a tool call (e.g., file edit or read) is intended or not, and act accordingly.
 </default_to_action>
 ```
 
-On the other hand, if you want the model to be more hesitant by default, less prone to jumping straight into implementations, and only take action if requested:
+On the other hand, if you want the model to be more hesitant by default, less prone to jumping straight into implementations, and only take action if requested, you can steer this behavior with a prompt like the below:
 
-```text
+```text Sample prompt for conservative action
 <do_not_act_before_instructions>
 Do not jump into implementatation or changes files unless clearly instructed to make changes. When the user's intent is ambiguous, default to providing information, doing research, and providing recommendations rather than taking action. Only proceed with edits, modifications, or implementations when the user explicitly requests them.
 </do_not_act_before_instructions>
 ```
 
-Opus 4.5 and Opus 4.6 are also more responsive to the system prompt than previous models. If your prompts were designed to reduce undertriggering on tools or skills, these models may now overtrigger. The fix is to dial back any aggressive language. Where you might have said "CRITICAL: You MUST use this tool when...", you can use more normal prompting like "Use this tool when...".
+Claude Opus 4.5 and Claude Opus 4.6 are also more responsive to the system prompt than previous models. If your prompts were designed to reduce undertriggering on tools or skills, these models may now overtrigger. The fix is to dial back any aggressive language. Where you might have said "CRITICAL: You MUST use this tool when...", you can use more normal prompting like "Use this tool when...".
 
 ### Optimize parallel tool calling
 
@@ -305,13 +449,13 @@ Claude's latest models excel at parallel tool execution. These models will:
 
 This behavior is easily steerable. While the model has a high success rate in parallel tool calling without prompting, you can boost this to ~100% or adjust the aggression level:
 
-```text
+```text Sample prompt for maximum parallel efficiency
 <use_parallel_tool_calls>
 If you intend to call multiple tools and there are no dependencies between the tool calls, make all of the independent tool calls in parallel. Prioritize calling tools simultaneously whenever the actions can be done in parallel rather than sequentially. For example, when reading 3 files, run 3 tool calls in parallel to read all 3 files into context at the same time. Maximize use of parallel tool calls where possible to increase speed and efficiency. However, if some tool calls depend on previous calls to inform dependent values like the parameters, do NOT call these tools in parallel and instead call them sequentially. Never use placeholders or guess missing parameters in tool calls.
 </use_parallel_tool_calls>
 ```
 
-```text
+```text Sample prompt to reduce parallel execution
 Execute operations sequentially with brief pauses between each step to ensure stability.
 ```
 
@@ -319,29 +463,39 @@ Execute operations sequentially with brief pauses between each step to ensure st
 
 ### Overthinking and excessive thoroughness
 
-Opus 4.6 does significantly more upfront exploration than previous models. This initial work often helps to optimize the final results, but the model may gather extensive context or pursue multiple threads of research without being prompted. If your prompts previously encouraged the model to be more thorough, you should tune that guidance:
+Claude Opus 4.6 does significantly more upfront exploration than previous models. This initial work often helps to optimize the final results, but the model may gather extensive context or pursue multiple threads of research without being prompted. If your prompts previously encouraged the model to be more thorough, you should tune that guidance for Claude Opus 4.6:
 
 - **Replace blanket defaults with more targeted instructions.** Instead of "Default to using \[tool\]," add guidance like "Use \[tool\] when it would enhance your understanding of the problem."
 - **Remove over-prompting.** Tools that undertriggered in previous models are likely to trigger appropriately now. Instructions like "If in doubt, use \[tool\]" will cause overtriggering.
 
-In some cases, Opus 4.6 may think extensively, which can slow down responses. If this behavior is undesirable, you can add explicit instructions to constrain its reasoning:
+In some cases, Claude Opus 4.6 may think extensively, which can inflate thinking tokens and slow down responses. If this behavior is undesirable, add explicit instructions to constrain its reasoning.
 
-```text
+```text Sample prompt
 When you're deciding how to approach a problem, choose an approach and commit to it. Avoid revisiting decisions unless you encounter new information that directly contradicts your reasoning. If you're weighing two approaches, pick one and see it through. You can always course-correct later if the chosen approach fails.
 ```
 
-### Leverage thinking & interleaved thinking
+### Leverage thinking & interleaved thinking capabilities
 
 Claude's latest models offer thinking capabilities that can be especially helpful for tasks involving reflection after tool use or complex multi-step reasoning. You can guide its initial or interleaved thinking for better results.
 
-```text
+Claude Opus 4.6 and Claude Sonnet 4.6 use [adaptive thinking](https://platform.claude.com/docs/en/build-with-claude/adaptive-thinking), where Claude dynamically decides when and how much to think. On easier queries that don't require thinking, the model responds directly. In internal evaluations, adaptive thinking reliably drives better performance than extended thinking. Consider moving to adaptive thinking to get the most intelligent responses.
+
+Use adaptive thinking for workloads that require agentic behavior such as multi-step tool use, complex coding tasks, and long-horizon agent loops.
+
+You can guide Claude's thinking behavior:
+
+```text Example prompt
 After receiving tool results, carefully reflect on their quality and determine optimal next steps before proceeding. Use your thinking to plan and iterate based on this new information, and then take the best next action.
 ```
 
-Key tips:
+The triggering behavior for adaptive thinking is promptable. If you find the model thinking more often than you'd like, which can happen with large or complex system prompts, add guidance to steer it:
+
+```text Sample prompt
+Extended thinking adds latency and should only be used when it will meaningfully improve answer quality - typically for problems that require multi-step reasoning. When in doubt, respond directly.
+```
 
 - **Prefer general instructions over prescriptive steps.** A prompt like "think thoroughly" often produces better reasoning than a hand-written step-by-step plan. Claude's reasoning frequently exceeds what a human would prescribe.
-- **Multishot examples work with thinking.** Use `<thinking>` tags inside your few-shot examples to show Claude the reasoning pattern. It will generalize that style to its own thinking blocks.
+- **Multishot examples work with thinking.** Use `<thinking>` tags inside your few-shot examples to show Claude the reasoning pattern. It will generalize that style to its own extended thinking blocks.
 - **Manual CoT as a fallback.** When thinking is off, you can still encourage step-by-step reasoning by asking Claude to think through the problem. Use structured tags like `<thinking>` and `<answer>` to cleanly separate reasoning from the final output.
 - **Ask Claude to self-check.** Append something like "Before you finish, verify your answer against [test criteria]." This catches errors reliably, especially for coding and math.
 
@@ -355,15 +509,17 @@ Claude's latest models excel at long-horizon reasoning tasks with exceptional st
 
 #### Context awareness and multi-window workflows
 
-Claude 4.6 and Claude 4.5 models feature context awareness, enabling the model to track its remaining context window (i.e. "token budget") throughout a conversation. This enables Claude to execute tasks and manage context more effectively by understanding how much space it has to work.
+Claude 4.6 and Claude 4.5 models feature [context awareness](https://platform.claude.com/docs/en/build-with-claude/context-windows#context-awareness-in-claude-sonnet-4-6-sonnet-4-5-and-haiku-4-5), enabling the model to track its remaining context window (i.e. "token budget") throughout a conversation. This enables Claude to execute tasks and manage context more effectively by understanding how much space it has to work.
 
 **Managing context limits:**
 
-If you are using Claude in an agent harness that compacts context or allows saving context to external files (like in Claude Code), consider adding this information to your prompt so Claude can behave accordingly. Otherwise, Claude may sometimes naturally try to wrap up work as it approaches the context limit.
+If you are using Claude in an agent harness that compacts context or allows saving context to external files (like in Claude Code), consider adding this information to your prompt so Claude can behave accordingly. Otherwise, Claude may sometimes naturally try to wrap up work as it approaches the context limit. Below is an example prompt:
 
-```text
+```text Sample prompt
 Your context window will be automatically compacted as it approaches its limit, allowing you to continue working indefinitely from where you left off. Therefore, do not stop tasks early due to token budget concerns. As you approach your token budget limit, save your current progress and state to memory before the context window refreshes. Always be as persistent and autonomous as possible and complete tasks fully, even if the end of your budget is approaching. Never artificially stop any task early regardless of the context remaining.
 ```
+
+The [memory tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool) pairs naturally with context awareness for seamless context transitions.
 
 #### Multi-context window workflows
 
@@ -384,7 +540,7 @@ For tasks spanning multiple context windows:
 
 6. **Encourage complete usage of context**: Prompt Claude to efficiently complete components before moving on:
 
-```text
+```text Sample prompt
 This is a very long task, so it may be beneficial to plan out your work clearly. It's encouraged to spend your entire output context working on the task - just make sure you don't run out of context with significant uncommitted work. Continue working systematically until you have completed this task.
 ```
 
@@ -395,7 +551,7 @@ This is a very long task, so it may be beneficial to plan out your work clearly.
 - **Use git for state tracking**: Git provides a log of what's been done and checkpoints that can be restored. Claude's latest models perform especially well in using git to track state across multiple sessions.
 - **Emphasize incremental progress**: Explicitly ask Claude to keep track of its progress and focus on incremental work
 
-#### Example: State tracking
+##### Example: State tracking
 
 ```json
 // Structured state file (tests.json)
@@ -423,9 +579,9 @@ Session 3 progress:
 
 ### Balancing autonomy and safety
 
-Without guidance, Opus 4.6 may take actions that are difficult to reverse or affect shared systems, such as deleting files, force-pushing, or posting to external services. If you want Claude to confirm before taking potentially risky actions, add guidance to your prompt:
+Without guidance, Claude Opus 4.6 may take actions that are difficult to reverse or affect shared systems, such as deleting files, force-pushing, or posting to external services. If you want Claude Opus 4.6 to confirm before taking potentially risky actions, add guidance to your prompt:
 
-```text
+```text Sample prompt
 Consider the reversibility and potential impact of your actions. You are encouraged to take local, reversible actions like editing files or running tests, but for actions that are hard to reverse, affect shared systems, or could be destructive, ask the user before proceeding.
 
 Examples of actions that warrant confirmation:
@@ -446,9 +602,11 @@ Claude's latest models demonstrate exceptional agentic search capabilities and c
 
 3. **For complex research tasks, use a structured approach**:
 
-```text
+```text Sample prompt for complex research
 Search for this information in a structured way. As you gather data, develop several competing hypotheses. Track your confidence levels in your progress notes to improve calibration. Regularly self-critique your approach and plan. Update a hypothesis tree or research notes file to persist information and provide transparency. Break down this complex research task systematically.
 ```
+
+This structured approach allows Claude to find and synthesize virtually any piece of information and iteratively critique its findings, no matter the size of the corpus.
 
 ### Subagent orchestration
 
@@ -458,35 +616,37 @@ To take advantage of this behavior:
 
 1. **Ensure well-defined subagent tools**: Have subagent tools available and described in tool definitions
 2. **Let Claude orchestrate naturally**: Claude will delegate appropriately without explicit instruction
-3. **Watch for overuse**: Opus 4.6 has a strong predilection for subagents and may spawn them in situations where a simpler, direct approach would suffice. For example, the model may spawn subagents for code exploration when a direct grep call is faster and sufficient.
+3. **Watch for overuse**: Claude Opus 4.6 has a strong predilection for subagents and may spawn them in situations where a simpler, direct approach would suffice. For example, the model may spawn subagents for code exploration when a direct grep call is faster and sufficient.
 
-If you're seeing excessive subagent use, add explicit guidance:
+If you're seeing excessive subagent use, add explicit guidance about when subagents are and aren't warranted:
 
-```text
+```text Sample prompt for subagent usage
 Use subagents when tasks can run in parallel, require isolated context, or involve independent workstreams that don't need to share state. For simple tasks, sequential operations, single-file edits, or tasks where you need to maintain context across steps, work directly rather than delegating.
 ```
 
 ### Chain complex prompts
 
-With adaptive thinking and subagent orchestration, Claude handles most multi-step reasoning internally. Explicit prompt chaining (breaking a task into sequential steps) is still useful when you need to inspect intermediate outputs or enforce a specific pipeline structure.
+With adaptive thinking and subagent orchestration, Claude handles most multi-step reasoning internally. Explicit prompt chaining (breaking a task into sequential prompts) is still useful when you need to inspect intermediate outputs or enforce a specific workflow.
 
-The most common chaining pattern is **self-correction**: generate a draft → have Claude review it against criteria → have Claude refine based on the review.
+The most common chaining pattern is **self-correction**: generate a draft → have Claude review it against criteria → have Claude refine based on the review. Keeping each step as a separate turn lets you review intermediate outputs before proceeding.
 
 ### Reduce file creation in agentic coding
 
 Claude's latest models may sometimes create new files for testing and iteration purposes, particularly when working with code. This approach allows Claude to use files, especially python scripts, as a 'temporary scratchpad' before saving its final output. Using temporary files can improve outcomes particularly for agentic coding use cases.
 
-If you'd prefer to minimize net new file creation:
+If you'd prefer to minimize net new file creation, you can instruct Claude to clean up after itself:
 
-```text
+```text Sample prompt
 If you create any temporary new files, scripts, or helper files for iteration, clean up these files by removing them at the end of the task.
 ```
 
-### Overeagerness and overengineering
+### Overeagerness
 
-Opus 4.5 and Opus 4.6 have a tendency to overengineer by creating extra files, adding unnecessary abstractions, or building in flexibility that wasn't requested. If you're seeing this undesired behavior, add specific guidance to keep solutions minimal:
+Claude Opus 4.5 and Claude Opus 4.6 have a tendency to overengineer by creating extra files, adding unnecessary abstractions, or building in flexibility that wasn't requested. If you're seeing this undesired behavior, add specific guidance to keep solutions minimal.
 
-```text
+For example:
+
+```text Sample prompt to minimize overengineering
 Avoid over-engineering. Only make changes that are directly requested or clearly necessary. Keep solutions simple and focused:
 
 - Scope: Don't add features, refactor code, or make "improvements" beyond what was asked. A bug fix doesn't need surrounding code cleaned up. A simple feature doesn't need extra configurability.
@@ -500,9 +660,9 @@ Avoid over-engineering. Only make changes that are directly requested or clearly
 
 ### Avoid focusing on passing tests and hard-coding
 
-Claude can sometimes focus too heavily on making tests pass at the expense of more general solutions, or may use workarounds like helper scripts for complex refactoring instead of using standard tools directly. To prevent this behavior:
+Claude can sometimes focus too heavily on making tests pass at the expense of more general solutions, or may use workarounds like helper scripts for complex refactoring instead of using standard tools directly. To prevent this behavior and ensure robust, generalizable solutions:
 
-```text
+```text Sample prompt
 Please write a high-quality, general-purpose solution using the standard tools available. Do not create helper scripts or workarounds to accomplish the task more efficiently. Implement a solution that works correctly for all valid inputs, not just the test cases. Do not hard-code values or create solutions that only work for specific test inputs. Instead, implement the actual logic that solves the problem generally.
 
 Focus on understanding the problem requirements and implementing the correct algorithm. Tests are there to verify correctness, not to define the solution. Provide a principled implementation that follows best practices and software design principles.
@@ -518,7 +678,7 @@ Claude's latest models are less prone to hallucinations and give more accurate, 
 
 The single most effective technique for agentic coding — force Claude to read before it speaks:
 
-```text
+```text Sample prompt
 <investigate_before_answering>
 Never speculate about code you have not opened. If the user references a specific file, you MUST read the file before answering. Make sure to investigate and read relevant files BEFORE answering questions about the codebase. Never make any claims about code before investigating unless you are certain of the correct answer - give grounded and hallucination-free answers.
 </investigate_before_answering>
@@ -528,7 +688,7 @@ Never speculate about code you have not opened. If the user references a specifi
 
 Explicitly give Claude permission to admit uncertainty. This drastically reduces false information.
 
-```text
+```text Sample prompt
 Focus on financial projections, integration risks, and regulatory hurdles. If you're unsure about any aspect or if the report lacks necessary information, say "I don't have enough information to confidently assess this."
 ```
 
@@ -536,7 +696,7 @@ Focus on financial projections, integration risks, and regulatory hurdles. If yo
 
 For tasks involving long documents (>20K tokens), ask Claude to extract word-for-word quotes first before performing its task. This anchors responses in the actual text.
 
-```text
+```text Sample prompt
 1. Extract exact quotes from the document that are most relevant to the task. If you can't find relevant quotes, state "No relevant quotes found."
 
 2. Use the quotes to perform your analysis, referencing the quotes by number. Only base your analysis on the extracted quotes.
@@ -546,7 +706,7 @@ For tasks involving long documents (>20K tokens), ask Claude to extract word-for
 
 Make Claude's response auditable by having it cite sources for each claim. You can also have Claude verify each claim by finding a supporting quote after it generates a response — if it can't find a quote, it must retract the claim.
 
-```text
+```text Sample prompt
 After drafting, review each claim in your response. For each claim, find a direct quote from the documents that supports it. If you can't find a supporting quote for a claim, remove that claim and mark where it was removed with empty [] brackets.
 ```
 
@@ -558,40 +718,6 @@ After drafting, review each claim in your response. For each claim, find a direc
 - **External knowledge restriction**: Explicitly instruct Claude to only use information from provided documents and not its general knowledge.
 
 These techniques significantly reduce hallucinations but don't eliminate them entirely. Always validate critical information, especially for high-stakes decisions.
-
-## Capability-specific tips
-
-### Frontend design
-
-Opus 4.5 and Opus 4.6 excel at building complex, real-world web applications with strong frontend design. However, without guidance, models can default to generic patterns that create what users call the "AI slop" aesthetic. To create distinctive, creative frontends that surprise and delight:
-
-```text
-<frontend_aesthetics>
-You tend to converge toward generic, "on distribution" outputs. In frontend design, this creates what users call the "AI slop" aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.
-
-Focus on:
-- Typography: Choose fonts that are beautiful, unique, and interesting. Avoid generic fonts like Arial and Inter; opt instead for distinctive choices that elevate the frontend's aesthetics.
-- Color & Theme: Commit to a cohesive aesthetic. Use CSS variables for consistency. Dominant colors with sharp accents outperform timid, evenly-distributed palettes. Draw from IDE themes and cultural aesthetics for inspiration.
-- Motion: Use animations for effects and micro-interactions. Prioritize CSS-only solutions for HTML. Use Motion library for React when available. Focus on high-impact moments: one well-orchestrated page load with staggered reveals (animation-delay) creates more delight than scattered micro-interactions.
-- Backgrounds: Create atmosphere and depth rather than defaulting to solid colors. Layer CSS gradients, use geometric patterns, or add contextual effects that match the overall aesthetic.
-
-Avoid generic AI-generated aesthetics:
-- Overused font families (Inter, Roboto, Arial, system fonts)
-- Clichéd color schemes (particularly purple gradients on white backgrounds)
-- Predictable layouts and component patterns
-- Cookie-cutter design that lacks context-specific character
-
-Interpret creatively and make unexpected choices that feel genuinely designed for the context. Vary between light and dark themes, different fonts, different aesthetics. You still tend to converge on common choices (Space Grotesk, for example) across generations. Avoid this: it is critical that you think outside the box!
-</frontend_aesthetics>
-```
-
-### Encouraging code exploration
-
-Opus 4.6 is highly capable but can be overly conservative when exploring code. If you notice the model proposing solutions without looking at the code or making assumptions about code it hasn't read, add explicit instructions. Opus 4.6 is the most steerable model to date and responds reliably to direct guidance:
-
-```text
-ALWAYS read and understand relevant files before proposing code edits. Do not speculate about code you have not inspected. If the user references a specific file/path, you MUST open and inspect it before explaining or proposing fixes. Be rigorous and persistent in searching code for key facts. Thoroughly review the style, conventions, and abstractions of the codebase before implementing new features or abstractions.
-```
 
 ## Sources
 
