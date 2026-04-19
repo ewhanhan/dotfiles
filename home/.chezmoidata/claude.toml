@@ -27,7 +27,7 @@
 
 [settings]
 cleanupPeriodDays = 14
-includeCoAuthoredBy = false
+attribution = { commit = "", pr = "" }
 alwaysThinkingEnabled = true
 promptSuggestionEnabled = false
 showThinkingSummaries = true
