@@ -1,0 +1,111 @@
+{
+  "version": 3,
+  "lines": [
+    [
+      {
+        "id": "606989b9-f0b3-4ccd-912d-18c4906ab1cb",
+        "type": "model",
+        "color": "brightBlack"
+      },
+      {
+        "id": "f8172ab6-9c1e-4d60-b33e-091ea0819038",
+        "type": "claude-session-id",
+        "color": "brightBlack"
+      },
+      {
+        "id": "195b9319-8c35-41f5-8870-a7ff165b46c5",
+        "type": "version",
+        "color": "brightBlack"
+      }
+    ],
+    [
+      {
+        "id": "69c1ad2c-0eb0-427c-9478-7a062f9d25fb",
+        "type": "git-branch",
+        "color": "brightBlack",
+        "metadata": {
+          "hideNoGit": "true",
+          "linkToGitHub": "true"
+        }
+      },
+      {
+        "id": "f3125335-b89a-4d2e-adf3-3d62791b2489",
+        "type": "current-working-dir",
+        "color": "brightBlack",
+        "metadata": {
+          "abbreviateHome": "true"
+        }
+      }
+    ],
+    [
+      {
+        "id": "15da7548-a772-46b8-80b3-ec8b5388ef16",
+        "type": "context-bar",
+        "color": "yellow",
+        "rawValue": false,
+        "metadata": {
+          "inverse": "true",
+          "display": "progress-short"
+        }
+      }
+    ],
+    [
+      {
+        "id": "91cc7926-e0b3-40ec-86de-d3890593ac77",
+        "type": "session-usage",
+        "color": "brightBlack",
+        "rawValue": false,
+        "metadata": {
+          "display": "time"
+        }
+      },
+      {
+        "id": "79b0a055-8c61-4b24-9090-44d09de602f9",
+        "type": "reset-timer",
+        "color": "brightBlack",
+        "rawValue": false,
+        "metadata": {
+          "display": "time"
+        }
+      }
+    ],
+    [
+      {
+        "id": "6bde7789-b478-43a5-b0be-905d2685bc2b",
+        "type": "weekly-usage",
+        "color": "brightBlack"
+      },
+      {
+        "id": "5fae0d00-5a7a-4949-8f93-206b7d45ea5f",
+        "type": "weekly-reset-timer",
+        "color": "brightBlack"
+      }
+    ]
+  ],
+  "flexMode": "full-until-compact",
+  "compactThreshold": 60,
+  "colorLevel": 3,
+  "defaultSeparator": "·",
+  "defaultPadding": " ",
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "minimalistMode": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [
+      ""
+    ],
+    "endCaps": [
+      ""
+    ],
+    "theme": "gruvbox",
+    "autoAlign": true,
+    "continueThemeAcrossLines": false
+  }
+}
