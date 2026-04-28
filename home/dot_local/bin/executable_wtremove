@@ -99,6 +99,7 @@ Options:
   -h --help      Display this help information
   -v --verbose   Enable verbose output
   -f --force     Force removal even with uncommitted changes
+  -r --remote    Also delete the branch on the remote (git push --delete).
   --debug        Enable debug mode
 
 Behavior:
@@ -106,7 +107,9 @@ Behavior:
   1. Validates the worktree name
   2. Verifies the directory is a registered git worktree
   3. Removes the worktree using 'git worktree remove'
-  4. Force-deletes the associated branch (git branch -D)
+  4. Force-deletes the associated local branch (git branch -D)
+  5. With --remote: also deletes the branch on the remote
+     (git push <remote> --delete <branch>)
 
   Without --force: fails if the worktree has uncommitted or untracked changes.
   With --force: removes despite uncommitted changes. Non-worktree directories
@@ -124,7 +127,9 @@ Protected branches:
 
 Warning:
   This operation is DESTRUCTIVE and cannot be undone.
-  Branches are force-deleted even if not fully merged.
+  Local branches are force-deleted even if not fully merged.
+  With --remote, the branch on the remote is also deleted; this affects shared
+  state and is irreversible from the local side.
 HEREDOC
 }
 
@@ -135,6 +140,7 @@ HEREDOC
 _PRINT_HELP=0
 _USE_DEBUG=0
 _FORCE=0
+_REMOTE=0
 
 # Positional arguments (multiple worktree names)
 _WORKTREE_NAMES=()
@@ -154,6 +160,9 @@ while ((${#})); do
       ;;
     -f | --force)
       _FORCE=1
+      ;;
+    -r | --remote)
+      _REMOTE=1
       ;;
     --endopts)
       shift
@@ -287,7 +296,8 @@ _is_registered_worktree() {
 #   _remove_single <dir-name> <parent-dir>
 #
 # Description:
-#   Remove a single worktree, prune it, and delete its branch.
+#   Remove a single worktree and force-delete its local branch. When
+#   _REMOTE=1 (set by --remote), also delete the branch on the remote.
 _remove_single() {
   local __dir_name="${1:-}"
   local __parent_dir="${2:-}"
@@ -356,6 +366,9 @@ _remove_single() {
   if [[ -z "${__branch_name}" ]]; then
     __branch_name="$(_get_branch_name_legacy "${__dir_name}")"
     _debug printf "Porcelain lookup failed, using legacy: %s\\n" "${__branch_name}"
+    if ((_REMOTE)); then
+      _warn printf "Branch name inferred from directory ('%s'); --remote may target the wrong branch on the remote\\n" "${__branch_name}"
+    fi
   fi
   _debug printf "Resolved branch: %s\\n" "${__branch_name}"
 
@@ -383,6 +396,14 @@ _remove_single() {
     fi
   fi
 
+  # Capture remote BEFORE 'git branch -D' — modern git wipes branch.X.remote
+  # on delete, so the 'origin' fallback would silently target the wrong
+  # remote for branches that tracked e.g. 'upstream'.
+  local __remote=""
+  if ((_REMOTE)); then
+    __remote="$(git config "branch.${__branch_name}.remote" 2>/dev/null || echo "origin")"
+  fi
+
   # Delete branch (force delete, may fail if branch doesn't exist)
   _debug printf "Deleting branch: %s\\n" "${__branch_name}"
   if ! git branch -D "${__branch_name}" 2>/dev/null; then
@@ -390,14 +411,30 @@ _remove_single() {
     # Don't return 1 - branch deletion failure is not fatal
   fi
 
-  # Delete remote branch if it exists
-  local __remote
-  __remote="$(git config "branch.${__branch_name}.remote" 2>/dev/null || echo "origin")"
-
-  if git remote get-url "${__remote}" >/dev/null 2>&1; then
-    _debug printf "Deleting remote branch: %s/%s\\n" "${__remote}" "${__branch_name}"
-    if ! git push "${__remote}" --delete "${__branch_name}" 2>/dev/null; then
-      _debug printf "Remote branch '%s/%s' not found or could not be deleted\\n" "${__remote}" "${__branch_name}"
+  if ((_REMOTE)); then
+    if ! git remote get-url "${__remote}" >/dev/null 2>&1; then
+      _warn printf "No remote '%s' configured; skipping remote delete for %s\\n" "${__remote}" "${__branch_name}"
+    else
+      local __ls_rc=0
+      git ls-remote --exit-code "${__remote}" "refs/heads/${__branch_name}" >/dev/null || __ls_rc=$?
+      # rc=2 from ls-remote is the documented "no matching refs" exit (common
+      # case: never-pushed branch) — silent skip. Other non-zero is transport
+      # / auth / DNS failure; warn so an opted-in --remote isn't silently
+      # dropped on a flaky network.
+      case "${__ls_rc}" in
+        0)
+          _debug printf "Deleting branch on the remote: %s/%s\\n" "${__remote}" "${__branch_name}"
+          if ! git push "${__remote}" --delete "${__branch_name}"; then
+            _warn printf "Failed to delete branch on the remote '%s/%s'\\n" "${__remote}" "${__branch_name}"
+          fi
+          ;;
+        2)
+          _debug printf "Branch on the remote '%s/%s' does not exist; nothing to delete\\n" "${__remote}" "${__branch_name}"
+          ;;
+        *)
+          _warn printf "Could not query remote '%s' (rc=%d); skipping remote delete for %s\\n" "${__remote}" "${__ls_rc}" "${__branch_name}"
+          ;;
+      esac
     fi
   fi
 
