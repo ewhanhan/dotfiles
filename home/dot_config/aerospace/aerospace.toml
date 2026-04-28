@@ -56,10 +56,11 @@ alt-shift-ctrl-rightSquareBracket = 'move-node-to-monitor --wrap-around next'
 cmd-alt-ctrl-shift-p = 'workspace-back-and-forth'
 cmd-alt-ctrl-shift-n = 'workspace-back-and-forth'
 cmd-alt-ctrl-shift-m = 'workspace main'
-cmd-alt-ctrl-shift-y = 'workspace yard'
-cmd-alt-ctrl-shift-u = 'workspace utils'
+cmd-alt-ctrl-shift-y = 'summon-workspace yard'
+cmd-alt-ctrl-shift-u = 'summon-workspace utils'
 cmd-alt-ctrl-shift-s = 'workspace secondary'
-cmd-alt-ctrl-shift-o = 'workspace overflow'
+cmd-alt-ctrl-shift-o = 'summon-workspace overflow'
+cmd-alt-ctrl-shift-a = 'workspace aux'
 
 # Focus navigation
 cmd-alt-ctrl-shift-h = 'focus --boundaries-action wrap-around-the-workspace left'
@@ -74,11 +75,12 @@ alt-shift-ctrl-k = 'move up'
 alt-shift-ctrl-l = 'move right'
 
 # Move to workspace
-alt-shift-ctrl-m = 'move-node-to-workspace main'
-alt-shift-ctrl-y = 'move-node-to-workspace yard'
-alt-shift-ctrl-u = 'move-node-to-workspace utils'
-alt-shift-ctrl-s = 'move-node-to-workspace secondary'
-alt-shift-ctrl-o = 'move-node-to-workspace overflow'
+alt-shift-ctrl-m = 'move-node-to-workspace --focus-follows-window main'
+alt-shift-ctrl-y = 'move-node-to-workspace --focus-follows-window yard'
+alt-shift-ctrl-u = 'move-node-to-workspace --focus-follows-window utils'
+alt-shift-ctrl-s = 'move-node-to-workspace --focus-follows-window secondary'
+alt-shift-ctrl-o = 'move-node-to-workspace --focus-follows-window overflow'
+alt-shift-ctrl-a = 'move-node-to-workspace --focus-follows-window aux'
 
 # Resize
 alt-shift-ctrl-minus = 'resize smart -50'
@@ -122,6 +124,7 @@ l = 'swap right'
 [workspace-to-monitor-force-assignment]
 main = ['studio.*', 'built-in.*']
 secondary = ['lg.*']
+aux = ['built-in.*', 'studio.*']
 
 # === WINDOW DETECTION RULES ===
 
