@@ -52,7 +52,7 @@
         "id": "5161727b-31cb-4ffa-add7-b4ffbf744faf",
         "type": "custom-command",
         "color": "brightBlack",
-        "commandPath": "LO=20;HI=50;CDIM='\\033[38;2;85;87;83m';CWARN='\\033[33m';CALERT='\\033[31m';CRESET='\\033[0m';P=$(jq -r '.transcript_path // empty');if [ -n \"$P\" ];then jq -c 'select(.type==\"user\" and (.message.content|type)==\"string\" and (.isSidechain//false)==false and (.isMeta//false)==false)' \"$P\" | awk -v lo=\"$LO\" -v hi=\"$HI\" -v cdim=\"$CDIM\" -v cwarn=\"$CWARN\" -v calert=\"$CALERT\" -v cr=\"$CRESET\" 'END{if(NR){c=(NR>hi)?calert:(NR>lo)?cwarn:cdim;printf \"%sMessages Sent: %d%s\",c,NR,cr}}';fi",
+        "commandPath": "LO=20;HI=50;CDIM='\\033[38;2;85;87;83m';CWARN='\\033[33m';CALERT='\\033[31m';CRESET='\\033[0m';p=$(jq -r '.transcript_path // empty');if [ -n \"${p}\" ];then jq -c 'select(.type==\"user\" and (.message.content|type)==\"string\" and (.isSidechain//false)==false and (.isMeta//false)==false)' \"${p}\" | awk -v lo=\"${LO}\" -v hi=\"${HI}\" -v cdim=\"${CDIM}\" -v cwarn=\"${CWARN}\" -v calert=\"${CALERT}\" -v cr=\"${CRESET}\" 'END{if(NR){c=(NR>hi)?calert:(NR>lo)?cwarn:cdim;printf \"%sMessages Sent: %d%s\",c,NR,cr}}';fi",
         "timeout": 250,
         "preserveColors": true
       }
