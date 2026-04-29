@@ -108,12 +108,22 @@ Behavior:
   2. Verifies the directory is a registered git worktree
   3. Removes the worktree using 'git worktree remove'
   4. Force-deletes the associated local branch (git branch -D)
-  5. With --remote: also deletes the branch on the remote
-     (git push <remote> --delete <branch>)
+  5. With --remote: queues the (remote, branch) pair for deletion in a
+     detached background process; foreground returns once all local
+     removals are done.
 
   Without --force: fails if the worktree has uncommitted or untracked changes.
   With --force: removes despite uncommitted changes. Non-worktree directories
   are always skipped regardless of --force.
+
+  Each invocation writes a status file under \$XDG_CACHE_HOME/wtremove/.
+  Without --remote, the file records the foreground outcome ('done' or
+  'failed'). With --remote, the file goes through 'pending' (line 2 = pid)
+  until the background tail finishes, then 'done' or 'failed' (line 2 =
+  'rc=N' on failure; 'foreground rc=N' for any foreground crash before
+  bg launch). Set WTREMOVE_NOTIFY=1 to receive a desktop notification on
+  background failure (osascript on macOS, notify-send on Linux; silent
+  otherwise).
 
 Branch name resolution:
   Uses 'git worktree list --porcelain' to resolve the actual branch name.
@@ -129,7 +139,8 @@ Warning:
   This operation is DESTRUCTIVE and cannot be undone.
   Local branches are force-deleted even if not fully merged.
   With --remote, the branch on the remote is also deleted; this affects shared
-  state and is irreversible from the local side.
+  state and is irreversible from the local side. Remote deletion runs in a
+  detached background process — check the status file for the outcome.
 HEREDOC
 }
 
@@ -144,6 +155,11 @@ _REMOTE=0
 
 # Positional arguments (multiple worktree names)
 _WORKTREE_NAMES=()
+
+# Populated by _remove_single, drained by _wtremove_async_tail. Script-global
+# (vs. function-local) because dynamic-scope mutation across function
+# boundaries is the access pattern.
+_REMOTE_QUEUE=()
 
 while ((${#})); do
   __arg="${1:-}"
@@ -297,7 +313,9 @@ _is_registered_worktree() {
 #
 # Description:
 #   Remove a single worktree and force-delete its local branch. When
-#   _REMOTE=1 (set by --remote), also delete the branch on the remote.
+#   _REMOTE=1 (set by --remote), append the (remote, branch) pair to
+#   _REMOTE_QUEUE for the async tail to process; do not contact the
+#   remote here.
 _remove_single() {
   local __dir_name="${1:-}"
   local __parent_dir="${2:-}"
@@ -412,34 +430,276 @@ _remove_single() {
   fi
 
   if ((_REMOTE)); then
-    if ! git remote get-url "${__remote}" >/dev/null 2>&1; then
-      _warn printf "No remote '%s' configured; skipping remote delete for %s\\n" "${__remote}" "${__branch_name}"
-    else
-      local __ls_rc=0
-      git ls-remote --exit-code "${__remote}" "refs/heads/${__branch_name}" >/dev/null || __ls_rc=$?
-      # rc=2 from ls-remote is the documented "no matching refs" exit (common
-      # case: never-pushed branch) — silent skip. Other non-zero is transport
-      # / auth / DNS failure; warn so an opted-in --remote isn't silently
-      # dropped on a flaky network.
-      case "${__ls_rc}" in
-        0)
-          _debug printf "Deleting branch on the remote: %s/%s\\n" "${__remote}" "${__branch_name}"
-          if ! git push "${__remote}" --delete "${__branch_name}"; then
-            _warn printf "Failed to delete branch on the remote '%s/%s'\\n" "${__remote}" "${__branch_name}"
-          fi
-          ;;
-        2)
-          _debug printf "Branch on the remote '%s/%s' does not exist; nothing to delete\\n" "${__remote}" "${__branch_name}"
-          ;;
-        *)
-          _warn printf "Could not query remote '%s' (rc=%d); skipping remote delete for %s\\n" "${__remote}" "${__ls_rc}" "${__branch_name}"
-          ;;
-      esac
-    fi
+    _REMOTE_QUEUE+=("${__remote}" "${__branch_name}")
+    _debug printf "Queued remote delete: %s/%s\\n" "${__remote}" "${__branch_name}"
   fi
 
   _success printf "Removed %s\\n" "${__dir_name}"
   return 0
+}
+
+###############################################################################
+# Async Helpers
+###############################################################################
+
+# _async_log_dir()
+#
+# Usage:
+#   _async_log_dir
+#
+# Description:
+#   Print the directory where async logs and status files live. Honors
+#   XDG_CACHE_HOME, falls back to ~/.cache/wtremove.
+_async_log_dir() {
+  printf '%s/wtremove' "${XDG_CACHE_HOME:-${HOME}/.cache}"
+}
+
+# _target_hash()
+#
+# Usage:
+#   _target_hash <absolute-path>
+#
+# Description:
+#   Print an 8-char hex hash of the given path. Used to namespace log
+#   files so two repos with the same dirname don't collide. Tries shasum,
+#   falls back to sha1sum, then cksum (last is decimal but still
+#   collision-safe for namespacing).
+_target_hash() {
+  local __path="${1:-}"
+  if command -v shasum >/dev/null 2>&1; then
+    printf '%s' "${__path}" | shasum | cut -c1-8
+  elif command -v sha1sum >/dev/null 2>&1; then
+    printf '%s' "${__path}" | sha1sum | cut -c1-8
+  else
+    local __out
+    __out="$(printf '%s' "${__path}" | cksum)"
+    printf '%08x' "${__out%% *}"
+  fi
+}
+
+# _async_path_base()
+#
+# Usage:
+#   _async_path_base <target-path>
+#
+# Description:
+#   Print the no-extension base path for the async log + status pair
+#   corresponding to the given target. Caller appends '.log' and
+#   '.status'. The base embeds the target-path hash, a UTC second
+#   timestamp, and the calling shell's PID so concurrent runs against
+#   the same target don't collide.
+_async_path_base() {
+  local __target="${1:-}"
+  local __dir __hash __ts
+  __dir="$(_async_log_dir)"
+  __hash="$(_target_hash "${__target}")"
+  __ts="$(date -u +%Y%m%dT%H%M%SZ)"
+  # PID suffix disambiguates concurrent invocations against the same
+  # target within a single UTC second (timestamp is second-resolution).
+  printf '%s/%s-%s-%s' "${__dir}" "${__hash}" "${__ts}" "$$"
+}
+
+# _setup_async_logging()
+#
+# Usage:
+#   _setup_async_logging
+#
+# Description:
+#   Ensure the async log directory exists and cull old logs. Returns 0 on
+#   success, 1 if the directory cannot be created (caller should abort).
+_setup_async_logging() {
+  local __dir __old
+  __dir="$(_async_log_dir)"
+  mkdir -p "${__dir}" 2>/dev/null || return 1
+
+  # Cull all but the 20 most recent of each file type. .status is written
+  # for every invocation (sync or async); .log is only paired with async
+  # runs. Keying the cull on .log alone (as wtadd does) would leave sync
+  # runs' orphan .status files to accumulate. Process substitution avoids
+  # pipefail+errexit on empty globs.
+  # shellcheck disable=SC2012  # ls -t is intentional here
+  while IFS= read -r __old; do
+    rm -f "${__old}"
+  done < <(ls -t "${__dir}"/*.status 2>/dev/null | tail -n +21)
+  # shellcheck disable=SC2012
+  while IFS= read -r __old; do
+    rm -f "${__old}"
+  done < <(ls -t "${__dir}"/*.log 2>/dev/null | tail -n +21)
+  return 0
+}
+
+# _write_status()
+#
+# Usage:
+#   _write_status <status-file> <state> [pid-or-reason]
+#
+# Description:
+#   Write a status file atomically. State is the first line; optional
+#   second line carries the pid (for 'pending') or a reason (for 'failed').
+#   Uses mktemp for the staging file because $$ is shared between this
+#   shell and a `( ... ) &` subshell on bash 3.2 (no $BASHPID), so naming
+#   the temp by PID would race when fg and bg both write.
+_write_status() {
+  local __file="${1:-}"
+  local __state="${2:-}"
+  local __extra="${3:-}"
+  local __tmp
+  __tmp="$(mktemp "${__file}.XXXXXX")" || return 1
+
+  if [[ -n "${__extra}" ]]; then
+    printf '%s\n%s\n' "${__state}" "${__extra}" >"${__tmp}"
+  else
+    printf '%s\n' "${__state}" >"${__tmp}"
+  fi
+  mv -f "${__tmp}" "${__file}"
+}
+
+# _notify_failure()
+#
+# Usage:
+#   _notify_failure <message>
+#
+# Description:
+#   Surface a background failure via a desktop notification when
+#   WTREMOVE_NOTIFY=1: osascript on macOS, notify-send on Linux. Silent
+#   no-op when the env var is unset or no notifier is present (e.g.
+#   headless servers).
+_notify_failure() {
+  local __msg="${1:-}"
+
+  [[ "${WTREMOVE_NOTIFY:-0}" == "1" ]] || return 0
+
+  if command -v osascript >/dev/null 2>&1; then
+    osascript -e "display notification \"${__msg//\"/\\\"}\" with title \"wtremove\"" \
+      >/dev/null 2>&1 || true
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send "wtremove" "${__msg}" >/dev/null 2>&1 || true
+  fi
+}
+
+# _async_finalize()
+#
+# Usage:
+#   _async_finalize <status-file> <rc>
+#
+# Description:
+#   Write terminal status to the status file based on rc. Called from
+#   the async tail's EXIT trap; SIGKILL still bypasses this.
+_async_finalize() {
+  local __status_file="${1:-}"
+  local __rc="${2:-0}"
+
+  if ((__rc == 0)); then
+    _write_status "${__status_file}" "done"
+  else
+    _write_status "${__status_file}" "failed" "rc=${__rc}"
+    _notify_failure "wtremove background tail failed (rc=${__rc})"
+  fi
+}
+
+# _fg_crash_finalize()
+#
+# Usage:
+#   _fg_crash_finalize <status-file> <rc>
+#
+# Description:
+#   Record a foreground crash in the status file. No-op when rc is zero
+#   so this function is safe to call unconditionally from the EXIT trap.
+_fg_crash_finalize() {
+  local __status_file="${1:-}"
+  local __rc="${2:-0}"
+  ((__rc == 0)) && return 0
+  _write_status "${__status_file}" "failed" "foreground rc=${__rc}"
+}
+
+# _delete_remote_branch()
+#
+# Usage:
+#   _delete_remote_branch <remote> <branch>
+#
+# Description:
+#   Process a single queued remote-delete entry. rc=2 from ls-remote is
+#   the documented "no matching refs" exit (never-pushed branch) —
+#   silent skip. Transport / auth / DNS errors and push failures escalate
+#   to a nonzero return so the bg's __had_failure accumulator picks them
+#   up; the status file is the user's only signal that the remote delete
+#   didn't actually happen.
+_delete_remote_branch() {
+  local __remote="${1:-}"
+  local __branch="${2:-}"
+
+  if ! git remote get-url "${__remote}" >/dev/null 2>&1; then
+    _warn printf "No remote '%s' configured; skipping remote delete for %s\\n" \
+      "${__remote}" "${__branch}"
+    return 0
+  fi
+
+  local __ls_rc=0
+  git ls-remote --exit-code "${__remote}" "refs/heads/${__branch}" >/dev/null \
+    || __ls_rc=$?
+  case "${__ls_rc}" in
+    0)
+      _debug printf "Deleting branch on the remote: %s/%s\\n" "${__remote}" "${__branch}"
+      if ! git push "${__remote}" --delete "${__branch}"; then
+        _warn printf "Failed to delete branch on the remote '%s/%s'\\n" \
+          "${__remote}" "${__branch}"
+        return 1
+      fi
+      ;;
+    2)
+      _debug printf "Branch on the remote '%s/%s' does not exist; nothing to delete\\n" \
+        "${__remote}" "${__branch}"
+      ;;
+    *)
+      _warn printf "Could not query remote '%s' (rc=%d); skipping remote delete for %s\\n" \
+        "${__remote}" "${__ls_rc}" "${__branch}"
+      return 1
+      ;;
+  esac
+  return 0
+}
+
+# _wtremove_async_tail()
+#
+# Usage:
+#   _wtremove_async_tail <status-file> <fg-failures> [<remote> <branch>]...
+#
+# Description:
+#   Process queued (remote, branch) pairs serially. Combines its outcome
+#   with __fg_failures so the final status reflects the full invocation.
+#   Intended to run inside a detached subshell that ignores SIGHUP.
+_wtremove_async_tail() {
+  local __status_file="${1:-}"
+  local __fg_failures="${2:-0}"
+  shift 2
+  local __had_failure="${__fg_failures}"
+
+  # Bake the status-file path into the trap string so the trap body
+  # doesn't reference locals that have gone out of scope by the time
+  # EXIT fires.
+  # shellcheck disable=SC2064
+  trap "_async_finalize \"${__status_file}\" \"\$?\"" EXIT
+
+  # bash 3.2 has no $BASHPID; $$ inside ( … ) & is the parent script's
+  # pid. Informational only.
+  _write_status "${__status_file}" "pending" "$$"
+
+  _debug printf ">> async tail started: queued=%d fg_failures=%s\\n" \
+    "$(($# / 2))" "${__fg_failures}"
+
+  local __remote __branch
+  while (($# >= 2)); do
+    __remote="${1}"
+    __branch="${2}"
+    shift 2
+    if ! _delete_remote_branch "${__remote}" "${__branch}"; then
+      __had_failure=1
+    fi
+  done
+
+  # Non-zero exit makes _async_finalize record 'failed' so the status
+  # file reflects the user-visible state, not just the last command's rc.
+  return "${__had_failure}"
 }
 
 # _wtremove()
@@ -448,27 +708,77 @@ _remove_single() {
 #   _wtremove <worktree-name> [worktree-name...]
 #
 # Description:
-#   Remove one or more git worktrees and their branches.
+#   Main function. The foreground does all local removals (worktree +
+#   local branch). When --remote is set and at least one local removal
+#   succeeded, a detached background tail processes the queued remote
+#   deletes serially and writes the final status under
+#   $XDG_CACHE_HOME/wtremove/. Without --remote, the foreground writes
+#   the status itself.
 _wtremove() {
   _debug printf ">> _wtremove started\\n"
   _debug printf "Worktrees to remove: %s\\n" "$*"
 
-  # Verify we're in a git repository
   if ! git rev-parse --git-dir >/dev/null 2>&1; then
     _exit_1 printf "Not a git repository\\n"
   fi
 
-  # Get parent directory
   local __parent_dir
   __parent_dir="$(_get_parent_dir)"
   _debug printf "Parent dir: %s\\n" "${__parent_dir}"
 
-  # Process each worktree
-  local __dir_name
+  # git-common-dir is shared across worktrees of the same repo → stable hash.
+  local __repo_root="" __common_dir=""
+  __common_dir="$(git rev-parse --git-common-dir 2>/dev/null)" || true
+  if [[ -n "${__common_dir}" ]]; then
+    __repo_root="$(cd "${__common_dir}/.." 2>/dev/null && pwd)" || __repo_root=""
+  fi
+  [[ -n "${__repo_root}" ]] || __repo_root="${PWD}"
+  _debug printf "repo_root: %s\\n" "${__repo_root}"
+
+  _setup_async_logging \
+    || _exit_1 printf "Cannot create log directory under %s\\n" "$(_async_log_dir)"
+
+  local __base
+  __base="$(_async_path_base "${__repo_root}")"
+  local __log_file="${__base}.log"
+  local __status_file="${__base}.status"
+
+  # shellcheck disable=SC2064  # bake __status_file at install time
+  trap "_fg_crash_finalize \"${__status_file}\" \"\$?\"" EXIT
+
+  local __dir_name __fg_failures=0
+  _REMOTE_QUEUE=()
   for __dir_name in "$@"; do
     _validate_worktree_name "${__dir_name}"
-    _remove_single "${__dir_name}" "${__parent_dir}" || true
+    if ! _remove_single "${__dir_name}" "${__parent_dir}"; then
+      __fg_failures=1
+    fi
   done
+
+  if ((_REMOTE)) && ((${#_REMOTE_QUEUE[@]} > 0)); then
+    # trap '' HUP survives terminal close (portable Linux + macOS,
+    # no setsid/nohup); disown clears the parent's job table.
+    (
+      trap '' HUP
+      _wtremove_async_tail "${__status_file}" "${__fg_failures}" "${_REMOTE_QUEUE[@]}"
+    ) >"${__log_file}" 2>&1 </dev/null &
+    local __bg_pid=$!
+    disown
+    # Clear after disown so a post-launch fg exit doesn't race bg writes.
+    trap - EXIT
+
+    _success printf "Queued %d remote delete(s) (background tail pid %s)\\n" \
+      "$((${#_REMOTE_QUEUE[@]} / 2))" "${__bg_pid}"
+    printf "  log:    %s\\n" "${__log_file}"
+    printf "  status: %s\\n" "${__status_file}"
+  else
+    if ((__fg_failures)); then
+      _write_status "${__status_file}" "failed" "rc=${__fg_failures}"
+    else
+      _write_status "${__status_file}" "done"
+    fi
+    trap - EXIT
+  fi
 }
 
 ###############################################################################
