@@ -52,7 +52,7 @@
         "id": "5161727b-31cb-4ffa-add7-b4ffbf744faf",
         "type": "custom-command",
         "color": "brightBlack",
-        "commandPath": "jq -r '.transcript_path // empty' | xargs -I% jq -c 'select(.type==\"user\" and (.message.content|type)==\"string\" and (.isSidechain//false)==false)' % | awk 'END{if(NR>0)printf \"Messages: %d\",NR}'",
+        "commandPath": "jq -r '.transcript_path // empty' | xargs -I% jq -c 'select(.type==\"user\" and (.message.content|type)==\"string\" and (.isSidechain//false)==false)' % | awk 'END{if(NR>0)printf \"Messages Sent: %d\",NR}'",
         "timeout": 1000
       }
     ],
