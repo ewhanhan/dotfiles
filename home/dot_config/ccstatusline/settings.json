@@ -47,6 +47,13 @@
           "inverse": "true",
           "display": "progress-short"
         }
+      },
+      {
+        "id": "5161727b-31cb-4ffa-add7-b4ffbf744faf",
+        "type": "custom-command",
+        "color": "brightBlack",
+        "commandPath": "jq -r '.transcript_path // empty' | xargs -I% jq -c 'select(.type==\"user\" and (.message.content|type)==\"string\" and (.isSidechain//false)==false)' % | awk 'END{if(NR>0)printf \"Messages: %d\",NR}'",
+        "timeout": 1000
       }
     ],
     [
@@ -92,18 +99,10 @@
   "minimalistMode": false,
   "powerline": {
     "enabled": false,
-    "separators": [
-      ""
-    ],
-    "separatorInvertBackground": [
-      false
-    ],
-    "startCaps": [
-      ""
-    ],
-    "endCaps": [
-      ""
-    ],
+    "separators": [""],
+    "separatorInvertBackground": [false],
+    "startCaps": [""],
+    "endCaps": [""],
     "theme": "gruvbox",
     "autoAlign": true,
     "continueThemeAcrossLines": false
