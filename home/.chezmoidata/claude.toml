@@ -34,6 +34,12 @@ showThinkingSummaries = true
 spinnerTipsEnabled = false
 prefersReducedMotion = true
 teammateMode = "tmux"
+effortLevel = "xhigh"
+fastMode = false
+editorMode = "vim"
+autoCompactEnabled = false
+skipAutoPermissionPrompt = true
+skipDangerousModePermissionPrompt = true
 
 [settings.env]
 DISABLE_ERROR_REPORTING = "1"
@@ -203,7 +209,9 @@ hooks = [{ type = "command", command = "~/.local/bin/cc-notifier.sh" }]
 
 [[hooks.PreToolUse]]
 matcher = "Agent"
-hooks = [{ type = "command", command = "bun ~/.claude/hooks/validate-agent-prompt.ts" }]
+hooks = [
+  { type = "command", command = "bun ~/.claude/hooks/validate-agent-prompt.ts" },
+]
 
 # === STATUS LINE ===
 
