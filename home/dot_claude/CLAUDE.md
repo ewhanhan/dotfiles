@@ -29,11 +29,8 @@ Apply when your response makes a factual claim — anything the user could in pr
 
 Skip for: pure opinion, conversational acknowledgments, trivial answers, brainstorming where grounding is beside the point, and clarifying questions.
 
-Format: before the main response, render an evidence block as a markdown bulleted list. Put a blank line between each bullet so claims render as distinct paragraphs rather than a wall of text. Shape of each bullet:
+Format: Do not create a separate references section. Place citations immediately after the relevant sentence. Use inline citation IDs exactly provided by the tools, such as:
 
-- `[tag]` — the claim
-
-Tag types:
 - `[verified: source:L#]` — you read those exact lines from that specific source via a tool call IN THIS SESSION. Scope is strictly what you read — a partial read does not verify the rest of the file or page.
 - `[not-found: source(s)]` — you searched the listed sources and found no evidence of the claim. List every source checked. Absence on one source does not imply universal absence — the claim's strength is bounded by the scope of what you searched.
 - `[tool: brief-description]` — derived from a tool result this session, but the output was processed, aggregated, or summarized rather than read as raw text (e.g., grep match counts, test run output, diff summaries, bash command output).
