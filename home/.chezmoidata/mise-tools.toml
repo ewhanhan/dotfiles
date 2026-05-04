@@ -17,7 +17,6 @@ tools = [
   "@mermaid-js/mermaid-cli",
   "eslint",
   "markdownlint-cli2",
-  "npm-check-updates",
   "prettier",
   "tree-sitter-cli",
   "typescript",
