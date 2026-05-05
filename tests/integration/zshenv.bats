@@ -174,9 +174,9 @@ setup_file() {
 }
 
 # bats test_tags=integration
-@test "zshenv: UV_NATIVE_TLS is true" {
+@test "zshenv: UV_SYSTEM_CERTS is true" {
   local value
-  value="$(zsh_env_var UV_NATIVE_TLS)"
+  value="$(zsh_env_var UV_SYSTEM_CERTS)"
   assert_equal "${value}" "true"
 }
 
