@@ -145,7 +145,16 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 - `$(command)` over backticks
 - Declare function-local variables with `local`
 
-**Sync Tags:** Cross-file dependencies use `# SYNC(<id>)` comments. Grep for the tag to find all coupled files (e.g., `grep -r "SYNC(theme)"`). Example: `SYNC(theme)` links ghostty config, btop modify script, tmux.conf, lazygit config, yazi theme, bat config, and git config (delta syntax-theme) — all must stay in sync when changing the color scheme.
+**Sync Tags:** Cross-file dependencies use `# SYNC(<id>)` comments. Grep for the tag to find all coupled files (e.g., `grep -r "SYNC(theme)"`). Example: `SYNC(theme)` links these files — all must stay in sync when changing the color scheme:
+
+- `ghostty/config` (and `ghostty/themes/<theme>` as the color anchor)
+- `wezterm/wezterm.lua`
+- `tmux/tmux.conf`
+- `btop/modify_btop.conf` (chezmoi `modify_` script)
+- `lazygit/config.yml`
+- `yazi/theme.toml`
+- `bat/config`
+- `git/config.tmpl` (delta `syntax-theme`)
 
 **Partial Staging:** No `git add -p`. For intra-file splits: `git diff file > /tmp/p.patch`, write selective patch (desired hunks only), `git apply --cached /tmp/p.patch`, commit. Working tree untouched.
 
