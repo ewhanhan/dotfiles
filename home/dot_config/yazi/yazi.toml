@@ -20,11 +20,6 @@ linemode = "size"
 
 # === INPUT ===
 mouse_events = ["click", "scroll", "touch", "move", "drag"]
-title_format = "Yazi: {cwd}"
-
-[tasks]
-micro_workers = 10
-macro_workers = 25
 
 # === PLUGINS ===
 
