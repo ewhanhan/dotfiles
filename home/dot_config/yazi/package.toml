@@ -1,31 +1,31 @@
 [[plugin.deps]]
 use = "yazi-rs/plugins:toggle-pane"
-rev = "e84f4fe"
+rev = "ac82af3"
 hash = "4c0260feb50ea2437380690ffc241da7"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:git"
-rev = "e84f4fe"
-hash = "26db011a778f261d730d4f5f8bf24b3f"
+rev = "ac82af3"
+hash = "6849444b7c2df08eace83f3f86fb55a3"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:smart-enter"
-rev = "e84f4fe"
+rev = "ac82af3"
 hash = "187cc58ba7ac3befd49c342129e6f1b6"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:no-status"
-rev = "e84f4fe"
+rev = "ac82af3"
 hash = "3e023d31f29201efdac2a6ae35fedb78"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:chmod"
-rev = "e84f4fe"
+rev = "ac82af3"
 hash = "f0c8c378184d5f8abd1b095a443d336d"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:smart-paste"
-rev = "e84f4fe"
+rev = "ac82af3"
 hash = "3f8d49413bc8691b4c652eb417a20178"
 
 [[plugin.deps]]
@@ -40,5 +40,5 @@ hash = "d4c7003ec6dc4efd5d3a050d5c2f2575"
 
 [[flavor.deps]]
 use = "matt-dong-123/gruvbox-material"
-rev = "6c36491"
-hash = "564f2335540ee2c440c3b671bc28ac60"
+rev = "e0fd2d8"
+hash = "8f46ca96c0bbe1bdfb4fa201dd5eed4b"
