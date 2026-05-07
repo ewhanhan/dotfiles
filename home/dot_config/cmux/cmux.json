@@ -21,12 +21,6 @@
   "sidebarAppearance": {
     "matchTerminalBackground": true
   },
-
-  // Pane focus uses Cmd+hjkl, not Ctrl+hjkl: cmux intercepts shortcuts at
-  // the app level before terminal apps see them, so Ctrl+hjkl would break
-  // LazyVim's smart-splits navigation. focusBrowserAddressBar's default
-  // is Cmd+L, so unbind it to free Cmd+L for focusRight.
-  // See: https://github.com/manaflow-ai/cmux/issues/2772
   "shortcuts": {
     "bindings": {
       "focusLeft": "cmd+h",
