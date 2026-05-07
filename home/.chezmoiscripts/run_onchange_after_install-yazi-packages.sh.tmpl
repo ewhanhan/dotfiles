@@ -6,12 +6,16 @@
 
 set -euo pipefail
 
+readonly YAZI_CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}/yazi"
+
 main() {
   if ! command -v ya &>/dev/null; then
     return 0
   fi
 
-  echo "Installing yazi packages..."
+  # ya pkg install aborts on hash mismatch; package.toml is the source of truth, so wipe caches.
+  echo "Refreshing yazi packages..."
+  rm -rf "${YAZI_CONFIG}/plugins" "${YAZI_CONFIG}/flavors"
   ya pkg install
 }
 
