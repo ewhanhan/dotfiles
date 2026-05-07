@@ -42,7 +42,7 @@ desktop-notifications = true
 # === CLIPBOARD ===
 
 clipboard-read = allow
-clipboard-trim-trailing-spaces = true
+copy-on-select = clipboard
 
 # === KEYBINDINGS ===
 # Platform-adaptive shortcuts: Using super (CMD on macOS) for tmux integration
