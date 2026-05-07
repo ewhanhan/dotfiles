@@ -3,6 +3,7 @@
   "schemaVersion": 1,
 
   "app": {
+    "appearance": "dark",
     "minimalMode": true,
     "sendAnonymousTelemetry": false,
     "warnBeforeQuit": false
@@ -19,7 +20,7 @@
   },
 
   "sidebarAppearance": {
-    "matchTerminalBackground": true
+    "matchTerminalBackground": false
   },
   "shortcuts": {
     "bindings": {
