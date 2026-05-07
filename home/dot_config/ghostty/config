@@ -45,49 +45,14 @@ clipboard-read = allow
 copy-on-select = clipboard
 
 # === KEYBINDINGS ===
-# Platform-adaptive shortcuts: Using super (CMD on macOS) for tmux integration
-# Tmux prefix is Ctrl-a (\x01)
-
-# CMD+N creates new tmux session
-keybind = super+n=text:\x01
-
-# CMD+W closes current tmux pane
-keybind = super+w=text:\x01x
-
-# CMD+T creates new tmux window
-keybind = super+t=text:\x01c
+# Cross-platform bindings only. macOS Cmd-based shortcuts live in config-macos.
 
 # Shift+Enter sends ESC + CR, allowing terminal programs to distinguish it from Enter
 keybind = shift+enter=text:\x1b\r
 
-# CMD+F triggers tmux copy-mode search (prefix + /)
-keybind = super+f=text:\x01/
-
-# CMD+1-9 switches to tmux window N (like browser tabs)
-# Sends tmux prefix (Ctrl-a) + window number
-keybind = super+digit_1=text:\x01\x31
-keybind = super+digit_2=text:\x01\x32
-keybind = super+digit_3=text:\x01\x33
-keybind = super+digit_4=text:\x01\x34
-keybind = super+digit_5=text:\x01\x35
-keybind = super+digit_6=text:\x01\x36
-keybind = super+digit_7=text:\x01\x37
-keybind = super+digit_8=text:\x01\x38
-keybind = super+digit_9=text:\x01\x39
-
-# CMD+D splits right, CMD+Shift+D splits down (mirrors tmux prefix+| and prefix+-)
-keybind = super+d=text:\x01\x7c
-keybind = super+shift+d=text:\x01\x2d
-
 # === PRESENTATION MODE ===
-# Toggle large font for screen sharing.
-# Enter/exit: Cmd+Ctrl+P (key table toggle)
-
-keybind = super+ctrl+p=set_font_size:18
-keybind = chain=activate_key_table:presentation
-
-keybind = presentation/super+ctrl+p=reset_font_size
-keybind = chain=deactivate_key_table
+# Toggle large font for screen sharing via command palette.
+# (Cmd+Ctrl+P keybind toggle lives in config-macos)
 
 command-palette-entry = title:Presentation: Large Font (18pt),description:Set font size to 18pt for screen sharing.,action:set_font_size:18
 command-palette-entry = title:Presentation: Reset Font,description:Reset font size to default.,action:reset_font_size
