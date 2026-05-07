@@ -8,6 +8,11 @@
     "warnBeforeQuit": false
   },
 
+  "automation": {
+    "cursorIntegration": false,
+    "geminiIntegration": false
+  },
+
   "notifications": {
     "showInMenuBar": false,
     "paneFlash": false
