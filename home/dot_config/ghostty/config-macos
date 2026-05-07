@@ -2,11 +2,6 @@
 
 macos-option-as-alt = true
 
-# Transparency
-background-blur = true
-background-opacity = 0.9
-background-opacity-cells = true
-
 # === QUICK TERMINAL ===
 # Drop-down terminal toggled with a global hotkey (works from any app)
 # Requires: macOS Privacy → Accessibility permissions for Ghostty
