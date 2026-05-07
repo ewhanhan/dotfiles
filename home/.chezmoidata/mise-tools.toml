@@ -27,4 +27,4 @@ tools = [
 tools = ["golang.org/x/tools/gopls"]
 
 [mise.pipx]
-tools = ["pyright", "yamllint"]
+tools = ["markitdown", "pyright", "yamllint"]
