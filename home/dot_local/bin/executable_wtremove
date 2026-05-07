@@ -103,27 +103,31 @@ Options:
   --debug        Enable debug mode
 
 Behavior:
-  For each worktree name provided:
-  1. Validates the worktree name
-  2. Verifies the directory is a registered git worktree
-  3. Removes the worktree using 'git worktree remove'
-  4. Force-deletes the associated local branch (git branch -D)
-  5. With --remote: queues the (remote, branch) pair for deletion in a
-     detached background process; foreground returns once all local
-     removals are done.
+  For each worktree name provided, the foreground validates inputs:
+  - Name format and absence of path traversal
+  - Directory exists and is a registered git worktree
+  - Branch is not 'main' or 'master' (protected)
+  - Worktree has no uncommitted/untracked changes (skip with --force)
 
-  Without --force: fails if the worktree has uncommitted or untracked changes.
-  With --force: removes despite uncommitted changes. Non-worktree directories
-  are always skipped regardless of --force.
+  Validated entries are queued. The detached background tail then runs,
+  serially per queued entry:
+  1. 'git worktree remove [--force] <path>' (removes the worktree dir)
+  2. 'git branch -D <branch>' (best-effort; warns if branch missing)
+  3. With --remote, 'git push <remote> --delete <branch>'
+
+  The foreground returns as soon as validation finishes and the bg tail
+  is launched. Non-registered directories follow an interactive synchronous
+  path: the user is prompted, then 'rm -rf' + legacy branch delete run
+  in the foreground.
 
   Each invocation writes a status file under \$XDG_CACHE_HOME/wtremove/.
-  Without --remote, the file records the foreground outcome ('done' or
-  'failed'). With --remote, the file goes through 'pending' (line 2 = pid)
-  until the background tail finishes, then 'done' or 'failed' (line 2 =
-  'rc=N' on failure; 'foreground rc=N' for any foreground crash before
-  bg launch). Set WTREMOVE_NOTIFY=1 to receive a desktop notification on
-  background failure (osascript on macOS, notify-send on Linux; silent
-  otherwise).
+  When something gets queued: line 1 is 'pending' until the bg finishes,
+  then 'done' or 'failed'; line 2 is the bg pid (while pending), 'rc=N'
+  (background failure), or 'foreground rc=N' (foreground crash before bg
+  launch). When nothing gets queued (all skipped), terminal status is
+  written synchronously. Set WTREMOVE_NOTIFY=1 to receive a desktop
+  notification on background failure (osascript on macOS, notify-send
+  on Linux; silent otherwise).
 
 Branch name resolution:
   Uses 'git worktree list --porcelain' to resolve the actual branch name.
@@ -136,11 +140,11 @@ Protected branches:
   The 'main' and 'master' branches cannot be removed.
 
 Warning:
-  This operation is DESTRUCTIVE and cannot be undone.
-  Local branches are force-deleted even if not fully merged.
-  With --remote, the branch on the remote is also deleted; this affects shared
-  state and is irreversible from the local side. Remote deletion runs in a
-  detached background process — check the status file for the outcome.
+  This operation is DESTRUCTIVE and cannot be undone. Local branches are
+  force-deleted even if not fully merged. With --remote, the branch on
+  the remote is also deleted; this affects shared state and is
+  irreversible from the local side. Removal runs in a detached background
+  process — check the status file for the outcome.
 HEREDOC
 }
 
@@ -156,10 +160,17 @@ _REMOTE=0
 # Positional arguments (multiple worktree names)
 _WORKTREE_NAMES=()
 
-# Populated by _remove_single, drained by _wtremove_async_tail. Script-global
-# (vs. function-local) because dynamic-scope mutation across function
-# boundaries is the access pattern.
-_REMOTE_QUEUE=()
+# Triplets of (path, branch, remote) where remote is "" when --remote is
+# not set. Populated by _validate_and_queue, drained by _wtremove_async_tail.
+# Script-global (vs. function-local) because dynamic-scope mutation across
+# function boundaries is the access pattern.
+_REMOVE_QUEUE=()
+
+# Per-invocation caches populated by _wtremove before the validation loop
+# so per-worktree helpers (_is_registered_worktree, _get_worktree_branch)
+# don't re-fork git for repo-wide state on every iteration.
+_CURRENT_WORKTREE=""
+_PORCELAIN_CACHE=""
 
 while ((${#})); do
   __arg="${1:-}"
@@ -243,7 +254,7 @@ _get_worktree_branch() {
       __branch_name="${BASH_REMATCH[1]}"
       break
     fi
-  done < <(git worktree list --porcelain 2>/dev/null)
+  done <<<"${_PORCELAIN_CACHE}"
 
   printf "%s" "${__branch_name}"
 }
@@ -301,86 +312,100 @@ _is_registered_worktree() {
     if [[ "${__line}" == "worktree ${__path}" ]]; then
       return 0
     fi
-  done < <(git worktree list --porcelain 2>/dev/null)
+  done <<<"${_PORCELAIN_CACHE}"
 
   return 1
 }
 
-# _remove_single()
+# _handle_non_worktree()
 #
 # Usage:
-#   _remove_single <dir-name> <parent-dir>
+#   _handle_non_worktree <dir-name> <full-path>
 #
 # Description:
-#   Remove a single worktree and force-delete its local branch. When
-#   _REMOTE=1 (set by --remote), append the (remote, branch) pair to
-#   _REMOTE_QUEUE for the async tail to process; do not contact the
-#   remote here.
-_remove_single() {
+#   Interactive sync escape hatch for directories that exist but aren't
+#   registered worktrees. With --force or in a non-interactive session,
+#   skip silently. Otherwise prompt; on 'y', 'rm -rf' the directory and
+#   force-delete the legacy-derived branch in the foreground (this path
+#   is rare and the user just acknowledged the wait).
+_handle_non_worktree() {
+  local __dir_name="${1:-}"
+  local __full_path="${2:-}"
+
+  if ((_FORCE)); then
+    _warn printf "Directory '%s' is not a registered worktree, skipping\\n" "${__dir_name}"
+    return 0
+  fi
+  _warn printf "Directory '%s' is not a registered worktree.\\n" "${__dir_name}"
+  if [[ ! -t 0 && ! -e /dev/tty ]]; then
+    _warn printf "Non-interactive session, skipping. Use --force to suppress.\\n"
+    return 0
+  fi
+  local __reply=""
+  read -r -p "Remove anyway? [y/N] " __reply </dev/tty
+  if [[ "${__reply}" != [yY] ]]; then
+    _warn printf "Skipping '%s'\\n" "${__dir_name}"
+    return 0
+  fi
+
+  _warn printf "Removing directory %s\\n" "${__dir_name}"
+  if ! rm -rf "${__full_path}"; then
+    _warn printf "Failed to remove directory: %s\\n" "${__full_path}"
+    return 1
+  fi
+
+  local __legacy_branch
+  __legacy_branch="$(_get_branch_name_legacy "${__dir_name}")"
+  if [[ "${__legacy_branch}" != "main" ]] && [[ "${__legacy_branch}" != "master" ]]; then
+    _debug printf "Attempting legacy branch delete: %s\\n" "${__legacy_branch}"
+    if ! git branch -D "${__legacy_branch}" 2>/dev/null; then
+      _warn printf "Could not delete branch '%s' (may not exist)\\n" "${__legacy_branch}"
+    fi
+  fi
+
+  _success printf "Removed %s\\n" "${__dir_name}"
+  return 0
+}
+
+# _validate_and_queue()
+#
+# Usage:
+#   _validate_and_queue <dir-name> <parent-dir>
+#
+# Description:
+#   Foreground validation. Resolves the branch, runs the dirty-tree check
+#   (replicates 'git worktree remove's safety check synchronously so
+#   uncommitted-change errors surface before bg launch), captures the
+#   tracking remote when --remote is set, and appends the
+#   (path, branch, remote) triplet to _REMOVE_QUEUE. Returns 0 when the
+#   entry is queued or skipped harmlessly, 1 when validation rejects it
+#   (so the caller can bump __fg_failures).
+_validate_and_queue() {
   local __dir_name="${1:-}"
   local __parent_dir="${2:-}"
   local __full_path="${__parent_dir}/${__dir_name}"
 
-  _debug printf "Processing: %s\\n" "${__dir_name}"
+  _debug printf "Validating: %s\\n" "${__dir_name}"
   _debug printf "Full path: %s\\n" "${__full_path}"
 
-  # Check if trying to remove current worktree
-  local __current_worktree
-  __current_worktree="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-  if [[ -n "${__current_worktree}" ]] && [[ "$(basename "${__current_worktree}")" == "${__dir_name}" ]]; then
+  if [[ -n "${_CURRENT_WORKTREE}" ]] && [[ "$(basename "${_CURRENT_WORKTREE}")" == "${__dir_name}" ]]; then
     _warn printf "Cannot remove current worktree '%s', skipping\\n" "${__dir_name}"
     return 0
   fi
 
-  # Check directory exists
   if [[ ! -d "${__full_path}" ]]; then
     _warn printf "Directory not found: %s, skipping\\n" "${__full_path}"
     return 0
   fi
 
-  # Verify this is a registered git worktree
   if ! _is_registered_worktree "${__full_path}"; then
-    if ((_FORCE)); then
-      _warn printf "Directory '%s' is not a registered worktree, skipping\\n" "${__dir_name}"
-      return 0
-    fi
-    _warn printf "Directory '%s' is not a registered worktree.\\n" "${__dir_name}"
-    if [[ ! -t 0 ]] && ! [[ -e /dev/tty ]]; then
-      _warn printf "Non-interactive session, skipping. Use --force to suppress.\\n"
-      return 0
-    fi
-    local __reply=""
-    read -r -p "Remove anyway? [y/N] " __reply </dev/tty
-    if [[ "${__reply}" != [yY] ]]; then
-      _warn printf "Skipping '%s'\\n" "${__dir_name}"
-      return 0
-    fi
-
-    # Non-worktree directory: fall back to rm -rf with legacy branch delete
-    _warn printf "Removing directory %s\\n" "${__dir_name}"
-    if ! rm -rf "${__full_path}"; then
-      _warn printf "Failed to remove directory: %s\\n" "${__full_path}"
-      return 1
-    fi
-
-    local __legacy_branch
-    __legacy_branch="$(_get_branch_name_legacy "${__dir_name}")"
-    if [[ "${__legacy_branch}" != "main" ]] && [[ "${__legacy_branch}" != "master" ]]; then
-      _debug printf "Attempting legacy branch delete: %s\\n" "${__legacy_branch}"
-      if ! git branch -D "${__legacy_branch}" 2>/dev/null; then
-        _warn printf "Could not delete branch '%s' (may not exist)\\n" "${__legacy_branch}"
-      fi
-    fi
-
-    _success printf "Removed %s\\n" "${__dir_name}"
-    return 0
+    _handle_non_worktree "${__dir_name}" "${__full_path}"
+    return $?
   fi
 
-  # Get branch name from porcelain output (authoritative)
   local __branch_name
   __branch_name="$(_get_worktree_branch "${__full_path}")"
 
-  # Fallback to legacy underscore → slash conversion
   if [[ -z "${__branch_name}" ]]; then
     __branch_name="$(_get_branch_name_legacy "${__dir_name}")"
     _debug printf "Porcelain lookup failed, using legacy: %s\\n" "${__branch_name}"
@@ -390,51 +415,33 @@ _remove_single() {
   fi
   _debug printf "Resolved branch: %s\\n" "${__branch_name}"
 
-  # Block removal of main/master branches
   if [[ "${__branch_name}" == "main" ]] || [[ "${__branch_name}" == "master" ]]; then
     _warn printf "Cannot remove protected branch '%s', skipping\\n" "${__branch_name}"
     return 0
   fi
 
-  # Inform user
-  _warn printf "Removing %s\\n" "${__dir_name}"
-
-  # Remove worktree using git command (respects uncommitted changes unless --force)
-  _debug printf "Removing worktree: %s\\n" "${__full_path}"
-  if ((_FORCE)); then
-    if ! git worktree remove --force "${__full_path}" 2>&1; then
-      _warn printf "Failed to remove worktree: %s\\n" "${__full_path}"
-      return 1
-    fi
-  else
-    if ! git worktree remove "${__full_path}" 2>&1; then
-      _warn printf "Failed to remove worktree: %s\\n" "${__full_path}"
-      _warn printf "Use --force (-f) to override safety checks.\\n"
-      return 1
-    fi
+  # Cleanliness check: replicates the safety net of 'git worktree remove'
+  # synchronously so dirty-tree rejections surface in the foreground rather
+  # than silently in the status file. Untracked files DO block the remove
+  # ('fatal: contains modified or untracked files'), so 'status --porcelain'
+  # (which lists '??' entries) matches git's behavior without a flag.
+  if ((_FORCE == 0)) \
+    && [[ -n "$(git -C "${__full_path}" status --porcelain 2>/dev/null)" ]]; then
+    _warn printf "Worktree '%s' has modified or untracked files; use --force to override\\n" "${__dir_name}"
+    return 1
   fi
 
-  # Capture remote BEFORE 'git branch -D' — modern git wipes branch.X.remote
-  # on delete, so the 'origin' fallback would silently target the wrong
-  # remote for branches that tracked e.g. 'upstream'.
+  # Capture remote BEFORE bg launches 'git branch -D' — modern git wipes
+  # branch.X.remote on delete, so the 'origin' fallback would silently
+  # target the wrong remote for branches that tracked e.g. 'upstream'.
   local __remote=""
   if ((_REMOTE)); then
     __remote="$(git config "branch.${__branch_name}.remote" 2>/dev/null || echo "origin")"
   fi
 
-  # Delete branch (force delete, may fail if branch doesn't exist)
-  _debug printf "Deleting branch: %s\\n" "${__branch_name}"
-  if ! git branch -D "${__branch_name}" 2>/dev/null; then
-    _warn printf "Could not delete branch '%s' (may not exist or is checked out elsewhere)\\n" "${__branch_name}"
-    # Don't return 1 - branch deletion failure is not fatal
-  fi
-
-  if ((_REMOTE)); then
-    _REMOTE_QUEUE+=("${__remote}" "${__branch_name}")
-    _debug printf "Queued remote delete: %s/%s\\n" "${__remote}" "${__branch_name}"
-  fi
-
-  _success printf "Removed %s\\n" "${__dir_name}"
+  _REMOVE_QUEUE+=("${__full_path}" "${__branch_name}" "${__remote}")
+  _debug printf "Queued: path=%s branch=%s remote='%s'\\n" \
+    "${__full_path}" "${__branch_name}" "${__remote}"
   return 0
 }
 
@@ -612,6 +619,39 @@ _fg_crash_finalize() {
   _write_status "${__status_file}" "failed" "foreground rc=${__rc}"
 }
 
+# _delete_local_worktree()
+#
+# Usage:
+#   _delete_local_worktree <full-path> <branch>
+#
+# Description:
+#   Background-side worktree removal: 'git worktree remove' (forced when
+#   _FORCE is set) followed by 'git branch -D'. Returns 1 if 'git worktree
+#   remove' fails so the caller can skip the matching remote delete and
+#   propagate the failure into the status file. Branch-delete failures
+#   are warned but non-fatal — the worktree directory is gone, so a
+#   leftover branch ref is recoverable noise.
+_delete_local_worktree() {
+  local __full_path="${1:-}"
+  local __branch_name="${2:-}"
+  local __force_arg=()
+  ((_FORCE)) && __force_arg=(--force)
+
+  _debug printf "Removing worktree: %s\\n" "${__full_path}"
+  if ! git worktree remove "${__force_arg[@]}" "${__full_path}" 2>&1; then
+    _warn printf "Failed to remove worktree: %s\\n" "${__full_path}"
+    ((_FORCE)) || _warn printf "Use --force (-f) to override safety checks.\\n"
+    return 1
+  fi
+
+  _debug printf "Deleting branch: %s\\n" "${__branch_name}"
+  if ! git branch -D "${__branch_name}" 2>/dev/null; then
+    _warn printf "Could not delete branch '%s' (may not exist or is checked out elsewhere)\\n" "${__branch_name}"
+  fi
+
+  return 0
+}
+
 # _delete_remote_branch()
 #
 # Usage:
@@ -662,12 +702,18 @@ _delete_remote_branch() {
 # _wtremove_async_tail()
 #
 # Usage:
-#   _wtremove_async_tail <status-file> <fg-failures> [<remote> <branch>]...
+#   _wtremove_async_tail <status-file> <fg-failures> [<path> <branch> <remote>]...
 #
 # Description:
-#   Process queued (remote, branch) pairs serially. Combines its outcome
-#   with __fg_failures so the final status reflects the full invocation.
-#   Intended to run inside a detached subshell that ignores SIGHUP.
+#   Process queued (path, branch, remote) triplets serially: remove the
+#   worktree, delete the local branch, then delete the remote branch when
+#   the entry has a non-empty remote. A failed local removal skips the
+#   matching remote delete — without the local removal we lose authority
+#   over the worktree's admin entry, and pushing a delete on the wrong
+#   ref would be worse than leaving the remote alone. Combines its
+#   outcome with __fg_failures so the final status reflects the full
+#   invocation. Intended to run inside a detached subshell that ignores
+#   SIGHUP.
 _wtremove_async_tail() {
   local __status_file="${1:-}"
   local __fg_failures="${2:-0}"
@@ -685,14 +731,21 @@ _wtremove_async_tail() {
   _write_status "${__status_file}" "pending" "$$"
 
   _debug printf ">> async tail started: queued=%d fg_failures=%s\\n" \
-    "$(($# / 2))" "${__fg_failures}"
+    "$(($# / 3))" "${__fg_failures}"
 
-  local __remote __branch
-  while (($# >= 2)); do
-    __remote="${1}"
+  local __path __branch __remote
+  while (($# >= 3)); do
+    __path="${1}"
     __branch="${2}"
-    shift 2
-    if ! _delete_remote_branch "${__remote}" "${__branch}"; then
+    __remote="${3}"
+    shift 3
+
+    if ! _delete_local_worktree "${__path}" "${__branch}"; then
+      __had_failure=1
+      continue
+    fi
+
+    if [[ -n "${__remote}" ]] && ! _delete_remote_branch "${__remote}" "${__branch}"; then
       __had_failure=1
     fi
   done
@@ -708,12 +761,14 @@ _wtremove_async_tail() {
 #   _wtremove <worktree-name> [worktree-name...]
 #
 # Description:
-#   Main function. The foreground does all local removals (worktree +
-#   local branch). When --remote is set and at least one local removal
-#   succeeded, a detached background tail processes the queued remote
-#   deletes serially and writes the final status under
-#   $XDG_CACHE_HOME/wtremove/. Without --remote, the foreground writes
-#   the status itself.
+#   Main function. The foreground validates each worktree and queues
+#   (path, branch, remote) triplets; the slow 'git worktree remove' +
+#   'git branch -D' + optional remote delete all run in a detached
+#   background tail that writes the final status under
+#   $XDG_CACHE_HOME/wtremove/. When nothing gets queued (all skipped),
+#   the foreground writes the terminal status synchronously. The
+#   non-registered-directory escape hatch in _handle_non_worktree
+#   stays foreground because it prompts the user.
 _wtremove() {
   _debug printf ">> _wtremove started\\n"
   _debug printf "Worktrees to remove: %s\\n" "$*"
@@ -746,29 +801,35 @@ _wtremove() {
   # shellcheck disable=SC2064  # bake __status_file at install time
   trap "_fg_crash_finalize \"${__status_file}\" \"\$?\"" EXIT
 
+  # Hoist repo-wide state out of the per-worktree loop: both are stable
+  # for the invocation and the helpers below would otherwise re-fork git
+  # for every queued worktree.
+  _CURRENT_WORKTREE="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+  _PORCELAIN_CACHE="$(git worktree list --porcelain 2>/dev/null || true)"
+
   local __dir_name __fg_failures=0
-  _REMOTE_QUEUE=()
+  _REMOVE_QUEUE=()
   for __dir_name in "$@"; do
     _validate_worktree_name "${__dir_name}"
-    if ! _remove_single "${__dir_name}" "${__parent_dir}"; then
+    if ! _validate_and_queue "${__dir_name}" "${__parent_dir}"; then
       __fg_failures=1
     fi
   done
 
-  if ((_REMOTE)) && ((${#_REMOTE_QUEUE[@]} > 0)); then
+  if ((${#_REMOVE_QUEUE[@]} > 0)); then
     # trap '' HUP survives terminal close (portable Linux + macOS,
     # no setsid/nohup); disown clears the parent's job table.
     (
       trap '' HUP
-      _wtremove_async_tail "${__status_file}" "${__fg_failures}" "${_REMOTE_QUEUE[@]}"
+      _wtremove_async_tail "${__status_file}" "${__fg_failures}" "${_REMOVE_QUEUE[@]}"
     ) >"${__log_file}" 2>&1 </dev/null &
     local __bg_pid=$!
     disown
     # Clear after disown so a post-launch fg exit doesn't race bg writes.
     trap - EXIT
 
-    _success printf "Queued %d remote delete(s) (background tail pid %s)\\n" \
-      "$((${#_REMOTE_QUEUE[@]} / 2))" "${__bg_pid}"
+    _success printf "Queued %d worktree removal(s) (background tail pid %s)\\n" \
+      "$((${#_REMOVE_QUEUE[@]} / 3))" "${__bg_pid}"
     printf "  log:    %s\\n" "${__log_file}"
     printf "  status: %s\\n" "${__status_file}"
   else
