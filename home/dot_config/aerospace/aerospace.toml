@@ -147,3 +147,14 @@ run = ['layout floating']
 if.app-id = 'com.1password.1password'
 check-further-callbacks = true
 run = ['layout floating']
+
+# Ghostty native macOS tabs are reported as separate windows by macOS APIs.
+# Floating prevents AeroSpace from tiling each new tab (which would resize
+# the parent window). Toggle floating ↔ tiling per-window with the
+# alt-shift-ctrl-f binding above when you want a Ghostty window in the tree.
+# https://ghostty.org/docs/help/macos-tiling-wms
+# https://github.com/nikitabobko/AeroSpace/issues/68
+[[on-window-detected]]
+if.app-id = 'com.mitchellh.ghostty'
+check-further-callbacks = true
+run = ['layout floating']
