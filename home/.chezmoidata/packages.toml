@@ -43,7 +43,6 @@ formulae = [
   "mise",
   "poppler",
   "resvg",
-  "sesh",
   "sevenzip",
   "tlrc",
   "watchexec",
