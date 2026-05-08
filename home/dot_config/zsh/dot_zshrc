@@ -1,7 +1,7 @@
 # === GHOSTTY SHELL INTEGRATION ===
 # Loaded at the top so it's in place before Zim/p10k initialize prompt segments.
 # Auto-injection skips tmux child shells; sourcing manually covers them.
-if [[ -n "${GHOSTTY_RESOURCES_DIR}" ]]; then
+if [[ -r "${GHOSTTY_RESOURCES_DIR}/shell-integration/zsh/ghostty-integration" ]]; then
   source "${GHOSTTY_RESOURCES_DIR}/shell-integration/zsh/ghostty-integration"
 fi
 
