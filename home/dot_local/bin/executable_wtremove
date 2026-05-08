@@ -638,7 +638,8 @@ _delete_local_worktree() {
   ((_FORCE)) && __force_arg=(--force)
 
   _debug printf "Removing worktree: %s\\n" "${__full_path}"
-  if ! git worktree remove "${__force_arg[@]}" "${__full_path}" 2>&1; then
+  # ${arr[@]+"${arr[@]}"} guards empty-array expansion under bash 3.2 + nounset.
+  if ! git worktree remove ${__force_arg[@]+"${__force_arg[@]}"} "${__full_path}" 2>&1; then
     _warn printf "Failed to remove worktree: %s\\n" "${__full_path}"
     ((_FORCE)) || _warn printf "Use --force (-f) to override safety checks.\\n"
     return 1
