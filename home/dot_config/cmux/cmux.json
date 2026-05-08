@@ -10,6 +10,7 @@
   },
 
   "automation": {
+    "socketControlMode": "automation",
     "cursorIntegration": false,
     "geminiIntegration": false
   },
