@@ -1,3 +1,10 @@
+# === GHOSTTY SHELL INTEGRATION ===
+# Loaded at the top so it's in place before Zim/p10k initialize prompt segments.
+# Auto-injection skips tmux child shells; sourcing manually covers them.
+if [[ -n "${GHOSTTY_RESOURCES_DIR}" ]]; then
+  source "${GHOSTTY_RESOURCES_DIR}/shell-integration/zsh/ghostty-integration"
+fi
+
 # === POWERLEVEL10K INSTANT PROMPT ===
 # Must be at the top, before anything that produces output
 if [[ -r "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
