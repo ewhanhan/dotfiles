@@ -332,6 +332,7 @@
   typeset -g POWERLEVEL9K_GOOGLE_APP_CRED_DEFAULT_CONTENT_EXPANSION='${P9K_GOOGLE_APP_CRED_PROJECT_ID//\%/%%}'
 
   # =========================[ Transient & Instant Prompt ]=========================
+  typeset -g POWERLEVEL9K_TERM_SHELL_INTEGRATION=true
   # off | always | same-dir
   typeset -g POWERLEVEL9K_TRANSIENT_PROMPT=always
   # off | quiet | verbose
