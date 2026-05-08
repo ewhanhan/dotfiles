@@ -22,7 +22,6 @@ zmodule pvenv
 
 zmodule kiesman99/zim-zoxide
 zmodule joke/zim-github-cli
-zmodule hlissner/zsh-autopair
 zmodule joke/zim-yq
 zmodule jeffreytse/zsh-vi-mode
 zmodule romkatv/powerlevel10k --use degit
