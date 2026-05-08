@@ -19,12 +19,6 @@ window-padding-y = 12
 font-family = JetBrains Mono
 font-size = 14
 
-# === SHELL & TMUX AUTO-START ===
-
-# Automatically attach to existing tmux session or create a new one.
-# This ensures every Ghostty window is inside tmux.
-initial-command = /bin/zsh -l -c "tmux attach || tmux new-session -A -s 'home (~)'"
-
 # === BEHAVIOR SETTINGS ===
 
 # Keep cursor style (block) at prompts instead of shell integration changing it
