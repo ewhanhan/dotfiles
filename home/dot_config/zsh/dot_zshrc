@@ -31,7 +31,11 @@ source "${ZIM_HOME}/init.zsh"
 for conf in "${ZDOTDIR:-${HOME}/.config/zsh}"/conf.d/*.zsh(N); source "${conf}"
 
 # === POWERLEVEL10K CONFIGURATION ===
-[[ -f "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh" ]] && source "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh"
+if [[ -f "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh" ]]; then
+  source "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh"
+fi
 
 # === LOCAL OVERRIDES ===
-[[ -f "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local" ]] && source "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local"
+if [[ -f "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local" ]]; then
+  source "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local"
+fi
