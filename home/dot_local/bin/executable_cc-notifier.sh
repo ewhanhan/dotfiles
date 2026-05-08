@@ -3,6 +3,13 @@
 
 set -euo pipefail
 
+# Skip if disabled via env var. Truthy: 1, true, yes, on (case-insensitive).
+case "${CC_NOTIFIER_DISABLED:-}" in
+  1 | [Tt][Rr][Uu][Ee] | [Yy][Ee][Ss] | [Oo][Nn])
+    exit 0
+    ;;
+esac
+
 # Read JSON input from stdin
 input=$(cat)
 
