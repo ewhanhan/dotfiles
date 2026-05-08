@@ -21,8 +21,10 @@ font-size = 14
 
 # === BEHAVIOR SETTINGS ===
 
-# Keep cursor style (block) at prompts instead of shell integration changing it
-shell-integration-features = no-cursor, sudo, title, ssh-env, ssh-terminfo
+# Keep cursor style (block) at prompts instead of shell integration changing it.
+# no-title: defer title-setting to tmux (set-titles) and zim termtitle to avoid
+# duplicate OSC 2 writes from Ghostty's integration racing the shell hooks.
+shell-integration-features = no-cursor, sudo, no-title, ssh-env, ssh-terminfo
 
 # Blinking cursor
 cursor-style-blink = false
