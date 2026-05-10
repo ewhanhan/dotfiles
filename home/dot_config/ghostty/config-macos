@@ -16,6 +16,15 @@ macos-titlebar-style = tabs
 mouse-hide-while-typing = true
 quit-after-last-window-closed = true
 
+# === SPLIT NAVIGATION ===
+# Cmd+hjkl navigates splits. Overrides default super+k=clear_screen and
+# super+j=scroll_to_selection; super+h reclaims macOS "Hide Ghostty".
+
+keybind = super+h=goto_split:left
+keybind = super+j=goto_split:down
+keybind = super+k=goto_split:up
+keybind = super+l=goto_split:right
+
 # === PRESENTATION MODE ===
 # Toggle large font for screen sharing.
 # Enter/exit: Cmd+Ctrl+P (key table toggle)
