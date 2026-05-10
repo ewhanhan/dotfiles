@@ -37,6 +37,7 @@ teammateMode = "tmux"
 effortLevel = "xhigh"
 fastMode = false
 editorMode = "vim"
+preferredNotifChannel = "auto"
 autoCompactEnabled = false
 skipAutoPermissionPrompt = true
 skipDangerousModePermissionPrompt = true
