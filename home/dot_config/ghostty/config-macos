@@ -20,6 +20,15 @@ quit-after-last-window-closed = true
 # Note: shells start fresh — scrollback and running processes are not restored.
 window-save-state = always
 
+# === DISPLAY ===
+# Render in the Display P3 wide gamut on capable Macs (default is sRGB).
+window-colorspace = display-p3
+
+# Eliminate dark-edge artifacts on text in high-contrast color combos.
+# macOS default is `native` (Display P3) for system-render consistency.
+# Correction is text-only — images and custom shaders blend in linear space.
+alpha-blending = linear-corrected
+
 # === SPLIT NAVIGATION ===
 # Cmd+hjkl navigates splits. Overrides default super+k=clear_screen and
 # super+j=scroll_to_selection; super+h reclaims macOS "Hide Ghostty".
