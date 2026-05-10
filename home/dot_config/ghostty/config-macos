@@ -16,6 +16,10 @@ macos-titlebar-style = tabs
 mouse-hide-while-typing = true
 quit-after-last-window-closed = true
 
+# Restore tabs/splits/cwd on every relaunch, not just after a crash (default).
+# Note: shells start fresh — scrollback and running processes are not restored.
+window-save-state = always
+
 # === SPLIT NAVIGATION ===
 # Cmd+hjkl navigates splits. Overrides default super+k=clear_screen and
 # super+j=scroll_to_selection; super+h reclaims macOS "Hide Ghostty".
