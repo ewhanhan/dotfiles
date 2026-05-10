@@ -38,6 +38,7 @@ effortLevel = "xhigh"
 fastMode = false
 editorMode = "vim"
 preferredNotifChannel = "auto"
+claudeInChromeDefaultEnabled = false
 autoCompactEnabled = false
 skipAutoPermissionPrompt = true
 skipDangerousModePermissionPrompt = true
