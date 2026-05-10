@@ -8,7 +8,7 @@
 # Remove git worktrees and their branches.
 #
 # Usage:
-#   wtremove [options] <worktree-name> [worktree-name...]
+#   git worktree-remove [options] <worktree-name> [worktree-name...]
 #
 # Depends on:
 #   git
@@ -28,7 +28,7 @@ IFS=$'\n\t'
 # Environment
 ###############################################################################
 
-_ME="$(basename "${0}")"
+_ME="git worktree-remove"
 
 # Colors (ANSI codes for portability)
 _COLOR_RED=$'\033[0;31m'
@@ -85,7 +85,7 @@ _success() {
 
 _print_help() {
   cat <<HEREDOC
-wtremove - Remove git worktrees and their branches
+git worktree-remove - Remove git worktrees and their branches
 
 Usage:
   ${_ME} [options] <worktree-name> [worktree-name...]
@@ -120,12 +120,12 @@ Behavior:
   path: the user is prompted, then 'rm -rf' + legacy branch delete run
   in the foreground.
 
-  Each invocation writes a status file under \$XDG_CACHE_HOME/wtremove/.
+  Each invocation writes a status file under \$XDG_CACHE_HOME/git-worktree-remove/.
   When something gets queued: line 1 is 'pending' until the bg finishes,
   then 'done' or 'failed'; line 2 is the bg pid (while pending), 'rc=N'
   (background failure), or 'foreground rc=N' (foreground crash before bg
   launch). When nothing gets queued (all skipped), terminal status is
-  written synchronously. Set WTREMOVE_NOTIFY=1 to receive a desktop
+  written synchronously. Set GIT_WORKTREE_REMOVE_NOTIFY=1 to receive a desktop
   notification on background failure (osascript on macOS, notify-send
   on Linux; silent otherwise).
 
@@ -161,12 +161,12 @@ _REMOTE=0
 _WORKTREE_NAMES=()
 
 # Triplets of (path, branch, remote) where remote is "" when --remote is
-# not set. Populated by _validate_and_queue, drained by _wtremove_async_tail.
+# not set. Populated by _validate_and_queue, drained by _worktree_remove_async_tail.
 # Script-global (vs. function-local) because dynamic-scope mutation across
 # function boundaries is the access pattern.
 _REMOVE_QUEUE=()
 
-# Per-invocation caches populated by _wtremove before the validation loop
+# Per-invocation caches populated by _worktree_remove before the validation loop
 # so per-worktree helpers (_is_registered_worktree, _get_worktree_branch)
 # don't re-fork git for repo-wide state on every iteration.
 _CURRENT_WORKTREE=""
@@ -279,7 +279,7 @@ _get_branch_name_legacy() {
 #
 # Description:
 #   Validate worktree name for path traversal, control characters,
-#   and shell metacharacters. Consistent with wtadd's validation.
+#   and shell metacharacters. Consistent with git-worktree-add's validation.
 _validate_worktree_name() {
   local __name="${1:-}"
 
@@ -456,9 +456,9 @@ _validate_and_queue() {
 #
 # Description:
 #   Print the directory where async logs and status files live. Honors
-#   XDG_CACHE_HOME, falls back to ~/.cache/wtremove.
+#   XDG_CACHE_HOME, falls back to ~/.cache/git-worktree-remove.
 _async_log_dir() {
-  printf '%s/wtremove' "${XDG_CACHE_HOME:-${HOME}/.cache}"
+  printf '%s/git-worktree-remove' "${XDG_CACHE_HOME:-${HOME}/.cache}"
 }
 
 # _target_hash()
@@ -521,7 +521,7 @@ _setup_async_logging() {
 
   # Cull all but the 20 most recent of each file type. .status is written
   # for every invocation (sync or async); .log is only paired with async
-  # runs. Keying the cull on .log alone (as wtadd does) would leave sync
+  # runs. Keying the cull on .log alone (as git-worktree-add does) would leave sync
   # runs' orphan .status files to accumulate. Process substitution avoids
   # pipefail+errexit on empty globs.
   # shellcheck disable=SC2012  # ls -t is intentional here
@@ -568,19 +568,19 @@ _write_status() {
 #
 # Description:
 #   Surface a background failure via a desktop notification when
-#   WTREMOVE_NOTIFY=1: osascript on macOS, notify-send on Linux. Silent
+#   GIT_WORKTREE_REMOVE_NOTIFY=1: osascript on macOS, notify-send on Linux. Silent
 #   no-op when the env var is unset or no notifier is present (e.g.
 #   headless servers).
 _notify_failure() {
   local __msg="${1:-}"
 
-  [[ "${WTREMOVE_NOTIFY:-0}" == "1" ]] || return 0
+  [[ "${GIT_WORKTREE_REMOVE_NOTIFY:-0}" == "1" ]] || return 0
 
   if command -v osascript >/dev/null 2>&1; then
-    osascript -e "display notification \"${__msg//\"/\\\"}\" with title \"wtremove\"" \
+    osascript -e "display notification \"${__msg//\"/\\\"}\" with title \"git-worktree-remove\"" \
       >/dev/null 2>&1 || true
   elif command -v notify-send >/dev/null 2>&1; then
-    notify-send "wtremove" "${__msg}" >/dev/null 2>&1 || true
+    notify-send "git-worktree-remove" "${__msg}" >/dev/null 2>&1 || true
   fi
 }
 
@@ -600,7 +600,7 @@ _async_finalize() {
     _write_status "${__status_file}" "done"
   else
     _write_status "${__status_file}" "failed" "rc=${__rc}"
-    _notify_failure "wtremove background tail failed (rc=${__rc})"
+    _notify_failure "git-worktree-remove background tail failed (rc=${__rc})"
   fi
 }
 
@@ -700,10 +700,10 @@ _delete_remote_branch() {
   return 0
 }
 
-# _wtremove_async_tail()
+# _worktree_remove_async_tail()
 #
 # Usage:
-#   _wtremove_async_tail <status-file> <fg-failures> [<path> <branch> <remote>]...
+#   _worktree_remove_async_tail <status-file> <fg-failures> [<path> <branch> <remote>]...
 #
 # Description:
 #   Process queued (path, branch, remote) triplets serially: remove the
@@ -715,7 +715,7 @@ _delete_remote_branch() {
 #   outcome with __fg_failures so the final status reflects the full
 #   invocation. Intended to run inside a detached subshell that ignores
 #   SIGHUP.
-_wtremove_async_tail() {
+_worktree_remove_async_tail() {
   local __status_file="${1:-}"
   local __fg_failures="${2:-0}"
   shift 2
@@ -756,22 +756,22 @@ _wtremove_async_tail() {
   return "${__had_failure}"
 }
 
-# _wtremove()
+# _worktree_remove()
 #
 # Usage:
-#   _wtremove <worktree-name> [worktree-name...]
+#   _worktree_remove <worktree-name> [worktree-name...]
 #
 # Description:
 #   Main function. The foreground validates each worktree and queues
 #   (path, branch, remote) triplets; the slow 'git worktree remove' +
 #   'git branch -D' + optional remote delete all run in a detached
 #   background tail that writes the final status under
-#   $XDG_CACHE_HOME/wtremove/. When nothing gets queued (all skipped),
+#   $XDG_CACHE_HOME/git-worktree-remove/. When nothing gets queued (all skipped),
 #   the foreground writes the terminal status synchronously. The
 #   non-registered-directory escape hatch in _handle_non_worktree
 #   stays foreground because it prompts the user.
-_wtremove() {
-  _debug printf ">> _wtremove started\\n"
+_worktree_remove() {
+  _debug printf ">> _worktree_remove started\\n"
   _debug printf "Worktrees to remove: %s\\n" "$*"
 
   if ! git rev-parse --git-dir >/dev/null 2>&1; then
@@ -822,7 +822,7 @@ _wtremove() {
     # no setsid/nohup); disown clears the parent's job table.
     (
       trap '' HUP
-      _wtremove_async_tail "${__status_file}" "${__fg_failures}" "${_REMOVE_QUEUE[@]}"
+      _worktree_remove_async_tail "${__status_file}" "${__fg_failures}" "${_REMOVE_QUEUE[@]}"
     ) >"${__log_file}" 2>&1 </dev/null &
     local __bg_pid=$!
     disown
@@ -855,7 +855,7 @@ _main() {
     printf "\\n"
     _exit_1 printf "Error: at least one worktree-name is required.\\n"
   else
-    _wtremove "${_WORKTREE_NAMES[@]}"
+    _worktree_remove "${_WORKTREE_NAMES[@]}"
   fi
 }
 

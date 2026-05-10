@@ -8,7 +8,7 @@
 # List git worktrees with formatted output.
 #
 # Usage:
-#   wtlist [options]
+#   git worktree-list [options]
 #
 # Depends on:
 #   git
@@ -28,7 +28,7 @@ IFS=$'\n\t'
 # Environment
 ###############################################################################
 
-_ME="$(basename "${0}")"
+_ME="git worktree-list"
 
 # Colors (ANSI codes for portability)
 _COLOR_RED=$'\033[0;31m'
@@ -85,7 +85,7 @@ _success() {
 
 _print_help() {
   cat <<HEREDOC
-wtlist - List git worktrees with formatted output
+git worktree-list - List git worktrees with formatted output
 
 Usage:
   ${_ME} [options]
@@ -212,15 +212,15 @@ _print_table() {
   done
 }
 
-# _wtlist()
+# _worktree_list()
 #
 # Usage:
-#   _wtlist
+#   _worktree_list
 #
 # Description:
 #   List git worktrees with formatted table output.
-_wtlist() {
-  _debug printf ">> _wtlist started\\n"
+_worktree_list() {
+  _debug printf ">> _worktree_list started\\n"
 
   # Verify we're in a git repository
   if ! git rev-parse --git-dir >/dev/null 2>&1; then
@@ -312,7 +312,7 @@ _main() {
   if ((_PRINT_HELP)); then
     _print_help
   else
-    _wtlist
+    _worktree_list
   fi
 }
 

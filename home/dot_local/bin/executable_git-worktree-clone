@@ -11,7 +11,7 @@
 # Boilerplate: https://github.com/xwmx/bash-boilerplate
 #
 # Usage:
-#   wtclone [options] <repo-url> [dir-name]
+#   git worktree-clone [options] <repo-url> [dir-name]
 #
 # Depends on:
 #   git
@@ -31,7 +31,7 @@ IFS=$'\n\t'
 # Environment
 ###############################################################################
 
-_ME="$(basename "${0}")"
+_ME="git worktree-clone"
 
 # Colors (ANSI codes for portability)
 _COLOR_RED=$'\033[0;31m'
@@ -88,7 +88,7 @@ _success() {
 
 _print_help() {
   cat <<HEREDOC
-wtclone - Clone a repository into a bare worktree layout
+git worktree-clone - Clone a repository into a bare worktree layout
 
 Usage:
   ${_ME} [options] <repo-url> [dir-name]
@@ -261,18 +261,18 @@ _get_default_branch() {
   _exit_1 printf "Could not determine default branch\\n"
 }
 
-# _wtclone()
+# _worktree_clone()
 #
 # Usage:
-#   _wtclone <repo-url> [dir-name]
+#   _worktree_clone <repo-url> [dir-name]
 #
 # Description:
 #   Clone repository into bare worktree layout.
-_wtclone() {
+_worktree_clone() {
   local __repo_url="${1:-}"
   local __dir_name="${2:-}"
 
-  _debug printf ">> _wtclone started\\n"
+  _debug printf ">> _worktree_clone started\\n"
 
   # Derive directory name from URL if not provided
   if [[ -z "${__dir_name}" ]]; then
@@ -340,7 +340,7 @@ _main() {
     printf "\\n"
     _exit_1 printf "Error: repo-url is required.\\n"
   else
-    _wtclone "${_REPO_URL}" "${_DIR_NAME:-}"
+    _worktree_clone "${_REPO_URL}" "${_DIR_NAME:-}"
   fi
 }
 

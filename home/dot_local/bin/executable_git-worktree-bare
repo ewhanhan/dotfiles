@@ -11,7 +11,7 @@
 # Boilerplate: https://github.com/xwmx/bash-boilerplate
 #
 # Usage:
-#   wtbare [options]
+#   git worktree-bare [options]
 #
 # Depends on:
 #   git
@@ -31,7 +31,7 @@ IFS=$'\n\t'
 # Environment
 ###############################################################################
 
-_ME="$(basename "${0}")"
+_ME="git worktree-bare"
 
 # Colors (ANSI codes for portability)
 _COLOR_RED=$'\033[0;31m'
@@ -88,7 +88,7 @@ _success() {
 
 _print_help() {
   cat <<HEREDOC
-wtbare - Convert a regular git clone into a bare worktree layout
+git worktree-bare - Convert a regular git clone into a bare worktree layout
 
 Usage:
   ${_ME} [options]
@@ -350,15 +350,15 @@ _cleanup_working_tree() {
   done
 }
 
-# _wtbare()
+# _worktree_bare()
 #
 # Usage:
-#   _wtbare
+#   _worktree_bare
 #
 # Description:
 #   Convert current git clone into bare worktree layout.
-_wtbare() {
-  _debug printf ">> _wtbare started\\n"
+_worktree_bare() {
+  _debug printf ">> _worktree_bare started\\n"
 
   # Validate preconditions
   _validate_preconditions
@@ -406,7 +406,7 @@ _main() {
   if ((_PRINT_HELP)); then
     _print_help
   else
-    _wtbare
+    _worktree_bare
   fi
 }
 
