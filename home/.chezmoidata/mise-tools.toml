@@ -5,6 +5,7 @@
 languages = [
   { name = "python", version = "latest" },
   { name = "node", version = "lts" },
+  { name = "pnpm", version = "latest" },
   { name = "bun", version = "latest" },
   { name = "go", version = "latest" },
   { name = "rust", version = "latest" },

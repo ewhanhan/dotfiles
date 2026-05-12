@@ -91,15 +91,6 @@ function _sup_npm_upgrade {
   npm install -g "${pkgs[@]}"
 }
 
-function _sup_pnpm_upgrade {
-  # pnpm is a corepack shim; `pnpm update -g` updates pnpm-managed globals but
-  # not pnpm itself. Bump the shim via corepack first, then update globals.
-  if is-callable corepack; then
-    corepack install -g pnpm@latest || return
-  fi
-  pnpm update -g
-}
-
 function _sup_nvim_update {
   local mason_sync
   mason_sync=$(cat <<'LUA'
@@ -151,7 +142,7 @@ function sup {
   _sup_run brew "Homebrew casks & cleanup" _sup_brew_cask_cleanup
   _sup_run mise "Mise" _sup_mise_upgrade
   _sup_run npm "npm" _sup_npm_upgrade
-  _sup_run pnpm "pnpm" _sup_pnpm_upgrade
+  _sup_run pnpm "pnpm" pnpm update -g
   _sup_run uv "uv" uv tool upgrade --all
   _sup_run zimfw "Zim" _sup_zim_update
 
