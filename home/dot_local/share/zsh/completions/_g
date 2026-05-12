@@ -1,5 +1,10 @@
 #compdef g
 
+# Make `g` complete exactly like `git`. Rewriting `service` and `words[1]`
+# isn't enough — zstyle contexts like `:completion:*:*:git:*` (set by
+# Homebrew's _git and our own conf.d/20-completion.zsh) match against
+# `curcontext`, which still says `:complete:g:…` if we don't patch it.
 words[1]=git
 service=git
+curcontext="${curcontext//:g:/:git:}"
 _git
