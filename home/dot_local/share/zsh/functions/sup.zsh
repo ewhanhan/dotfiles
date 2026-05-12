@@ -134,6 +134,11 @@ function _sup_zim_update {
 function sup {
   emulate -L zsh
 
+  # Run from $HOME so project-level tool pins (mise.toml node version,
+  # package.json packageManager pnpm version, etc.) don't shadow the globally
+  # configured tools we actually want to upgrade.
+  cd "${HOME}"
+
   local _sup_had_failures=0
 
   print -P "%B=== System Update ===%b"
