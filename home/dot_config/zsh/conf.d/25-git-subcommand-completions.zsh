@@ -20,7 +20,13 @@ _git_worktree_add() {
       __gitcomp "-h --help -v --verbose --debug"
       ;;
     *)
-      __git_complete_refs --mode=refs --dwim
+      # Only suggest refs while typing the branch (1st positional). After
+      # a positional has been consumed, $prev is a non-flag word and the
+      # user is typing the optional dirname — no useful completion source.
+      # `wta` is the alias from dot_config/git/gitalias.txt.
+      case "$prev" in
+        worktree-add | wta | -*) __git_complete_refs --mode=refs --dwim ;;
+      esac
       ;;
   esac
 }
@@ -47,7 +53,16 @@ _git_worktree_remove() {
   case "$cur" in
     -*) __gitcomp "-h --help -v --verbose --debug -f --force -r --remote" ;;
     *)
-      __gitcomp "$(git worktree-list --names-only 2>/dev/null)"
+      # Filter 'main'/'master' from suggestions — the script refuses them
+      # as protected branches. By convention in this repo a worktree's
+      # dirname matches its branch (slash → underscore), so a dirname-only
+      # filter catches the common case without per-worktree branch lookups.
+      local __name __names=""
+      while IFS= read -r __name; do
+        [[ -z "$__name" || "$__name" == "main" || "$__name" == "master" ]] && continue
+        __names+="$__name "
+      done < <(git worktree-list --names-only 2>/dev/null)
+      __gitcomp "$__names"
       ;;
   esac
 }
