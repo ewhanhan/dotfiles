@@ -1,0 +1,490 @@
+#!/bin/bash
+#                                                _   _      _ _
+#  _ ___  __ _ _ _   _   _    ___ ___ ___ ___   |_) | (_) _|_ (_  _
+#  /(/_)| (_(/_(_)(_)  _)   ` (_| |_) (_(_| (_)|_|     | (_|_)(_   _)
+#                            (_                                 _)
+#
+# Rename git worktrees and (optionally) their branches in one step.
+#
+# Usage:
+#   git worktree-rename [options] <source> <target>
+#
+# Depends on:
+#   git (>= 2.30 for `git worktree move`)
+
+###############################################################################
+# Strict Mode
+###############################################################################
+
+set -o nounset
+set -o errexit
+set -o errtrace
+set -o pipefail
+
+IFS=$'\n\t'
+
+###############################################################################
+# Environment
+###############################################################################
+
+_ME="git worktree-rename"
+
+# Colors (ANSI codes for portability)
+_COLOR_RED=$'\033[0;31m'
+_COLOR_GREEN=$'\033[0;32m'
+_COLOR_YELLOW=$'\033[0;33m'
+_COLOR_RESET=$'\033[0m'
+
+###############################################################################
+# Debug
+###############################################################################
+
+__DEBUG_COUNTER=0
+_debug() {
+  if ((${_USE_DEBUG:-0})); then
+    __DEBUG_COUNTER=$((__DEBUG_COUNTER + 1))
+    {
+      printf "🐛  %s " "${__DEBUG_COUNTER}"
+      "${@}"
+      printf "―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――\\n"
+    } 1>&2
+  fi
+}
+
+###############################################################################
+# Error Messages
+###############################################################################
+
+# All status output is routed through these helpers, which write to stderr.
+# Stdout is reserved for --print-cd's `cd '<path>'` line so that
+# `eval "$(git worktree-rename --print-cd ...)"` is safe.
+_exit_1() {
+  {
+    printf '%s%s%s ' "${_COLOR_RED}" "!" "${_COLOR_RESET}"
+    "${@}"
+  } 1>&2
+  exit 1
+}
+
+_warn() {
+  {
+    printf '%s%s%s ' "${_COLOR_YELLOW}" "!" "${_COLOR_RESET}"
+    "${@}"
+  } 1>&2
+}
+
+_success() {
+  local __rc=0
+  {
+    printf '%s' "${_COLOR_GREEN}"
+    "${@}" || __rc=$?
+    printf '%s' "${_COLOR_RESET}"
+  } 1>&2
+  return "${__rc}"
+}
+
+###############################################################################
+# Help
+###############################################################################
+
+_print_help() {
+  cat <<HEREDOC
+git worktree-rename - Rename a worktree directory and (optionally) its branch
+
+Usage:
+  ${_ME} [options] <source> <target>
+  ${_ME} -h | --help
+
+Arguments:
+  source    Existing worktree. Bare name (resolved as a sibling of the
+            current worktree) or a path (anything containing '/', '.', or
+            an absolute prefix).
+  target    Desired worktree location, same name-or-path rules. Must not
+            already exist; parent directory must exist.
+
+Options:
+  -h --help              Display this help information
+  -v --verbose           Enable verbose output
+  --debug                Enable debug mode
+  -b --branch <name>     Rename the branch to <name>
+  --no-branch            Keep the current branch name (skip auto-rename)
+  --print-cd             Emit \`cd '<new-path>'\` to stdout (suitable for
+                         \`eval "\$(${_ME} --print-cd ...)"\`); all other
+                         messages still go to stderr.
+
+Branch auto-rename:
+  When the current branch is name-coupled to the source directory — that
+  is, when (branch with '/' replaced by '_') equals basename(source) — the
+  branch is renamed to basename(target). Otherwise the branch name is left
+  untouched. Use --branch to override, --no-branch to disable.
+
+  Examples:
+    branch=feature/x, dir=feature_x, target=login  -> branch becomes 'login'
+    branch=topic,     dir=topic,     target=fix    -> branch becomes 'fix'
+    branch=main,      dir=workspace, target=foo    -> branch stays 'main'
+
+Examples:
+  ${_ME} feature_old feature_new
+      # rename ../feature_old -> ../feature_new
+
+  ${_ME} ./old /tmp/elsewhere/new
+      # paths work too; parent of target must exist
+
+  ${_ME} feature_old feature_new --branch feature/new
+      # explicit branch rename overrides the auto-derive rule
+
+  eval "\$(${_ME} --print-cd feature_old feature_new)"
+      # rename and cd the calling shell into the new path
+
+Notes:
+  - Does not work on the main worktree (git itself refuses; we propagate).
+  - Refuses if target already exists or if its parent does not.
+  - Detached HEAD worktrees rename their directory only.
+  - After a successful rename, the script prints a tip if the caller is
+    still standing in the old path.
+HEREDOC
+}
+
+###############################################################################
+# Options
+###############################################################################
+
+_PRINT_HELP=0
+_USE_DEBUG=0
+_PRINT_CD=0
+_NO_BRANCH=0
+_BRANCH_OVERRIDE=""
+
+_POSITIONAL_ARGS=()
+
+while ((${#})); do
+  __arg="${1:-}"
+
+  case "${__arg}" in
+    -h | --help)
+      _PRINT_HELP=1
+      ;;
+    --debug)
+      _USE_DEBUG=1
+      ;;
+    -v | --verbose)
+      _USE_DEBUG=1
+      ;;
+    --print-cd)
+      _PRINT_CD=1
+      ;;
+    --no-branch)
+      _NO_BRANCH=1
+      ;;
+    -b | --branch)
+      shift
+      _BRANCH_OVERRIDE="${1:-}"
+      [[ -n "${_BRANCH_OVERRIDE}" ]] \
+        || _exit_1 printf "%s requires a value\\n" "${__arg}"
+      [[ "${_BRANCH_OVERRIDE}" != -* ]] \
+        || _exit_1 printf "%s value cannot start with '-' (got %s)\\n" \
+          "${__arg}" "${_BRANCH_OVERRIDE}"
+      ;;
+    --branch=*)
+      _BRANCH_OVERRIDE="${__arg#*=}"
+      [[ -n "${_BRANCH_OVERRIDE}" ]] \
+        || _exit_1 printf "Option --branch requires a value\\n"
+      ;;
+    --endopts)
+      shift
+      break
+      ;;
+    -*)
+      _exit_1 printf "Unexpected option: %s\\n" "${__arg}"
+      ;;
+    *)
+      _POSITIONAL_ARGS+=("${1}")
+      ;;
+  esac
+  shift
+done
+
+_POSITIONAL_ARGS+=("$@")
+
+if ((${#_POSITIONAL_ARGS[@]} > 2)); then
+  _exit_1 printf "Too many arguments (expected 2, got %d). See '%s --help'.\\n" \
+    "${#_POSITIONAL_ARGS[@]}" "${_ME}"
+fi
+
+_SOURCE_ARG="${_POSITIONAL_ARGS[0]:-}"
+_TARGET_ARG="${_POSITIONAL_ARGS[1]:-}"
+
+if ((_NO_BRANCH)) && [[ -n "${_BRANCH_OVERRIDE}" ]]; then
+  _exit_1 printf "Conflicting options: --no-branch and --branch\\n"
+fi
+
+###############################################################################
+# Program Functions
+###############################################################################
+
+# _validate_path_component()
+#
+# Reject path-traversal and control characters; warn on shell metacharacters.
+# Single quotes are rejected outright because --print-cd embeds the target
+# path inside a single-quoted shell string.
+_validate_path_component() {
+  local __name="${1:-}"
+  local __value="${2:-}"
+
+  [[ -n "${__value}" ]] \
+    || _exit_1 printf "%s required\\n" "${__name}"
+  [[ ! "${__value}" =~ [[:cntrl:]] ]] \
+    || _exit_1 printf "%s cannot contain control characters\\n" "${__name}"
+  [[ "${__value}" != *\'* ]] \
+    || _exit_1 printf "%s cannot contain single quotes\\n" "${__name}"
+  [[ ! "${__value}" =~ [\$\`\;] ]] \
+    || _warn printf "%s contains shell metacharacters\\n" "${__name}"
+}
+
+# _is_path_like()
+#
+# Heuristic: a path is anything containing '/', bare '.'/'..', or a leading
+# '~'. Everything else is treated as a name to resolve against the parent
+# dir. A leading '/' is naturally a path (it contains '/').
+_is_path_like() {
+  local __arg="${1:-}"
+  case "${__arg}" in
+    */* | . | .. | \~*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# _parent_dir_for_names()
+#
+# Where bare-name worktrees live. For a regular worktree, sibling of the
+# current toplevel. For a bare repo, the bare repo's root.
+_parent_dir_for_names() {
+  local __toplevel __common
+  if __toplevel="$(git rev-parse --show-toplevel 2>/dev/null)" \
+    && [[ -n "${__toplevel}" ]]; then
+    dirname "${__toplevel}"
+    return 0
+  fi
+  __common="$(git rev-parse --git-common-dir 2>/dev/null)" \
+    || _exit_1 printf "Not a git repository\\n"
+  (cd "${__common}/.." && pwd -P)
+}
+
+# _resolve_arg_to_path()
+#
+# Hybrid name-or-path resolution. Returns an absolute canonical path
+# (`pwd -P`, so macOS /var ↔ /private/var compares equal across uses).
+#
+# Roles:
+#   source — the path must exist as a directory.
+#   target — the path must NOT exist; its parent must.
+_resolve_arg_to_path() {
+  local __role="${1:-}"
+  local __arg="${2:-}"
+  local __candidate __parent __base __parent_abs
+
+  if _is_path_like "${__arg}"; then
+    __candidate="${__arg%/}"
+  else
+    __parent="$(_parent_dir_for_names)"
+    __candidate="${__parent}/${__arg}"
+  fi
+
+  case "${__role}" in
+    source)
+      [[ -d "${__candidate}" ]] \
+        || _exit_1 printf "Not a directory: %s\\n" "${__candidate}"
+      (cd "${__candidate}" && pwd -P)
+      ;;
+    target)
+      [[ ! -e "${__candidate}" ]] \
+        || _exit_1 printf "Target already exists: %s\\n" "${__candidate}"
+      __parent="$(dirname "${__candidate}")"
+      __base="$(basename "${__candidate}")"
+      __parent_abs="$(cd "${__parent}" 2>/dev/null && pwd -P)" \
+        || _exit_1 printf "Target parent directory does not exist: %s\\n" "${__parent}"
+      printf '%s/%s' "${__parent_abs}" "${__base}"
+      ;;
+    *)
+      _exit_1 printf "Internal error: unknown role %s\\n" "${__role}"
+      ;;
+  esac
+}
+
+# _porcelain_paths()
+#
+# One absolute worktree path per line, from `git worktree list --porcelain`.
+_porcelain_paths() {
+  git worktree list --porcelain 2>/dev/null \
+    | awk '/^worktree / { sub(/^worktree /, ""); print }'
+}
+
+# _is_registered_worktree()
+#
+# Exit 0 if absolute path appears in `git worktree list --porcelain`.
+# Both sides are canonicalized via `pwd -P` so symlinks (notably macOS's
+# /var -> /private/var) compare equal regardless of how the user typed
+# the path.
+_is_registered_worktree() {
+  local __path="${1:-}"
+  local __registered __canonical
+  while IFS= read -r __registered; do
+    [[ -z "${__registered}" ]] && continue
+    # Fast path: porcelain typically emits canonical paths already, so a
+    # literal match avoids the per-entry subshell below.
+    [[ "${__registered}" == "${__path}" ]] && return 0
+    __canonical="$(cd "${__registered}" 2>/dev/null && pwd -P)" || continue
+    if [[ "${__canonical}" == "${__path}" ]]; then
+      return 0
+    fi
+  done < <(_porcelain_paths)
+  return 1
+}
+
+# _branch_for_worktree()
+#
+# Print the branch checked out at <path>, or empty for detached HEAD. Uses
+# symbolic-ref to distinguish "detached" from "error" without parsing.
+_branch_for_worktree() {
+  local __path="${1:-}"
+  git -C "${__path}" symbolic-ref --quiet --short HEAD 2>/dev/null || true
+}
+
+# _branch_exists()
+#
+# Exit 0 if <name> exists as a local branch in the repository at <path>.
+_branch_exists() {
+  local __path="${1:-}"
+  local __branch="${2:-}"
+  git -C "${__path}" show-ref --verify --quiet "refs/heads/${__branch}"
+}
+
+# _shell_quote()
+#
+# Single-quote a string for safe inclusion in shell input. Embedded single
+# quotes become '\''. We've already rejected control chars and single
+# quotes in _validate_path_component, but this stays correct if validation
+# loosens later.
+_shell_quote() {
+  local __s="${1:-}"
+  printf "'%s'" "${__s//\'/\'\\\'\'}"
+}
+
+# _worktree_rename()
+#
+# Main orchestrator. Validate, resolve, execute, then optionally emit the
+# `cd` line on stdout.
+_worktree_rename() {
+  local __source_arg="${1:-}"
+  local __target_arg="${2:-}"
+
+  _debug printf ">> _worktree_rename source=%s target=%s\\n" \
+    "${__source_arg}" "${__target_arg}"
+
+  if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    _exit_1 printf "Not a git repository\\n"
+  fi
+
+  # Capture the caller's canonical CWD now; after the move the old dir
+  # may be gone, and $PWD is logical (won't match __source_path's pwd -P).
+  local __caller_pwd
+  __caller_pwd="$(pwd -P)"
+
+  _validate_path_component "source" "${__source_arg}"
+  _validate_path_component "target" "${__target_arg}"
+
+  local __source_path __target_path
+  __source_path="$(_resolve_arg_to_path source "${__source_arg}")"
+  __target_path="$(_resolve_arg_to_path target "${__target_arg}")"
+  _debug printf "source_path=%s\\n" "${__source_path}"
+  _debug printf "target_path=%s\\n" "${__target_path}"
+
+  if [[ "${__source_path}" == "${__target_path}" ]]; then
+    _exit_1 printf "Source and target resolve to the same path: %s\\n" \
+      "${__source_path}"
+  fi
+
+  if ! _is_registered_worktree "${__source_path}"; then
+    _exit_1 printf "Not a registered worktree: %s\\n" "${__source_path}"
+  fi
+
+  local __old_branch __new_branch=""
+  __old_branch="$(_branch_for_worktree "${__source_path}")"
+  _debug printf "old_branch=%s\\n" "${__old_branch:-(detached)}"
+
+  if ((_NO_BRANCH)); then
+    __new_branch=""
+  elif [[ -n "${_BRANCH_OVERRIDE}" ]]; then
+    if [[ -z "${__old_branch}" ]]; then
+      _exit_1 printf "Cannot rename branch: source has detached HEAD\\n"
+    fi
+    __new_branch="${_BRANCH_OVERRIDE}"
+  elif [[ -n "${__old_branch}" ]]; then
+    # Coupling rule: when (branch with '/' -> '_') == basename(source), the
+    # branch is name-coupled to the directory; rename it to basename(target).
+    local __old_base __new_base
+    __old_base="$(basename "${__source_path}")"
+    __new_base="$(basename "${__target_path}")"
+    if [[ "${__old_branch//\//_}" == "${__old_base}" ]]; then
+      __new_branch="${__new_base}"
+    fi
+  fi
+  _debug printf "new_branch=%s\\n" "${__new_branch:-(no rename)}"
+
+  if [[ -n "${__new_branch}" ]]; then
+    git check-ref-format "refs/heads/${__new_branch}" 2>/dev/null \
+      || _exit_1 printf "Invalid branch name: '%s'\\n" "${__new_branch}"
+    if _branch_exists "${__source_path}" "${__new_branch}"; then
+      _exit_1 printf "Branch '%s' already exists\\n" "${__new_branch}"
+    fi
+  fi
+
+  if ! git -C "${__source_path}" worktree move \
+    "${__source_path}" "${__target_path}"; then
+    _exit_1 printf "git worktree move failed; nothing renamed\\n"
+  fi
+
+  if [[ -n "${__new_branch}" ]]; then
+    if ! git -C "${__target_path}" branch -m \
+      "${__old_branch}" "${__new_branch}"; then
+      _warn printf "Directory renamed to %s but branch rename failed; rerun: git -C %s branch -m %s %s\\n" \
+        "${__target_path}" \
+        "$(_shell_quote "${__target_path}")" \
+        "$(_shell_quote "${__old_branch}")" \
+        "$(_shell_quote "${__new_branch}")"
+      exit 1
+    fi
+  fi
+
+  _success printf "Renamed worktree: %s -> %s\\n" \
+    "${__source_path}" "${__target_path}"
+  if [[ -n "${__new_branch}" ]]; then
+    _success printf "Renamed branch: %s -> %s\\n" \
+      "${__old_branch}" "${__new_branch}"
+  fi
+
+  if ((_PRINT_CD)); then
+    printf 'cd %s\n' "$(_shell_quote "${__target_path}")"
+  elif [[ "${__caller_pwd}" == "${__source_path}" || "${__caller_pwd}" == "${__source_path}"/* ]]; then
+    _warn printf "Your shell is still in the old path; run: cd %s\\n" \
+      "$(_shell_quote "${__target_path}")"
+  fi
+}
+
+###############################################################################
+# Main
+###############################################################################
+
+_main() {
+  if ((_PRINT_HELP)); then
+    _print_help
+  elif [[ -z "${_SOURCE_ARG}" || -z "${_TARGET_ARG}" ]]; then
+    _print_help
+    printf "\\n"
+    _exit_1 printf "Error: <source> and <target> are required.\\n"
+  else
+    _worktree_rename "${_SOURCE_ARG}" "${_TARGET_ARG}"
+  fi
+}
+
+_main "$@"

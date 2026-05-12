@@ -1814,4 +1814,5 @@
   wtb = "!git-worktree-bare"
   wtc = "!git-worktree-clone"
   wtl = "!git-worktree-list"
+  wtmv = "!git-worktree-rename"
   wtr = "!git-worktree-remove"

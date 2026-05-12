@@ -67,6 +67,43 @@ _git_worktree_remove() {
   esac
 }
 
+# Aliases defined in dot_config/git/gitalias.txt map wt{a,b,c,l,mv,r} to
+# the git-worktree-* scripts. zsh's _git doesn't follow git aliases, so
+# wire each alias's completion straight through to its canonical sibling.
+_git_wta() { _git_worktree_add "$@"; }
+_git_wtb() { _git_worktree_bare "$@"; }
+_git_wtc() { _git_worktree_clone "$@"; }
+_git_wtl() { _git_worktree_list "$@"; }
+_git_wtmv() { _git_worktree_rename "$@"; }
+_git_wtr() { _git_worktree_remove "$@"; }
+
+_git_worktree_rename() {
+  # --branch takes a new name the user invents; don't suggest existing refs.
+  case "$prev" in
+    -b | --branch) return ;;
+  esac
+  case "$cur" in
+    -*)
+      __gitcomp "-h --help -v --verbose --debug -b --branch --no-branch --print-cd"
+      ;;
+    */* | . | .. | \~*)
+      # Path-like prefix: mirror the script's _is_path_like heuristic and
+      # do directory completion instead of the curated worktree-names list.
+      # Uses a glob (portable to zsh's bashcompinit) rather than `compgen -d`
+      # (which is a no-op under zsh's compgen shim).
+      compopt -o filenames 2>/dev/null
+      local __d
+      COMPREPLY=()
+      for __d in "${cur}"*/; do
+        [[ -d "$__d" ]] && COMPREPLY+=("${__d%/}")
+      done
+      ;;
+    *)
+      __gitcomp "$(git worktree-list --names-only 2>/dev/null)"
+      ;;
+  esac
+}
+
 # Override `_git_add` (and friends) by redirecting _git's autoload-time
 # source-load through our wrapper. The wrapper sources the real
 # git-completion.bash then applies overrides on top — defining the
