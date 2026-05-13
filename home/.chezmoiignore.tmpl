@@ -36,6 +36,9 @@
 !.local/bin/git-worktree-rename
 !.local/bin/h
 !.local/bin/killport
+{{- if .sudoOpRef }}
+!.local/bin/sudo-askpass
+{{- end }}
 
 # Terminal emulator (ignore non-selected)
 {{- if eq .terminal "ghostty" }}

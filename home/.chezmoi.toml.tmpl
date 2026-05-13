@@ -1,11 +1,18 @@
 {{- $personal := promptBoolOnce . "personal" "Is this a personal machine" -}}
 {{- $email := promptStringOnce . "email" "Git email address" "40779221+ewhanhan@users.noreply.github.com" -}}
 {{- $terminal := promptChoiceOnce . "terminal" "Terminal emulator" (list "ghostty" "wezterm") -}}
+{{- $sudoOpRef := "" -}}
+{{- if $personal -}}
+{{-   $sudoOpRef = promptStringOnce . "sudoOpRef" "1Password reference for sudo password" "op://Personal/Macbook/password" -}}
+{{- end -}}
 
 [data]
     personal = {{ $personal }}
     email = {{ $email | trim | quote }}
     terminal = {{ $terminal | quote }}
+{{- if $personal }}
+    sudoOpRef = {{ $sudoOpRef | quote }}
+{{- end }}
 
 [diff]
     pager = "delta"
