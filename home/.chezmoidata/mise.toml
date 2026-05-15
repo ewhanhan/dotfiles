@@ -1,0 +1,10 @@
+# Single source of truth for mise language ecosystem fragments.
+# Consumed by .chezmoi.toml.tmpl, .chezmoiignore.tmpl, and the install hook.
+[mise]
+default_langs = ["node", "python"]
+
+[mise.langs]
+node = "20-node.toml"
+python = "30-python.toml"
+go = "40-go.toml"
+rust = "50-rust.toml"

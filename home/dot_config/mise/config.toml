@@ -1,0 +1,24 @@
+# Mise global configuration.
+# Tool definitions live in conf.d/*.toml fragments, gated per machine
+# via `langs` in ~/.config/chezmoi/chezmoi.toml.
+
+[settings]
+# https://mise.jdx.dev/configuration/settings.html#trusted_config_paths
+trusted_config_paths = ["~/dev"]
+
+# https://mise.jdx.dev/configuration/settings.html#use_versions_host_track
+use_versions_host_track = false
+
+# https://mise.jdx.dev/configuration/settings.html#experimental
+experimental = true
+
+# https://mise.jdx.dev/configuration/settings.html#idiomatic_version_file_enable_tools
+# Listing tools whose plugins aren't installed on this machine is harmless.
+idiomatic_version_file_enable_tools = [
+  "bun",
+  "go",
+  "node",
+  "pnpm",
+  "python",
+  "rust",
+]

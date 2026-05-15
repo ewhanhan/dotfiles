@@ -1,8 +1,11 @@
 {{ if or (eq .chezmoi.os "darwin") (eq .chezmoi.os "linux") -}}
 #!/bin/bash
-# Install mise tools when config changes.
-# config: {{ include "dot_config/mise/config.toml.tmpl" | sha256sum }}
-# data: {{ include ".chezmoidata/mise-tools.toml" | sha256sum }}
+# Install mise tools when config or langs selection changes.
+# config: {{ include "dot_config/mise/config.toml" | sha256sum }}
+{{- range $name, $file := .mise.langs }}
+# {{ $file }}: {{ include (printf "dot_config/mise/conf.d/%s" $file) | sha256sum }}
+{{- end }}
+# langs: {{- $langs := keys .mise.langs }}{{ if hasKey . "langs" }}{{ $langs = .langs }}{{ end }} {{ $langs | toToml }}
 set -euo pipefail
 
 main() {

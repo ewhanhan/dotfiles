@@ -1,0 +1,18 @@
+# Node.js ecosystem — toggled via `langs.node` in chezmoi.toml.
+
+[tools]
+node = [{ version = "lts" }]
+pnpm = [{ version = "latest" }]
+bun = [{ version = "latest" }]
+
+"npm:@mermaid-js/mermaid-cli" = [{ version = "latest" }]
+"npm:eslint" = [{ version = "latest" }]
+"npm:markdownlint-cli2" = [{ version = "latest" }]
+"npm:prettier" = [{ version = "latest" }]
+"npm:tree-sitter-cli" = [{ version = "latest" }]
+"npm:typescript" = [{ version = "latest" }]
+"npm:typescript-language-server" = [{ version = "latest" }]
+
+[settings]
+# https://mise.jdx.dev/configuration/settings.html#npm.package_manager
+npm.package_manager = "bun"

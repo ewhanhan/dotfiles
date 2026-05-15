@@ -1,0 +1,16 @@
+# Machine-specific mise overrides.
+# Higher precedence than ~/.config/mise/config.toml and ~/.config/mise/conf.d/*.toml.
+# Scaffolded once by chezmoi; edits here are not overwritten on subsequent applies.
+#
+# [tools] merge is REPLACE, not append. To install an extra version alongside
+# the global one, redeclare both in the array:
+#
+#     [tools]
+#     node = [{ version = "lts" }, { version = "22" }]
+#
+# To replace entirely on this machine:
+#
+#     [tools]
+#     node = [{ version = "22" }]
+#
+# Settings overrides work the same — higher precedence wins per-key.

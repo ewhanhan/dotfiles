@@ -6,7 +6,7 @@
 # Run: ./tests/run_tests.bash --integration
 #
 
-load '../test_helper/bats_helper'
+load '../test_helper/integration_helper'
 
 # === SETUP ===
 
@@ -89,13 +89,6 @@ setup_file() {
 }
 
 # bats test_tags=integration
-@test "mise has npm:npm-check-updates installed" {
-  run mise list npm:npm-check-updates
-  assert_success
-  assert_output --partial "npm-check-updates"
-}
-
-# bats test_tags=integration
 @test "mise has rust installed" {
   run mise list rust
   assert_success
@@ -142,17 +135,10 @@ setup_file() {
 # === SHELL ENV ===
 
 # bats test_tags=integration
-@test "MISE_NODE_COREPACK is set in login shell" {
-  local value
-  value="$(zsh -lic 'echo "${MISE_NODE_COREPACK}"' 2>/dev/null)"
-  [[ "${value}" == "1" ]]
-}
-
-# bats test_tags=integration
 @test "which node resolves to mise shims in login shell" {
-  local node_path
   # Use zsh -lc (non-interactive) to avoid .zshrc loading mise activate,
   # which replaces shims with real tool paths.
-  node_path="$(zsh -lc 'which node' 2>/dev/null)"
-  [[ "${node_path}" == *"mise/shims"* ]]
+  run zsh -lc 'which node'
+  assert_success
+  assert_output --partial "mise/shims"
 }

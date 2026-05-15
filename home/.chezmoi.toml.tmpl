@@ -6,12 +6,16 @@
 {{-   $defaultSudoOpRef = "op://Employee/Macbook/password" -}}
 {{- end -}}
 {{- $sudoOpRef := promptStringOnce . "sudoOpRef" "1Password reference for sudo password (empty to disable)" $defaultSudoOpRef -}}
+{{/* .chezmoidata/ is not loaded during init template rendering; read it directly. */}}
+{{- $mise := include ".chezmoidata/mise.toml" | fromToml -}}
+{{- $langs := promptMultichoiceOnce . "langs" "Mise-managed language ecosystems" (keys $mise.mise.langs | sortAlpha) $mise.mise.default_langs -}}
 
 [data]
     personal = {{ $personal }}
     email = {{ $email | trim | quote }}
     terminal = {{ $terminal | quote }}
     sudoOpRef = {{ $sudoOpRef | quote }}
+    langs = {{ $langs | toToml }}
 
 [diff]
     pager = "delta"

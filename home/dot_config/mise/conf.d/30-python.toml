@@ -1,0 +1,14 @@
+# Python ecosystem — toggled via `langs.python` in chezmoi.toml.
+# Bundles uv since uv installs/manages Python.
+
+[tools]
+python = [{ version = "latest" }]
+uv = [{ version = "latest" }]
+
+"pipx:markitdown" = [{ version = "latest" }]
+"pipx:pyright" = [{ version = "latest" }]
+"pipx:yamllint" = [{ version = "latest" }]
+
+[settings]
+# https://mise.jdx.dev/configuration/settings.html#python.uv_venv_auto
+python.uv_venv_auto = "create|source"

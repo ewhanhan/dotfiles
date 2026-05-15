@@ -40,6 +40,16 @@
 !.local/bin/sudo-askpass
 {{- end }}
 
+# Mise language ecosystems (ignore non-selected).
+# Source of truth: .chezmoidata/mise.toml. Default to all-enabled when .langs is unset.
+{{- $langs := keys .mise.langs }}
+{{- if hasKey . "langs" }}{{ $langs = .langs }}{{ end }}
+{{- range $name, $file := .mise.langs }}
+{{- if not (has $name $langs) }}
+.config/mise/conf.d/{{ $file }}
+{{- end }}
+{{- end }}
+
 # Terminal emulator (ignore non-selected)
 {{- if eq .terminal "ghostty" }}
 .config/wezterm/
