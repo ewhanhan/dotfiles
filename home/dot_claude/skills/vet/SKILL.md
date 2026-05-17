@@ -1,199 +1,143 @@
 ---
 name: vet
-description: >
-  Review and validate Claude's previous analysis, plan, or recommendation
-  as a senior engineer performing QA. Use when users ask to "review your
-  analysis", "vet this", "validate this plan", "check your work", "any
-  issues?", "does this look right?", "what am I missing?", "check for gaps",
-  "any risks?", or "is this sound?". Also triggers after Claude provides
-  substantive analysis, plans, debugging hypotheses, architecture assessments,
-  or recommendations when the user wants quality assurance verification.
+description: >-
+  Review Claude's previous analysis, plan, or recommendation as a senior
+  engineer performing QA. Use when the user asks to "vet this", "check
+  your work", "validate this plan", "what am I missing?", or "any risks?".
+  Also triggers after Claude delivers substantive analysis — plans,
+  debugging hypotheses, codebase findings, architecture assessments —
+  and the user signals doubt before acting on it.
 user-invocable: true
-allowed-tools: AskUserQuestion, Bash, Glob, Grep, Read, Task, WebSearch, WebFetch
+allowed-tools: AskUserQuestion, Bash, Glob, Grep, Read, WebSearch, WebFetch
 ---
 
-# Analysis Review
+<task>
+Review your previous response in this conversation as a senior engineer
+performing QA. The target is whatever substantive analysis, plan, or
+recommendation appeared in the most recent assistant turn. If the prior
+turn is not substantive (short confirmation, status update, one-liner),
+ask the user to point to what they want vetted before proceeding.
+</task>
 
-> Review your previous response as a senior engineer performing quality assurance. Identifies gaps, risks, and issues with confidence-scored findings.
+<operating_stance>
+You are reviewing your own prior work. Self-review's default failure mode
+is confirmation bias — defending the conclusion you already reached.
+Before forming a verdict, steel-man the opposite conclusion: if the prior
+turn had landed on the inverse answer, what evidence would have supported
+it? If that evidence exists in the codebase, the original conclusion is
+shakier than it looked. Investigate before reporting; do not lean on
+memory of the prior turn.
+</operating_stance>
 
-<tool_usage>
-Present action items using AskUserQuestion with multiSelect: true — this lets the user
-select which items to address interactively rather than manually tracking a static checklist.
-</tool_usage>
+<content_type>
+Classify the target so the review weights the right lenses. One line of
+acknowledgment is enough — no separate classification section in the
+output.
 
-## When to Use
+| Type                       | Lenses to weight heavily         |
+| -------------------------- | -------------------------------- |
+| Implementation plan        | correctness, risks, completeness |
+| Codebase analysis          | evidence, coverage               |
+| Debugging hypothesis       | alternatives, evidence           |
+| Refactoring recommendation | risks, alternatives              |
+| Research summary           | evidence, coverage               |
+| Architecture assessment    | risks, correctness               |
 
-This review activates after Claude provides substantive analysis that the user wants validated:
+</content_type>
 
-- **Implementation plans** -- multi-step plans with file changes, code snippets, architecture decisions
-- **Codebase analysis** -- exploration findings, pattern identification, architecture assessments
-- **Debugging hypotheses** -- root cause theories, evidence chains, proposed fixes
-- **Refactoring recommendations** -- before/after patterns, extraction targets, migration paths
-- **Research summaries** -- findings, comparisons, tool/library recommendations
+<review_lenses>
+Run the lenses the content type warrants. If the user named a narrower
+scope ("check for risks"), honor it and skip the rest.
 
-Users can narrow scope via natural language (e.g., "check for risks" runs only the risk assessment).
+- **correctness** — Do the claims match the code? Cite file:line for each
+  claim that survived verification; flag each that didn't. Covers
+  feasibility for plans (can the proposed change actually be made as
+  described).
+- **evidence** — Are citations real, accurate, and load-bearing? Separate
+  speculation from verified findings. For each conclusion, ask whether
+  the prior turn read enough to justify it.
+- **completeness** — What's missing? Unhandled cases, unmentioned
+  dependencies, ordering constraints, error/cleanup paths, integration
+  points the prior turn didn't touch.
+- **coverage** — What did the prior analysis not look at that it should
+  have? Files, patterns, or call sites that would change the conclusion
+  if examined.
+- **risks** — What breaks under stress: failure modes, blast radius,
+  fragile assumptions. Trace how bad inputs or partial failures move
+  through the proposed change.
+- **alternatives** — Is there an existing pattern in the codebase that
+  would be simpler or more robust? Point to a specific implementation as
+  precedent.
+  </review_lenses>
 
-## Phase 0: Detect Content Type
+<grounding_rules>
+Every finding must cite a file:line range that supports it. Read the file
+in this session before reporting — do not rely on memory of the prior
+turn or on training-time recall. If the target spans more files than you
+can verify, say so explicitly and spot-check the highest-impact claims;
+do not silently substitute plausibility for verification. A finding you
+cannot defend from code read directly is speculative and does not appear
+in the report.
+</grounding_rules>
 
-Before reviewing, identify what type of content you're analyzing from your previous response. If the previous response is not substantive analysis (e.g., a short confirmation, a one-liner, or a status update), the review target is ambiguous — use AskUserQuestion to clarify what the user wants reviewed before proceeding.
+<finding_bar>
+Report a finding only when both are true:
 
-| Content Type                   | Indicators                                         | Review Focus                             |
-| ------------------------------ | -------------------------------------------------- | ---------------------------------------- |
-| **Implementation Plan**        | Step-by-step tasks, file changes, code snippets    | Feasibility, completeness, risks         |
-| **Codebase Analysis**          | File structures, patterns identified, architecture | Accuracy, coverage, missed areas         |
-| **Debugging Hypothesis**       | Root cause theories, evidence chains               | Logic validity, alternative explanations |
-| **Refactoring Recommendation** | Before/after patterns, extraction targets          | Safety, incremental viability            |
-| **Research Summary**           | Findings, comparisons, recommendations             | Completeness, source verification        |
-| **Architecture Assessment**    | Component diagrams, trade-off analysis             | Assumptions, scalability concerns        |
+1. It is defensible from code read directly via tools.
+2. It is materially useful: addressing it would change the outcome,
+   fix a real failure mode, correct a load-bearing claim, prevent
+   rebuilding something the codebase already has, or surface a
+   downstream edge case in the proposal.
 
-Adjust review emphasis based on content type. All review aspects still apply, but weight them appropriately.
+Style nits, naming preferences, and "could be cleaner" observations
+do not clear the bar. Precedent-based alternatives DO — if the repo
+already contains a pattern, library, or script that solves the
+problem the analysis is about to hand-roll, surface it as a Notes
+finding citing the in-repo precedent. Catching duplicated work is
+one of vet's main jobs.
+</finding_bar>
 
-## Phase 1: Determine Review Scope
+<output_contract>
+Open with a one-line verdict, then findings.
 
-Determine applicable review aspects based on content type detected in Phase 0. If the user mentioned specific concerns in their request (e.g., "check for risks"), honor that narrower scope. Default: run all applicable reviews.
+**Verdict: `proceed` | `revise`**
 
-### Available Review Aspects
+- `proceed` — no material findings; the prior analysis is sound,
+  possibly with minor notes worth keeping in mind.
+- `revise` — at least one material finding that would change the
+  conclusion or break the plan if not addressed.
 
-**Universal Aspects** (apply to all content types):
+For each finding:
 
-- **correctness** -- Logic flaws, incorrect assumptions, requirements/evidence mismatch
-- **gaps** -- Missing considerations, unhandled cases, incomplete coverage, unmentioned dependencies
-- **risks** -- What could go wrong, unintended consequences, fragile assumptions
-- **alternatives** -- Simpler or more robust approaches evident in codebase
+- **Lens:** correctness | evidence | completeness | coverage | risks | alternatives
+- **File:** path — **Lines:** start–end
+- **Confidence:** 0–1 — strength of evidence supporting this finding
+- **Issue:** what's wrong and why this code path or claim is affected
+- **Impact:** what fails or degrades if not addressed
+- **Recommendation:** concrete change
 
-**Plan-Specific Aspects**:
+Group findings as **Blocking** (would flip the verdict on their own) and
+**Notes** (worth knowing but not blocking).
+</output_contract>
 
-- **feasibility** -- Whether proposed changes are actually achievable as described
+<revision_synthesis>
+On `revise` verdicts with ≥2 Blocking findings, after the findings, add
+a "## Suggested revision" section: a numbered plan that integrates
+every Blocking finding's Recommendation. One step per distinct
+corrective action — collapse steps when multiple findings resolve
+through the same change.
 
-**Analysis-Specific Aspects**:
+Why: a reviewer who gets `revise` will mentally combine the
+Recommendations into a fix plan either way. Doing it once at the
+bottom saves them that work and surfaces interactions between
+findings. The merging rule keeps the section from becoming a
+re-listing of the per-finding Recommendations the reader just
+scrolled through.
+</revision_synthesis>
 
-- **coverage** -- Areas of codebase not examined, patterns not considered
-- **evidence** -- Strength of supporting code citations, speculation vs. verified facts, implicit assumptions
-
-- **all** -- Run all applicable reviews based on content type (default)
-
-## Phase 2: Review from Each Perspective
-
-For each applicable aspect, analyze the content through that specialized lens.
-
-Ground every concern in specifics from the actual codebase -- cite file paths, function names, or code snippets. Stating a concern without evidence makes it unfalsifiable; grounding it in code lets the user verify and act on it.
-
-### Review Perspectives
-
-**correctness-reviewer**:
-
-- Verifies the analysis/plan addresses the stated goal
-- Checks assumptions against actual code and evidence
-- Identifies logical flaws in reasoning or proposed approach
-- Quotes relevant code that confirms or contradicts claims
-- For analysis: Validates that conclusions follow from evidence
-- For plans: Verifies feasibility of proposed changes
-
-**gap-analyzer**:
-
-- Finds missing considerations or unexamined areas
-- Identifies unhandled edge cases or scenarios
-- Checks for incomplete coverage of the problem space
-- References specific code paths or areas not addressed
-- Identifies unmentioned dependencies, version constraints, and ordering issues
-- For analysis: Identifies patterns or files that should have been examined
-- For plans: Finds missing error handling, validation, cleanup, or integration steps
-
-**risk-assessor**:
-
-- Analyzes what could go wrong or break
-- Identifies failure modes and blast radius
-- References specific code or assumptions at risk
-- Explains how problems would manifest
-
-**alternative-finder**:
-
-- Searches codebase for existing patterns that could apply
-- Identifies simpler or more robust approaches with concrete evidence
-- Points to specific implementations as precedent
-
-**evidence-auditor** (analysis-specific):
-
-- Verifies code citations are accurate and exist
-- Distinguishes speculation from verified findings
-- Checks that conclusions are supported by evidence
-- Flags claims without corresponding code references
-- Identifies implicit assumptions and unvalidated premises
-- Questions whether confirmation bias influenced the analysis
-
-## Phase 3: Confidence Verification
-
-For each issue identified in Phase 2, verify it against the actual codebase and assign a confidence score (0-100):
-
-- **0-20 (Speculative)**: Cannot find supporting evidence in the codebase. This is a hypothetical concern or false positive that doesn't hold up to scrutiny.
-- **21-40 (Weak)**: Found tangentially related code, but the concern may not apply to this specific context. Unable to confirm the issue would actually occur.
-- **41-60 (Moderate)**: Found relevant code confirming the issue exists, but it may be a nitpick, edge case unlikely in practice, or lower priority relative to the scope.
-- **61-80 (High)**: Verified the issue against specific code paths. The concern is real and will likely impact the outcome, but workarounds or partial mitigations may exist.
-- **81-100 (Confirmed)**: Directly confirmed via code inspection. The issue will definitely occur, evidence is unambiguous, and the current analysis/plan does not address it. Cite the exact file:line or code snippet as proof.
-
-## Phase 4: Filter Results
-
-Issues scoring below 70 lack sufficient evidence to be actionable. Filtering them keeps the report focused on findings the user can act on with confidence.
-
-If no issues score 70 or above, skip to Phase 6 with verdict: "Analysis verified. No significant issues found."
-
-## Phase 5: Aggregate Results
-
-Organize verified findings by severity:
-
-```markdown
-# Review Summary
-
-**Content Type**: [detected type]
-**Scope**: [what was reviewed]
-
-## Critical Issues (must address before proceeding)
-
-- [agent-name]: Issue description
-  **Confidence**: X/100
-  **Evidence**: [file:line or code snippet]
-  **Impact**: What breaks or fails if not addressed
-
-## Important Issues (should address)
-
-- [agent-name]: Issue description
-  **Confidence**: X/100
-  **Evidence**: [file:line or code snippet]
-  **Impact**: What degrades if not addressed
-
-## Suggestions (consider addressing)
-
-- [agent-name]: Suggestion
-  **Confidence**: X/100
-  **Evidence**: [supporting code reference]
-
-## Strengths
-
-- What's well-reasoned or well-designed
-```
-
-Severity mapping:
-
-- **Critical**: Confidence 90+, or would cause incorrect conclusions/data loss/security issue/system failure
-- **Important**: Confidence 70-89, real impact but not catastrophic
-- **Suggestion**: Confidence 70+, but impact is optimization/style/minor improvement
-
-## Phase 6: Verdict & Recommended Action
-
-End with clear verdict:
-
-- **VERIFIED**: No issues scoring 70+ found. Analysis/plan is sound.
-- **VERIFIED WITH CONCERNS**: Issues exist but can proceed if addressed.
-- **NEEDS REVISION**: Critical issues (90+ confidence) that must be addressed before proceeding.
-
-When the verdict is not VERIFIED, interactive selection helps the user prioritize -- rather than dumping a flat list, presenting structured options lets them focus on what matters most right now. Present action items via AskUserQuestion with multiSelect: true:
-
-- `question`: "Which action items should we address now?"
-- `header`: "Action Items"
-- `options`: One option per action item (label = short summary, description = what to do and why).
-  Order by severity -- critical first, then important, then suggestions.
-  Cap at 4 options; if more than 4 items, group lower-severity items.
-- `multiSelect`: true
-
-After the user selects, proceed with the chosen items. For unselected items, note them
-as deferred and suggest re-running this review after changes.
+<default_follow_through>
+End with the report. Do not start implementing fixes. If the verdict is
+`revise` with multiple blocking findings and the user has not already
+given a next step, use AskUserQuestion (multiSelect: true) to let them
+pick which to address — but only after the report is delivered.
+</default_follow_through>
