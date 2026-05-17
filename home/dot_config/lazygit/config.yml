@@ -12,6 +12,7 @@ promptToReturnFromSubprocess: false
 gui:
   nerdFontsVersion: '3'
   filterMode: 'fuzzy'
+  statusPanelView: 'allBranchesLog'
 
   # GUI: Chrome removal
   showBottomLine: false
