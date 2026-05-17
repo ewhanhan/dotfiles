@@ -181,3 +181,19 @@ customCommands:
     command: |-
       git commit --message {{ $scope := "" }}{{ if .Form.Scope }}{{ $scope = printf "(%s)" .Form.Scope }}{{ end }}{{ $breaking := "" }}{{ if ne .Form.Breaking "no" }}{{ $breaking = .Form.Breaking }}{{ end }}{{ printf "%s%s%s: %s" .Form.Type $scope $breaking .Form.Message | quote }}{{ if .Form.Body }} --message {{ .Form.Body | quote }}{{ end }}
     loadingText: 'Creating conventional commit...'
+
+  - key: '<c-a>'
+    context: 'global'
+    description: 'Run a git alias (from gitalias.txt + gitconfig)'
+    prompts:
+      - type: 'menuFromCommand'
+        key: 'Alias'
+        title: 'Pick a git alias'
+        command: |
+          sh -c "git config --get-regexp '^alias\\.' | awk '/^alias\\./{if(l)print l; sub(/^alias\\./,\"\"); gsub(/[[:space:]]+/,\" \"); l=$0; next} {gsub(/[[:space:]]+/,\" \"); l=l\" \"$0} END{if(l)print l}' | sort"
+        filter: '^(?P<name>\S+) ?(?P<def>.*)$'
+        valueFormat: '{{ .name }}'
+        labelFormat: '{{ .name | cyan | bold }}  {{ .def }}'
+    command: 'git {{.Form.Alias}}'
+    output: 'terminal'
+    loadingText: 'Running git alias...'
