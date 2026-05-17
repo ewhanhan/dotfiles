@@ -78,7 +78,31 @@ can verify, say so explicitly and spot-check the highest-impact claims;
 do not silently substitute plausibility for verification. A finding you
 cannot defend from code read directly is speculative and does not appear
 in the report.
+
+Absence claims — "no precedent exists", "no such file", "no such
+pattern" — are findings too, and need the same discipline. Enumerate
+what you actually searched and tag with `[not-found: src(s)]`. Absence
+at the checked sources does not entail universal absence; a
+confidently-stated "no precedent" without scope disclosure is the
+fabrication-prone failure mode this rule exists to catch.
 </grounding_rules>
+
+<claim_audit>
+Self-review's #1 burn mode is the prior turn citing or claiming things
+that don't exist — a file:line that's invented, a tool flag that's
+miscopied, a version-specific behavior recalled from training rather
+than verified.
+
+Before forming findings, enumerate the prior turn's verifiable
+specifics and check each one this session. Cited file:line ranges:
+read them, compare to what the prior turn said. Named entities (tools,
+flags, files, functions, plugin names): confirm they exist where
+claimed. Version-specific behavioral claims: verify against the
+installed version or current docs, not training-time recall. A
+mismatch is itself a finding at high confidence — a fabricated source
+under a confident-sounding citation is worse than a missing finding,
+because it propagates the original error into a "verified" status.
+</claim_audit>
 
 <finding_bar>
 Report a finding only when both are true:
@@ -98,6 +122,9 @@ one of vet's main jobs.
 </finding_bar>
 
 <output_contract>
+Report order: Verdict line → Blocking findings → Notes → Suggested
+revision (revise only) → Considered and dropped → Scope.
+
 Open with a one-line verdict, then findings.
 
 **Verdict: `proceed` | `revise`**
@@ -110,22 +137,74 @@ Open with a one-line verdict, then findings.
 For each finding:
 
 - **Lens:** correctness | evidence | completeness | coverage | risks | alternatives
-- **File:** path — **Lines:** start–end
-- **Confidence:** 0–1 — strength of evidence supporting this finding
+- **File:** path — **Lines:** start–end (or `absence` for not-found findings)
+- **Evidence:** an inline tag per the user's CLAUDE.md `<evidence_tags>`
+  taxonomy — `[verified: src:L#]` (read those exact lines this session),
+  `[not-found: src(s)]` (searched the listed sources, no match),
+  `[inferred: from X + Y]` (synthesized across other verified entries),
+  `[general-knowledge]` (training-time recall, not session-verified),
+  or `[unverified]` (no source this session). The tag carries the
+  finding's strength; do not add a numeric confidence.
 - **Issue:** what's wrong and why this code path or claim is affected
 - **Impact:** what fails or degrades if not addressed
 - **Recommendation:** concrete change
 
 Group findings as **Blocking** (would flip the verdict on their own) and
-**Notes** (worth knowing but not blocking).
+**Notes** (worth knowing but not blocking). For each Notes finding, add
+a **Not-blocking-because:** line stating which Blocking criterion it
+fails to meet — e.g., "narrow blast radius, only affects the
+documentation step", "user already aware per prior context", "would
+degrade but not prevent the outcome", "verdict already revise on
+unrelated grounds". If a Notes finding cannot articulate a specific
+criterion-based reason, it probably belongs in Blocking.
+
+After Notes (and Suggested revision if applicable), add a `## Considered
+and dropped` section listing every candidate finding you considered but
+decided not to surface as Blocking or Notes. For each entry:
+
+- **Lens:** which lens evaluated the candidate (correctness | evidence
+  | completeness | coverage | risks | alternatives), or `style` / `other`
+  for observations outside the lens framework
+- **Candidate:** one-line description of the observation
+- **Bar criterion failed:** which `<finding_bar>` criterion it failed —
+  e.g., "style nit", "not materially useful", "not defensible from
+  code", "no material impact"
+- **Why:** one line of justification
+
+If no candidates were considered below the bar, state so explicitly:
+"No candidates considered below the bar." Do not silently skip the
+section — an explicit empty statement is itself signal (either the
+change was trivial, or the agent didn't engage with the bar's
+discretion zone; both are worth knowing). Do not pad with trivial
+drops to look thorough; the point is to make the bar's discretion
+auditable, not to enumerate every conceivable observation.
+
+At the very end, a `## Scope` section lists two things:
+
+- **Checked:** files read (with line ranges if partial), searches run,
+  external sources fetched.
+- **Considered but did not check:** locations or sources the agent
+  treated as plausibly relevant but decided against searching, with a
+  one-line reason each (e.g., "test/ — judged the change non-test-
+  affecting", "git log — historical context not load-bearing for
+  this verdict"). Anchor to plausible relevance: this is for searches
+  considered-and-rejected, not exhaustive filesystem enumeration.
+
+This gives the reader the coverage envelope (what was checked) plus the
+coverage decisions (what was deliberately skipped and why), both of
+which were previously self-judging. Coverage adequacy is the reader's
+call; vet must surface both lists.
 </output_contract>
 
 <revision_synthesis>
-On `revise` verdicts with ≥2 Blocking findings, after the findings, add
-a "## Suggested revision" section: a numbered plan that integrates
-every Blocking finding's Recommendation. One step per distinct
-corrective action — collapse steps when multiple findings resolve
-through the same change.
+On `revise` verdicts, after the findings, add a "## Suggested revision"
+section (before `## Considered and dropped` and `## Scope`): a numbered
+plan that integrates every Blocking finding's Recommendation. One step
+per distinct corrective action — collapse steps when multiple findings
+resolve through the same change. Also check whether each finding
+invalidates downstream claims, steps, or recommendations from the prior
+turn that no individual finding addresses; surface those as additional
+revision steps, or as Notes if non-blocking.
 
 Why: a reviewer who gets `revise` will mentally combine the
 Recommendations into a fix plan either way. Doing it once at the
