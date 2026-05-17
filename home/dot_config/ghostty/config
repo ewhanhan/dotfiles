@@ -29,8 +29,8 @@ shell-integration-features = no-cursor, sudo, no-title, ssh-env, ssh-terminfo
 # Blinking cursor
 cursor-style-blink = false
 
-# Never prompt for close confirmation
-confirm-close-surface = false
+# Prompt on close when shell integration sees a running process
+confirm-close-surface = true
 
 # Enable desktop notifications (OSC 9/777)
 desktop-notifications = true
