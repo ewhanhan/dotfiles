@@ -7,9 +7,3 @@
     type = "git-repo"
     url = "https://github.com/tmux-plugins/tpm.git"
     refreshPeriod = "0"
-{{ if eq .terminal "wezterm" }}
-[".local/share/terminfo-sources/wezterm.terminfo"]
-    type = "file"
-    url = "https://raw.githubusercontent.com/wez/wezterm/master/termwiz/data/wezterm.terminfo"
-    refreshPeriod = "168h"
-{{ end -}}

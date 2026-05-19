@@ -93,6 +93,7 @@ casks = [
   "docker-desktop",
   "firefox",
   "font-jetbrains-mono-nerd-font",
+  "ghostty@tip",
   "google-chrome",
   "karabiner-elements",
   "nikitabobko/tap/aerospace",
@@ -110,10 +111,6 @@ id = 937984704
 [[darwin.desktop.mas]]
 name = "Velja"
 id = 1607635845
-
-[darwin.terminals]
-ghostty = ["ghostty@tip"]
-wezterm = ["wezterm@nightly"]
 
 [darwin.personal]
 formulae = []

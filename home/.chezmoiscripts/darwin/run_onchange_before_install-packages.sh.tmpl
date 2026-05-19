@@ -35,15 +35,6 @@ cask {{ . | quote }}
 cask {{ . | quote }}
 {{ end -}}
 {{ end }}
-{{- if eq .terminal "ghostty" }}
-{{ range .darwin.terminals.ghostty -}}
-cask {{ . | quote }}
-{{ end }}
-{{- else if eq .terminal "wezterm" }}
-{{ range .darwin.terminals.wezterm -}}
-cask {{ . | quote }}
-{{ end }}
-{{- end }}
 {{ range .darwin.desktop.mas -}}
 mas {{ .name | quote }}, id: {{ .id }}
 {{ end }}

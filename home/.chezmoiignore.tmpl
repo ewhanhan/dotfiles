@@ -51,18 +51,6 @@
 {{- end }}
 {{- end }}
 
-# Terminal emulator (ignore non-selected)
-{{- if eq .terminal "ghostty" }}
-.config/wezterm/
-{{- else if eq .terminal "wezterm" }}
-.config/ghostty/
-{{- end }}
-
-{{- if ne .terminal "wezterm" }}
-.config/zsh/conf.d/50-wezterm.zsh
-.local/share/terminfo-sources/
-{{- end }}
-
 {{- if ne .chezmoi.os "darwin" }}
 .chezmoiscripts/darwin/**
 .config/aerospace

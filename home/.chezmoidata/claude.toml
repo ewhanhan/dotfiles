@@ -187,7 +187,6 @@ allow = [
   "WebFetch(domain:github.com)",
   "WebFetch(domain:raw.githubusercontent.com)",
   "WebFetch(domain:stackoverflow.com)",
-  "WebFetch(domain:wezterm.org)",
   "WebFetch(domain:www.chezmoi.io)",
   "WebFetch(domain:www.lazyvim.org)",
   "WebFetch(domain:ghostty.org)",

@@ -17,11 +17,10 @@ dotfiles repository using **chezmoi** for configuration management. Source files
 
 Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`):
 
-| Variable    | Type   | Values              | Controls                                                                            |
-| ----------- | ------ | ------------------- | ----------------------------------------------------------------------------------- |
-| `.personal` | bool   | true/false          | Personal vs. work machine distinctions                                              |
-| `.email`    | string | Git email           | Git config identity                                                                 |
-| `.terminal` | string | "ghostty"/"wezterm" | Terminal-specific configs; `.chezmoiignore.tmpl` excludes the non-selected terminal |
+| Variable    | Type   | Values     | Controls                               |
+| ----------- | ------ | ---------- | -------------------------------------- |
+| `.personal` | bool   | true/false | Personal vs. work machine distinctions |
+| `.email`    | string | Git email  | Git config identity                    |
 
 ## Repository Structure
 
@@ -148,7 +147,6 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 **Sync Tags:** Cross-file dependencies use `# SYNC(<id>)` comments. Grep for the tag to find all coupled files (e.g., `grep -r "SYNC(theme)"`). Example: `SYNC(theme)` links these files — all must stay in sync when changing the color scheme:
 
 - `ghostty/config` (and `ghostty/themes/<theme>` as the color anchor)
-- `wezterm/wezterm.lua`
 - `tmux/tmux.conf`
 - `btop/modify_btop.conf` (chezmoi `modify_` script)
 - `lazygit/config.yml`
