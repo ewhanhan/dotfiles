@@ -1,7 +1,7 @@
 ---
 name: deep-research
 description: >
-  Conduct deep, structured research on any topic — markets, products, features, competitors, problems, industries, regulations, or opportunities. Trigger whenever the user wants to research, explore, investigate, analyze, or understand something. This includes: entering new markets, evaluating products or services, exploring features, solving business problems, competitive landscapes, regulatory research, or any "I need to understand X" scenario. Also trigger for: "look into," "dig into," "explore whether," "map out the landscape," "what are the options for X," "how does Y work in practice." Trigger aggressively — if there's research intent, use this skill. Covers: market research, competitive analysis, feature exploration, regulatory deep-dives, product evaluation, problem-solving, opportunity assessment, landscape mapping.
+  Conduct deep, multi-layer research on any topic and any substrate — markets, products, competitors, regulations, codebases, datasets, logs, document sets, or incidents. Trigger when the user wants to research, explore, investigate, analyze, or understand something thoroughly enough that a quick lookup would miss the depth: "research X," "look into," "dig into," "explore whether," "map out the landscape," "what are the options for X," "how does Y work in practice," "investigate this codebase / dataset / corpus / logs." The methodology — 5 layers, working positions, evidence critique, red team, synthesis — carries across web sources, internal corpora, codebases, and operational data alike. Trigger aggressively when there's depth-research intent.
 ---
 
 # Deep Research Skill
@@ -83,17 +83,22 @@ Every research execution builds this plan (shown to user in Guided mode, interna
 
 Before executing research, select 1-3 analytical frameworks from `references/frameworks.md` that fit the topic. Framework selection follows this logic:
 
-| If the research involves...                        | Use these frameworks                                |
-| -------------------------------------------------- | --------------------------------------------------- |
-| Entering a new market or industry                  | PESTEL + Porter's Five Forces + Market Segmentation |
-| Understanding customer needs or product-market fit | Jobs-to-be-Done + Value Proposition Canvas          |
-| Evaluating competitive position                    | Competitive Positioning Map + Porter's Five Forces  |
-| Assessing a business opportunity                   | Business Model Canvas + SWOT (done properly)        |
-| Regulatory or policy landscape                     | Regulatory Landscape Mapping + PESTEL               |
-| Technology or product decisions                    | Technology Adoption Lifecycle + Build vs Buy Matrix |
-| Solving an operational problem                     | Root Cause Analysis + Analogous Industry Scan       |
+| If the research involves...                        | Use these frameworks                                                              |
+| -------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Entering a new market or industry                  | PESTEL + Porter's Five Forces + Market Segmentation                               |
+| Understanding customer needs or product-market fit | Jobs-to-be-Done + Value Proposition Canvas                                        |
+| Evaluating competitive position                    | Competitive Positioning Map + Porter's Five Forces                                |
+| Assessing a business opportunity                   | Business Model Canvas + SWOT (done properly)                                      |
+| Regulatory or policy landscape                     | Regulatory Landscape Mapping + PESTEL                                             |
+| Technology or product decisions                    | Technology Adoption Lifecycle + Build vs Buy Matrix                               |
+| Solving an operational problem                     | Root Cause Analysis + Analogous Industry Scan                                     |
+| Investigating a codebase                           | Root Cause Analysis + Codebase Investigation playbook (`references/playbooks.md`) |
+| Investigating operational data or an incident      | Root Cause Analysis + Operational Data playbook (`references/playbooks.md`)       |
+| Mixed substrate (market + internal corpus)         | An external framework above + Root Cause Analysis                                 |
 
 Read `references/frameworks.md` for full framework instructions before applying them. Do not use frameworks you haven't read the instructions for — a poorly applied framework is worse than no framework.
+
+**Substrate note:** Of the 12 frameworks, Root Cause Analysis and Analogous Industry Scan port to corpus research; the other 10 are calibrated for external/market work. For corpus substrates, the 5-layer methodology, Evidence-Critique Loop, Working Positions, and Red Team carry most of the weight — frameworks are supplementary.
 
 ### Working Positions Discipline
 
@@ -111,18 +116,18 @@ By the time you reach the Step 3→4 bridge (below), the position with the stron
 
 ## Step 3: Research Execution — The 5 Layers
 
-### Execution Discipline: The Fetch-Critique Loop
+### Execution Discipline: The Evidence-Critique Loop
 
-After every WebFetch or WebSearch result, pause and answer four questions before proceeding:
+After every evidence acquisition — web fetch, web search, file read, grep across the corpus, dataset query, log scan, document excerpt — pause and answer four questions before proceeding:
 
-1. **Assumptions** — What am I taking for granted that this source might not support?
+1. **Assumptions** — What am I taking for granted that this evidence might not support?
 2. **Disconfirmation** — Does this strengthen or weaken each working position? Adjust confidence levels accordingly.
 3. **Gaps** — What sub-questions remain unanswered? What haven't I checked?
-4. **Source quality** — Is this source authoritative, current, and relevant to the user's specific context?
+4. **Source quality** — Is this source authoritative, current (or version-relevant for code), and pointed at the user's specific context?
 
-This loop is not a separate step — it is how you execute within each layer. In Layer 1, the loop should be lightweight (a quick check, not a formal pause) since the information is surface-level and anchoring risk is low. The loop matters most in Layers 2-3 where narrative anchoring is the primary risk.
+This loop is not a separate step — it is how you execute within each layer. In Layer 1, the loop is lightweight (a quick check, not a formal pause) since the information is surface-level and anchoring risk is low. The loop matters most in Layers 2-3 where narrative anchoring is the primary risk.
 
-**Parallel execution:** When multiple independent searches serve different sub-questions or source types, run them in parallel. During Layer 1, batch searches for players, definitions, and market sizing simultaneously. During Layers 2-3, search different source types (e.g., Reddit + G2 reviews + government sources) in parallel rather than sequentially.
+**Parallel execution:** When multiple independent acquisitions serve different sub-questions or source types, run them in parallel. During Layer 1, batch the surface scans (e.g., for market research: players + definitions + sizing; for codebase research: entry points + README + directory listing + dependency manifest; for dataset research: schema + row counts + null distribution + time range). During Layers 2-3, mix source types in parallel — for market: Reddit + G2 + government sources; for code: grep + git log + tests + error logs; for data: aggregate query + outlier sample + correlation scan + deploy history.
 
 **Progress tracking:** At the start of research, create a single task via TaskCreate with the Core Question as subject and sub-questions + working positions as description. Every 2-3 fetches, update the task with the critique loop's key outputs: which positions were affected, confidence adjustments, and remaining gaps. This creates an audit trail the user can check during long research. Mark the task complete when delivering the output.
 
@@ -132,25 +137,35 @@ This loop is not a separate step — it is how you execute within each layer. In
 
 The easily accessible information. Table stakes.
 
-**Capture:** Key players, standard definitions, basic market data, conventional wisdom, the "Wikipedia version."
+**Capture, by substrate:**
+
+- _External / market research:_ key players, standard definitions, basic market data, conventional wisdom — the "Wikipedia version."
+- _Codebase research:_ entry points, README, directory structure, dependency manifest, top-level architecture (if any), the obvious file names for the area.
+- _Dataset / log research:_ schema or columns, time range, row counts, null distributions, distinct-value counts, the headline aggregate metrics.
+- _Document-set research:_ top-level structure, authors, dates, table of contents, headline claims.
 
 **Time allocation:** ~10% of effort. Get this done fast and move on.
 
-<quality_gate>Can you name the top 5-10 players, define the key terms, and state the market size (if applicable) with a source? If yes, Layer 1 is done.</quality_gate>
+<quality_gate>You can answer the "what is this thing made of" question — top players / entry points / schema / structure — with a citation for each. If yes, Layer 1 is done.</quality_gate>
 
 ### Layer 2: Structure & Landscape
 
 How the space is organized — not a list, but a map with decision logic.
 
-**Capture:** Market segments with real differentiators, business model variations with tradeoffs, regulatory framework, the decision tree of how options branch.
+**Capture:** the decision tree of how the space branches. Concretely:
 
-**The key technique:** For every option, answer three questions:
+- _Market research:_ segments with real differentiators, business model variations with tradeoffs, regulatory framework
+- _Codebase research:_ module boundaries, interfaces and contracts, the happy-path execution trace, what depends on what
+- _Dataset / log research:_ the dimensions that matter (time, cohort, version, region), distribution shape, baseline vs anomaly
+- _Document-set research:_ taxonomy, recurring themes, sources of authority within the set
 
-- When does this option WIN? (What conditions make it the best choice?)
-- What does this option SACRIFICE? (What do you give up?)
-- Who actually CHOOSES this option and why? (Real examples, not hypotheticals)
+**The key technique:** For every branch or option, answer three questions:
 
-<quality_gate>Could someone use this section to make a preliminary decision about which segment/approach to pursue? If not, it's too shallow.</quality_gate>
+- When does this branch WIN? (What conditions make it the best/relevant choice?)
+- What does this branch SACRIFICE? (What do you give up by going this way?)
+- Who actually CHOOSES this branch and why? (Real examples, not hypotheticals)
+
+<quality_gate>Could someone use this section to make a preliminary decision about which segment / module / cohort to pursue? If not, it's too shallow.</quality_gate>
 
 ### Layer 3: Depth Dive (Where the Value Lives)
 
@@ -166,19 +181,29 @@ This is the most important layer. Most research stops at Layer 2. This skill kee
 - Failure modes and the common mistakes that cause them
 - The gap between marketing claims and operational reality
 
-**Where to find Layer 3 information:**
+**Where to find Layer 3 information** (organized by source-type axis — see `references/source-selection.md` for the full taxonomy. Most projects need at least two axes; web and corpus examples can substitute or stack):
 
-- Reddit and niche forums (real practitioner experiences, search for specific terms + "reddit")
-- Negative reviews on G2, Capterra, App Store (reveals real pain points)
-- Government enforcement actions and audit findings
-- Conference talks and podcast interviews (practitioners are more candid in conversation)
-- Support forums and help documentation (reveals actual problems)
-- Job postings (reveal where companies are investing and struggling)
-- Regulatory comment periods (reveal industry concerns)
-- Court filings and FTC actions (reveal what goes wrong)
-- Academic "limitations" sections (researchers are honest about gaps)
+- **Practitioner accounts** (real people, doing the thing, candid)
+  - _Web:_ Reddit and niche forums, conference talks, podcast interviews, support-forum threads
+  - _Corpus:_ support tickets, on-call notes, internal Slack threads, PR review discussions, postmortems, author git blame on the gnarly code
 
-**The Absence Test:** After gathering Layer 3 information, ask: "What am I NOT seeing? What should exist here but doesn't?" Absence of information is itself informative — if nobody is writing about failure cases, either the space is too new or failures are being hidden.
+- **Adversarial / failure signals** (what went wrong, what doesn't work)
+  - _Web:_ 1- and 2-star reviews on G2/Capterra/Trustpilot/App Store, BBB complaints, court filings, FTC actions, government enforcement records, academic "limitations" sections
+  - _Corpus:_ error logs and exception traces, incident postmortems, recent reverts, TODO/FIXME/XXX/HACK comments, deprecated-but-still-used modules, failing or skipped tests
+
+- **Derived / aggregated views** (the bird's-eye)
+  - _Web:_ industry reports, market research, systematic reviews
+  - _Corpus:_ dashboards, metric exports, query result aggregates, code complexity reports, dependency graphs, test coverage reports
+
+- **Operational reality signals** (what the org / system is actually doing)
+  - _Web:_ job postings, conference sponsor lists, partnership announcements, product changelogs, regulatory comment periods
+  - _Corpus:_ recent commit cadence by area, PR review patterns, CODEOWNERS, deployment frequency, on-call rotations, sprint planning docs
+
+- **Authoritative sources** (the source of truth)
+  - _Web:_ .gov regulations, SEC filings, original RFCs, standard-body specs (W3C/IETF/ISO), peer-reviewed primary research
+  - _Corpus:_ spec documents, schema definitions, API contracts, test fixtures, source-of-truth tables, design docs
+
+**The Absence Test:** After gathering Layer 3 information, ask: "What am I NOT seeing? What should exist here but doesn't?" Absence is itself informative — if nobody is writing about failure cases (web) or there are no tests for a code path (corpus), either the space/code is too new or the failures are being hidden.
 
 <quality_gate>Does this section contain at least 3 specific, non-obvious insights that would surprise someone with surface-level knowledge of the topic? If not, go deeper.</quality_gate>
 
@@ -378,7 +403,7 @@ Rate overall confidence: HIGH / MEDIUM / LOW with reasoning.
 - No jargon without definition on first use
 - Active voice, direct statements
 - When uncertain, say so explicitly with reasoning
-- Distinguish web-sourced findings (cite the URL) from training knowledge (flag as "general knowledge, not independently verified in this research")
+- Distinguish findings grounded in this research (cite the URL, file path + line, query + result, or document + excerpt) from training-time knowledge (flag as "general knowledge, not independently verified in this research")
 
 ---
 
@@ -420,13 +445,13 @@ If any of these fail, go back and research more before proceeding to output cons
 
 Read these BEFORE executing research. They contain detailed methodology that dramatically improves output quality.
 
-| File                             | What it contains                                                                        | When to read                               |
-| -------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `references/frameworks.md`       | 12 analytical frameworks with selection logic and application instructions              | Always — select frameworks during planning |
-| `references/synthesis-engine.md` | Synthesis techniques, red-team methodology, pattern recognition, confidence calibration | Always — use during Step 4                 |
-| `references/playbooks.md`        | Step-by-step research playbooks for 6 research categories                               | Read the relevant playbook for your topic  |
-| `references/source-selection.md` | Source categories, weighting by topic, red flags, conflict resolution                   | Always — use during source strategy        |
-| `references/examples.md`         | Good vs bad output comparisons with commentary                                          | Read when uncertain about quality bar      |
+| File                             | What it contains                                                                                                                  | When to read                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `references/frameworks.md`       | 12 analytical frameworks with selection logic and application instructions (calibrated for market/product/strategy research)      | Read when applying a framework — optional for codebase/data investigations |
+| `references/synthesis-engine.md` | Synthesis techniques, red-team methodology, pattern recognition, confidence calibration                                           | Always — use during Step 4                                                 |
+| `references/playbooks.md`        | Step-by-step research playbooks: 6 external/market categories + Codebase Investigation + Operational Data / Anomaly Investigation | Read the relevant playbook for your topic                                  |
+| `references/source-selection.md` | Source-type axes (Authoritative, Practitioner, Adversarial, Derived, Operational) with web AND corpus examples, plus red flags    | Always — use during source strategy                                        |
+| `references/examples.md`         | Good vs bad output comparisons with commentary                                                                                    | Read when uncertain about quality bar                                      |
 
 ---
 
@@ -440,5 +465,5 @@ These failure modes are common enough to name. If you catch yourself doing one, 
 - **Recency bias**: Assuming the newest source is the most accurate. _Counter:_ Check whether new information supersedes or merely adds to older authoritative sources.
 - **Skipping the red team**: Delivering conclusions without attempting to disprove them. Unchallenged conclusions are unreliable regardless of how much evidence supports them.
 - **Framework theater**: Applying a framework as a checkbox exercise rather than a thinking tool. A superficial PESTEL or Porter's analysis actively misleads — it gives the appearance of rigor without the substance.
-- **Layer 3 avoidance**: Stopping at the landscape level because Layer 3 requires harder-to-find sources. The value of this skill lives in Layer 3. Skipping it makes the output replaceable by a basic web search.
+- **Layer 3 avoidance**: Stopping at the landscape level because Layer 3 requires harder-to-find evidence (deep web venues, internal logs, edge-case code paths, adversarial signals, outlier records). The value of this skill lives in Layer 3. Skipping it makes the output replaceable by a surface-level scan — which the user could have done themselves in five minutes.
 - **Analysis paralysis**: Endlessly gathering more sources because confidence hasn't reached "high" on every claim. _Counter:_ Research is complete when the completion criteria are met, not when every possible source has been exhausted. Medium confidence with flagged uncertainties is a valid and honest research outcome.
