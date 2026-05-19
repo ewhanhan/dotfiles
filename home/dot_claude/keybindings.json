@@ -1,0 +1,41 @@
+{
+  "$schema": "https://www.schemastore.org/claude-code-keybindings.json",
+  "$docs": "https://code.claude.com/docs/en/keybindings",
+  "bindings": [
+    {
+      "context": "Chat",
+      "bindings": {
+        "meta+p": null,
+        "meta+o": null,
+        "meta+t": null,
+        "ctrl+p": "history:previous",
+        "ctrl+n": "history:next"
+      }
+    },
+    {
+      "context": "Autocomplete",
+      "bindings": {
+        "ctrl+n": "autocomplete:next",
+        "ctrl+p": "autocomplete:previous",
+        "ctrl+y": "autocomplete:accept",
+        "ctrl+e": "autocomplete:dismiss"
+      }
+    },
+    {
+      "context": "Confirmation",
+      "bindings": {
+        "ctrl+n": "confirm:next",
+        "ctrl+p": "confirm:previous",
+        "j": "confirm:next",
+        "k": "confirm:previous"
+      }
+    },
+    {
+      "context": "Scroll",
+      "bindings": {
+        "down": "scroll:lineDown",
+        "up": "scroll:lineUp"
+      }
+    }
+  ]
+}
