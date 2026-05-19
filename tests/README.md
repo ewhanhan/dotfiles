@@ -54,7 +54,7 @@ Zsh functions are tested via `zsh -c` subprocess to preserve Zsh-specific behavi
 
 ```bash
 @test "zsh function works" {
-  run_zsh_function "is-callable" "ls"
+  run_zsh_function "cpwd"
   assert_success
 }
 
@@ -147,8 +147,7 @@ tests/
 │   ├── bats-assert/            # Bats assertions (submodule)
 │   └── bats-file/              # Bats file assertions (submodule)
 ├── zsh/                        # Zsh function tests
-│   ├── cpwd.bats
-│   └── is_callable.bats
+│   └── cpwd.bats
 └── bin/                        # Bin script tests (future)
 ```
 

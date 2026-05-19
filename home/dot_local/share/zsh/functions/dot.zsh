@@ -35,9 +35,9 @@ function dotdiff {
 }
 
 function dotdata {
-  if (( $# )) && is-callable jq; then
+  if (( $# && $+commands[jq] )); then
     chezmoi data --format=json | jq "$1"
-  elif is-callable jq; then
+  elif (( $+commands[jq] )); then
     chezmoi data --format=json | jq .
   else
     chezmoi data --format=json

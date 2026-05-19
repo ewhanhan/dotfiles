@@ -5,7 +5,7 @@
 # === SHELL & EDITOR CONFIGURATION ===
 
 # Editor aliases
-is-callable nvim && {
+(( $+commands[nvim] )) && {
   alias vim='nvim'
   alias vi='nvim'
 }
@@ -17,7 +17,7 @@ alias s="exec ${SHELL} -l"
 # === FILE & DIRECTORY OPERATIONS ===
 
 # File listing with eza
-is-callable eza && {
+(( $+commands[eza] )) && {
   alias l='eza --icons --show-symlinks -a --group-directories-first --color=always'
   alias ls='l -l'
   alias lsa='l -lF'
@@ -49,7 +49,7 @@ alias _='sudo'
 # === SYSTEM & PACKAGE MANAGEMENT ===
 
 # Homebrew management
-is-callable brew && {
+(( $+commands[brew] )) && {
   alias buz='brew uninstall --zap'
   alias brewup='brew update && brew upgrade && brew upgrade --cask --greedy && brew autoremove && brew cleanup --prune=all && brew doctor'
   alias brewdump='brew bundle dump --file="${XDG_CONFIG_HOME}/homebrew/Brewfile" --force --describe --no-cargo --no-vscode'
@@ -94,7 +94,7 @@ alias cache-size='du -sh ~/Library/Caches'
 # === DEVELOPMENT TOOLS ===
 
 # tmux and plugin management
-is-callable tmux && {
+(( $+commands[tmux] )) && {
   alias tmux-source='tmux source-file ${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/tmux.conf'
   alias tpm-install="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/install_plugins"
   alias tpm-clean="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/clean_plugins"
@@ -103,7 +103,7 @@ is-callable tmux && {
 
 # === CLAUDE CODE ===
 
-is-callable claude && {
+(( $+commands[claude] )) && {
   # Basic shortcuts
   alias cc='claude'
   alias ccc='claude --continue' # Continue last conversation
@@ -123,11 +123,11 @@ is-callable claude && {
 
 # === NODE.JS & NPM ===
 
-is-callable npm && {
+(( $+commands[npm] )) && {
   alias npmg='npm list -g --depth=0'
 
   # npm-check-updates
-  is-callable ncu && {
+  (( $+commands[ncu] )) && {
     alias ncu-patch='ncu -i --target patch --concurrency 12'
     alias ncu-minor='ncu -i --target minor --concurrency 12'
   }

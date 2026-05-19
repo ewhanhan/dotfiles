@@ -51,7 +51,7 @@ function _sup_step {
 function _sup_run {
   emulate -L zsh
   local tool=$1 label=$2; shift 2
-  if ! is-callable "${tool}"; then
+  if (( ! ($+commands[$tool] || $+functions[$tool]) )); then
     return 0
   fi
   if ! _sup_step "${label}" "$@"; then
@@ -153,7 +153,7 @@ function sup {
 
   # Tmux plugins require both the binary and the TPM update script.
   local tpm="${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/update_plugins"
-  if is-callable tmux && [[ -x "${tpm}" ]]; then
+  if (( $+commands[tmux] )) && [[ -x "${tpm}" ]]; then
     if ! _sup_step "Tmux plugins" "${tpm}" all; then
       _sup_had_failures=1
     fi
@@ -165,7 +165,7 @@ function sup {
   _sup_run mas "Mac App Store" mas upgrade
   _sup_run softwareupdate "macOS" softwareupdate -i -a --no-scan --agree-to-license
 
-  if is-callable tmux; then
+  if (( $+commands[tmux] )); then
     tmux source-file "${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/tmux.conf" 2>/dev/null
   fi
 
