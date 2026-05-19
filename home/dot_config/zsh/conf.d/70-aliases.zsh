@@ -125,12 +125,6 @@ alias cache-size='du -sh ~/Library/Caches'
 
 (( $+commands[npm] )) && {
   alias npmg='npm list -g --depth=0'
-
-  # npm-check-updates
-  (( $+commands[ncu] )) && {
-    alias ncu-patch='ncu -i --target patch --concurrency 12'
-    alias ncu-minor='ncu -i --target minor --concurrency 12'
-  }
 }
 
 # === NETWORK & FILE TRANSFER ===
