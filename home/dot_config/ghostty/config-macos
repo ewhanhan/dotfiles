@@ -47,6 +47,20 @@ keybind = super+ctrl+j=resize_split:down,10
 keybind = super+ctrl+k=resize_split:up,10
 keybind = super+ctrl+l=resize_split:right,10
 
+# === PROMPT NAVIGATION ===
+# Jump between shell prompts. Requires shell integration (Ghostty marks
+# prompts via OSC 133 sequences emitted by its shell-integration shims).
+# Overrides the macOS defaults super+[/] = goto_split:previous/next —
+# split nav lives on super+hjkl instead. We also reassign goto_split's
+# previous/next bindings: on macOS the View menu's key equivalent tracks
+# the configured keybind, so leaving it on cmd+[/] lets the menu swallow
+# the keypress before jump_to_prompt fires.
+
+keybind = super+alt+[=goto_split:previous
+keybind = super+alt+]=goto_split:next
+keybind = super+[=jump_to_prompt:-1
+keybind = super+]=jump_to_prompt:1
+
 # === COMMAND FINISH NOTIFICATIONS ===
 # Post a Notification Center alert when a long-running command finishes in an
 # unfocused surface. Suppresses the bell to avoid double-alerting.
