@@ -4,4 +4,7 @@ set -o nounset
 set -o errexit
 set -o pipefail
 
+# Fail fast over SSH — op desktop auth would hang the sudo prompt otherwise
+[[ -n "${SSH_CONNECTION:-}${SSH_TTY:-}${SSH_CLIENT:-}" ]] && exit 1
+
 /opt/homebrew/bin/op read "{{ .sudoOpRef }}"
