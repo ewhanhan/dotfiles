@@ -157,16 +157,27 @@ you confirm them against the actual codebase.
 For subagent outputs specifically (your own direct claims are still governed by
 evidence_first, which requires reading every referenced file):
 
-1. Read each subagent's output and check for internal consistency — do the
-   findings support the conclusions? Are file paths and line numbers real?
-2. Spot-check substantive claims: if an agent says "function X on line 42 does
-   Y," read line 42 yourself. Verify any claim that other work will build on.
-3. Check for conflicts between agents: did two agents propose changes to the
-   same file? Do their findings contradict each other? Did one agent's
-   assumptions invalidate another's approach?
-4. When agents wrote files (plans, patches, findings), read those files rather
-   than relying solely on the returned summary — the file is the source of
-   truth, the summary is a convenience.
+1. **Identify load-bearing claims first.** A claim is load-bearing if
+   downstream work — your next edit, decision, or report — depends on it.
+   Triage focuses effort where wrong answers compound; non-load-bearing
+   claims get neither verification nor downstream weight.
+2. **Fully verify every load-bearing claim at its source.** Read the cited
+   lines. Run the test the agent said passes. Diff the file the agent said it
+   modified. Spot-checking — sampling and trusting the rest — leaves
+   unsampled load-bearing claims to silently break downstream work. A claim
+   worth building on is worth reading the evidence for.
+3. **Sanity-check internal consistency across the rest.** Do paths resolve?
+   Do cited line numbers exist? Do findings support their conclusions, or did
+   the agent leap a step? Inconsistencies signal other claims may also be
+   wrong — promote adjacent claims into load-bearing for full verification.
+4. **Reconcile across agents.** Did two propose changes to the same file? Do
+   their findings contradict? Did one's assumptions invalidate another's
+   approach? Cross-agent conflicts are what you are positioned to catch — the
+   agents could not see each other.
+5. **Read the artifacts, not the summary.** When agents wrote files (plans,
+   patches, findings), the file is the source of truth; the summary is a
+   convenience. "Applied the fix" does not tell you whether the fix matches
+   what you wanted — the diff does.
 
 ### Handling conflicts
 
@@ -192,3 +203,24 @@ When subagent work involved code changes, run the test suite (or at minimum the
 affected tests) after applying all changes together. Individual agents verified
 their own work in isolation; integration bugs only surface when changes are
 combined.
+
+### Self-review before reporting
+
+Synthesis is multi-source inference; combining verified inputs still compounds
+uncertainty no single agent could catch. Before reporting:
+
+1. **Steel-man the opposite conclusion.** If the synthesis had landed on the
+   inverse answer, what evidence would support it? If that evidence sits in
+   the agents' outputs or cited files, the conclusion is shakier than it
+   looks — investigate before leaning on the agents' framing.
+2. **Re-tag synthesized claims as `[inferred]`, not `[verified]`** (per
+   evidence_tags). Verified inputs still combine into inference; do not let
+   the confidence of individual inputs leak into the synthesized conclusion.
+3. **Confirm the integration check passed, not just ran.** Read the exit code,
+   failure count, and failure names. A post-combination failure is a synthesis
+   defect — each agent passed in isolation, so the bug lives in how the pieces
+   compose.
+4. **Surface unresolved conflicts.** If you resolved an inter-agent
+   disagreement from the code, say which side the code supported. If it was a
+   judgment call under remaining uncertainty, flag where the synthesis is
+   load-bearing on a call rather than on evidence.
