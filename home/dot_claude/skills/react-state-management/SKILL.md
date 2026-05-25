@@ -1,5 +1,5 @@
 ---
-name: managing-react-state
+name: react-state-management
 description: >
   React state management — choosing state shape, lifting state up to share
   between components, when to reach for useReducer over useState, eliminating
@@ -14,7 +14,7 @@ description: >
   or performance/memoization (use vercel-react-best-practices).
 ---
 
-# Managing React State
+# React State Management
 
 Use this skill when designing or refactoring how React state is structured and shared across components. The files under `references/` are excerpts from the React documentation, kept verbatim — read the one matching the situation rather than skimming all of them. Each section below names the situations that warrant pulling up that reference.
 

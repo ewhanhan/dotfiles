@@ -17,7 +17,7 @@ description: >
   a smell). Complementary to react-resilient-components — that skill is the
   high-level resilience principles, this one is the deep-dive on Effect and
   ref mechanics. Does NOT trigger for state shape and sharing across
-  components (use managing-react-state) or performance/memoization (use
+  components (use react-state-management) or performance/memoization (use
   vercel-react-best-practices).
 ---
 
