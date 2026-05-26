@@ -222,15 +222,27 @@ setup_file() {
 
 # === 1PASSWORD SSH AGENT ===
 
+# The helper zsh_env_var does not reliably re-source ~/.zshenv when ZDOTDIR is
+# inherited from the parent shell, so these tests explicitly source ~/.zshenv
+# to exercise the conditional 1Password gating logic.
+
 # bats test_tags=integration
-@test "zshenv: SSH_AUTH_SOCK points to 1Password when socket exists" {
+@test "zshenv: SSH_AUTH_SOCK points to 1Password when socket exists and unset" {
   if [[ ! -S "${OP_SSH_SOCK}" ]]; then
     skip "1Password agent socket not present"
   fi
 
   local value
-  value="$(zsh_env_var SSH_AUTH_SOCK)"
+  value="$(env -u SSH_AUTH_SOCK zsh -c 'source ~/.zshenv; echo "${SSH_AUTH_SOCK}"' 2>/dev/null)"
   assert_equal "${value}" "${OP_SSH_SOCK}"
+}
+
+# bats test_tags=integration
+@test "zshenv: SSH_AUTH_SOCK is preserved when already set" {
+  local existing="/tmp/zshenv-test-existing.sock"
+  local value
+  value="$(SSH_AUTH_SOCK="${existing}" zsh -c 'source ~/.zshenv; echo "${SSH_AUTH_SOCK}"' 2>/dev/null)"
+  assert_equal "${value}" "${existing}"
 }
 
 # bats test_tags=integration
@@ -240,7 +252,7 @@ setup_file() {
   fi
 
   local value
-  value="$(zsh_env_var SSH_AUTH_SOCK)"
+  value="$(env -u SSH_AUTH_SOCK zsh -c 'source ~/.zshenv; echo "${SSH_AUTH_SOCK}"' 2>/dev/null)"
   [[ "${value}" != "${OP_SSH_SOCK}" ]] \
     || fail "SSH_AUTH_SOCK should not be 1Password path when socket absent"
 }
