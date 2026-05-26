@@ -13,4 +13,5 @@ function zvm_after_init() {
   bindkey '^N' history-substring-search-down
   bindkey -M viins '^R' fzf-history-widget
   bindkey -M vicmd '^R' fzf-history-widget
+  bindkey -M viins '^@' autosuggest-accept
 }
