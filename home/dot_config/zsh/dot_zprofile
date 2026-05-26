@@ -1,5 +1,10 @@
 () {
-  local prefix gnubin
+  local prefix
+
+  # Uniqueness invariant — set on BOTH interfaces. From `man zshbuiltins` -U:
+  # "for variables with shared values it is therefore recommended to set the
+  # flag for all interfaces, e.g. `typeset -U PATH path'".
+  typeset -gU PATH path
 
   # === HOMEBREW ===
   for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
@@ -10,38 +15,36 @@
   done
 
   # === USER & LANGUAGE PATHS ===
-  # Priority: personal overrides > language ecosystems > Homebrew > system
+  # Priority within this block: personal overrides > language ecosystems > Homebrew > system.
+  # ${VAR:+...} guards against an unset tool var expanding "${VAR}/bin" to "/bin".
+  # (N-/) follows symlinks so symlinked tool dirs aren't silently dropped.
   path=(
-    "${HOME}/.local/bin"(N/)
-    "${UV_TOOL_BIN_DIR}"(N/)
-    "${BUN_INSTALL}/bin"(N/)
-    "${PNPM_HOME}/bin"(N/)
-    "${CARGO_HOME}/bin"(N/)
-    "${GOPATH}/bin"(N/)
-    ${path}
+    "${HOME}/.local/bin"(N-/)
+    ${UV_TOOL_BIN_DIR:+$UV_TOOL_BIN_DIR}(N-/)
+    ${BUN_INSTALL:+$BUN_INSTALL/bin}(N-/)
+    ${PNPM_HOME:+$PNPM_HOME/bin}(N-/)
+    ${CARGO_HOME:+$CARGO_HOME/bin}(N-/)
+    ${GOPATH:+$GOPATH/bin}(N-/)
+    $path
   )
 
   # === MISE SHIMS ===
   # Provides mise-managed tools to non-interactive shells (IDEs, scripts, cron).
   # In interactive shells, zim-mise runs `mise activate` (hook-env) which takes
   # precedence — `which` then shows the real binary, not the shim.
-  path=("${XDG_DATA_HOME:-${HOME}/.local/share}/mise/shims"(N/) ${path})
+  path=("${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims"(N-/) $path)
 
   # === GNU TOOLS ===
-  # Prepend gnubin paths so GNU versions override all other PATH entries
-  if (( $+HOMEBREW_PREFIX )); then
-    for gnubin in "${HOMEBREW_PREFIX}"/opt/*/libexec/gnubin(N/); do
-      path=("${gnubin}" ${path})
-    done
+  # macOS only — Linux's system tools are already GNU. Prepend so GNU versions
+  # override BSD userland (sed, find, awk, etc.).
+  if [[ "$OSTYPE" == darwin* ]] && (( $+HOMEBREW_PREFIX )); then
+    path=("${HOMEBREW_PREFIX}"/opt/*/libexec/gnubin(N-/) $path)
   fi
 
   # === MASON ===
-  # Append so system tools always win; Mason fills gaps
-  path+=("${XDG_DATA_HOME:-${HOME}/.local/share}/nvim/mason/bin"(N/))
+  # Append so system tools always win; Mason fills gaps.
+  path+=("${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin"(N-/))
 
   # === APPLICATIONS ===
   path+=("/Applications/Obsidian.app/Contents/MacOS"(N/))
-
-  # === DEDUPLICATION ===
-  typeset -gU path
 }
