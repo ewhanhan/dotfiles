@@ -1,10 +1,3 @@
-# === GHOSTTY SHELL INTEGRATION ===
-# Loaded at the top so it's in place before Zim/p10k initialize prompt segments.
-# Auto-injection skips tmux child shells; sourcing manually covers them.
-if [[ -r "${GHOSTTY_RESOURCES_DIR}/shell-integration/zsh/ghostty-integration" ]]; then
-  source "${GHOSTTY_RESOURCES_DIR}/shell-integration/zsh/ghostty-integration"
-fi
-
 # === POWERLEVEL10K INSTANT PROMPT ===
 # Must be at the top, before anything that produces output
 if [[ -r "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
@@ -13,7 +6,7 @@ fi
 
 # === CONF.D.PRE ===
 # Module configuration (must be set before Zim init)
-for conf in "${ZDOTDIR:-${HOME}/.config/zsh}"/conf.d.pre/*.zsh(N); source "${conf}"
+for conf in "${ZDOTDIR:-${HOME}/.config/zsh}"/conf.d.pre/*.zsh(N-.); source "${conf}"
 
 # === CUSTOM FUNCTIONS ===
 for func in "${XDG_DATA_HOME:-${HOME}/.local/share}"/zsh/functions/*.zsh(N-.); source "${func}"
@@ -28,14 +21,14 @@ source "${ZIM_HOME}/init.zsh"
 
 # === CONF.D ===
 # Post-init configuration (uses loaded modules)
-for conf in "${ZDOTDIR:-${HOME}/.config/zsh}"/conf.d/*.zsh(N); source "${conf}"
+for conf in "${ZDOTDIR:-${HOME}/.config/zsh}"/conf.d/*.zsh(N-.); source "${conf}"
 
 # === POWERLEVEL10K CONFIGURATION ===
-if [[ -f "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh" ]]; then
+if [[ -r "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh" ]]; then
   source "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh"
 fi
 
 # === LOCAL OVERRIDES ===
-if [[ -f "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local" ]]; then
+if [[ -r "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local" ]]; then
   source "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local"
 fi
