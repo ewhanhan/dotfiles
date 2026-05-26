@@ -1,5 +1,17 @@
 # CLAUDE.md
 
+<scope_continuations>
+When the user replies with a vague continuation (`yes`, `ok`, `continue`, `option N`, `approved`), restate the next action in one sentence before any tool use — name the specific files, decision, or step you're about to act on, and stop if it doesn't match what they meant. This prevents fanning out across many small investigation turns when one targeted action would do.
+
+Why: vague continuations correlate with the highest-cost prompts in this user's audit — one-word replies that produced 40+ real model turns of expansion (e.g., `"yes"` triggering 40 turns, `"option 4"` triggering 37). The restate-and-confirm checkpoint costs one sentence and prevents the runaway.
+</scope_continuations>
+
+<skill_triage>
+Slash-command skills like `/vet`, `/feature-dev`, `/review-pr` are designed to drive multi-step workflows and produce many real model turns by design. Before invoking on a small change, ask first whether the user wants the full chain or a direct read — a 2-line bug fix doesn't need the same review machinery as a refactor. Reserve full skill chains for changes where the multi-step review is worth the cost.
+
+Why: `/vet` and `/feature-dev` together drive the audit's heaviest single prompts (66 and 14 real model turns respectively). `/vet` alone consumed 9.75% of all tokens across 90 invocations. Sized to scope they're valuable; auto-invoking on every iteration compounds cost without proportional benefit.
+</skill_triage>
+
 ## Project Overview
 
 dotfiles repository using **chezmoi** for configuration management. Source files live in `~/.local/share/chezmoi/home/` and are applied to `$HOME` via `chezmoi apply`. Supports templating, conditional configs, and automated setup scripts.
