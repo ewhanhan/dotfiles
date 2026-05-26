@@ -6,6 +6,13 @@
   # flag for all interfaces, e.g. `typeset -U PATH path'".
   typeset -gU PATH path
 
+  # === SANITIZE INHERITED PATH ===
+  # macOS path_helper (run from /etc/zprofile) reads /etc/paths.d/* line-by-line
+  # and never expands ~. The .NET SDK installer drops a file containing the
+  # literal "~/.dotnet/tools", which becomes dead PATH weight. Rewrite any
+  # leading ~ in inherited entries before we build on top of $path.
+  path=("${path[@]/#\~/$HOME}")
+
   # === HOMEBREW ===
   for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
     if [[ -x "${prefix}/bin/brew" ]]; then
