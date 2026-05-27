@@ -1,6 +1,6 @@
 ---
 name: writing-conventional-commits
-description: Provide Conventional Commits v1.0.0 specification guidance including format rules, commit types (feat, fix, docs, etc.), scopes, and best practices. Use when users want to "write a commit message", "create a git commit", "format a commit", "follow conventional commits", "write a feat commit", "write a fix commit", or mention commit message conventions, git commit formatting, or reviewing commit history. Also triggers whenever commits are being created, reviewed, or discussed, even if the user doesn't explicitly mention "conventional commits".
+description: INVOKE THIS SKILL when writing a commit message, picking a commit type, or auditing commit format. Covers Conventional Commits v1.0.0 type taxonomy, imperative-mood rules, BREAKING CHANGE footer, and issue-reference tokens.
 allowed-tools: Read, Grep, Glob, Bash(git:*)
 ---
 
