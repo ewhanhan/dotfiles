@@ -1,14 +1,10 @@
 ---
 name: interview
 description: >
-  Interview the user in depth about any document or topic using AskUserQuestion,
-  then optionally write the enriched result to a file. Use when users want to
-  "interview me", "ask me questions about this", "flesh out this spec", "help me
-  think through this", "deep dive into this document", "extract requirements",
-  "explore this topic interactively", or any situation where structured Q&A would
-  surface hidden assumptions, unexamined tradeoffs, or underspecified details.
-  Also triggers when the user provides a document or spec and wants it enriched
-  through questioning, even if they don't explicitly say "interview".
+  INVOKE THIS SKILL when a request, plan, doc, or idea needs deeper
+  exploration — e.g., unknowns, ambiguities, hidden assumptions, or unexamined
+  tradeoffs. Covers depth-first AskUserQuestion interviewing (adaptive
+  follow-ups, revisits contradictions, runs until thoroughly covered).
 user-invocable: true
 allowed-tools: AskUserQuestion, Read, Write, Glob, Grep, WebSearch, WebFetch
 ---
