@@ -49,7 +49,7 @@ output.
 Run the lenses the content type warrants. If the user named a narrower
 scope ("check for risks"), honor it and skip the rest.
 
-- **correctness** — Do the claims match the code? Cite file:line for each
+- **correctness** — Do the claims match the code? Cite the source for each
   claim that survived verification; flag each that didn't. Covers
   feasibility for plans (can the proposed change actually be made as
   described).
