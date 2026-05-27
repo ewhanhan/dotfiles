@@ -61,9 +61,10 @@ scope ("check for risks"), honor it and skip the rest.
 - **completeness** — What's missing? Unhandled cases, unmentioned
   dependencies, ordering constraints, error/cleanup paths, integration
   points the prior turn didn't touch.
-- **coverage** — What did the prior analysis not look at that it should
-  have? Files, patterns, or call sites that would change the conclusion
-  if examined.
+- **coverage** — What did the prior analysis not look at that it
+  should have? Per `<connection_tracing>`, that includes callers,
+  callees, consumers, producers, preconditions, postconditions —
+  one hop out from anything the prior turn changes or claims.
 - **risks** — What breaks under stress: failure modes, blast radius,
   fragile assumptions. Trace how bad inputs or partial failures move
   through the proposed change.
@@ -105,6 +106,31 @@ mismatch is itself a finding at high confidence — a fabricated source
 under a confident-sounding citation is worse than a missing finding,
 because it propagates the original error into a "verified" status.
 </claim_audit>
+
+<connection_tracing>
+Before forming findings, trace one hop out from the prior turn's
+claims and dependencies. Catch the in-isolation-correct claim:
+locally true, system-wrong because upstream weakens the premise
+or downstream contradicts the conclusion.
+
+- **Plan step.** What earlier step does this assume succeeded?
+  What later step assumes this one did?
+- **Prompt, skill, or instruction.** Which agents read it; what
+  it back-references or contradicts; what downstream output rules
+  or invocation paths assume its shape.
+- **Research or architectural claim.** What does it rest on?
+  What does it imply or contradict?
+
+For other substrates: same move, dependencies and dependents.
+
+Floor is one hop; go further when warranted, stop when the next
+hop wouldn't change the verdict.
+
+For unchecked-adjacent findings: `File:` = location/identifier
+that should have been examined; `Evidence:` = `[not-found:
+<searches>]` (checked, absent) or `[unverified]` (not checked).
+Never `[verified]` for a gap.
+</connection_tracing>
 
 <finding_bar>
 Report a finding only when both are true:
