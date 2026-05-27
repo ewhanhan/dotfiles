@@ -1,12 +1,14 @@
 ---
 name: vet
 description: >-
-  Review Claude's previous analysis, plan, or recommendation as a senior
-  engineer performing QA. Use when the user asks to "vet this", "check
-  your work", "validate this plan", "what am I missing?", or "any risks?".
-  Also triggers after Claude delivers substantive analysis — plans,
-  debugging hypotheses, codebase findings, architecture assessments —
-  and the user signals doubt before acting on it.
+  INVOKE THIS SKILL when auditing a plan, validating a hypothesis,
+  stress-testing a recommendation, or scrutinizing an analysis. Covers
+  six review lenses (correctness, evidence, completeness, coverage,
+  risks, alternatives), claim audit of cited file:line ranges, one-hop
+  connection tracing (callers, callees, preconditions, postconditions),
+  evidence tags ([verified], [not-found], [inferred], [unverified]), and
+  a structured report (proceed/revise verdict, Blocking findings, Notes,
+  Considered-and-dropped, Scope, Suggested revision).
 user-invocable: true
 allowed-tools: AskUserQuestion, Bash, Glob, Grep, Read, WebSearch, WebFetch
 ---
