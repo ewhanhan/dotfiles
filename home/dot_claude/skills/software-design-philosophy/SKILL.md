@@ -1,6 +1,6 @@
 ---
 name: software-design-philosophy
-description: Applies design principles from Ousterhout's "A Philosophy of Software Design" during coding tasks. Use this skill whenever designing an API or class interface, refactoring code to reduce complexity, deciding whether to split or merge functions, writing or reviewing comments and documentation, or reviewing code for shallow modules, information leakage, or unnecessary special cases. Also trigger when the user mentions "complexity", "cognitive load", "change amplification", "unknown unknowns", "deep modules", "shallow modules", "information hiding", "general-purpose API", "special cases", "what matters", or asks for help simplifying a complex interface. Use proactively during any code review, architecture discussion, or refactoring session — even if the user doesn't name these principles. If the user asks you to "write a class", "design a module", "refactor this", or "review this code", use this skill. These principles apply broadly across languages and domains and should inform how you write and evaluate code by default.
+description: INVOKE THIS SKILL during API design, refactoring for complexity, or code review for shallow modules, information leakage, or special cases. Covers Ousterhout's principles: deep modules, eliminating special cases, splitting by complexity, intent comments, what matters.
 ---
 
 # Software Design Philosophy

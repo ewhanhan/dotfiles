@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Enforce systematic root cause investigation before proposing fixes. Prevent guess-and-check thrashing with four-phase methodology (investigate, analyze patterns, hypothesis, implement). Use when users encounter bugs, test failures, unexpected behavior, errors, crashes, or broken functionality. Also triggers for debugging, troubleshooting, diagnosing issues, investigating errors, stack traces, and exceptions, including phrases like "why is", "why does", "why isn't", "not working", "doesn't work".
+description: INVOKE THIS SKILL when debugging bugs, errors, crashes, test failures, stack traces, or any unexpected behavior. Four-phase loop: investigate root cause (reproduce, recent changes, boundary instrumentation, data-flow tracing), pattern-match, hypothesis test, minimal fix.
 ---
 
 # Systematic Debugging
