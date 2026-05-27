@@ -1,13 +1,10 @@
 ---
 name: prompt-improver
 description: >
-  Improve prompts by applying best practices for clarity, structure, tool use,
-  and effectiveness. Use when users want to "improve this prompt",
-  "make this prompt better", "optimize this prompt", "review my prompt",
-  "rewrite this prompt", "strengthen this prompt", "refine my instructions",
-  or provide a prompt/system prompt and ask for feedback on it. Also triggers
-  when the user mentions prompt engineering, prompt quality, or prompt
-  optimization, even if they don't use the word "improve".
+  INVOKE THIS SKILL when improving a prompt, rewriting a system prompt, or
+  refining agent/tool-use instructions. Covers classification (task, system,
+  agentic, tool-use, long-context), techniques (XML tagging, role setting,
+  few-shot, anti-hallucination), and revision checkpoint.
 allowed-tools: AskUserQuestion, Skill, Read, Glob, Grep
 ---
 
