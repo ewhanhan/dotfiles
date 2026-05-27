@@ -1,35 +1,20 @@
 ---
 name: structured-research
 description: >-
-  Enforce systematic, hypothesis-driven research methodology for web investigation tasks.
-  This skill should be used when the user asks to "research", "investigate", "look into",
-  "find out about", "compare options for", "what's the best X for Y", "evaluate alternatives",
-  "help me understand X", or any task requiring information from multiple web sources. Trigger
-  proactively when the user's question clearly needs external information gathering — technology
-  evaluations, library comparisons, API investigations, troubleshooting unknown errors,
-  best-practice lookups, or exploring unfamiliar tools and frameworks. Use this skill even when
-  the user doesn't say "research" — if answering thoroughly requires WebFetch or WebSearch,
-  this skill applies. Do not trigger for simple factual lookups answerable from a single source
-  in one fetch.
+  INVOKE THIS SKILL when investigating any question that requires multiple tool calls
+  to answer well. Covers three-phase loop (decompose into atomic sub-questions,
+  fetch-critique investigate, synthesize), competing hypotheses with disconfirmation,
+  and three-level confidence calibration (high/medium/low).
 user-invocable: true
 ---
 
 # Structured Research
 
-A systematic methodology for web-based investigation that prevents shallow, anchoring-prone research. Shallow research that locks onto the first plausible answer leads to confidently wrong recommendations. This skill enforces decomposition, competing hypotheses, confidence tracking, and persistent progress notes.
-
-## When This Activates
-
-This methodology applies whenever a task requires gathering and synthesizing information from multiple external sources via WebFetch or WebSearch. Indicators:
-
-- The question has no single authoritative answer
-- Multiple tools, libraries, approaches, or configurations could be valid
-- The answer depends on current state (versions, deprecations, community consensus)
-- Troubleshooting where the root cause is unknown and multiple hypotheses are plausible
+A systematic methodology for investigation that prevents shallow, anchoring-prone research. Shallow research that locks onto the first plausible answer leads to confidently wrong recommendations. This skill enforces decomposition, competing hypotheses, confidence tracking, and persistent progress notes.
 
 ## Phase 1: Decompose
 
-Before any WebFetch or WebSearch call, break the research question into atomic sub-questions. Each sub-question should be answerable from a focused source.
+Before any tool call, break the research question into atomic sub-questions. Each sub-question should be answerable from a focused source.
 
 1. Identify the core question and its dimensions (technical feasibility, community adoption, tradeoffs, compatibility, etc.)
 2. List 3-7 sub-questions that collectively cover the space
@@ -44,13 +29,13 @@ Execute a fetch-critique loop for each sub-question. This is the core of the met
 
 ### Fetch
 
-- Target the most authoritative source first (official docs > blog posts > forum answers)
+- Target the most authoritative source first (primary > secondary > tertiary; e.g. official docs > blogs > forum posts, or source code > tests > comments)
 - Prefer primary sources over summaries — documentation, changelogs, and RFCs over tutorial recaps
 - When sources conflict, fetch a third independent source rather than picking a side
 
 ### Critique (after every fetch)
 
-Pause after each WebFetch or WebSearch result and answer these questions before proceeding:
+Pause after each tool result and answer these questions before proceeding:
 
 - **Assumptions**: What am I taking for granted that this source might not support?
 - **Disconfirmation**: What evidence would weaken my current leading hypothesis?
@@ -106,11 +91,11 @@ Update the task description with findings appended. See `references/task-pattern
 
 Rate each finding and each hypothesis on a three-level scale:
 
-| Level      | Meaning                                                                                | Typical evidence                                           |
-| ---------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| **High**   | Multiple independent sources agree; evidence is direct and current                     | Official docs + confirmed by community + recent (< 1 year) |
-| **Medium** | Single authoritative source, or sources partially agree, or evidence is somewhat dated | One official source, or two sources with minor conflicts   |
-| **Low**    | Indirect evidence, sources conflict, limited data, or significantly outdated           | Forum posts only, old blog posts, no official docs found   |
+| Level      | Meaning                                                                                | Typical evidence                                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **High**   | Multiple independent sources agree; evidence is direct and current                     | Primary source + independent confirmation, recent (e.g. official docs + community, or source code + passing tests) |
+| **Medium** | Single authoritative source, or sources partially agree, or evidence is somewhat dated | One primary source, or two sources with minor conflicts                                                            |
+| **Low**    | Indirect evidence, sources conflict, limited data, or significantly outdated           | Secondary sources only (forum posts, comments, dated material), no primary confirmation                            |
 
 For each rating, note what evidence would shift it one level up or down. This prevents false confidence and identifies productive next fetches.
 
