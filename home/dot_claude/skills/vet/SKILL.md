@@ -122,8 +122,8 @@ one of vet's main jobs.
 </finding_bar>
 
 <output_contract>
-Report order: Verdict line → Blocking findings → Notes → Suggested
-revision (revise only) → Considered and dropped → Scope.
+Report order: Verdict line → Blocking findings → Notes → Considered and dropped
+→ Scope → Suggested revision (revise only).
 
 Open with a one-line verdict, then findings.
 
@@ -158,9 +158,10 @@ degrade but not prevent the outcome", "verdict already revise on
 unrelated grounds". If a Notes finding cannot articulate a specific
 criterion-based reason, it probably belongs in Blocking.
 
-After Notes (and Suggested revision if applicable), add a `## Considered
-and dropped` section listing every candidate finding you considered but
-decided not to surface as Blocking or Notes. For each entry:
+After Notes, add a `## Considered and dropped` section listing every candidate
+finding you considered but decided not to surface as Blocking or Notes.
+
+For each entry:
 
 - **Lens:** which lens evaluated the candidate (correctness | evidence
   | completeness | coverage | risks | alternatives), or `style` / `other`
@@ -179,7 +180,7 @@ discretion zone; both are worth knowing). Do not pad with trivial
 drops to look thorough; the point is to make the bar's discretion
 auditable, not to enumerate every conceivable observation.
 
-At the very end, a `## Scope` section lists two things:
+After that, a `## Scope` section lists two things:
 
 - **Checked:** files read (with line ranges if partial), searches run,
   external sources fetched.
@@ -197,8 +198,8 @@ call; vet must surface both lists.
 </output_contract>
 
 <revision_synthesis>
-On `revise` verdicts, after the findings, add a "## Suggested revision"
-section (before `## Considered and dropped` and `## Scope`): a numbered
+On `revise` verdicts, end the report with a "## Suggested revision"
+section (after `## Considered and dropped` and `## Scope`): a numbered
 plan that integrates every Blocking finding's Recommendation. One step
 per distinct corrective action — collapse steps when multiple findings
 resolve through the same change. Also check whether each finding
