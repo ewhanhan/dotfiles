@@ -1,0 +1,48 @@
+# === MACOS + TMUX SETTINGS ===
+# Override layer on config-macos: remaps ⌘ keys (super) to drive tmux instead of
+# Ghostty — each binding sends the tmux prefix (Ctrl-a = \x01) then a command
+# key. ./config loads this after config-macos, so it wins on key conflicts.
+# Don't `config-file = config-macos` here: Ghostty applies includes *after* the
+# current file, which would flip that precedence and let the base clobber these.
+#
+# Caveat: the prefix is sent unconditionally, so these assume you're always
+# inside tmux — outside it they emit raw control chars.
+
+# === SETTINGS ===
+# Override ./config's confirm-close-surface = true: under tmux, closing a surface
+# just detaches — the session and its running jobs survive on the server.
+confirm-close-surface = false
+
+# === TMUX KEYBINDINGS ===
+# ⌘ = super (Cmd), ⌃ = ctrl. Each binding sends the prefix, then a tmux key.
+
+# ⌘T / ⌘N → new window, inherits cwd (prefix c)
+keybind = super+t=text:\x01c
+keybind = super+n=text:\x01c
+
+# ⌘W → close pane (prefix x)
+keybind = super+w=text:\x01x
+
+# ⌃1…⌃9 → select window 1-9 (prefix + digit). ⌃6 shadows Neovim's <C-^>
+# (jump-to-alternate-file): Ghostty intercepts it before nvim sees it.
+keybind = ctrl+digit_1=text:\x01\x31
+keybind = ctrl+digit_2=text:\x01\x32
+keybind = ctrl+digit_3=text:\x01\x33
+keybind = ctrl+digit_4=text:\x01\x34
+keybind = ctrl+digit_5=text:\x01\x35
+keybind = ctrl+digit_6=text:\x01\x36
+keybind = ctrl+digit_7=text:\x01\x37
+keybind = ctrl+digit_8=text:\x01\x38
+keybind = ctrl+digit_9=text:\x01\x39
+
+# ⌘[ / ⌘] → previous / next window (prefix p / n).
+# Overrides config-macos's super+[/] jump_to_prompt bindings.
+keybind = super+[=text:\x01p
+keybind = super+]=text:\x01n
+
+# ⌘D → split right (prefix |), ⌘⇧D → split down (prefix -)
+keybind = super+d=text:\x01\x7c
+keybind = super+shift+d=text:\x01\x2d
+
+# ⌘F → copy-mode search (prefix /)
+keybind = super+f=text:\x01/
