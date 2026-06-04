@@ -31,14 +31,19 @@ Skip decomposition when all changes serve a single purpose -- one commit is the 
 
 ## Phase 1: Inspect
 
-Gather the full picture of what changed before making any grouping decisions.
+Live working-tree state, injected at load:
 
-```bash
-git status                # Overview: staged, unstaged, untracked
-git diff --cached         # What's already staged
-git diff                  # What's unstaged
+- Status: !`git status --short`
+- Staged diffstat: !`git diff --cached --stat`
+- Unstaged diffstat: !`git diff --stat`
+- Recent commits: !`git log --oneline -10`
+
+Read the summaries above to detect the starting state, then pull full hunks as grouping requires:
+
+```!
+git diff --cached <file>  # Full staged hunks for one file
+git diff <file>           # Full unstaged hunks for one file
 git diff HEAD             # Combined view of all tracked changes
-git log --oneline -10     # Recent commits for scope/convention context
 ```
 
 ### Detect the Starting State
