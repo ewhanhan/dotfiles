@@ -194,6 +194,9 @@ allow = [
   "WebFetch(domain:wezfurlong.org)",
   "WebFetch(domain:yazi-rs.github.io)",
   "WebFetch(domain:zsh.sourceforge.io)",
+
+  # === SKILLS ===
+  "Skill",
 ]
 deny = ["Read(./.env*)"]
 
