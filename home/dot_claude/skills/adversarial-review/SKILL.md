@@ -7,7 +7,6 @@ description: >-
   before shipping. Performs adversarial code review that finds the strongest
   reasons a change should not ship yet. Do not use for routine code review
   or style feedback — only when the user wants an explicitly adversarial stance.
-user-invocable: true
 ---
 
 <task>

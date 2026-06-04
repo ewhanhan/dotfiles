@@ -5,7 +5,6 @@ description: >-
   to answer well. Covers three-phase loop (decompose into atomic sub-questions,
   fetch-critique investigate, synthesize), competing hypotheses with disconfirmation,
   and three-level confidence calibration (high/medium/low).
-user-invocable: true
 ---
 
 # Structured Research

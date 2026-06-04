@@ -5,8 +5,6 @@ description: >
   exploration — e.g., unknowns, ambiguities, hidden assumptions, or unexamined
   tradeoffs. Covers depth-first AskUserQuestion interviewing (adaptive
   follow-ups, revisits contradictions, runs until thoroughly covered).
-user-invocable: true
-allowed-tools: AskUserQuestion, Read, Write, Glob, Grep, WebSearch, WebFetch
 ---
 
 # Interview

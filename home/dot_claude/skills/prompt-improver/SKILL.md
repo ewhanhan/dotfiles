@@ -5,7 +5,6 @@ description: >
   refining agent/tool-use instructions. Covers classification (task, system,
   agentic, tool-use, long-context), techniques (XML tagging, role setting,
   few-shot, anti-hallucination), and revision checkpoint.
-allowed-tools: AskUserQuestion, Skill, Read, Glob, Grep
 ---
 
 # Prompt Improver

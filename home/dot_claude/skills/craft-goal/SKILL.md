@@ -19,8 +19,6 @@ description: >-
   may require several turns of investigation, this skill applies. Skip for
   one-shot edits, single explanations, fixed-diff code reviews, or any
   task with a clean prompt-and-done shape.
-user-invocable: true
-allowed-tools: AskUserQuestion, Read, Glob, Grep
 ---
 
 # Craft a Strong Goal

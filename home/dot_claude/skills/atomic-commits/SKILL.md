@@ -15,7 +15,6 @@ description: >
   refactor + tests, etc.) into clean commit history. Do NOT trigger for simple
   commit requests where all changes are one logical unit, commit message
   writing, rebasing, squashing, cherry-picking, or reverting.
-allowed-tools: Read, Grep, Glob, Bash(git:*), Bash
 ---
 
 # Atomic Commits

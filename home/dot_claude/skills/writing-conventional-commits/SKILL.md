@@ -1,7 +1,6 @@
 ---
 name: writing-conventional-commits
 description: INVOKE THIS SKILL when writing a commit message, picking a commit type, or auditing commit format. Covers Conventional Commits v1.0.0 type taxonomy, imperative-mood rules, BREAKING CHANGE footer, and issue-reference tokens.
-allowed-tools: Read, Grep, Glob, Bash(git:*)
 ---
 
 # Conventional Commits

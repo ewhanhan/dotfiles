@@ -2,7 +2,6 @@
 name: handoff
 description: Compact the current conversation into a handoff document so a fresh Claude session can pick up the work without losing context. Use when the user says "handoff", "continue this in a new session", "before I /clear", "we're running low on context", or otherwise wraps up a session with work remaining. Also use proactively near the end of long sessions when the user signals they want to continue later.
 argument-hint: 'What will the next session be used for?'
-allowed-tools: Bash(mkdir -p *) Bash(date *) Write
 ---
 
 The reader is a fresh Claude with zero memory of this conversation. They will see only the handoff doc plus whatever they read from the repo. Write so they can pick up cold.
