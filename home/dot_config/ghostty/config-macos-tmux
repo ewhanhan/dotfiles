@@ -23,6 +23,8 @@ confirm-close-surface = false
 # tmux owns windows/splits (⌘T/N/D below), so Ghostty's native tab/titlebar UI
 # is redundant. Strip it. Overrides config-macos's macos-titlebar-style = tabs.
 macos-titlebar-style = hidden
+window-padding-x = 16
+window-padding-y = 16
 
 # The transient size popup on window resize is noise under tmux — tmux redraws
 # its own status bar. Default is after-first; suppress it entirely.
