@@ -9,9 +9,24 @@
 # inside tmux — outside it they emit raw control chars.
 
 # === SETTINGS ===
+# Launch tmux in every surface. Use `command`, not `initial-command`: the latter
+# only applies to the first surface at startup, so a menu/dock "New Window" would
+# open a bare shell outside tmux — and the ⌘-key tmux bindings below would then
+# emit raw control chars into it.
+command = zsh -ic t
+
 # Override ./config's confirm-close-surface = true: under tmux, closing a surface
 # just detaches — the session and its running jobs survive on the server.
 confirm-close-surface = false
+
+# === WINDOW CHROME ===
+# tmux owns windows/splits (⌘T/N/D below), so Ghostty's native tab/titlebar UI
+# is redundant. Strip it. Overrides config-macos's macos-titlebar-style = tabs.
+macos-titlebar-style = hidden
+
+# The transient size popup on window resize is noise under tmux — tmux redraws
+# its own status bar. Default is after-first; suppress it entirely.
+resize-overlay = never
 
 # === TMUX KEYBINDINGS ===
 # ⌘ = super (Cmd), ⌃ = ctrl. Each binding sends the prefix, then a tmux key.
