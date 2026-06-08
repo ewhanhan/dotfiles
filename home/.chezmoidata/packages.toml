@@ -73,7 +73,7 @@ formulae = [
 ]
 
 [devtools.toml]
-formulae = ["taplo"]
+formulae = ["tombi"]
 
 [devtools.yaml]
 formulae = ["yamlfmt"]

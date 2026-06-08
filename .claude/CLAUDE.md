@@ -123,7 +123,7 @@ chezmoi re-add <file>         # Re-add modified file
 shellcheck --shell=bash <script>    # Lint shell scripts
 shfmt -i 2 -ci -bn -w <script>      # Format shell (2-space indent)
 stylua <lua-file>                   # Format Lua
-taplo fmt <toml-file>               # Format TOML
+tombi format <toml-file>            # Format TOML
 ```
 
 ## Testing Patterns
