@@ -84,12 +84,11 @@ formulae = ["yamlfmt"]
 casks = ["visual-studio-code"]
 
 [darwin.desktop]
-formulae = ["mas", "terminal-notifier"]
+formulae = ["mas", "mole"]
 casks = [
   "1password",
   "appcleaner",
   "bettertouchtool",
-  "claude",
   "docker-desktop",
   "firefox",
   "font-jetbrains-mono-nerd-font",
@@ -97,7 +96,6 @@ casks = [
   "google-chrome",
   "karabiner-elements",
   "nikitabobko/tap/aerospace",
-  "onyx",
 ]
 
 [[darwin.desktop.mas]]
@@ -114,16 +112,7 @@ id = 1607635845
 
 [darwin.personal]
 formulae = []
-casks = [
-  "alfred",
-  "discord",
-  "nx-studio",
-  "obsidian",
-  "protonvpn",
-  "shottr",
-  "vlc",
-  "whatsapp",
-]
+casks = ["alfred", "discord", "obsidian", "protonvpn", "shottr", "whatsapp"]
 
 [[darwin.personal.mas]]
 name = "Refined GitHub"
