@@ -12,21 +12,27 @@
 #
 
 # Skip if lazygit is not installed
-(( $+commands[lazygit] )) || return 0
+if (( ! $+commands[lazygit] )); then
+  return 0
+fi
 
 function gg {
   emulate -L zsh
   local newdir_file="${XDG_STATE_HOME:-${HOME}/.local/state}/lazygit/newdir"
   local newdir
 
-  [[ -d ${newdir_file:h} ]] || mkdir -p "${newdir_file:h}"
+  if [[ ! -d ${newdir_file:h} ]]; then
+    mkdir -p "${newdir_file:h}"
+  fi
   export LAZYGIT_NEW_DIR_FILE="${newdir_file}"
 
   lazygit "$@"
 
-  [[ -f ${newdir_file} ]] && {
+  if [[ -f ${newdir_file} ]]; then
     IFS= read -r newdir <"${newdir_file}"
     rm -f -- "${newdir_file}"
-    [[ -n ${newdir} && ${newdir} != "${PWD}" ]] && builtin cd -- "${newdir}"
-  }
+    if [[ -n ${newdir} && ${newdir} != "${PWD}" ]]; then
+      builtin cd -- "${newdir}"
+    fi
+  fi
 }

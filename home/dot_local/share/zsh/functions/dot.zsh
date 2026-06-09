@@ -13,7 +13,9 @@
 #
 
 # Skip if chezmoi is not installed
-(( $+commands[chezmoi] )) || return 0
+if (( ! $+commands[chezmoi] )); then
+  return 0
+fi
 
 function dot {
   chezmoi cd "$@"
@@ -21,7 +23,9 @@ function dot {
 
 function dotwatch {
   local src
-  src=$(chezmoi source-path) || return 1
+  if ! src=$(chezmoi source-path); then
+    return 1
+  fi
   watchexec --debounce=500ms --restart -w "${src}" \
     -- 'chezmoi diff && chezmoi apply'
 }

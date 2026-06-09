@@ -12,7 +12,9 @@
 #
 
 # Skip if yazi is not installed
-(( $+commands[yazi] )) || return 0
+if (( ! $+commands[yazi] )); then
+  return 0
+fi
 
 function y {
   emulate -L zsh
@@ -20,6 +22,8 @@ function y {
   tmp=$(mktemp -t "yazi-cwd.XXXXXX")
   yazi "$@" --cwd-file="${tmp}"
   IFS= read -r -d '' cwd <"${tmp}"
-  [[ -n ${cwd} && ${cwd} != "${PWD}" ]] && builtin cd -- "${cwd}"
+  if [[ -n ${cwd} && ${cwd} != "${PWD}" ]]; then
+    builtin cd -- "${cwd}"
+  fi
   rm -f -- "${tmp}"
 }

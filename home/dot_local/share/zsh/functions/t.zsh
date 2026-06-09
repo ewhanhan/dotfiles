@@ -15,7 +15,9 @@
 #
 
 # Skip if tmux is not installed
-(( $+commands[tmux] )) || return 0
+if (( ! $+commands[tmux] )); then
+  return 0
+fi
 
 function t {
   emulate -L zsh
@@ -28,7 +30,9 @@ function t {
   fi
 
   dir=${dir%/}
-  [[ -z ${dir} ]] && dir=/
+  if [[ -z ${dir} ]]; then
+    dir=/
+  fi
 
   if [[ ${dir} == ${HOME} ]]; then
     name=home
@@ -36,12 +40,15 @@ function t {
     name=${dir:t}
     name=${name//[.: ]/_}
     name=${name#-}
-    [[ -z ${name} ]] && name=root
+    if [[ -z ${name} ]]; then
+      name=root
+    fi
   fi
 
   if [[ -n ${TMUX} ]]; then
-    tmux has-session -t="${name}" 2>/dev/null \
-      || tmux new-session -ds "${name}" -c "${dir}"
+    if ! tmux has-session -t="${name}" 2>/dev/null; then
+      tmux new-session -ds "${name}" -c "${dir}"
+    fi
     tmux switch-client -t "${name}"
   else
     tmux new-session -As "${name}" -c "${dir}"
