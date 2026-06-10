@@ -15,6 +15,9 @@
 [core]
     whitespace = fix,-indent-with-non-tab,trailing-space,space-before-tab,blank-at-eof,cr-at-eol
     precomposeUnicode = true
+    # gitstatusd (p10k) mishandles the untracked-cache index extension → stale
+    # prompt counts on large repos. Keep disabled. See romkatv/gitstatus#474.
+    untrackedCache = false
 {{- if $deltaPath }}
     pager = delta
 {{- end }}
