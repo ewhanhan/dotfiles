@@ -18,7 +18,6 @@ zmodule utility
 zmodule joke/zim-mise
 zmodule fzf
 zmodule archive
-zmodule pvenv
 
 zmodule kiesman99/zim-zoxide
 zmodule joke/zim-github-cli
