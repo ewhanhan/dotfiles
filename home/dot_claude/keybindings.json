@@ -33,8 +33,8 @@
     {
       "context": "Scroll",
       "bindings": {
-        "down": "scroll:lineDown",
-        "up": "scroll:lineUp"
+        "ctrl+down": "scroll:lineDown",
+        "ctrl+up": "scroll:lineUp"
       }
     }
   ]
