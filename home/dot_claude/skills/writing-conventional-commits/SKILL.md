@@ -104,7 +104,7 @@ chore(deps): bump sidekiq from 7.1.0 to 7.2.0
 
 **build** -- Changes to build system or dependencies. **ci** -- Changes to CI configuration. **revert** -- Reverts a previous commit.
 
-For comprehensive examples of each type with bodies and footers, see `references/EXAMPLES.md`.
+For comprehensive examples of each type with bodies and footers, see [the examples reference](references/examples.md).
 
 ## Scope
 
@@ -341,4 +341,4 @@ Move common validation logic from multiple services into
 a shared ValidationConcern module. No behavior changes.
 ```
 
-For more examples covering all types, bodies, footers, and edge cases, see `references/EXAMPLES.md`.
+For more examples covering all types, bodies, footers, and edge cases, see [the examples reference](references/examples.md).

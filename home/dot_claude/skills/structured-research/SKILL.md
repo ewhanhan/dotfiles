@@ -41,7 +41,7 @@ Pause after each tool result and answer these questions before proceeding:
 - **Gaps**: What sub-questions remain unanswered? What haven't I checked?
 - **Source quality**: Is this source authoritative, current, and relevant to the user's specific context?
 
-Update the research task with findings and adjusted confidence after each fetch. See `references/task-patterns.md` for the update format.
+Update the research task with findings and adjusted confidence after each fetch. See [the task-patterns reference](references/task-patterns.md) for the update format.
 
 ### Hypothesis Management
 
@@ -84,7 +84,7 @@ Description:
 
 **Updates** (Phase 2, after each fetch):
 
-Update the task description with findings appended. See `references/task-patterns.md` for detailed patterns including hypothesis tree format and confidence progression examples.
+Update the task description with findings appended. See [the task-patterns reference](references/task-patterns.md) for detailed patterns including hypothesis tree format and confidence progression examples.
 
 ## Confidence Calibration
 

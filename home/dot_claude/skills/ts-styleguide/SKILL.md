@@ -153,25 +153,25 @@ Load reference files based on the task at hand. Each contains detailed patterns,
 
 ### When to Load Each Reference
 
-**`references/types.md`**
+**[types](references/types.md)**
 Load when: creating types, using discriminated unions, working with `satisfies`, handling `unknown`/`any`, suppressing type errors, configuring type imports, choosing `type` vs `interface`, using template literal types, defining array types with generic syntax, or generating types from API contracts.
 
-**`references/functions.md`**
+**[functions](references/functions.md)**
 Load when: designing function signatures, choosing between multiple args vs object arg, using discriminated union args, or deciding when to add explicit return types.
 
-**`references/variables.md`**
+**[variables](references/variables.md)**
 Load when: declaring constants with `as const`, replacing enums with literal types or const assertions, choosing between `null`/`undefined`, or replacing boolean flags with type unions.
 
-**`references/naming.md`** — covers **naming conventions** for all code elements
+**[naming](references/naming.md)** — covers **naming conventions** for all code elements
 Load when: naming variables, functions, types, or generics; choosing named vs default exports; handling abbreviations/acronyms; naming React components, prop types, callback props, or hooks; writing comments or TSDoc; or configuring naming ESLint rules.
 
-**`references/source-organization.md`**
+**[source organization](references/source-organization.md)**
 Load when: structuring project directories by feature, configuring relative vs absolute imports, or setting up a monorepo project layout.
 
-**`references/react-appendix.md`** — covers React **component architecture and prop design**
+**[React appendix](references/react-appendix.md)** — covers React **component architecture and prop design**
 Load when: designing React component props (required vs optional, discriminated props), choosing component types (Container/UI/design system), managing state and data flow, using compound components, avoiding props-to-state anti-patterns, choosing against `React.FC`, or deciding data fetching patterns.
 
-**`references/tests-appendix.md`**
+**[tests appendix](references/tests-appendix.md)**
 Load when: writing test descriptions (`should...when`), following AAA pattern, deciding what to test vs skip, configuring test tooling (Vitest/Playwright), evaluating snapshot test tradeoffs, or ensuring test isolation.
 
 ## How to Use This Skill

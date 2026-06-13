@@ -192,7 +192,7 @@ li {
 }
 ```
 
-A reducer helps keep the event handlers short and concise. However, as your app grows, you might run into another difficulty. **Currently, the `tasks` state and the `dispatch` function are only available in the top-level `TaskApp` component.** To let other components read the list of tasks or change it, you have to explicitly [pass down](./passing-props-to-a-component.md) the current state and the event handlers that change it as props.
+A reducer helps keep the event handlers short and concise. However, as your app grows, you might run into another difficulty. **Currently, the `tasks` state and the `dispatch` function are only available in the top-level `TaskApp` component.** To let other components read the list of tasks or change it, you have to explicitly [pass down](https://react.dev/learn/passing-props-to-a-component) the current state and the event handlers that change it as props.
 
 For example, `TaskApp` passes a list of tasks and the event handlers to `TaskList`:
 
@@ -886,7 +886,7 @@ This file is about to get crowded! You'll move the reducer into that same file. 
 
 1. It will manage the state with a reducer.
 2. It will provide both contexts to components below.
-3. It will [take `children` as a prop](./passing-props-to-a-component.md#passing-jsx-as-children) so you can pass JSX to it.
+3. It will [take `children` as a prop](https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children) so you can pass JSX to it.
 
 ```js
 export function TasksProvider({ children }) {
@@ -1324,7 +1324,7 @@ You can think of `TasksProvider` as a part of the screen that knows how to deal 
 
 > **Note**
 >
-> Functions like `useTasks` and `useTasksDispatch` are called _[Custom Hooks.](./reusing-logic-with-custom-hooks.md)_ Your function is considered a custom Hook if its name starts with `use`. This lets you use other Hooks, like `useContext`, inside it.
+> Functions like `useTasks` and `useTasksDispatch` are called _[Custom Hooks.](https://react.dev/learn/reusing-logic-with-custom-hooks)_ Your function is considered a custom Hook if its name starts with `use`. This lets you use other Hooks, like `useContext`, inside it.
 
 As your app grows, you may have many context-reducer pairs like this. This is a powerful way to scale your app and [lift state up](./sharing-state-between-components.md) without too much work whenever you want to access the data deep in the tree.
 

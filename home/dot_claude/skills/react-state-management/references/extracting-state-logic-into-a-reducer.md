@@ -849,12 +849,12 @@ We recommend using a reducer if you often encounter bugs due to incorrect state 
 
 Keep these two tips in mind when writing reducers:
 
-- **Reducers must be pure.** Similar to [state updater functions](./queueing-a-series-of-state-updates.md), reducers run during rendering! (Actions are queued until the next render.) This means that reducers [must be pure](./keeping-components-pure.md)—same inputs always result in the same output. They should not send requests, schedule timeouts, or perform any side effects (operations that impact things outside the component). They should update [objects](./updating-objects-in-state.md) and [arrays](./updating-arrays-in-state.md) without mutations.
+- **Reducers must be pure.** Similar to [state updater functions](https://react.dev/learn/queueing-a-series-of-state-updates), reducers run during rendering! (Actions are queued until the next render.) This means that reducers [must be pure](https://react.dev/learn/keeping-components-pure)—same inputs always result in the same output. They should not send requests, schedule timeouts, or perform any side effects (operations that impact things outside the component). They should update [objects](https://react.dev/learn/updating-objects-in-state) and [arrays](https://react.dev/learn/updating-arrays-in-state) without mutations.
 - **Each action describes a single user interaction, even if that leads to multiple changes in the data.** For example, if a user presses "Reset" on a form with five fields managed by a reducer, it makes more sense to dispatch one `reset_form` action rather than five separate `set_field` actions. If you log every action in a reducer, that log should be clear enough for you to reconstruct what interactions or responses happened in what order. This helps with debugging!
 
 ## Writing concise reducers with Immer
 
-Just like with [updating objects](./updating-objects-in-state.md#write-concise-update-logic-with-immer) and [arrays](./updating-arrays-in-state.md#write-concise-update-logic-with-immer) in regular state, you can use the Immer library to make reducers more concise. Here, [`useImmerReducer`](https://github.com/immerjs/use-immer#useimmerreducer) lets you mutate the state with `push` or `arr[i] =` assignment:
+Just like with [updating objects](https://react.dev/learn/updating-objects-in-state#write-concise-update-logic-with-immer) and [arrays](https://react.dev/learn/updating-arrays-in-state#write-concise-update-logic-with-immer) in regular state, you can use the Immer library to make reducers more concise. Here, [`useImmerReducer`](https://github.com/immerjs/use-immer#useimmerreducer) lets you mutate the state with `push` or `arr[i] =` assignment:
 
 ```js src/App.js
 import { useImmerReducer } from 'use-immer';
@@ -2571,4 +2571,4 @@ function dispatch(action) {
 }
 ```
 
-This is because the dispatched actions are queued until the next render, [similar to the updater functions.](./queueing-a-series-of-state-updates.md)
+This is because the dispatched actions are queued until the next render, [similar to the updater functions.](https://react.dev/learn/queueing-a-series-of-state-updates)

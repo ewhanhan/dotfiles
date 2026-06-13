@@ -4,7 +4,7 @@ This file contains analytical frameworks for structured research. Each framework
 
 Select 1-3 frameworks per research task using the selection logic in the main SKILL.md. Applying a framework poorly is worse than not using one at all — read the full instructions before applying.
 
-**Substrate scope:** Of the 12 frameworks, **Root Cause Analysis** and **Analogous Industry Scan** port to corpus research; the other 10 are calibrated for external/market work. For corpus substrates, the 5-layer methodology, Evidence-Critique Loop, Working Positions, and Red Team carry most of the weight — frameworks are supplementary. See the Codebase Investigation and Operational Data playbooks in `playbooks.md`.
+**Substrate scope:** Of the 12 frameworks, **Root Cause Analysis** and **Analogous Industry Scan** port to corpus research; the other 10 are calibrated for external/market work. For corpus substrates, the 5-layer methodology, Evidence-Critique Loop, Working Positions, and Red Team carry most of the weight — frameworks are supplementary. See the Codebase Investigation and Operational Data playbooks in [the playbooks reference](playbooks.md).
 
 ---
 

@@ -99,7 +99,7 @@ And instead, add `isActive` to the `Panel`'s list of props:
 function Panel({ title, children, isActive }) {
 ```
 
-Now the `Panel`'s parent component can _control_ `isActive` by [passing it down as a prop.](./passing-props-to-a-component.md) Conversely, the `Panel` component now has _no control_ over the value of `isActive`--it's now up to the parent component!
+Now the `Panel`'s parent component can _control_ `isActive` by [passing it down as a prop.](https://react.dev/learn/passing-props-to-a-component) Conversely, the `Panel` component now has _no control_ over the value of `isActive`--it's now up to the parent component!
 
 ### Step 2: Pass hardcoded data from the common parent
 
@@ -170,7 +170,7 @@ const [activeIndex, setActiveIndex] = useState(0);
 
 When the `activeIndex` is `0`, the first panel is active, and when it's `1`, it's the second one.
 
-Clicking the "Show" button in either `Panel` needs to change the active index in `Accordion`. A `Panel` can't set the `activeIndex` state directly because it's defined inside the `Accordion`. The `Accordion` component needs to _explicitly allow_ the `Panel` component to change its state by [passing an event handler down as a prop](./responding-to-events.md#passing-event-handlers-as-props):
+Clicking the "Show" button in either `Panel` needs to change the active index in `Accordion`. A `Panel` can't set the `activeIndex` state directly because it's defined inside the `Accordion`. The `Accordion` component needs to _explicitly allow_ the `Panel` component to change its state by [passing an event handler down as a prop](https://react.dev/learn/responding-to-events#passing-event-handlers-as-props):
 
 ```js
 <>
@@ -269,7 +269,7 @@ In a React application, many components will have their own state. Some state ma
 
 Your app will change as you work on it. It is common that you will move state down or back up while you're still figuring out where each piece of the state "lives". This is all part of the process!
 
-To see what this feels like in practice with a few more components, read [Thinking in React.](./thinking-in-react.md)
+To see what this feels like in practice with a few more components, read [Thinking in React.](https://react.dev/learn/thinking-in-react)
 
 ## Recap
 

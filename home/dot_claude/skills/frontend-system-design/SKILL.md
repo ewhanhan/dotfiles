@@ -94,9 +94,9 @@ You should backtrack and re-address earlier sections based on new insights or in
 
 ## Reference files
 
-- `references/requirements.md` — Requirements exploration
-- `references/architecture.md` — Architecture / high-level design
-- `references/data-model.md` — Data model
-- `references/interface.md` — Interface definition (API)
-- `references/optimizations.md` — Optimizations and deep dive
-- `references/evaluation-axes.md` — Evaluation axes (what interviewers score)
+- [Requirements exploration](references/requirements.md)
+- [Architecture / high-level design](references/architecture.md)
+- [Data model](references/data-model.md)
+- [Interface definition (API)](references/interface.md)
+- [Optimizations and deep dive](references/optimizations.md)
+- [Evaluation axes (what interviewers score)](references/evaluation-axes.md)

@@ -71,32 +71,32 @@ Default to 2 quick questions max. The user would rather get 80% right research f
 Every research execution builds this plan (shown to user in Guided mode, internal in Autonomous):
 
 1. **Core Question** — One sentence stating exactly what we're trying to understand
-2. **Research Category** — Classify the topic (see Playbooks in `references/playbooks.md`)
-3. **Framework Selection** — Which analytical frameworks apply? (see `references/frameworks.md`)
+2. **Research Category** — Classify the topic (see [the playbooks](references/playbooks.md))
+3. **Framework Selection** — Which analytical frameworks apply? (see [the frameworks reference](references/frameworks.md))
 4. **Layer Map** — What belongs in each of the 5 layers for this specific topic?
-5. **Source Strategy** — Which sources carry the most weight? (see `references/source-selection.md`)
+5. **Source Strategy** — Which sources carry the most weight? (see [source selection](references/source-selection.md))
 6. **Known Unknowns** — What do we know we don't know?
 7. **Hypothesized Unknown Unknowns** — What might exist that hasn't been thought to look for?
 8. **Working Positions** — Before fetching any sources, articulate at least 2 plausible positions on the Core Question. For decision-oriented research ("should we enter market X?"), these are opposing answers. For exploratory research ("what does market X look like?"), these are competing interpretations of the key dynamic (e.g., "this market is consolidating" vs. "this market is fragmenting"). The point is to prevent anchoring on the first narrative that emerges.
 
 ### Framework Selection Logic
 
-Before executing research, select 1-3 analytical frameworks from `references/frameworks.md` that fit the topic. Framework selection follows this logic:
+Before executing research, select 1-3 analytical frameworks from [the frameworks reference](references/frameworks.md) that fit the topic. Framework selection follows this logic:
 
-| If the research involves...                        | Use these frameworks                                                              |
-| -------------------------------------------------- | --------------------------------------------------------------------------------- |
-| Entering a new market or industry                  | PESTEL + Porter's Five Forces + Market Segmentation                               |
-| Understanding customer needs or product-market fit | Jobs-to-be-Done + Value Proposition Canvas                                        |
-| Evaluating competitive position                    | Competitive Positioning Map + Porter's Five Forces                                |
-| Assessing a business opportunity                   | Business Model Canvas + SWOT (done properly)                                      |
-| Regulatory or policy landscape                     | Regulatory Landscape Mapping + PESTEL                                             |
-| Technology or product decisions                    | Technology Adoption Lifecycle + Build vs Buy Matrix                               |
-| Solving an operational problem                     | Root Cause Analysis + Analogous Industry Scan                                     |
-| Investigating a codebase                           | Root Cause Analysis + Codebase Investigation playbook (`references/playbooks.md`) |
-| Investigating operational data or an incident      | Root Cause Analysis + Operational Data playbook (`references/playbooks.md`)       |
-| Mixed substrate (market + internal corpus)         | An external framework above + Root Cause Analysis                                 |
+| If the research involves...                        | Use these frameworks                                                                         |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Entering a new market or industry                  | PESTEL + Porter's Five Forces + Market Segmentation                                          |
+| Understanding customer needs or product-market fit | Jobs-to-be-Done + Value Proposition Canvas                                                   |
+| Evaluating competitive position                    | Competitive Positioning Map + Porter's Five Forces                                           |
+| Assessing a business opportunity                   | Business Model Canvas + SWOT (done properly)                                                 |
+| Regulatory or policy landscape                     | Regulatory Landscape Mapping + PESTEL                                                        |
+| Technology or product decisions                    | Technology Adoption Lifecycle + Build vs Buy Matrix                                          |
+| Solving an operational problem                     | Root Cause Analysis + Analogous Industry Scan                                                |
+| Investigating a codebase                           | Root Cause Analysis + Codebase Investigation playbook ([playbooks](references/playbooks.md)) |
+| Investigating operational data or an incident      | Root Cause Analysis + Operational Data playbook ([playbooks](references/playbooks.md))       |
+| Mixed substrate (market + internal corpus)         | An external framework above + Root Cause Analysis                                            |
 
-Read `references/frameworks.md` for full framework instructions before applying them. Do not use frameworks you haven't read the instructions for — a poorly applied framework is worse than no framework.
+Read [the frameworks reference](references/frameworks.md) for full framework instructions before applying them. Do not use frameworks you haven't read the instructions for — a poorly applied framework is worse than no framework.
 
 **Substrate note:** Of the 12 frameworks, Root Cause Analysis and Analogous Industry Scan port to corpus research; the other 10 are calibrated for external/market work. For corpus substrates, the 5-layer methodology, Evidence-Critique Loop, Working Positions, and Red Team carry most of the weight — frameworks are supplementary.
 
@@ -181,7 +181,7 @@ This is the most important layer. Most research stops at Layer 2. This skill kee
 - Failure modes and the common mistakes that cause them
 - The gap between marketing claims and operational reality
 
-**Where to find Layer 3 information** (organized by source-type axis — see `references/source-selection.md` for the full taxonomy. Most projects need at least two axes; web and corpus examples can substitute or stack):
+**Where to find Layer 3 information** (organized by source-type axis — see [source selection](references/source-selection.md) for the full taxonomy. Most projects need at least two axes; web and corpus examples can substitute or stack):
 
 - **Practitioner accounts** (real people, doing the thing, candid)
   - _Web:_ Reddit and niche forums, conference talks, podcast interviews, support-forum threads
@@ -256,7 +256,7 @@ If no position clearly leads, this itself is a finding. Present the genuine unce
 
 After gathering information across all 5 layers, do NOT dump findings into the output template. First, synthesize.
 
-Read the full synthesis methodology at: `references/synthesis-engine.md`
+Read [the full synthesis methodology](references/synthesis-engine.md).
 
 The core synthesis steps are:
 
@@ -445,13 +445,13 @@ If any of these fail, go back and research more before proceeding to output cons
 
 Read these BEFORE executing research. They contain detailed methodology that dramatically improves output quality.
 
-| File                             | What it contains                                                                                                                  | When to read                                                               |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `references/frameworks.md`       | 12 analytical frameworks with selection logic and application instructions (calibrated for market/product/strategy research)      | Read when applying a framework — optional for codebase/data investigations |
-| `references/synthesis-engine.md` | Synthesis techniques, red-team methodology, pattern recognition, confidence calibration                                           | Always — use during Step 4                                                 |
-| `references/playbooks.md`        | Step-by-step research playbooks: 6 external/market categories + Codebase Investigation + Operational Data / Anomaly Investigation | Read the relevant playbook for your topic                                  |
-| `references/source-selection.md` | Source-type axes (Authoritative, Practitioner, Adversarial, Derived, Operational) with web AND corpus examples, plus red flags    | Always — use during source strategy                                        |
-| `references/examples.md`         | Good vs bad output comparisons with commentary                                                                                    | Read when uncertain about quality bar                                      |
+| File                                               | What it contains                                                                                                                  | When to read                                                               |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [frameworks](references/frameworks.md)             | 12 analytical frameworks with selection logic and application instructions (calibrated for market/product/strategy research)      | Read when applying a framework — optional for codebase/data investigations |
+| [synthesis engine](references/synthesis-engine.md) | Synthesis techniques, red-team methodology, pattern recognition, confidence calibration                                           | Always — use during Step 4                                                 |
+| [playbooks](references/playbooks.md)               | Step-by-step research playbooks: 6 external/market categories + Codebase Investigation + Operational Data / Anomaly Investigation | Read the relevant playbook for your topic                                  |
+| [source selection](references/source-selection.md) | Source-type axes (Authoritative, Practitioner, Adversarial, Derived, Operational) with web AND corpus examples, plus red flags    | Always — use during source strategy                                        |
+| [examples](references/examples.md)                 | Good vs bad output comparisons with commentary                                                                                    | Read when uncertain about quality bar                                      |
 
 ---
 

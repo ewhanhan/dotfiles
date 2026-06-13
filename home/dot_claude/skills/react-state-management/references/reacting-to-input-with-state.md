@@ -284,7 +284,7 @@ You can trigger state updates in response to two kinds of inputs:
   ![Human inputs - A finger.](https://react.dev/images/docs/illustrations/i_inputs1.png)
   ![Computer inputs - Ones and zeroes.](https://react.dev/images/docs/illustrations/i_inputs2.png)
 
-In both cases, **you must set [state variables](./state-a-components-memory.md#anatomy-of-usestate) to update the UI.** For the form you're developing, you will need to change state in response to a few different inputs:
+In both cases, **you must set [state variables](https://react.dev/learn/state-a-components-memory#anatomy-of-usestate) to update the UI.** For the form you're developing, you will need to change state in response to a few different inputs:
 
 - **Changing the text input** (human) should switch it from the _Empty_ state to the _Typing_ state or back, depending on whether the text box is empty or not.
 - **Clicking the Submit button** (human) should switch it to the _Submitting_ state.
@@ -293,7 +293,7 @@ In both cases, **you must set [state variables](./state-a-components-memory.md#a
 
 > **Note**
 >
-> Notice that human inputs often require [event handlers](./responding-to-events.md)!
+> Notice that human inputs often require [event handlers](https://react.dev/learn/responding-to-events)!
 
 To help visualize this flow, try drawing each state on paper as a labeled circle, and each change between two states as an arrow. You can sketch out many flows this way and sort out bugs long before implementation.
 
@@ -303,7 +303,7 @@ Form states
 
 ### Step 3: Represent the state in memory with `useState`
 
-Next you'll need to represent the visual states of your component in memory with [`useState`.](/reference/react/useState) Simplicity is key: each piece of state is a "moving piece", and **you want as few "moving pieces" as possible.** More complexity leads to more bugs!
+Next you'll need to represent the visual states of your component in memory with [`useState`.](https://react.dev/reference/react/useState) Simplicity is key: each piece of state is a "moving piece", and **you want as few "moving pieces" as possible.** More complexity leads to more bugs!
 
 Start with the state that _absolutely must_ be there. For example, you'll need to store the `answer` for the input, and the `error` (if it exists) to store the last error:
 
@@ -498,7 +498,7 @@ This component has two visual states: when the image is active, and when the ima
 - When the image is active, the CSS classes are `background` and `picture picture--active`.
 - When the image is inactive, the CSS classes are `background background--active` and `picture`.
 
-A single boolean state variable is enough to remember whether the image is active. The original task was to remove or add CSS classes. However, in React you need to _describe_ what you want to see rather than _manipulate_ the UI elements. So you need to calculate both CSS classes based on the current state. You also need to [stop the propagation](./responding-to-events.md#stopping-propagation) so that clicking the image doesn't register as a click on the background.
+A single boolean state variable is enough to remember whether the image is active. The original task was to remove or add CSS classes. However, in React you need to _describe_ what you want to see rather than _manipulate_ the UI elements. So you need to calculate both CSS classes based on the current state. You also need to [stop the propagation](https://react.dev/learn/responding-to-events#stopping-propagation) so that clicking the image doesn't register as a click on the background.
 
 Verify that this version works by clicking the image and then outside of it:
 
@@ -760,7 +760,7 @@ label {
 
 You will need two state variables to hold the input values: `firstName` and `lastName`. You're also going to need an `isEditing` state variable that holds whether to display the inputs or not. You should _not_ need a `fullName` variable because the full name can always be calculated from the `firstName` and the `lastName`.
 
-Finally, you should use [conditional rendering](./conditional-rendering.md) to show or hide the inputs depending on `isEditing`.
+Finally, you should use [conditional rendering](https://react.dev/learn/conditional-rendering) to show or hide the inputs depending on `isEditing`.
 
 ```js
 import { useState } from 'react';

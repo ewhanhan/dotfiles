@@ -1,6 +1,6 @@
 # Research Playbooks
 
-Step-by-step research playbooks for common research categories. Each playbook provides a specific execution sequence, framework selection, source priorities (using the axes from `source-selection.md`), and output emphasis.
+Step-by-step research playbooks for common research categories. Each playbook provides a specific execution sequence, framework selection, source priorities (using the axes from [source selection](source-selection.md)), and output emphasis.
 
 Identify which playbook(s) match the current research topic. If a topic spans multiple categories, combine the relevant playbooks — use the primary playbook as the backbone and pull specific techniques from secondary playbooks.
 

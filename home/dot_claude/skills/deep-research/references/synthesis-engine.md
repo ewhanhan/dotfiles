@@ -50,7 +50,7 @@ Triangulation means verifying findings by cross-referencing independent sources.
 After gathering findings, list the 5-10 most important claims that will appear in the output.
 
 **Step 2: For each claim, check source diversity**
-Map which source-type axes support the claim (see `source-selection.md` for full taxonomy):
+Map which source-type axes support the claim (see [source selection](source-selection.md) for full taxonomy):
 
 - [ ] Authoritative / Primary (e.g. .gov, SEC, RFC for external; spec doc, schema, source code for corpus)
 - [ ] Practitioner / Lived-experience (e.g. Reddit, conference talks for external; support tickets, PR comments for corpus)

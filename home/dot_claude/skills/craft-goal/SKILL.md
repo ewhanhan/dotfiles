@@ -111,7 +111,7 @@ The strong version added all six components: outcome (threshold), verification (
 
 When transforming, ask what the user actually means by the vague terms. "Better" — faster, smaller, more readable, fewer dependencies? "Reproduce" — exact replay, approximate reconstruction, claim-by-claim audit? "Fix" — make the symptom go away, or find and address the root cause? The user knows; the Goal must encode it. When a component cannot be filled without more information, ask one specific question rather than guessing. A wrong specific in a Goal compounds across turns; an honest question costs one exchange.
 
-See `references/examples.md` for worked transformations across performance, debugging, documentation, migration, and research domains.
+See [the examples reference](references/examples.md) for worked transformations across performance, debugging, documentation, migration, and research domains.
 
 ## Code versus research: two evidence regimes
 

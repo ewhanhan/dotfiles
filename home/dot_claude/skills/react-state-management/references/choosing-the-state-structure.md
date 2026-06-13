@@ -92,7 +92,7 @@ Another case where you'll group data into an object or an array is when you don'
 
 > **Pitfall**
 >
-> If your state variable is an object, remember that [you can't update only one field in it](./updating-objects-in-state.md) without explicitly copying the other fields. For example, you can't do `setPosition({ x: 100 })` in the above example because it would not have the `y` property at all! Instead, if you wanted to set `x` alone, you would either do `setPosition({ ...position, x: 100 })`, or split them into two state variables and do `setX(100)`.
+> If your state variable is an object, remember that [you can't update only one field in it](https://react.dev/learn/updating-objects-in-state) without explicitly copying the other fields. For example, you can't do `setPosition({ x: 100 })` in the above example because it would not have the `y` property at all! Instead, if you wanted to set `x` alone, you would either do `setPosition({ ...position, x: 100 })`, or split them into two state variables and do `setX(100)`.
 
 ## Avoid contradictions in state
 
@@ -823,7 +823,7 @@ export const initialTravelPlan = {
 };
 ```
 
-Now let's say you want to add a button to delete a place you've already visited. How would you go about it? [Updating nested state](./updating-objects-in-state.md#updating-a-nested-object) involves making copies of objects all the way up from the part that changed. Deleting a deeply nested place would involve copying its entire parent place chain. Such code can be very verbose.
+Now let's say you want to add a button to delete a place you've already visited. How would you go about it? [Updating nested state](https://react.dev/learn/updating-objects-in-state#updating-a-nested-object) involves making copies of objects all the way up from the part that changed. Deleting a deeply nested place would involve copying its entire parent place chain. Such code can be very verbose.
 
 **If the state is too nested to update easily, consider making it "flat".** Here is one way you can restructure this data. Instead of a tree-like structure where each `place` has an array of _its child places_, you can have each place hold an array of _its child place IDs_. Then store a mapping from each place ID to the corresponding place.
 
@@ -1460,7 +1460,7 @@ You can nest state as much as you like, but making it "flat" can solve numerous 
 
 ### Improving memory usage
 
-Ideally, you would also remove the deleted items (and their children!) from the "table" object to improve memory usage. This version does that. It also [uses Immer](./updating-objects-in-state.md#write-concise-update-logic-with-immer) to make the update logic more concise.
+Ideally, you would also remove the deleted items (and their children!) from the "table" object to improve memory usage. This version does that. It also [uses Immer](https://react.dev/learn/updating-objects-in-state#write-concise-update-logic-with-immer) to make the update logic more concise.
 
 ```js
 import { useImmer } from 'use-immer';
@@ -2786,4 +2786,4 @@ label {
 
 Now each item does a `selectedIds.has(letter.id)` check, which is very fast.
 
-Keep in mind that you [should not mutate objects in state](./updating-objects-in-state.md), and that includes Sets, too. This is why the `handleToggle` function creates a _copy_ of the Set first, and then updates that copy.
+Keep in mind that you [should not mutate objects in state](https://react.dev/learn/updating-objects-in-state), and that includes Sets, too. This is why the `handleToggle` function creates a _copy_ of the Set first, and then updates that copy.

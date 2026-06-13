@@ -57,7 +57,7 @@ Each question should be specific and emerge from the actual gaps in the prompt, 
 
 Work through the Improvement Checklist below, applying techniques relevant to the classified type. Not every technique applies to every prompt — use judgment. A simple three-line task prompt needs different treatment than a 50-line agentic system prompt.
 
-When recommending specific prompt blocks to insert (like `<default_to_action>` or `<use_parallel_tool_calls>`), load `references/prompt-snippets.md` for the exact wording rather than recreating from memory.
+When recommending specific prompt blocks to insert (like `<default_to_action>` or `<use_parallel_tool_calls>`), load [the prompt-snippets reference](references/prompt-snippets.md) for the exact wording rather than recreating from memory.
 
 **Key principle**: Explain the reasoning behind each improvement. Claude's latest models respond better to understanding _why_ something matters than to rigid rules. Where possible, provide context and motivation rather than bare imperatives.
 
@@ -196,4 +196,4 @@ These prevent the skill from over-improving and making things worse:
 
 ## Reference
 
-Load `references/prompt-snippets.md` when you need the exact wording of specific prompt blocks to recommend (e.g., `<default_to_action>`, `<use_parallel_tool_calls>`, autonomy/safety block, overengineering prevention, etc.).
+Load [the prompt-snippets reference](references/prompt-snippets.md) when you need the exact wording of specific prompt blocks to recommend (e.g., `<default_to_action>`, `<use_parallel_tool_calls>`, autonomy/safety block, overengineering prevention, etc.).

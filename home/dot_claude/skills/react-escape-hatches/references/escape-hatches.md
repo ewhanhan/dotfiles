@@ -15,7 +15,7 @@ Some of your components may need to control and synchronize with systems outside
 
 ## Referencing values with refs
 
-When you want a component to "remember" some information, but you don't want that information to [trigger new renders](./render-and-commit.md), you can use a _ref_:
+When you want a component to "remember" some information, but you don't want that information to [trigger new renders](https://react.dev/learn/render-and-commit), you can use a _ref_:
 
 ```js
 const ref = useRef(0);

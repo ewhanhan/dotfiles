@@ -33,7 +33,7 @@ Most application logic should not need refs, Effects, or custom hooks. They are 
 
 `useRef` gives a mutable `.current` that survives re-renders without causing them. Reading or writing a ref during render is unsafe (it breaks purity); confine ref reads/writes to event handlers and Effects.
 
-Read `references/referencing-values-with-refs.md` when:
+Read [referencing values with refs](references/referencing-values-with-refs.md) when:
 
 - Need a value that persists across renders but should never trigger one (timer IDs, previous values, mutable counters)
 - Choosing between `useState` and `useRef` for a piece of data
@@ -43,7 +43,7 @@ Read `references/referencing-values-with-refs.md` when:
 
 When a browser API needs an actual DOM node — to focus it, scroll to it, measure it, or hand it to a non-React widget — pass a ref via the `ref` JSX attribute.
 
-Read `references/manipulating-the-dom-with-refs.md` when:
+Read [manipulating the DOM with refs](references/manipulating-the-dom-with-refs.md) when:
 
 - Calling `.focus()`, `.scrollIntoView()`, `.getBoundingClientRect()`, or similar
 - Integrating a non-React widget that needs a node
@@ -63,7 +63,7 @@ The chapter's most-cited file. Effects are for synchronizing with external syste
 - Subscribing to a parent's state via an Effect → lift state up
 - Initializing the application inside a top-level component's Effect → run it once at module load
 
-Read `references/you-might-not-need-an-effect.md` when:
+Read [you might not need an Effect](references/you-might-not-need-an-effect.md) when:
 
 - Writing an Effect whose body only calls `setState`
 - Trying to keep two state variables in sync
@@ -74,7 +74,7 @@ Read `references/you-might-not-need-an-effect.md` when:
 
 When a component must connect to something React doesn't manage — a server, timer, browser API, third-party widget — `useEffect` is the right tool. Effects always need to consider three things: the body (start synchronizing), the cleanup (stop synchronizing), and the dependency array (when to re-synchronize).
 
-Read `references/synchronizing-with-effects.md` when:
+Read [synchronizing with Effects](references/synchronizing-with-effects.md) when:
 
 - Setting up a subscription, WebSocket, timer, or animation
 - Integrating a non-React library that has start/stop semantics
@@ -85,7 +85,7 @@ Read `references/synchronizing-with-effects.md` when:
 
 An Effect doesn't have "mount" and "unmount" — it has "start synchronizing" and "stop synchronizing", and React runs that cycle whenever a reactive value (prop, state, or value derived from them) in the dependency array changes. The right way to think about an Effect's deps is: every reactive value the body reads must be listed, and the cycle re-runs whenever any of them changes.
 
-Read `references/lifecycle-of-reactive-effects.md` when:
+Read [lifecycle of reactive Effects](references/lifecycle-of-reactive-effects.md) when:
 
 - Confused about why an Effect re-runs (or doesn't)
 - Empty dependency array (`[]`) feels wrong but the linter accepts it
@@ -96,7 +96,7 @@ Read `references/lifecycle-of-reactive-effects.md` when:
 
 Sometimes the Effect _body_ needs to read a value without that value triggering a re-sync. The escape hatch for this is `useEffectEvent` — it lets you read the latest prop/state inside an Effect without listing it as a dependency.
 
-Read `references/separating-events-from-effects.md` when:
+Read [separating events from Effects](references/separating-events-from-effects.md) when:
 
 - Want an Effect that re-runs on roomId change but reads the latest theme without re-running
 - An analytics or notification call inside an Effect should see the latest props but not cause re-syncs
@@ -106,7 +106,7 @@ Read `references/separating-events-from-effects.md` when:
 
 When an Effect re-runs too often or loops infinitely, the deps list usually isn't the bug — the code that creates them is. Object and function deps that get recreated every render are the most common cause. Fixes: move them inside the Effect, hoist them out of the component, memoize them, or break the dependency by extracting an Effect Event.
 
-Read `references/removing-effect-dependencies.md` when:
+Read [removing Effect dependencies](references/removing-effect-dependencies.md) when:
 
 - An Effect runs every render (infinite loop or near-infinite)
 - The linter wants an object or function dep that changes every render
@@ -117,7 +117,7 @@ Read `references/removing-effect-dependencies.md` when:
 
 When two components both need the same `useState`+`useEffect` pattern (online status, fetched data, animation, form field), extract it into a custom hook. Custom hooks are the React way of sharing stateful logic — there is no other officially supported mechanism for this.
 
-Read `references/reusing-logic-with-custom-hooks.md` when:
+Read [reusing logic with custom Hooks](references/reusing-logic-with-custom-hooks.md) when:
 
 - Two components have similar `useState`+`useEffect` blocks
 - A component's body mixes too many concerns and could be decomposed
@@ -126,5 +126,5 @@ Read `references/reusing-logic-with-custom-hooks.md` when:
 
 ## Chapter overview
 
-`references/index.md` — table of contents for the React docs section.
-`references/escape-hatches.md` — chapter overview; prefer the section-specific files above for depth.
+[The index](references/index.md) — table of contents for the React docs section.
+[Escape Hatches](references/escape-hatches.md) — chapter overview; prefer the section-specific files above for depth.

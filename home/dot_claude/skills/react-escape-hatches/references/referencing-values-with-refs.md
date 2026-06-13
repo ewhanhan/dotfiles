@@ -1,6 +1,6 @@
 # Referencing Values with Refs
 
-When you want a component to "remember" some information, but you don't want that information to [trigger new renders](./render-and-commit.md), you can use a _ref_.
+When you want a component to "remember" some information, but you don't want that information to [trigger new renders](https://react.dev/learn/render-and-commit), you can use a _ref_.
 
 ## You will learn
 
@@ -52,7 +52,7 @@ export default function Counter() {
 }
 ```
 
-The ref points to a number, but, like [state](./state-a-components-memory.md), you could point to anything: a string, an object, or even a function. Unlike state, ref is a plain JavaScript object with the `current` property that you can read and modify.
+The ref points to a number, but, like [state](https://react.dev/learn/state-a-components-memory), you could point to anything: a string, an object, or even a function. Unlike state, ref is a plain JavaScript object with the `current` property that you can read and modify.
 
 Note that **the component doesn't re-render with every increment.** Like state, refs are retained by React between re-renders. However, setting state re-renders a component. Changing a ref does not!
 
@@ -149,7 +149,7 @@ Perhaps you're thinking refs seem less "strict" than state—you can mutate them
 | `useRef(initialValue)` returns `{ current: initialValue }`                            | `useState(initialValue)` returns the current value of a state variable and a state setter function ( `[value, setValue]`)             |
 | Doesn't trigger re-render when you change it.                                         | Triggers re-render when you change it.                                                                                                |
 | Mutable—you can modify and update `current`'s value outside of the rendering process. | "Immutable"—you must use the state setting function to modify state variables to queue a re-render.                                   |
-| You shouldn't read (or write) the `current` value during rendering.                   | You can read state at any time. However, each render has its own [snapshot](./state-as-a-snapshot.md) of state which does not change. |
+| You shouldn't read (or write) the `current` value during rendering.                   | You can read state at any time. However, each render has its own [snapshot](https://react.dev/learn/state-as-a-snapshot) of state which does not change. |
 
 Here is a counter button that's implemented with state:
 
@@ -221,9 +221,9 @@ If your component needs to store some value, but it doesn't impact the rendering
 Following these principles will make your components more predictable:
 
 - **Treat refs as an escape hatch.** Refs are useful when you work with external systems or browser APIs. If much of your application logic and data flow relies on refs, you might want to rethink your approach.
-- **Don't read or write `ref.current` during rendering.** If some information is needed during rendering, use [state](./state-a-components-memory.md) instead. Since React doesn't know when `ref.current` changes, even reading it while rendering makes your component's behavior difficult to predict. (The only exception to this is code like `if (!ref.current) ref.current = new Thing()` which only sets the ref once during the first render.)
+- **Don't read or write `ref.current` during rendering.** If some information is needed during rendering, use [state](https://react.dev/learn/state-a-components-memory) instead. Since React doesn't know when `ref.current` changes, even reading it while rendering makes your component's behavior difficult to predict. (The only exception to this is code like `if (!ref.current) ref.current = new Thing()` which only sets the ref once during the first render.)
 
-Limitations of React state don't apply to refs. For example, state acts like a [snapshot for every render](./state-as-a-snapshot.md) and [doesn't update synchronously.](./queueing-a-series-of-state-updates.md) But when you mutate the current value of a ref, it changes immediately:
+Limitations of React state don't apply to refs. For example, state acts like a [snapshot for every render](https://react.dev/learn/state-as-a-snapshot) and [doesn't update synchronously.](https://react.dev/learn/queueing-a-series-of-state-updates) But when you mutate the current value of a ref, it changes immediately:
 
 ```js
 ref.current = 5;
@@ -232,7 +232,7 @@ console.log(ref.current); // 5
 
 This is because **the ref itself is a regular JavaScript object,** and so it behaves like one.
 
-You also don't need to worry about [avoiding mutation](./updating-objects-in-state.md) when you work with a ref. As long as the object you're mutating isn't used for rendering, React doesn't care what you do with the ref or its contents.
+You also don't need to worry about [avoiding mutation](https://react.dev/learn/updating-objects-in-state) when you work with a ref. As long as the object you're mutating isn't used for rendering, React doesn't care what you do with the ref or its contents.
 
 ## Refs and the DOM
 
@@ -482,7 +482,7 @@ button {
 
 #### Read the latest state
 
-In this example, after you press "Send", there is a small delay before the message is shown. Type "hello", press Send, and then quickly edit the input again. Despite your edits, the alert would still show "hello" (which was the value of state [at the time](./state-as-a-snapshot.md#state-over-time) the button was clicked).
+In this example, after you press "Send", there is a small delay before the message is shown. Type "hello", press Send, and then quickly edit the input again. Despite your edits, the alert would still show "hello" (which was the value of state [at the time](https://react.dev/learn/state-as-a-snapshot#state-over-time) the button was clicked).
 
 Usually, this behavior is what you want in an app. However, there may be occasional cases where you want some asynchronous code to read the _latest_ version of some state. Can you think of a way to make the alert show the _current_ input text rather than what it was at the time of the click?
 
@@ -509,7 +509,7 @@ export default function Chat() {
 
 #### Solution
 
-State works [like a snapshot](./state-as-a-snapshot.md), so you can't read the latest state from an asynchronous operation like a timeout. However, you can keep the latest input text in a ref. A ref is mutable, so you can read the `current` property at any time. Since the current text is also used for rendering, in this example, you will need _both_ a state variable (for rendering), _and_ a ref (to read it in the timeout). You will need to update the current ref value manually.
+State works [like a snapshot](https://react.dev/learn/state-as-a-snapshot), so you can't read the latest state from an asynchronous operation like a timeout. However, you can keep the latest input text in a ref. A ref is mutable, so you can read the `current` property at any time. Since the current text is also used for rendering, in this example, you will need _both_ a state variable (for rendering), _and_ a ref (to read it in the timeout). You will need to update the current ref value manually.
 
 ```js
 import { useState, useRef } from 'react';

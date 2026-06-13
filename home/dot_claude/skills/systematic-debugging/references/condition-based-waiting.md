@@ -240,5 +240,5 @@ await sleep(100);
 
 ## Related
 
-**Main process**: See [SKILL.md](../SKILL.md) for systematic debugging methodology
-**Diagnostic instrumentation**: See [DIAGNOSTIC_INSTRUMENTATION.md](DIAGNOSTIC_INSTRUMENTATION.md) for logging to understand timing issues
+**Main process**: See [the main skill](../SKILL.md) for systematic debugging methodology
+**Diagnostic instrumentation**: See [diagnostic instrumentation](diagnostic-instrumentation.md) for logging to understand timing issues

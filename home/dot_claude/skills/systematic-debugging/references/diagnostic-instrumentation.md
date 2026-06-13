@@ -196,5 +196,5 @@ grep -rn "console.log.*===" --include="*.ts" .
 
 ## Related
 
-**Main process**: See [SKILL.md](../SKILL.md) for systematic debugging methodology (Phase 1: Gather Evidence)
-**Root cause tracing**: See [ROOT_CAUSE_TRACING.md](ROOT_CAUSE_TRACING.md) for tracing within a single component
+**Main process**: See [the main skill](../SKILL.md) for systematic debugging methodology (Phase 1: Gather Evidence)
+**Root cause tracing**: See [root-cause tracing](root-cause-tracing.md) for tracing within a single component

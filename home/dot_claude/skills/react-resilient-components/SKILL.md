@@ -15,7 +15,7 @@ description: >
 
 Four principles for React components that don't break when props change, parents re-render, or instances multiply. These apply to any unidirectional data flow UI model.
 
-Load `references/writing-resilient-components.md` for full examples and explanations of each principle.
+Load [the resilient-components guide](references/writing-resilient-components.md) for full examples and explanations of each principle.
 
 ## Principle 1: Don't Stop the Data Flow
 

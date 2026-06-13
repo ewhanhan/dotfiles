@@ -61,13 +61,13 @@ Complete these steps before proposing any fix — understanding the problem is f
    THEN analyze to identify failing component
    ```
 
-   See [DIAGNOSTIC_INSTRUMENTATION.md](references/DIAGNOSTIC_INSTRUMENTATION.md) for detailed patterns.
+   See [diagnostic instrumentation](references/diagnostic-instrumentation.md) for detailed patterns.
 
 5. **Trace Data Flow**
 
    When error is deep in call stack - trace backward to find origin.
 
-   See [ROOT_CAUSE_TRACING.md](references/ROOT_CAUSE_TRACING.md) for complete technique.
+   See [root-cause tracing](references/root-cause-tracing.md) for complete technique.
 
 ### Phase 2: Pattern Analysis
 
@@ -121,7 +121,7 @@ Complete these steps before proposing any fix — understanding the problem is f
 
 5. **If 3+ Fixes Failed: Question Architecture**
 
-   See [ARCHITECTURAL_ASSESSMENT.md](references/ARCHITECTURAL_ASSESSMENT.md) for when fixes reveal structural problems.
+   See [architectural assessment](references/architectural-assessment.md) for when fixes reveal structural problems.
 
 ## Red Flags - STOP and Return to Phase 1
 
@@ -174,7 +174,7 @@ These signals mean your approach isn't grounded in evidence. Return to Phase 1.
 
 ## Supporting Techniques
 
-**Root cause tracing**: See [ROOT_CAUSE_TRACING.md](references/ROOT_CAUSE_TRACING.md) for backward call stack tracing
-**Diagnostic instrumentation**: See [DIAGNOSTIC_INSTRUMENTATION.md](references/DIAGNOSTIC_INSTRUMENTATION.md) for component boundary logging
-**Architectural assessment**: See [ARCHITECTURAL_ASSESSMENT.md](references/ARCHITECTURAL_ASSESSMENT.md) for when to question the pattern
-**Condition-based waiting**: See [CONDITION_BASED_WAITING.md](references/CONDITION_BASED_WAITING.md) for polling instead of timeouts
+**Root cause tracing**: See [root-cause tracing](references/root-cause-tracing.md) for backward call stack tracing
+**Diagnostic instrumentation**: See [diagnostic instrumentation](references/diagnostic-instrumentation.md) for component boundary logging
+**Architectural assessment**: See [architectural assessment](references/architectural-assessment.md) for when to question the pattern
+**Condition-based waiting**: See [condition-based waiting](references/condition-based-waiting.md) for polling instead of timeouts

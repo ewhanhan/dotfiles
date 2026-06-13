@@ -928,4 +928,4 @@ Read **[Scaling Up with Reducer and Context](./scaling-up-with-reducer-and-conte
 
 Head over to [Reacting to Input with State](./reacting-to-input-with-state.md) to start reading this chapter page by page!
 
-Or, if you're already familiar with these topics, why not read about [Escape Hatches](./escape-hatches.md)?
+Or, if you're already familiar with these topics, why not read about [Escape Hatches](https://react.dev/learn/escape-hatches)?
