@@ -34,8 +34,11 @@
 [gpg "ssh"]
     program = "op-ssh-sign"
 {{-   end }}
+{{- end }}
 
 [commit]
+    verbose = true
+{{- if $opPath }}
     gpgsign = true
 {{- end }}
 
@@ -48,9 +51,29 @@
 [rebase]
     autosquash = true
     autostash = true
+    updateRefs = true
 
 [push]
     autoSetupRemote = true
+    followTags = true
+
+[diff]
+    algorithm = histogram
+    # `copies` also detects copies (costlier than `true` = renames only)
+    renames = copies
+    mnemonicPrefix = true
+
+[branch]
+    sort = -committerdate
+
+[tag]
+    sort = version:refname
+
+[column]
+    ui = auto
+
+[rerere]
+    enabled = true
 
 [include]
     path = gitalias.txt
