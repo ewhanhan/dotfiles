@@ -155,7 +155,7 @@ Two modes:
 
 ### Probe and refine (two-step workflow)
 
-Whether the user describes the work as a vague request, a weak Goal, or a partial draft, the flow is the same: produce a draft Goal, then iteratively tighten it. The source endorses this as a "two-step workflow" (goals.md:73) and explicitly allows Claude to "ask for any genuinely necessary missing detail" during tightening — multi-question probing is in-bounds when the gaps are real.
+Whether the user describes the work as a vague request, a weak Goal, or a partial draft, the flow is the same: produce a draft Goal, then iteratively tighten it. The source endorses this as a "two-step workflow" and explicitly allows Claude to "ask for any genuinely necessary missing detail" during tightening — multi-question probing is in-bounds when the gaps are real.
 
 The loop:
 
