@@ -6,6 +6,7 @@
     name = ewhanhan
     email = {{ .email | trim }}
 {{- if $opPath }}
+    # SYNC(signing-key) — pubkey shared with gpg.ssh.allowedSignersFile (allowed_signers)
     signingkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJzxzOUH8tObX0Gr6lVNQ1dZo+ss3kY4HrrBmayfouNB"
 {{- end }}
 
@@ -34,6 +35,10 @@
 [gpg "ssh"]
     program = "op-ssh-sign"
 {{-   end }}
+
+[gpg "ssh"]
+    # SYNC(signing-key) — pubkey must match user.signingkey & allowed_signers
+    allowedSignersFile = ~/.config/git/allowed_signers
 {{- end }}
 
 [commit]
@@ -68,6 +73,9 @@
 
 [tag]
     sort = version:refname
+{{- if $opPath }}
+    gpgSign = true
+{{- end }}
 
 [column]
     ui = auto
