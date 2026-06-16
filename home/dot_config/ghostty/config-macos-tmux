@@ -13,7 +13,12 @@
 # only applies to the first surface at startup, so a menu/dock "New Window" would
 # open a bare shell outside tmux — and the ⌘-key tmux bindings below would then
 # emit raw control chars into it.
-command = zsh -ic t
+#
+# `zsh -lc` (login, not interactive) over `zsh -ic t`: this wrapper only needs to
+# reach tmux, so skip the full interactive init (Zim, p10k) and just source
+# .zprofile for PATH; exec leaves nothing lingering. The pane's real interactive
+# shell starts inside tmux. Session hardcoded to "home" — no per-dir naming here.
+command = zsh -lc 'exec tmux new-session -A -s home'
 
 # Override ./config's confirm-close-surface = true: under tmux, closing a surface
 # just detaches — the session and its running jobs survive on the server.
