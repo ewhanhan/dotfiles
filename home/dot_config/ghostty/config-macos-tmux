@@ -62,6 +62,13 @@ keybind = ctrl+digit_9=text:\x01\x39
 keybind = super+[=text:\x01p
 keybind = super+]=text:\x01n
 
+# ⌃Tab / ⌃⇧Tab → next / previous window (prefix n / p). Repurposes Ghostty's
+# default next_tab/previous_tab — native tabs are hidden under tmux. Sidesteps
+# the legacy Tab/Ctrl-Tab encoding clash (both 0x09) by translating here, so
+# tmux extended-keys can stay off and nvim's Ctrl bindings are untouched.
+keybind = ctrl+tab=text:\x01n
+keybind = ctrl+shift+tab=text:\x01p
+
 # ⌘D → split right (prefix |), ⌘⇧D → split down (prefix -)
 keybind = super+d=text:\x01\x7c
 keybind = super+shift+d=text:\x01\x2d
