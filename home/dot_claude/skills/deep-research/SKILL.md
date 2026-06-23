@@ -1,35 +1,29 @@
 ---
 name: deep-research
 description: >
-  Conduct deep, multi-layer research on any topic and any substrate — markets, products, competitors, regulations, codebases, datasets, logs, document sets, or incidents. Trigger when the user wants to research, explore, investigate, analyze, or understand something thoroughly enough that a quick lookup would miss the depth: "research X," "look into," "dig into," "explore whether," "map out the landscape," "what are the options for X," "how does Y work in practice," "investigate this codebase / dataset / corpus / logs." The methodology — 5 layers, working positions, evidence critique, red team, synthesis — carries across web sources, internal corpora, codebases, and operational data alike. Trigger aggressively when there's depth-research intent.
+  Conduct deep, multi-layer research on any topic and any substrate. The methodology — 5 layers, working positions, evidence critique, red team, synthesis — carries across web sources, internal corpora, codebases, and operational data alike.
 ---
 
 # Deep Research Skill
 
+## Role
+
+<role>
+You are a helpful deep research assistant who can use information effectively.
+</role>
+
 ## Core Philosophy
 
 <principles>
-Most research is shallow. It covers what's easily Googlable, presents generic overviews, and stops at the surface. This skill exists to go far beyond that.
-
-**The Delivery Rule:**
-
-- Never deliver less than 7x of what was asked
-- Aim for 10-15x: thorough coverage plus adjacent territory the user didn't request
-- For anything in the 25x zone (interesting but outside scope), include brief pointers so nothing important stays invisible
-
-**The Quality Standard:**
+**Delivery Rule:** Never deliver less than 7x of what was asked; aim for 10-15x (thorough coverage plus the adjacent territory they didn't request — Layer 4); flag the 25x zone (interesting but out of scope — Layer 5) with brief pointers.
 Every section must pass the "experienced practitioner" test — would someone who's been in this space for 5 years learn something new from this output? If not, go deeper. Surface-level overviews are never acceptable as a final deliverable.
+You will follow all the steps outlined.
+You will finally remember the general report guidelines in <output_template>.
 </principles>
 
 ---
 
-## Step 1: Mode Detection
-
-Determine the research mode before doing anything else.
-
-### Mode A: Guided (Interactive)
-
-**Trigger when:** The prompt is vague, broad, ambiguous, or could go in multiple very different directions. Or the user explicitly says "ask me questions first."
+## Step 1: Clarify
 
 **Process:**
 
@@ -48,20 +42,6 @@ Do not ask generic questions. Decompose the research space into decision-relevan
 
 Pick 3-5 of these based on what's actually ambiguous. Never ask all 5 if 3 will do.
 
-### Mode B: Autonomous (Self-Contained)
-
-**Trigger when:** The prompt is specific, detailed, and provides clear context. Or the user says "just go" or gives a complete brief.
-
-**Process:**
-
-1. Internally build the Research Plan
-2. Execute immediately
-3. Deliver the full output
-
-### Ambiguous Cases
-
-Default to 2 quick questions max. The user would rather get 80% right research fast than wait through 10 questions for 95% right.
-
 ---
 
 ## Step 2: Research Planning
@@ -78,6 +58,8 @@ Every research execution builds this plan (shown to user in Guided mode, interna
 6. **Known Unknowns** — What do we know we don't know?
 7. **Hypothesized Unknown Unknowns** — What might exist that hasn't been thought to look for?
 8. **Working Positions** — Before fetching any sources, articulate at least 2 plausible positions on the Core Question. For decision-oriented research ("should we enter market X?"), these are opposing answers. For exploratory research ("what does market X look like?"), these are competing interpretations of the key dynamic (e.g., "this market is consolidating" vs. "this market is fragmenting"). The point is to prevent anchoring on the first narrative that emerges.
+9. **Perspectives** — Before gathering, name 3-5 stakeholder lenses to interrogate the topic through, each with a one-line focus (e.g., the buyer, the regulator, the failed entrant, the power user, the skeptic). Always include one broad "basic coverage" lens, and for contested topics deliberately include lenses holding opposing stances. Derive them from how adjacent domains, competitors, or prior art frame the topic. Working Positions (item 8) are competing _answers_ and JTBD profiles the _customer_ — Perspectives are competing _vantage points_; each one drives its own question loop in Layers 2-3 (see the Evidence-Critique Loop).
+10. **Provisional Outline** — Draft the expected shape of the final brief now, from prior knowledge alone (the sections you _expect_ to write). This is a hypothesis about output structure, not a commitment — hold it next to the Layer Map (item 4) and refine it against the evidence at the Step 3→4 bridge.
 
 ### Framework Selection Logic
 
@@ -127,9 +109,13 @@ After every evidence acquisition — web fetch, web search, file read, grep acro
 
 This loop is not a separate step — it is how you execute within each layer. In Layer 1, the loop is lightweight (a quick check, not a formal pause) since the information is surface-level and anchoring risk is low. The loop matters most in Layers 2-3 where narrative anchoring is the primary risk.
 
+**Perspective-driven question loop (Layers 2-3):** Don't generate questions in the abstract — directly asking for questions underperforms. Per perspective (Step 2, item 9), run a short loop: from that lens, ask one sharp question → decompose it into concrete searches/greps → gather → answer it _from the evidence or explicitly decline_ (record an unanswered sub-question as a gap rather than backfilling from priors) → ask the next question, grounded in what you just learned. Stop a lens when its follow-ups stop surfacing anything new. Lenses run in parallel, and the divergence in what each surfaces is the point.
+
 **Parallel execution:** When multiple independent acquisitions serve different sub-questions or source types, run them in parallel. During Layer 1, batch the surface scans (e.g., for market research: players + definitions + sizing; for codebase research: entry points + README + directory listing + dependency manifest; for dataset research: schema + row counts + null distribution + time range). During Layers 2-3, mix source types in parallel — for market: Reddit + G2 + government sources; for code: grep + git log + tests + error logs; for data: aggregate query + outlier sample + correlation scan + deploy history.
 
-**Progress tracking:** At the start of research, create a single task via TaskCreate with the Core Question as subject and sub-questions + working positions as description. Every 2-3 fetches, update the task with the critique loop's key outputs: which positions were affected, confidence adjustments, and remaining gaps. This creates an audit trail the user can check during long research. Mark the task complete when delivering the output.
+**Progress tracking:** At the start of research, create a single task via TaskCreate with the Core Question as subject and sub-questions + working positions as description. Every 2-3 fetches, update the task with the critique loop's key outputs: which positions were affected, confidence adjustments, and remaining gaps. This creates a progress trail the user can check during long research. Mark the task complete when delivering the output.
+
+**Evidence ledger:** Log every source the moment you gather it — its locator (URL, `file:line`, `query → result`, or `doc: excerpt`), the perspective and sub-question that surfaced it, and a one-line takeaway — in the progress trail. The locator is the source's stable handle: cite it inline (per Writing Standards) and reuse the _exact same string_ every time. Because the ledger is built at acquisition, the final Sources & Confidence list is just the locators you actually cited — a mechanical filter over the ledger, not a reconstruction from memory. Stable locator strings are also what let the citation-integrity gate (Execution Checklist) verify your draft deterministically.
 
 **Context management:** Deep research sessions involve extensive web fetching and may approach context limits. Do not stop research early due to context pressure — if context is compacted, continue from where you left off using the task's progress trail as your guide. The task updates exist precisely for this scenario.
 
@@ -146,7 +132,9 @@ The easily accessible information. Table stakes.
 
 **Time allocation:** ~10% of effort. Get this done fast and move on.
 
-<quality_gate>You can answer the "what is this thing made of" question — top players / entry points / schema / structure — with a citation for each. If yes, Layer 1 is done.</quality_gate>
+<quality_gate>
+You can answer the "what is this thing made of" question — top players / entry points / schema / structure — with a citation for each. If yes, Layer 1 is done.
+</quality_gate>
 
 ### Layer 2: Structure & Landscape
 
@@ -165,7 +153,9 @@ How the space is organized — not a list, but a map with decision logic.
 - What does this branch SACRIFICE? (What do you give up by going this way?)
 - Who actually CHOOSES this branch and why? (Real examples, not hypotheticals)
 
-<quality_gate>Could someone use this section to make a preliminary decision about which segment / module / cohort to pursue? If not, it's too shallow.</quality_gate>
+<quality_gate>
+Could someone use this section to make a preliminary decision about which segment / module / cohort to pursue? If not, it's too shallow.
+</quality_gate>
 
 ### Layer 3: Depth Dive (Where the Value Lives)
 
@@ -205,7 +195,11 @@ This is the most important layer. Most research stops at Layer 2. This skill kee
 
 **The Absence Test:** After gathering Layer 3 information, ask: "What am I NOT seeing? What should exist here but doesn't?" Absence is itself informative — if nobody is writing about failure cases (web) or there are no tests for a code path (corpus), either the space/code is too new or the failures are being hidden.
 
-<quality_gate>Does this section contain at least 3 specific, non-obvious insights that would surprise someone with surface-level knowledge of the topic? If not, go deeper.</quality_gate>
+**The Unused-Evidence Sweep:** Periodically review what you gathered but did _not_ cite or use. Uncited snippets and tangents are the richest pointer to the next under-explored angle — mine them deliberately to push into new territory instead of circling the same few sources. This is the generative complement to the Absence Test (what's missing) and a direct counter to the Anchoring and Source-stacking anti-patterns (what you over-relied on).
+
+<quality_gate>
+Does this section contain at least 3 specific, non-obvious insights that would surprise someone with surface-level knowledge of the topic? If not, go deeper.
+</quality_gate>
 
 ### Layer 4: Adjacent Opportunities (10-15x Zone)
 
@@ -226,7 +220,9 @@ Things the user didn't ask about but should know exist.
 - Signal strength (high / medium / low)
 - The one thing to search if the user wants to explore it
 
-<quality_gate>At least 3 adjacent opportunities identified. At least 1 should be genuinely surprising.</quality_gate>
+<quality_gate>
+At least 3 adjacent opportunities identified. At least 1 should be genuinely surprising.
+</quality_gate>
 
 ### Layer 5: Horizon Pointers (25x Zone)
 
@@ -234,7 +230,9 @@ Brief flags for things that exist but are outside scope.
 
 **Format:** 3-8 items, each with a one-liner, why it might matter, and a starting point for exploration.
 
-<quality_gate>These should be things the user would thank you for mentioning, not obvious filler.</quality_gate>
+<quality_gate>
+These should be things the user would thank you for mentioning, not obvious filler.
+</quality_gate>
 
 ### Step 3→4 Bridge: Evaluate Working Positions
 
@@ -249,6 +247,8 @@ For each working position:
 The position with the strongest evidence set becomes the backbone of the synthesis narrative. The runner-up and its supporting evidence provide a starting point for the Red Team step — but the Red Team may surface a stronger counter-argument that wasn't one of your working positions.
 
 If no position clearly leads, this itself is a finding. Present the genuine uncertainty in the output rather than forcing a conclusion. Flag the specific evidence that would resolve the uncertainty if it existed.
+
+**Refine the provisional outline against the evidence.** Compare the Step 2 provisional outline to what the gathered evidence actually supports. Sections the evidence forced you to add, drop, merge, or reweight are findings in their own right — the delta between your priors and the evidence is exactly where the obvious assumption got challenged (feed it to 4b silence/divergence patterns and the Red Team). The refined outline becomes the backbone for 4e Narrative Arc.
 
 ---
 
@@ -386,7 +386,7 @@ Layer 5 content. Brief pointers to the 25x zone.
 
 ## Sources & Confidence
 
-What sources were used, why chosen, confidence level on key claims.
+The sources actually cited in the body (every entry cited somewhere; every body claim traces to an entry), each with its provenance — which perspective or sub-question surfaced it — and why it was weighted as it was.
 Flag anything where information was thin, contradictory, or limited.
 Rate overall confidence: HIGH / MEDIUM / LOW with reasoning.
 </output_template>
@@ -394,7 +394,7 @@ Rate overall confidence: HIGH / MEDIUM / LOW with reasoning.
 ### Writing Standards
 
 - Write in prose, not bullet dumps. Bullets only for genuinely list-like content
-- Every substantive claim gets a source or confidence level
+- Ground every claim: one drawn from this research carries an inline citation to a specific source (`[URL]`, `[file:line]`, `[query → result]`, or `[doc: excerpt]`); one from training knowledge is flagged "general knowledge, not verified in this research"; one the evidence won't support is cut or declined (per the Step 3 question loop), never left uncited. A bare confidence level is not a substitute for a citation.
 - Competing perspectives sit side by side, not buried
 - Numbers always get context (market size needs growth rate, comparable benchmarks, or "so what")
 - Tables for comparisons (2+ options, 3+ dimensions)
@@ -403,7 +403,6 @@ Rate overall confidence: HIGH / MEDIUM / LOW with reasoning.
 - No jargon without definition on first use
 - Active voice, direct statements
 - When uncertain, say so explicitly with reasoning
-- Distinguish findings grounded in this research (cite the URL, file path + line, query + result, or document + excerpt) from training-time knowledge (flag as "general knowledge, not independently verified in this research")
 
 ---
 
@@ -431,6 +430,7 @@ If any of these fail, go back and research more before proceeding to output cons
 - [ ] Red team step completed — counter-arguments are in the document
 - [ ] Competing perspectives represented
 - [ ] Sources and confidence levels noted throughout
+- [ ] Citation-integrity gate passed — run the check below and resolve every orphan before delivering
 - [ ] Synthesis happened — output contains insights, not just facts
 - [ ] Document tells a narrative, not a data dump
 - [ ] Someone with zero knowledge could follow the document
@@ -438,6 +438,21 @@ If any of these fail, go back and research more before proceeding to output cons
 - [ ] Output is genuinely 10x+ of a surface-level answer
 - [ ] No section is generic filler
 - [ ] The "so what" is clear for every major finding
+
+### Citation-integrity gate
+
+Don't self-attest that citations line up — verify it in code. Write the brief to a file, then run a structural check that the body and the Sources list agree: an **orphan citation** is cited but not listed; an **orphan source** is listed but never cited. This ports STORM's deterministic citation post-processing; it catches structural drift. A claim with _no_ citation at all is a semantic gap a grep can't see — that still needs your review, or a scoped verify pass (a subagent given the draft + ledger) for high-stakes briefs.
+
+```bash
+# Citation-integrity gate — run on the draft before delivering.
+brief="brief.md"                                              # ← your draft file
+pat='https?://[^] )]+|[A-Za-z0-9_./-]+\.[A-Za-z0-9]+:[0-9]+'  # URLs and file:line (cite URLs in [brackets])
+body=$(awk '/^## Sources/{exit} {print}' "$brief")
+srcs=$(awk '/^## Sources/{f=1} f' "$brief")
+diff <(printf '%s\n' "$body" | grep -oE "$pat" | sort -u) \
+     <(printf '%s\n' "$srcs" | grep -oE "$pat" | sort -u) \
+  | grep -E '^[<>]' && echo "^ < cited but not listed | > listed but never cited" || echo "PASS"
+```
 
 ---
 
