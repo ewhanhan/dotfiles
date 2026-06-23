@@ -45,6 +45,7 @@ formulae = [
   "resvg",
   "sevenzip",
   "tlrc",
+  "tree-sitter",
   "watchexec",
   "yazi",
 ]
