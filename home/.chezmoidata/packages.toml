@@ -2,6 +2,12 @@
 # https://www.chezmoi.io/reference/special-directories/chezmoidata/
 
 # === CORE ===
+# CONTRACT: [core] and every [devtools.*] table hold cross-platform CLI tools/libs
+# only. They are consumed by the macOS install and (per the proposed headless Linux
+# profile, docs/decisions/2026-05-19-add-headless-linux-profile.md) the Linux install.
+# Keep macOS-only packages — GUI casks, `mas` apps, the `mole` formula — under
+# [darwin.*]; anything macOS-only placed here leaks to Linux and breaks the install
+# (casks and `mas` have no Linux equivalent in Homebrew).
 [core]
 formulae = [
   "bash",
