@@ -11,6 +11,8 @@
     // === LLM-FRIENDLY: Allow long lines for single-paragraph-per-line ===
     "MD013": false,
     "MD034": false, // Allow bare URLs (LLMs parse URLs directly, no markup needed)
+    "MD036": false, // Allow bold-label lines (Claude often uses **Label** as a pseudo-heading)
+    "MD059": false, // Allow non-descriptive link text ("here"/"read more")
 
     // === DOCUMENTATION-FRIENDLY ===
     "MD033": {
