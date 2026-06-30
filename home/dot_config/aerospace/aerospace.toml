@@ -71,21 +71,16 @@ cmd-alt-ctrl-shift-j = 'focus --boundaries-action wrap-around-the-workspace down
 cmd-alt-ctrl-shift-k = 'focus --boundaries-action wrap-around-the-workspace up'
 cmd-alt-ctrl-shift-l = 'focus --boundaries-action wrap-around-the-workspace right'
 
-# AeroSpace's `resize` is window-relative and exposes no window geometry, so it can't
-# do directional resize (divider moves in the pressed direction regardless of focus).
-# To get it, h/l/j/k read the focused window's rect themselves — via CGWindowList
-# (not AX/System Events, so no Accessibility permission) + NSScreen (dock-aware usable
-# frame), and from geometry rather than a focus-probe so the cursor doesn't flicker
-# through on-focus-changed.
-#
-# All four bindings embed the SAME classifier — keep them identical.
-# Tunables are t=40 (edge tolerance) and the ±50 resize step per binding. The Y math
-# intentionally flips CGWindowList's top-left origin into NSScreen's bottom-left.
+# Directional, layout-aware window resize. AeroSpace's `resize` exposes no window
+# geometry, so it can't tell which screen edge the focused window hugs; the helper
+# script reads that from CGWindowList + NSScreen and picks the resize sign so the
+# window grows toward center / shrinks from the edge. h/l resize width, j/k resize
+# height. See resize-directional.sh for the full rationale and tunables.
 # https://github.com/nikitabobko/AeroSpace/discussions/1007
-alt-shift-ctrl-h = '''exec-and-forget par=$(aerospace list-windows --focused --format "%{window-parent-container-layout}"); if [ "$par" != h_tiles ]; then aerospace resize smart -50; else s=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics");ObjC.import("AppKit");var scr=$.NSScreen.screens.js;var wins=ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly,0)));var win=wins.find(function(w){return w.kCGWindowLayer===0;});var out="mid mid";if(win){var b=win.kCGWindowBounds;var prim=scr.find(function(s){return s.frame.origin.x===0&&s.frame.origin.y===0;})||scr[0];var x=b.X,ww=b.Width,minY=prim.frame.size.height-b.Y-b.Height,maxY=minY+b.Height;var cx=x+ww/2,cy=minY+b.Height/2;var sc=scr.find(function(s){var v=s.visibleFrame;return cx>=v.origin.x&&cx<v.origin.x+v.size.width&&cy>=v.origin.y&&cy<v.origin.y+v.size.height;})||$.NSScreen.mainScreen;var v=sc.visibleFrame,t=40;var L=(x-v.origin.x)<=t,R=(v.origin.x+v.size.width-(x+ww))<=t;var B=(minY-v.origin.y)<=t,T=(v.origin.y+v.size.height-maxY)<=t;out=(L&&!R?"left":(R&&!L?"right":"mid"))+" "+(T&&!B?"top":(B&&!T?"bottom":"mid"));}out;'); if [ "${s%% *}" = right ]; then aerospace resize width +50; else aerospace resize width -50; fi; fi'''
-alt-shift-ctrl-j = '''exec-and-forget par=$(aerospace list-windows --focused --format "%{window-parent-container-layout}"); if [ "$par" != v_tiles ]; then aerospace resize smart +50; else s=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics");ObjC.import("AppKit");var scr=$.NSScreen.screens.js;var wins=ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly,0)));var win=wins.find(function(w){return w.kCGWindowLayer===0;});var out="mid mid";if(win){var b=win.kCGWindowBounds;var prim=scr.find(function(s){return s.frame.origin.x===0&&s.frame.origin.y===0;})||scr[0];var x=b.X,ww=b.Width,minY=prim.frame.size.height-b.Y-b.Height,maxY=minY+b.Height;var cx=x+ww/2,cy=minY+b.Height/2;var sc=scr.find(function(s){var v=s.visibleFrame;return cx>=v.origin.x&&cx<v.origin.x+v.size.width&&cy>=v.origin.y&&cy<v.origin.y+v.size.height;})||$.NSScreen.mainScreen;var v=sc.visibleFrame,t=40;var L=(x-v.origin.x)<=t,R=(v.origin.x+v.size.width-(x+ww))<=t;var B=(minY-v.origin.y)<=t,T=(v.origin.y+v.size.height-maxY)<=t;out=(L&&!R?"left":(R&&!L?"right":"mid"))+" "+(T&&!B?"top":(B&&!T?"bottom":"mid"));}out;'); if [ "${s##* }" = top ]; then aerospace resize height +50; else aerospace resize height -50; fi; fi'''
-alt-shift-ctrl-k = '''exec-and-forget par=$(aerospace list-windows --focused --format "%{window-parent-container-layout}"); if [ "$par" != v_tiles ]; then aerospace resize smart -50; else s=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics");ObjC.import("AppKit");var scr=$.NSScreen.screens.js;var wins=ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly,0)));var win=wins.find(function(w){return w.kCGWindowLayer===0;});var out="mid mid";if(win){var b=win.kCGWindowBounds;var prim=scr.find(function(s){return s.frame.origin.x===0&&s.frame.origin.y===0;})||scr[0];var x=b.X,ww=b.Width,minY=prim.frame.size.height-b.Y-b.Height,maxY=minY+b.Height;var cx=x+ww/2,cy=minY+b.Height/2;var sc=scr.find(function(s){var v=s.visibleFrame;return cx>=v.origin.x&&cx<v.origin.x+v.size.width&&cy>=v.origin.y&&cy<v.origin.y+v.size.height;})||$.NSScreen.mainScreen;var v=sc.visibleFrame,t=40;var L=(x-v.origin.x)<=t,R=(v.origin.x+v.size.width-(x+ww))<=t;var B=(minY-v.origin.y)<=t,T=(v.origin.y+v.size.height-maxY)<=t;out=(L&&!R?"left":(R&&!L?"right":"mid"))+" "+(T&&!B?"top":(B&&!T?"bottom":"mid"));}out;'); if [ "${s##* }" = top ]; then aerospace resize height -50; else aerospace resize height +50; fi; fi'''
-alt-shift-ctrl-l = '''exec-and-forget par=$(aerospace list-windows --focused --format "%{window-parent-container-layout}"); if [ "$par" != h_tiles ]; then aerospace resize smart +50; else s=$(osascript -l JavaScript -e 'ObjC.import("CoreGraphics");ObjC.import("AppKit");var scr=$.NSScreen.screens.js;var wins=ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo($.kCGWindowListOptionOnScreenOnly,0)));var win=wins.find(function(w){return w.kCGWindowLayer===0;});var out="mid mid";if(win){var b=win.kCGWindowBounds;var prim=scr.find(function(s){return s.frame.origin.x===0&&s.frame.origin.y===0;})||scr[0];var x=b.X,ww=b.Width,minY=prim.frame.size.height-b.Y-b.Height,maxY=minY+b.Height;var cx=x+ww/2,cy=minY+b.Height/2;var sc=scr.find(function(s){var v=s.visibleFrame;return cx>=v.origin.x&&cx<v.origin.x+v.size.width&&cy>=v.origin.y&&cy<v.origin.y+v.size.height;})||$.NSScreen.mainScreen;var v=sc.visibleFrame,t=40;var L=(x-v.origin.x)<=t,R=(v.origin.x+v.size.width-(x+ww))<=t;var B=(minY-v.origin.y)<=t,T=(v.origin.y+v.size.height-maxY)<=t;out=(L&&!R?"left":(R&&!L?"right":"mid"))+" "+(T&&!B?"top":(B&&!T?"bottom":"mid"));}out;'); if [ "${s%% *}" = right ]; then aerospace resize width -50; else aerospace resize width +50; fi; fi'''
+alt-shift-ctrl-h = 'exec-and-forget "$HOME/.config/aerospace/resize-directional.sh" h'
+alt-shift-ctrl-j = 'exec-and-forget "$HOME/.config/aerospace/resize-directional.sh" j'
+alt-shift-ctrl-k = 'exec-and-forget "$HOME/.config/aerospace/resize-directional.sh" k'
+alt-shift-ctrl-l = 'exec-and-forget "$HOME/.config/aerospace/resize-directional.sh" l'
 
 # Move to workspace
 alt-shift-ctrl-m = 'move-node-to-workspace --focus-follows-window main'
@@ -142,6 +137,11 @@ run = ['layout floating']
 if.app-id = 'com.1password.1password'
 check-further-callbacks = true
 run = ['layout floating']
+
+[[on-window-detected]]
+if.app-id = 'com.microsoft.rdc.macos'
+check-further-callbacks = true
+run = ['move-node-to-workspace overflow', 'layout floating']
 
 # Ghostty native macOS tabs are reported as separate windows by macOS APIs.
 # Floating prevents AeroSpace from tiling each new tab (which would resize
