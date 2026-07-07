@@ -30,7 +30,7 @@ alwaysThinkingEnabled = true
 attribution = { commit = "", pr = "" }
 autoCompactEnabled = false
 claudeInChromeDefaultEnabled = false
-cleanupPeriodDays = 60
+cleanupPeriodDays = 360
 editorMode = "vim"
 effortLevel = "xhigh"
 fastMode = false
