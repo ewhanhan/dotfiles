@@ -16,18 +16,7 @@
 import { statSync } from 'fs';
 import { dirname, basename, extname, resolve } from 'path';
 import { spawnSync } from 'child_process';
-
-// Verified against actual Claude Code hook input and SDK (PostToolUseHookInput)
-type BaseHookFields = {
-  session_id: string;
-  transcript_path: string;
-  cwd: string;
-  permission_mode?: string;
-  agent_id?: string;
-  agent_type?: string;
-  hook_event_name: 'PostToolUse';
-  tool_use_id: string;
-};
+import type { PostToolUseHookInput } from '@anthropic-ai/claude-agent-sdk';
 
 type StructuredPatch = {
   oldStart: number;
@@ -76,19 +65,19 @@ type MultiEditToolResponse = BaseToolResponse & {
   userModified: boolean;
 };
 
-type WriteHookInput = BaseHookFields & {
+type WriteHookInput = PostToolUseHookInput & {
   tool_name: 'Write';
   tool_input: WriteToolInput;
   tool_response: WriteToolResponse;
 };
 
-type EditHookInput = BaseHookFields & {
+type EditHookInput = PostToolUseHookInput & {
   tool_name: 'Edit';
   tool_input: EditToolInput;
   tool_response: EditToolResponse;
 };
 
-type MultiEditHookInput = BaseHookFields & {
+type MultiEditHookInput = PostToolUseHookInput & {
   tool_name: 'MultiEdit';
   tool_input: MultiEditToolInput;
   tool_response: MultiEditToolResponse;

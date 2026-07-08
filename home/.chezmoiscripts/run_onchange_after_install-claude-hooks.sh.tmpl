@@ -28,7 +28,7 @@ main() {
     return 1
   fi
 
-  if ! bun i --frozen-lockfile; then
+  if ! bun i --frozen-lockfile --omit=optional; then
     echo "ERROR: Failed to install dependencies" >&2
     echo "Try running 'bun i' manually in ${HOOKS_DIR}" >&2
     return 1

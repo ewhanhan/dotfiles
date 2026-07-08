@@ -57,51 +57,23 @@
  *   # Expected: permissionDecision "deny", 3 required (✗) + 1 recommended (○) + task-specific cues
  */
 
-// Types — @anthropic-ai/claude-agent-sdk
-// Source: code.claude.com/docs/en/agent-sdk/typescript
+// Hook I/O and tool-input types are imported from the Claude Agent SDK so they
+// stay aligned with upstream by construction, not by hand-mirroring. `import
+// type` is erased at runtime, so this hook still runs standalone under bun with
+// no runtime SDK dependency. To refresh after an SDK release:
+// `bun update @anthropic-ai/claude-agent-sdk` then `bun run check`
+// (bunx tsc --noEmit) — a shape change that breaks usage fails typecheck.
+import type {
+  PreToolUseHookInput,
+  SyncHookJSONOutput,
+} from '@anthropic-ai/claude-agent-sdk';
+import type { AgentInput } from '@anthropic-ai/claude-agent-sdk/sdk-tools';
 
-type BaseHookInput = {
-  session_id: string;
-  transcript_path: string;
-  cwd: string;
-  permission_mode?: string;
-  agent_id?: string;
-  agent_type?: string;
-};
-
-type PreToolUseHookInput = BaseHookInput & {
-  hook_event_name: 'PreToolUse';
-  tool_name: string;
-  tool_input: unknown;
-  tool_use_id: string;
-};
-
-type AgentToolInput = {
-  prompt: string;
-  description: string;
-  subagent_type?: string;
-  model?: string;
-};
-
+// Local narrowing: the SDK types tool_input as `unknown`; for an Agent call it
+// is an AgentInput. Intersecting narrows both tool_name and tool_input.
 type AgentHookInput = PreToolUseHookInput & {
   tool_name: 'Agent';
-  tool_input: AgentToolInput;
-};
-
-type PreToolUseHookOutput = {
-  hookEventName: 'PreToolUse';
-  permissionDecision?: 'allow' | 'deny' | 'ask' | 'defer';
-  permissionDecisionReason?: string;
-  updatedInput?: Record<string, unknown>;
-  additionalContext?: string;
-};
-
-type HookOutput = {
-  continue?: boolean;
-  stopReason?: string;
-  suppressOutput?: boolean;
-  systemMessage?: string;
-  hookSpecificOutput?: PreToolUseHookOutput;
+  tool_input: AgentInput;
 };
 
 type RuleLevel = 'required' | 'recommended';
@@ -267,7 +239,7 @@ function isAgentInput(input: PreToolUseHookInput): input is AgentHookInput {
   return input.tool_name === 'Agent';
 }
 
-function allow(additionalContext?: string): HookOutput {
+function allow(additionalContext?: string): SyncHookJSONOutput {
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
@@ -277,7 +249,7 @@ function allow(additionalContext?: string): HookOutput {
   };
 }
 
-function deny(reason: string): HookOutput {
+function deny(reason: string): SyncHookJSONOutput {
   return {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
@@ -287,7 +259,7 @@ function deny(reason: string): HookOutput {
   };
 }
 
-function respond(result: HookOutput): void {
+function respond(result: SyncHookJSONOutput): void {
   console.log(JSON.stringify(result));
 }
 
