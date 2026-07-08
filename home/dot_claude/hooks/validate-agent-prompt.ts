@@ -91,6 +91,9 @@ const LEVEL_MARKER: Record<RuleLevel, string> = {
   recommended: '○',
 };
 
+// SYNC(subagent-prompt-contract): keep RULES aligned with
+// validate-workflow-prompts.ts, whose local copy enforces the same contract
+// on dynamic-workflow agent() prompts.
 const RULES = [
   {
     tags: ['task'],

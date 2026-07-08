@@ -218,6 +218,12 @@ hooks = [
   { type = "command", command = "bun ~/.claude/hooks/validate-agent-prompt.ts" },
 ]
 
+[[hooks.PreToolUse]]
+matcher = "Workflow"
+hooks = [
+  { type = "command", command = "bun ~/.claude/hooks/validate-workflow-prompts.ts" },
+]
+
 # === STATUS LINE ===
 
 [statusLine]
