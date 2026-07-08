@@ -16,87 +16,27 @@
 import { statSync } from 'fs';
 import { dirname, basename, extname, resolve } from 'path';
 import { spawnSync } from 'child_process';
-import type { PostToolUseHookInput } from '@anthropic-ai/claude-agent-sdk';
 
-type StructuredPatch = {
-  oldStart: number;
-  oldLines: number;
-  newStart: number;
-  newLines: number;
-  lines: ReadonlyArray<string>;
-};
+type ToolName = 'Write' | 'Edit' | 'MultiEdit';
 
-type BaseToolInput = { file_path: string };
-
-type EditOperation = {
-  old_string: string;
-  new_string: string;
-  replace_all?: boolean;
-};
-
-type WriteToolInput = BaseToolInput & { content: string };
-type EditToolInput = BaseToolInput & EditOperation;
-type MultiEditToolInput = BaseToolInput & {
-  edits: ReadonlyArray<EditOperation>;
-};
-
-type BaseToolResponse = {
-  filePath: string;
-  structuredPatch: ReadonlyArray<StructuredPatch>;
-};
-
-type WriteToolResponse = BaseToolResponse & {
-  type: 'create' | 'update';
-  content: string;
-  originalFile: string | null;
-};
-
-type EditToolResponse = BaseToolResponse & {
-  oldString: string;
-  newString: string;
-  originalFile: string;
-  userModified: boolean;
-  replaceAll: boolean;
-};
-
-type MultiEditToolResponse = BaseToolResponse & {
-  originalFileContents: string;
-  edits: ReadonlyArray<Required<EditOperation>>;
-  userModified: boolean;
-};
-
-type WriteHookInput = PostToolUseHookInput & {
-  tool_name: 'Write';
-  tool_input: WriteToolInput;
-  tool_response: WriteToolResponse;
-};
-
-type EditHookInput = PostToolUseHookInput & {
-  tool_name: 'Edit';
-  tool_input: EditToolInput;
-  tool_response: EditToolResponse;
-};
-
-type MultiEditHookInput = PostToolUseHookInput & {
-  tool_name: 'MultiEdit';
-  tool_input: MultiEditToolInput;
-  tool_response: MultiEditToolResponse;
-};
-
-type HookInput = WriteHookInput | EditHookInput | MultiEditHookInput;
-
-// Narrow type for the runtime path — only claims what the guard validates
+// Only the fields the hook consumes; validated at runtime by isValidHookInput.
 type ValidatedHookInput = {
-  tool_name: HookInput['tool_name'];
-  tool_input: BaseToolInput;
+  readonly tool_name: ToolName;
+  readonly tool_input: {
+    readonly file_path: string;
+  };
 };
+
+type SkipReason =
+  'unknown-ext' | 'too-large' | 'stat-failed' | 'binary' | 'ignore-pragma';
 
 type FormatResult =
-  | { status: 'skipped' }
-  | { status: 'formatted' }
-  | { status: 'unchanged' }
-  | { status: 'error'; message: string };
+  | { readonly status: 'skipped'; readonly reason: SkipReason }
+  | { readonly status: 'formatted' }
+  | { readonly status: 'unchanged' }
+  | { readonly status: 'error'; readonly message: string };
 
+const LOG_PREFIX = '[auto-format]';
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const PRETTIER_TIMEOUT_MS = 30_000;
 const PRAGMA_CHECK_BYTES = 1024;
@@ -155,41 +95,47 @@ function isValidHookInput(data: unknown): data is ValidatedHookInput {
   if (typeof data !== 'object' || data === null) {
     return false;
   }
-  const obj = data as Record<string, unknown>;
-
-  const name = obj.tool_name;
-  if (name !== 'Write' && name !== 'Edit' && name !== 'MultiEdit') {
+  if (!('tool_name' in data) || !('tool_input' in data)) {
     return false;
   }
 
-  if (typeof obj.tool_input !== 'object' || obj.tool_input === null) {
+  const { tool_name, tool_input } = data;
+  if (
+    tool_name !== 'Write' &&
+    tool_name !== 'Edit' &&
+    tool_name !== 'MultiEdit'
+  ) {
     return false;
   }
-  return (
-    typeof (obj.tool_input as Record<string, unknown>).file_path === 'string'
-  );
+  if (typeof tool_input !== 'object' || tool_input === null) {
+    return false;
+  }
+  return 'file_path' in tool_input && typeof tool_input.file_path === 'string';
 }
 
 async function formatFile(absPath: string): Promise<FormatResult> {
   const ext = extname(absPath).toLowerCase();
   if (!PRETTIER_EXTENSIONS.has(ext)) {
-    return { status: 'skipped' };
+    return { status: 'skipped', reason: 'unknown-ext' };
   }
 
   try {
     if (statSync(absPath).size > MAX_FILE_SIZE_BYTES) {
-      return { status: 'skipped' };
+      return { status: 'skipped', reason: 'too-large' };
     }
   } catch {
-    return { status: 'skipped' };
+    return { status: 'skipped', reason: 'stat-failed' };
   }
 
   const [isBinary, hasPragma] = await Promise.all([
     isBinaryFile(absPath),
     hasFormatIgnorePragma(absPath),
   ]);
-  if (isBinary || hasPragma) {
-    return { status: 'skipped' };
+  if (isBinary) {
+    return { status: 'skipped', reason: 'binary' };
+  }
+  if (hasPragma) {
+    return { status: 'skipped', reason: 'ignore-pragma' };
   }
 
   // cwd is the file's directory so prettier walks up from there for config resolution
@@ -227,9 +173,11 @@ async function formatFile(absPath: string): Promise<FormatResult> {
     };
   }
 
-  // prettier --write prints "<path> <time>ms (unchanged)" when no changes
-  const isFormatted = !result.stdout?.includes('(unchanged)');
-  return { status: isFormatted ? 'formatted' : 'unchanged' };
+  // prettier --write prints "<path> <time>ms (unchanged)" when nothing changed,
+  // and empty stdout when it skips the file (e.g. matched by .prettierignore).
+  const summary = result.stdout?.trim() ?? '';
+  const isUnchanged = summary === '' || summary.endsWith('(unchanged)');
+  return { status: isUnchanged ? 'unchanged' : 'formatted' };
 }
 
 async function runHook(): Promise<void> {
@@ -242,25 +190,36 @@ async function runHook(): Promise<void> {
     }
     input = parsed;
   } catch (err) {
-    console.error(`[auto-format] ${err instanceof Error ? err.message : err}`);
+    console.error(`${LOG_PREFIX} ${err instanceof Error ? err.message : err}`);
     return;
   }
 
-  const result = await formatFile(resolve(input.tool_input.file_path));
+  const absPath = resolve(input.tool_input.file_path);
+  const result = await formatFile(absPath);
 
   switch (result.status) {
     case 'formatted':
-      console.log('\u2728 Formatted with prettier');
+      console.log(
+        `${LOG_PREFIX} ✨ Formatted ${basename(absPath)} with prettier`,
+      );
       break;
     case 'error':
-      console.error(`[auto-format] ${result.message}`);
+      console.error(`${LOG_PREFIX} ${result.message}`);
       break;
     case 'skipped':
+      if (process.env.AUTO_FORMAT_DEBUG) {
+        console.error(
+          `${LOG_PREFIX} skipped ${basename(absPath)} (${result.reason})`,
+        );
+      }
+      break;
     case 'unchanged':
       break;
     default: {
       const _exhaustive: never = result;
-      return _exhaustive;
+      throw new Error(
+        `unreachable FormatResult: ${JSON.stringify(_exhaustive)}`,
+      );
     }
   }
 }
@@ -268,7 +227,7 @@ async function runHook(): Promise<void> {
 try {
   await runHook();
 } catch (err) {
-  console.error(`[auto-format] ${err instanceof Error ? err.message : err}`);
+  console.error(`${LOG_PREFIX} ${err instanceof Error ? err.message : err}`);
 } finally {
   process.exit(0);
 }
