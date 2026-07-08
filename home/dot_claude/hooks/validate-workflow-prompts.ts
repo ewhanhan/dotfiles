@@ -123,15 +123,23 @@ const OUTPUT_CONTRACT_TAG = 'output_contract';
 const CALL_INDENT = '    ';
 const PREVIEW_LEN = 60;
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function hasAnyTagWithContent(
   prompt: string,
   tags: ReadonlyArray<string>,
 ): boolean {
-  return tags.some(tag =>
-    new RegExp(
-      `<${tag}(?:\\s[^>]*)?>[\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${tag}>`,
-    ).test(prompt),
-  );
+  return tags.some(tag => {
+    // Escape the tag so a future metacharacter tag can't corrupt the pattern;
+    // the lookahead requires at least one non-whitespace char so a padded or
+    // whitespace-only block does not satisfy the length gate.
+    const esc = escapeRegExp(tag);
+    return new RegExp(
+      `<${esc}(?:\\s[^>]*)?>(?=[\\s\\S]*?\\S[\\s\\S]*?<\\/${esc}>)[\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${esc}>`,
+    ).test(prompt);
+  });
 }
 
 function formatRule(rule: ValidationRule, indent: string): string {

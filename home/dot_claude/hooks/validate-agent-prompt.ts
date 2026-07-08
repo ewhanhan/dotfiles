@@ -5,8 +5,9 @@
  * and can fix its prompt. When only recommended blocks are missing,
  * returns "allow" with additionalContext so Claude gets soft feedback
  * without prompting the user. This fires on every Agent dispatch.
- * The only skip condition is a missing/empty prompt (safety guard
- * for malformed input).
+ * Malformed input — a non-Agent call, unparseable JSON, or a tool_input
+ * without a string prompt — is allowed through (fail-open). A genuinely
+ * empty prompt string is denied with the full rule list.
  *
  * Rules: ~/.claude/CLAUDE.md <subagent_prompting> section —
  * <default_prompt_structure> blocks are enforced,
@@ -215,15 +216,23 @@ Rules:
 Required (${LEVEL_MARKER.required}) and recommended (${LEVEL_MARKER.recommended}) blocks missing from your Agent prompt:`;
 const INDENT = '  ';
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function hasAnyTagWithContent(
   prompt: string,
   tags: ReadonlyArray<string>,
 ): boolean {
-  return tags.some(tag =>
-    new RegExp(
-      `<${tag}(?:\\s[^>]*)?>[\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${tag}>`,
-    ).test(prompt),
-  );
+  return tags.some(tag => {
+    // Escape the tag so a future metacharacter tag can't corrupt the pattern;
+    // the lookahead requires at least one non-whitespace char so a padded or
+    // whitespace-only block does not satisfy the length gate.
+    const esc = escapeRegExp(tag);
+    return new RegExp(
+      `<${esc}(?:\\s[^>]*)?>(?=[\\s\\S]*?\\S[\\s\\S]*?<\\/${esc}>)[\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${esc}>`,
+    ).test(prompt);
+  });
 }
 
 function formatTags(rule: ValidationRule): string {
@@ -238,8 +247,20 @@ function formatDenyReason(rules: ReadonlyArray<ValidationRule>): string {
   return [DENY_HEADER, ...rules.map(formatRule), TASK_SPECIFIC_CUE].join('\n');
 }
 
-function isAgentInput(input: PreToolUseHookInput): input is AgentHookInput {
-  return input.tool_name === 'Agent';
+// Narrows on tool_name and validates the one field the hook reads — a string
+// prompt — so a shape-drifted payload fails the guard and fails open instead
+// of being trusted. Other AgentInput fields are never read, so left unchecked.
+function isAgentHookInput(input: PreToolUseHookInput): input is AgentHookInput {
+  if (input.tool_name !== 'Agent') {
+    return false;
+  }
+  const toolInput = input.tool_input;
+  return (
+    typeof toolInput === 'object' &&
+    toolInput !== null &&
+    'prompt' in toolInput &&
+    typeof toolInput.prompt === 'string'
+  );
 }
 
 function allow(additionalContext?: string): SyncHookJSONOutput {
@@ -270,7 +291,7 @@ async function main(): Promise<void> {
   try {
     const input: PreToolUseHookInput = JSON.parse(await Bun.stdin.text());
 
-    if (!isAgentInput(input)) {
+    if (!isAgentHookInput(input)) {
       respond(allow());
       return;
     }
