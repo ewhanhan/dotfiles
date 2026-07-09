@@ -16,9 +16,13 @@
 #
 # `zsh -lc` (login, not interactive) over `zsh -ic t`: this wrapper only needs to
 # reach tmux, so skip the full interactive init (Zim, p10k) and just source
-# .zprofile for PATH; exec leaves nothing lingering. The pane's real interactive
-# shell starts inside tmux. Session hardcoded to "home" — no per-dir naming here.
-command = zsh -lc 'exec tmux new-session -A -s home'
+# .zprofile for PATH. The pane's real interactive shell starts inside tmux.
+# Session hardcoded to "home" — no per-dir naming here.
+#
+# Run tmux as a child, not `exec` — if it's missing or the attach fails (e.g.
+# version mismatch after `brew upgrade tmux`), the nonzero exit falls through to
+# a login shell instead of killing the surface. Clean detach exits 0 → closes.
+command = zsh -lc 'command -v tmux >/dev/null 2>&1 && tmux new-session -A -s home || exec zsh -il'
 
 # Override ./config's confirm-close-surface = true: under tmux, closing a surface
 # just detaches — the session and its running jobs survive on the server.
