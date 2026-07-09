@@ -56,3 +56,4 @@ command-palette-entry = title:Presentation: Reset Font,description:Reset font si
 # === PLATFORM SPECIFIC ===
 
 config-file = ?config-macos
+config-file = ?config-macos-tmux
