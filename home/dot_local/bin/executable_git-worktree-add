@@ -163,6 +163,9 @@ Options:
   -h --help      Display this help information
   -v --verbose   Enable verbose output
   --debug        Enable debug mode
+  --start-point <ref>
+                 Base a NEW branch at <ref> (commit, tag, or ref).
+                 Errors if the branch already exists.
 
 Behavior:
   Creates the worktree, copies small config files synchronously so direnv
@@ -192,10 +195,12 @@ Behavior:
 Branch handling:
   - If branch exists locally or remotely: checks it out
   - If branch doesn't exist: creates new branch
+  - --start-point <ref> bases a new branch at <ref> (new branches only)
 
 Examples:
   ${_ME} feature/login                    # Creates ../feature_login
   ${_ME} feature/login review/login       # Creates ../review_login
+  ${_ME} --start-point origin/main hotfix # New branch based on origin/main
 HEREDOC
 }
 
@@ -205,6 +210,7 @@ HEREDOC
 
 _PRINT_HELP=0
 _USE_DEBUG=0
+_START_POINT=""
 
 # Positional arguments
 _POSITIONAL_ARGS=()
@@ -221,6 +227,20 @@ while ((${#})); do
       ;;
     -v | --verbose)
       _USE_DEBUG=1
+      ;;
+    --start-point)
+      shift
+      _START_POINT="${1:-}"
+      [[ -n "${_START_POINT}" ]] \
+        || _exit_1 printf "%s requires a value\\n" "${__arg}"
+      [[ "${_START_POINT}" != -* ]] \
+        || _exit_1 printf "%s value cannot start with '-' (got %s)\\n" \
+          "${__arg}" "${_START_POINT}"
+      ;;
+    --start-point=*)
+      _START_POINT="${__arg#*=}"
+      [[ -n "${_START_POINT}" ]] \
+        || _exit_1 printf "Option --start-point requires a value\\n"
       ;;
     --endopts)
       shift
@@ -302,19 +322,28 @@ _cp_cow() {
 _create_worktree() {
   local __branch="${1:-}"
   local __target="${2:-}"
+  local __start_point="${3:-}"
 
-  _debug printf "Creating worktree: branch=%s target=%s\\n" "${__branch}" "${__target}"
+  _debug printf "Creating worktree: branch=%s target=%s start_point=%s\\n" \
+    "${__branch}" "${__target}" "${__start_point}"
 
   # Check if branch exists locally or on remote (exact match, no regex)
   if git show-ref --verify --quiet "refs/heads/${__branch}" 2>/dev/null \
     || git show-ref --verify --quiet "refs/remotes/origin/${__branch}" 2>/dev/null; then
+    # git rejects a start-point when checking out an existing branch, and
+    # silently honoring the branch's current tip would place the worktree at
+    # a different commit than requested. Fail loudly instead.
+    [[ -z "${__start_point}" ]] \
+      || _exit_1 printf "Cannot use --start-point with existing branch '%s' (start-point applies to new branches only)\\n" "${__branch}"
     _debug printf "Branch exists, checking out\\n"
     if ! git worktree add "${__target}" "${__branch}"; then
       _exit_1 printf "Failed to create git worktree for branch: %s\\n" "${__branch}"
     fi
   else
     _debug printf "Creating new branch\\n"
-    if ! git worktree add -b "${__branch}" "${__target}"; then
+    # ${__start_point:+...} appends the start-point only when set (quoted;
+    # the script's IFS already prevents word-splitting on spaces).
+    if ! git worktree add -b "${__branch}" "${__target}" ${__start_point:+"${__start_point}"}; then
       _exit_1 printf "Failed to create git worktree with new branch: %s\\n" "${__branch}"
     fi
   fi
@@ -715,6 +744,7 @@ _validate_path_component() {
 _worktree_add() {
   local __branch_name="${1:-}"
   local __custom_dirname="${2:-}"
+  local __start_point="${3:-}"
 
   _debug printf ">> _worktree_add started\\n"
   _debug printf "branch_name: %s\\n" "${__branch_name}"
@@ -776,7 +806,7 @@ _worktree_add() {
   # shellcheck disable=SC2064  # bake __status_file at install time
   trap "_fg_crash_finalize \"${__status_file}\" \"\$?\"" EXIT
 
-  _create_worktree "${__branch_name}" "${__target_path}"
+  _create_worktree "${__branch_name}" "${__target_path}" "${__start_point}"
 
   # Determine copy source for untracked files
   local __copy_source=""
@@ -839,7 +869,7 @@ _main() {
     printf "\\n"
     _exit_1 printf "Error: branch-name is required.\\n"
   else
-    _worktree_add "${_BRANCH_NAME}" "${_DIRNAME}"
+    _worktree_add "${_BRANCH_NAME}" "${_DIRNAME}" "${_START_POINT}"
   fi
 }
 
