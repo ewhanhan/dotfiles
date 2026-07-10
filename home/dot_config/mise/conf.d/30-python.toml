@@ -7,7 +7,6 @@ uv = [{ version = "latest" }]
 
 "pipx:markitdown" = [{ version = "latest" }]
 "pipx:pyright" = [{ version = "latest" }]
-"pipx:yamllint" = [{ version = "latest" }]
 
 [settings]
 # https://mise.jdx.dev/configuration/settings.html#python.uv_venv_auto

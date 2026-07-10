@@ -69,6 +69,9 @@ formulae = ["actionlint"]
 [devtools.lua]
 formulae = ["lua", "lua-language-server", "selene", "stylua"]
 
+[devtools.markdown]
+formulae = ["markdownlint-cli2"]
+
 [devtools.shell]
 formulae = [
   "bats-core",
@@ -83,7 +86,7 @@ formulae = [
 formulae = ["tombi"]
 
 [devtools.yaml]
-formulae = ["yamlfmt"]
+formulae = ["yamlfmt", "yamllint"]
 
 # === DARWIN ===
 

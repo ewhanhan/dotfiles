@@ -6,7 +6,6 @@ pnpm = [{ version = "latest" }]
 bun = [{ version = "latest" }]
 
 "npm:eslint" = [{ version = "latest" }]
-"npm:markdownlint-cli2" = [{ version = "latest" }]
 "npm:prettier" = [{ version = "latest" }]
 "npm:typescript" = [{ version = "latest" }]
 "npm:typescript-language-server" = [{ version = "latest" }]
