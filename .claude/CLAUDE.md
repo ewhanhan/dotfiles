@@ -166,28 +166,6 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 - `bat/config`
 - `git/config.tmpl` (delta `syntax-theme`)
 
-**Partial Staging:** No `git add -p`. Use `git partstage` (`hunk` or `blob`). Both recipes use `mktemp` (avoid clobbering between concurrent agents), leave the working tree untouched, and verify with `git diff --cached -- <file>`.
-
-**Hunk-picking** — pick which existing hunks to stage:
-
-```bash
-p=$(mktemp); git diff -- <file> > "$p"
-# edit "$p" to remove unwanted hunks (whole @@ block + lines)
-git partstage hunk <file> "$p"
-rm "$p"
-```
-
-**Blob** — easier when you can construct the desired staged file directly:
-
-```bash
-s=$(mktemp); git show HEAD:<file> > "$s"   # for a new file: : > "$s"
-# edit "$s" to be exactly what should be staged
-git partstage blob <file> "$s"
-rm "$s"
-```
-
-`git partstage` preserves the existing index mode (executables stay executable), uses `--recount` to tolerate hand-edited hunk headers (with `--check` as a dry-run first), and uses `hash-object --path` so `.gitattributes` filters match what `git add` would produce. Run `git partstage --help` for the underlying mechanics.
-
 **Commit Messages:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`)
 
 ## References
