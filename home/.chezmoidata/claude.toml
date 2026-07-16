@@ -171,7 +171,6 @@ allow = [
   # === FILE OPERATIONS ===
   "Edit(//tmp/**)",
   "Read(//tmp/**)",
-  "Write(//tmp/**)",
   "Read(~/.claude/**)",
   "Read(~/.config/**)",
   "Read(~/.dotfiles/**)",
