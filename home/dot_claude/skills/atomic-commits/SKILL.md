@@ -145,6 +145,8 @@ Wait for user approval before proceeding. If the user requests changes, revise a
 
 After the user approves the plan, execute all commits sequentially without pausing between them.
 
+For large splits where the approved plan already fixes every commit message and file slice, `slice-path.py plan <split.json>` can stage and commit the whole sequence from one JSON file (`--dry-run` to preview; each entry is all-or-nothing -- a failure rolls back the index and stops, keeping already-landed commits). Write the messages first (Step B) so the JSON carries final text. Otherwise follow the per-commit loop below.
+
 ### Sequencing
 
 Order commits so earlier ones do not depend on later ones:
@@ -177,28 +179,28 @@ git add file1.py file2.py        # Stage what belongs in this commit
 
 **Intra-file partial staging** (when a file must be split across commits):
 
-Do not use `git add -p`. Use the patch workflow:
+Do not use `git add -p` and do not hand-write selective patches. Use `slice-path.py stage` (`~/.local/bin`, on PATH) in accumulate mode, run from inside the repo:
 
 ```bash
-# 1. Export the full diff for the file
-git diff <file> > /tmp/p.patch
+# 1. Preview what would be staged, touching nothing
+slice-path.py stage <file> --dry-run -s '^\+def helper' 50
 
-# 2. Write a selective patch containing ONLY the desired hunks
-#    Copy the patch header (diff --git, index, ---, +++ lines)
-#    Copy only the @@ hunk(s) that belong in this commit
-#    Save as /tmp/selective.patch
+# 2. Stage the slice (no -m -- the commit happens in Step C)
+slice-path.py stage <file> -s '^\+def helper' 50
 
-# 3. Apply the selective patch to the staging area only
-git apply --cached /tmp/selective.patch
-
-# 4. Verify exactly the right changes are staged
+# 3. Verify exactly the right changes are staged
 git diff --cached <file>
-
-# 5. Clean up temp files
-rm /tmp/p.patch /tmp/selective.patch
 ```
 
-The working tree stays untouched -- only the index changes. After staging, verify with `git diff --cached` that the staged content matches the plan.
+Each `-s <regex> <follow>` selects the matching diff lines plus up to `<follow>` same-sign lines after each match; repeat `-s` to take several slices in one call. Selector crib:
+
+- The `+`/`-` sign is part of the matched text: `-s '^\+' 0` is every added line; `-s '^-old_call' 0` is only the deletion of `old_call` (pair it with a `'^\+new_call'` selector for a rename rather than a removal)
+- `<follow>` is capped by the run of same-sign lines, so overshoot freely: `-s '^\+def parse' 100` grabs exactly the added function
+- "kept 0 of N hunks" almost always means the pattern forgot to account for the `+`/`-` prefix
+
+The tool diffs the file's unstaged changes, validates the slice against the index, and stages it -- the working tree stays untouched, so later commits just rerun `stage` to peel off the next piece. After staging, verify with `git diff --cached` that the staged content matches the plan.
+
+If `slice-path.py` is unavailable, fall back to hand-slicing: export `git diff <file>` to a temp patch, keep only the header and the desired `@@` hunks, apply with `git apply --cached`, and delete the temp files.
 
 #### Step B: Write Commit Message
 
@@ -244,4 +246,3 @@ Then show `git status` for any remaining untracked or modified files that were i
 - **No force-push**: This skill creates local commits only.
 - **Preserve user intent**: If the user has already staged specific changes, respect that grouping unless it clearly mixes concerns -- in which case, propose restaging rather than silently changing it.
 - **Valid state per commit**: Each commit should leave the codebase in a consistent state. If splitting would create a commit where staged code references something not yet committed (e.g., a function call without the function definition), merge those changes into a single commit.
-- **Clean up**: Remove `/tmp/p.patch` and `/tmp/selective.patch` after each partial staging operation.
