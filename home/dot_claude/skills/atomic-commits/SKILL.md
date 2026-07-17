@@ -145,7 +145,7 @@ Wait for user approval before proceeding. If the user requests changes, revise a
 
 After the user approves the plan, execute all commits sequentially without pausing between them.
 
-For large splits where the approved plan already fixes every commit message and file slice, `slice-path.py plan <split.json>` can stage and commit the whole sequence from one JSON file (`--dry-run` to preview; each entry is all-or-nothing -- a failure rolls back the index and stops, keeping already-landed commits). Write the messages first (Step B) so the JSON carries final text. Otherwise follow the per-commit loop below.
+For large splits where the approved plan already fixes every commit message and file slice, `python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py plan <split.json>` can stage and commit the whole sequence from one JSON file (`--dry-run` to preview; each entry is all-or-nothing -- a failure rolls back the index and stops, keeping already-landed commits). Write the messages first (Step B) so the JSON carries final text. Otherwise follow the per-commit loop below.
 
 ### Sequencing
 
@@ -179,14 +179,14 @@ git add file1.py file2.py        # Stage what belongs in this commit
 
 **Intra-file partial staging** (when a file must be split across commits):
 
-Do not use `git add -p` and do not hand-write selective patches. Use `slice-path.py stage` (`~/.local/bin`, on PATH) in accumulate mode, run from inside the repo:
+Do not use `git add -p` and do not hand-write selective patches. Use the `stage` subcommand of `scripts/slice-path.py` (bundled with this skill) in accumulate mode, run from inside the repo:
 
 ```bash
 # 1. Preview what would be staged, touching nothing
-slice-path.py stage <file> --dry-run -s '^\+def helper' 50
+python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py stage <file> --dry-run -s '^\+def helper' 50
 
 # 2. Stage the slice (no -m -- the commit happens in Step C)
-slice-path.py stage <file> -s '^\+def helper' 50
+python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py stage <file> -s '^\+def helper' 50
 
 # 3. Verify exactly the right changes are staged
 git diff --cached <file>
@@ -200,7 +200,7 @@ Each `-s <regex> <follow>` selects the matching diff lines plus up to `<follow>`
 
 The tool diffs the file's unstaged changes, validates the slice against the index, and stages it -- the working tree stays untouched, so later commits just rerun `stage` to peel off the next piece. After staging, verify with `git diff --cached` that the staged content matches the plan.
 
-If `slice-path.py` is unavailable, fall back to hand-slicing: export `git diff <file>` to a temp patch, keep only the header and the desired `@@` hunks, apply with `git apply --cached`, and delete the temp files.
+If the bundled script is missing or broken, fall back to hand-slicing: export `git diff <file>` to a temp patch, keep only the header and the desired `@@` hunks, apply with `git apply --cached`, and delete the temp files.
 
 #### Step B: Write Commit Message
 
