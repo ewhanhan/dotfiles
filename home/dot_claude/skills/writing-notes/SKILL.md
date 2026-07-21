@@ -89,6 +89,18 @@ Copying source sentences produces a document that feels complete and teaches lit
 - **Give a concrete example for anything abstract**: take it from the source where possible, otherwise mark it as your own.
 - **Strip padding, then supply what is missing**: cut verbatim bloat and repetition, but treat the pass as additive rather than a compression. More text is not better, and missing connective tissue is the usual problem, so add the relationships and do not mistake brevity for quality.
 
+Hold the text to these prose rules, shared with the writing-guidelines skill and adapted where the note’s retrieval design requires:
+
+- **Second-read test**: read each sentence once at speech pace; if you re-read to parse it, name the subject, the action, and the consequence (kill metaphor verbs and pronouns reaching back several sentences)
+- **Spec-sheet voice**: rewrite sentences that read like a system reading a datasheet (`provides`, `is configurable`, `is explicitly labeled`)
+- **Stop-start sentences**: don't split one dependent idea into choppy fragments (`Previously this was manual. Now it's automatic. This saves time.` → one sentence); short sentences for emphasis are fine
+- **Filler/metaphor verbs**: name the action instead of reaching for cadence (`moves through`, `lands`, `carries`, `hits` → the literal step)
+- **Acronyms spelled out on first use**: "Content Security Policy (CSP) blocks inline scripts". The audience is the re-reader months from now, who has forgotten the expansion
+- **Weasel words**: replace vague qualifiers (`significantly`, `many`, `often`, `typically`, `generally`) with a specific number or claim, taken from the source and cited. Where the source offers only the qualifier, keep it and log it under “Gaps and things to check” rather than inventing a figure
+- **Sentences under 20 words target; paragraphs 2 to 4 sentences**: split anything longer or covering two ideas. Short units fit the repeated short passes the review schedule depends on
+- **Bold means critical fact, never emphasis-for-emphasis-sake**: reaching for bold for tone means the sentence is weak, so rewrite it. A note dense with bold is highlighting by another name, and highlighting is the weakest-rated common technique
+- **Headings descriptive, never the conclusion**: the reader should be able to guess a section’s content from the heading alone, but a heading that states an answer defuses the retrieval prompt beneath it
+
 ### 5. Build in retrieval
 
 This step separates a note that works from a pretty summary. Design the note so that opening it means recalling rather than reading.
