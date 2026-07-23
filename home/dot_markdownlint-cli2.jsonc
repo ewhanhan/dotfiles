@@ -15,22 +15,9 @@
     "MD059": false, // Allow non-descriptive link text ("here"/"read more")
 
     // === DOCUMENTATION-FRIENDLY ===
-    "MD033": {
-      // Allow common HTML in docs (details/summary, keyboard shortcuts, etc.)
-      "allowed_elements": [
-        "pre",
-        "br",
-        "details",
-        "summary",
-        "kbd",
-        "sub",
-        "sup",
-        "img",
-        "Option"
-      ]
-    },
+    "MD033": false, // Allow any inline HTML in docs (details/summary, kbd, img, etc.)
     "MD041": false, // First line doesn't need to be H1 (frontmatter, etc.)
-    "MD024": false, // Allow repeated headings (API docs: "Parameters", "Returns")
+    "MD024": { "siblings_only": true }, // Allow repeated headings under different parents only
 
     // === STRUCTURAL FLEXIBILITY ===
     "MD012": false, // Allow multiple blank lines (visual grouping)
@@ -44,6 +31,7 @@
 
     // === GOOGLE STYLE GUIDE ===
     "MD003": { "style": "atx" }, // ATX headings only (# not underlines)
+    "MD007": { "indent": 2 }, // Unordered list indentation of 2 spaces
     "MD009": { "br_spaces": 0, "strict": true }, // No trailing whitespace
     "MD022": true, // Blank lines around headings
     "MD025": true, // Single H1 per document
@@ -59,6 +47,7 @@
 
     // === STYLE CONSISTENCY ===
     "MD031": true, // Blank lines around fenced code blocks
+    "MD049": { "style": "asterisk" }, // Use *italic* not _italic_
     "MD050": { "style": "asterisk" } // Use **bold** not __bold__
   }
 }
