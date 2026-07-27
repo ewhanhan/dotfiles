@@ -24,6 +24,9 @@ brew {{ . | quote }}
 brew {{ . | quote }}
 {{ end -}}
 {{ end }}
+{{ range .darwin.cli.casks -}}
+cask {{ . | quote }}
+{{ end -}}
 {{ range .darwin.editor.casks -}}
 cask {{ . | quote }}
 {{ end -}}

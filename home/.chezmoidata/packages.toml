@@ -55,7 +55,6 @@ formulae = [
   "watchexec",
   "yazi",
 ]
-casks = ["1password-cli", "claude-code@latest", "devtunnel"]
 
 [devtools.cpp]
 formulae = ["cmake"]
@@ -89,6 +88,11 @@ formulae = ["tombi"]
 formulae = ["yamlfmt", "yamllint"]
 
 # === DARWIN ===
+
+# CLI tools that ship as casks — no Linux equivalent, so they cannot live
+# under [devtools.*] per the contract above.
+[darwin.cli]
+casks = ["1password-cli", "claude-code@latest", "devtunnel"]
 
 [darwin.editor]
 casks = ["visual-studio-code"]
