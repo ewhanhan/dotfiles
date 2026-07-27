@@ -96,7 +96,7 @@ formulae = ["yamlfmt", "yamllint"]
 # CLI tools that ship as casks — no Linux equivalent, so they cannot live
 # under [devtools.*] per the contract above.
 [darwin.cli]
-casks = ["1password-cli", "claude-code@latest", "devtunnel"]
+casks = ["1password-cli", "devtunnel"]
 
 [darwin.editor]
 casks = ["visual-studio-code"]
