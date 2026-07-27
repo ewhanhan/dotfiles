@@ -1,12 +1,10 @@
 # Python ecosystem — toggled via `langs.python` in chezmoi.toml.
-# Bundles uv since uv installs/manages Python.
+# uv lives in 10-tools.toml so it stays available regardless of langs selection.
 
 [tools]
 python = [{ version = "latest" }]
-uv = [{ version = "latest" }]
 ruff = [{ version = "latest" }]
 
-"pipx:markitdown" = [{ version = "latest" }]
 "pipx:pyright" = [{ version = "latest" }]
 
 [settings]

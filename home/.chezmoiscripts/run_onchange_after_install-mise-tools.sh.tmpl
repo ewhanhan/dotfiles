@@ -2,6 +2,8 @@
 #!/bin/bash
 # Install mise tools when config or langs selection changes.
 # config: {{ include "dot_config/mise/config.toml" | sha256sum }}
+{{- /* Ungated fragments are not in .mise.langs, so hash them explicitly. */}}
+# 10-tools.toml: {{ include "dot_config/mise/conf.d/10-tools.toml" | sha256sum }}
 {{- range $name, $file := .mise.langs }}
 # {{ $file }}: {{ include (printf "dot_config/mise/conf.d/%s" $file) | sha256sum }}
 {{- end }}
