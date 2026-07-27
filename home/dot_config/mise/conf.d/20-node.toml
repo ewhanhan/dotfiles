@@ -3,7 +3,6 @@
 [tools]
 node = [{ version = "lts" }]
 pnpm = [{ version = "latest" }]
-bun = [{ version = "latest" }]
 
 "npm:eslint" = [{ version = "latest" }]
 "npm:prettier" = [{ version = "latest" }]
@@ -12,4 +11,5 @@ bun = [{ version = "latest" }]
 
 [settings]
 # https://mise.jdx.dev/configuration/settings.html#npm.package_manager
+# bun is declared in 10-tools.toml.
 npm.package_manager = "bun"

@@ -1,10 +1,13 @@
-# Cross-cutting tools — always applied, never gated on `langs`.
-# Language-agnostic in purpose; only the packaging backend is Python.
+# Always applied, never gated on `langs`: universal tools Homebrew has no
+# formula for, plus runtimes the dotfiles themselves depend on.
 # Deliberately absent from .chezmoidata/mise.toml: that file lists language
 # ecosystems, and staying out of it is what keeps this fragment ungated.
 
 [tools]
-# Required by the pipx backend below; also bootstraps its own Python.
+# Installs markitdown; bootstraps its own Python.
 uv = [{ version = "latest" }]
 
 "pipx:markitdown" = [{ version = "latest" }]
+
+# Interpreter for ~/.claude/hooks/*.ts, deployed regardless of langs.
+bun = [{ version = "latest" }]
