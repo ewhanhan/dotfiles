@@ -4,6 +4,7 @@
 [tools]
 python = [{ version = "latest" }]
 uv = [{ version = "latest" }]
+ruff = [{ version = "latest" }]
 
 "pipx:markitdown" = [{ version = "latest" }]
 "pipx:pyright" = [{ version = "latest" }]
