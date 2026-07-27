@@ -1,11 +1,27 @@
+{{ if or (eq .chezmoi.os "darwin") (eq .chezmoi.os "linux") -}}
 #!/bin/bash
 set -euo pipefail
 
 main() {
   if ! command -v brew &>/dev/null; then
+{{- if eq .chezmoi.os "linux" }}
+    # Homebrew on Linux requires a working system C compiler and the standard
+    # development tools; without them install.sh fails midway through the pipe.
+    if ! command -v gcc &>/dev/null; then
+      echo "ERROR: Homebrew on Linux needs a C compiler and development tools." >&2
+      echo "  Debian/Ubuntu: sudo apt-get install build-essential procps curl file git" >&2
+      echo "  Fedora/RHEL:   sudo dnf group install development-tools" >&2
+      echo "  Arch:          sudo pacman -S base-devel procps-ng curl file git" >&2
+      return 1
+    fi
+{{- end }}
     echo "Installing Homebrew..."
     /bin/bash -c "$(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+{{- if eq .chezmoi.os "darwin" }}
     eval "$(/opt/homebrew/bin/brew shellenv)"
+{{- else }}
+    eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+{{- end }}
   fi
 
 {{- if not .core.formulae }}
@@ -16,14 +32,15 @@ main() {
 {{ range .core.formulae -}}
 brew {{ . | quote }}
 {{ end -}}
-{{ range .darwin.desktop.formulae -}}
-brew {{ . | quote }}
-{{ end -}}
 {{ range $lang, $config := .devtools -}}
 {{ range (index $config "formulae" | default list) -}}
 brew {{ . | quote }}
 {{ end -}}
 {{ end }}
+{{- if eq .chezmoi.os "darwin" }}
+{{ range .darwin.desktop.formulae -}}
+brew {{ . | quote }}
+{{ end -}}
 {{ range .darwin.cli.casks -}}
 cask {{ . | quote }}
 {{ end -}}
@@ -33,11 +50,6 @@ cask {{ . | quote }}
 {{ range .darwin.desktop.casks -}}
 cask {{ . | quote }}
 {{ end -}}
-{{ range $lang, $config := .devtools -}}
-{{ range (index $config "casks" | default list) -}}
-cask {{ . | quote }}
-{{ end -}}
-{{ end }}
 {{ range .darwin.desktop.mas -}}
 mas {{ .name | quote }}, id: {{ .id }}
 {{ end }}
@@ -56,9 +68,11 @@ mas {{ .name | quote }}, id: {{ .id }}
 cask {{ . | quote }}
 {{ end }}
 {{- end }}
+{{- end }}
 EOF
 
   echo "Package installation complete. Run 'brew bundle check' to verify."
 }
 
 main "$@"
+{{ end -}}
