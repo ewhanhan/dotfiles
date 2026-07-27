@@ -5,7 +5,6 @@ node = [{ version = "lts" }]
 pnpm = [{ version = "latest" }]
 
 "npm:eslint" = [{ version = "latest" }]
-"npm:prettier" = [{ version = "latest" }]
 "npm:typescript" = [{ version = "latest" }]
 "npm:typescript-language-server" = [{ version = "latest" }]
 

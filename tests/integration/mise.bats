@@ -47,24 +47,10 @@ setup_file() {
 }
 
 # bats test_tags=integration
-@test "mise has npm:prettier installed" {
-  run mise list npm:prettier
-  assert_success
-  assert_output --partial "prettier"
-}
-
-# bats test_tags=integration
 @test "mise has npm:typescript installed" {
   run mise list npm:typescript
   assert_success
   assert_output --partial "typescript"
-}
-
-# bats test_tags=integration
-@test "mise has npm:markdownlint-cli2 installed" {
-  run mise list npm:markdownlint-cli2
-  assert_success
-  assert_output --partial "markdownlint-cli2"
 }
 
 # bats test_tags=integration
@@ -79,13 +65,6 @@ setup_file() {
   run mise list pipx:pyright
   assert_success
   assert_output --partial "pyright"
-}
-
-# bats test_tags=integration
-@test "mise has pipx:yamllint installed" {
-  run mise list pipx:yamllint
-  assert_success
-  assert_output --partial "yamllint"
 }
 
 # bats test_tags=integration

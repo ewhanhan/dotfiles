@@ -62,6 +62,10 @@ formulae = ["cmake"]
 [devtools.docker]
 formulae = ["hadolint"]
 
+# Multi-format: markdown, yaml, json, css, html, js/ts.
+[devtools.format]
+formulae = ["prettier"]
+
 [devtools.github]
 formulae = ["actionlint"]
 
