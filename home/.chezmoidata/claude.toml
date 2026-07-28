@@ -205,12 +205,6 @@ deny = ["Read(./.env*)"]
 matcher = "Write|Edit|MultiEdit"
 hooks = [{ type = "command", command = "bun ~/.claude/hooks/auto-format.ts" }]
 
-[[hooks.Notification]]
-hooks = [{ type = "command", command = "~/.local/bin/cc-notifier.sh" }]
-
-[[hooks.Stop]]
-hooks = [{ type = "command", command = "~/.local/bin/cc-notifier.sh" }]
-
 [[hooks.PreToolUse]]
 matcher = "Agent"
 hooks = [
