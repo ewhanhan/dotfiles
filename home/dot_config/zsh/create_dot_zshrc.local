@@ -1,4 +1,3 @@
 # Machine-specific zsh overrides (not managed by chezmoi after creation)
-# Host: {{ .chezmoi.hostname }} | OS: {{ .chezmoi.os }}
 
 # === LOCAL CONFIGURATION ===
