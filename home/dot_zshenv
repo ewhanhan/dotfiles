@@ -56,3 +56,11 @@
     fi
   fi
 }
+
+# === LOCAL OVERRIDES ===
+# Machine-specific environment. Must be sourced explicitly -- zsh only
+# auto-reads ~/.zshenv or $ZDOTDIR/.zshenv, and creating the latter would
+# shadow this file in every nested shell.
+if [[ -r "${ZDOTDIR}/.zshenv.local" ]]; then
+  source "${ZDOTDIR}/.zshenv.local"
+fi
