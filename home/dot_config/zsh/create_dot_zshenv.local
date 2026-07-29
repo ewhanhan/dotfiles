@@ -1,9 +1,7 @@
 # ═══════════════════════════════════════════════════════════════════════════════
 # █ MACHINE-SPECIFIC ENVIRONMENT
 # ═══════════════════════════════════════════════════════════════════════════════
-# Sourced from ~/.zshenv, so it applies to every shell -- interactive or not --
-# and before .zshrc runs. Deliberately NOT named .zshenv: zsh reads
-# $ZDOTDIR/.zshenv in place of ~/.zshenv whenever ZDOTDIR is already exported
-# (true in any nested shell), which would shadow ~/.zshenv entirely.
-# Keep this file output-free and subprocess-free -- it runs for every zsh,
-# scripts included.
+# Sourced from .config/zsh/.zshenv, so it runs in every zsh -- scripts and
+# nested shells included -- before .zprofile and .zshrc. Deliberately NOT named
+# .zshenv: that name belongs to the environment file that sources this one.
+# Keep it output-free, subprocess-free, and idempotent.

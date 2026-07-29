@@ -1,0 +1,76 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# █ ENVIRONMENT
+# ═══════════════════════════════════════════════════════════════════════════════
+# Runs for every zsh -- interactive or not, login or not -- before .zprofile and
+# .zshrc. Nested shells read this file directly; the outermost shell reaches it
+# via the ~/.zshenv stub. Exactly one of those paths runs, never both.
+#
+# Keep it output-free: stray stdout here breaks scp, rsync and sftp.
+#
+# SYNC(zdotdir): ZDOTDIR below must match the value in ~/.zshenv.
+
+() {
+  # === XDG BASE DIRECTORIES ===
+  export XDG_CACHE_HOME="${HOME}/.cache"
+  export XDG_CONFIG_HOME="${HOME}/.config"
+  export XDG_DATA_HOME="${HOME}/.local/share"
+  export XDG_STATE_HOME="${HOME}/.local/state"
+
+  # === ZSH CONFIGURATION ===
+  export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
+
+  # === TMUX ===
+  export TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME}/tmux/plugins"
+
+  # === BUN ===
+  export BUN_INSTALL="${XDG_DATA_HOME}/bun"
+  export BUN_INSTALL_CACHE_DIR="${XDG_CACHE_HOME}/bun"
+  export BUN_INSTALL_GLOBAL_DIR="${BUN_INSTALL}/install/global"
+  export BUN_INSTALL_BIN="${BUN_INSTALL}/bin"
+
+  # === PNPM ===
+  export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
+
+  # === RUST ===
+  # cargo/rustup read these directly. mise also respects them by default —
+  # no MISE_RUSTUP_HOME / MISE_CARGO_HOME needed unless isolating from a system rustup.
+  export CARGO_HOME="${XDG_DATA_HOME}/cargo"
+  export RUSTUP_HOME="${XDG_DATA_HOME}/rustup"
+
+  # === GO ===
+  export GOPATH="${XDG_DATA_HOME}/go"
+
+  # === UV ===
+  export UV_TOOL_BIN_DIR="${HOME}/.local/uv/bin"
+  export UV_SYSTEM_CERTS=true
+
+  # === NODE ===
+  export NODE_REPL_HISTORY="${XDG_STATE_HOME}/node_repl_history"
+  export NPM_CONFIG_CACHE="${XDG_CACHE_HOME}/npm"
+  export NPM_CONFIG_USERCONFIG="${XDG_CONFIG_HOME}/npm/npmrc"
+
+  # === EDITORS ===
+  export VISUAL="nvim"
+  export EDITOR="nvim"
+
+  # === RIPGREP ===
+  export RIPGREP_CONFIG_PATH="${XDG_CONFIG_HOME}/ripgrep/config"
+
+  # === 1PASSWORD SSH AGENT ===
+  # Point SSH_AUTH_SOCK at the local 1Password agent only if nothing else has
+  # already provided one — preserves forwarded agents (ssh -A) and any other
+  # agent already in the environment.
+  if [[ "$OSTYPE" == darwin* ]]; then
+    local op_sock="${HOME}/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+    if [[ -z "$SSH_AUTH_SOCK" && -S "$op_sock" ]]; then
+      export SSH_AUTH_SOCK="$op_sock"
+    fi
+  fi
+}
+
+# === LOCAL OVERRIDES ===
+# Machine-specific environment. zsh auto-reads only .zshenv, so source it here.
+# Keep it idempotent -- like this file, it runs in every zsh.
+if [[ -r "${ZDOTDIR}/.zshenv.local" ]]; then
+  source "${ZDOTDIR}/.zshenv.local"
+fi
