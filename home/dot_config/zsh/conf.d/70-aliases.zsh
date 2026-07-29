@@ -105,7 +105,7 @@ alias cache-size='du -sh ~/Library/Caches'
 
 (( $+commands[claude] )) && {
   # Basic shortcuts
-  alias cc='claude'
+  alias cc='claude --allow-dangerously-skip-permissions'
   alias ccc='claude --continue' # Continue last conversation
   alias ccr='claude --resume'   # Resume with session picker
 
