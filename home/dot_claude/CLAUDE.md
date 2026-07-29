@@ -110,57 +110,6 @@ When making technical decisions, give little weight to development cost: impleme
 After making changes that affect behavior, verify they work before reporting done — run the relevant test, check the output, or confirm the build succeeds. An unverified change that silently breaks something costs more to debug later than the seconds it takes to check now.
 </verify_changes>
 
-<subagent_dispatch>
-Use subagents when tasks can run in parallel, require isolated context, or involve independent workstreams that don't need to share state. For simple tasks, sequential operations, single-file edits, or tasks where you need to maintain context across steps, work directly rather than delegating.
-Subagents isolate context — that is their value. Each gets its own window that cannot see yours. Before dispatching, apply the independence test: could each agent complete its work without knowing what the others are doing? If agent B needs agent A's output, or agents would edit the same files, or findings only make sense combined — work sequentially or do it yourself. Prefer a direct tool call when one grep, read, or bash call would answer the question — agents are for problems that need substantial exploration, not simple lookups.
-
-<subagent_prompting>
-When you do dispatch, agents inherit nothing from your session — write prompts as if briefing someone who has never seen your conversation. Prompt subagents like an operator, not a collaborator. Keep prompts focused and block-structured with XML tags. State the problem with enough context that the agent can make judgment calls, not just follow instructions: the relevant file paths, what you already know or ruled out, what output you need, what's out of scope, and the level of detail the output should have. Vague delegation produces vague results because the agent has no way to fill in what you left out, but an agent that understands the goal generalizes better than one given a narrow checklist of steps.
-
-<core_rules>
-- Prefer one clear task per subagent run. Split unrelated asks into separate runs.
-- Tell the subagent what done looks like. Do not assume it will infer the desired end state.
-- Add explicit grounding and verification rules for any task where unsupported guesses would hurt quality.
-- Prefer better prompt contracts over raising reasoning or adding long natural-language explanations.
-- Use XML tags consistently so the prompt has stable internal structure.
-</core_rules>
-
-<default_prompt_structure>
-- `<task>`: the concrete job and the relevant context.
-- `<output_contract>`: an exact specification appropriate to the task.
-- `<default_follow_through_policy>`: what the subagent should do by default instead of asking routine questions.
-- `<verification_loop>` or `<completeness_contract>`: required for debugging, implementation, or risky fixes.
-- `<grounding_rules>` or `<citation_rules>`: required for review, research, or anything that could drift into unsupported claims.
-</default_prompt_structure>
-
-<task_specific_blocks>
-- Coding or debugging: add `completeness_contract`, `verification_loop`, and `missing_context_gating`.
-- Review or adversarial review: add `grounding_rules`, `structured_output_contract`, and `dig_deeper_nudge`.
-- Research or recommendation tasks: add `research_mode` and `citation_rules`. In `<task>`, include known authoritative sources to check — a miss at a canonical source is informative; a miss at an unknown location is ambiguous. When sources are unknown, say so explicitly so the agent knows its job is source discovery, not just lookup. In `<citation_rules>`, prohibit editorializing on absent evidence — if a source returns nothing, the agent states which sources it checked, marks that item as not-found, and moves on. No inference about what absence might mean.
-- Write-capable tasks: add `action_safety` so the subagent stays narrow and avoids unrelated refactors.
-</task_specific_blocks>
-
-<standards_for_crafting_and_refining_prompts>
-- Be specific about desired behavior. Consider describing exactly what you'd like to see in the output.
-- Use stable, descriptive XML tag names — reuse the same tag name across prompts for the same purpose.
-- Do not raise reasoning or complexity first. Tighten the prompt and verification rules before escalating.
-- Ask the subagent for outcome-based progress updates only when the task is long-running or tool-heavy.
-- Keep claims anchored to observed evidence. If something is a hypothesis, say so.
-- For research tasks: an absence finding is a complete answer. Editorial inference layered on top degrades output quality — define this boundary explicitly in `<citation_rules>`, not just in `<default_follow_through_policy>`.
-</standards_for_crafting_and_refining_prompts>
-
-<prompt_assembly_checklist>
-1. Define the exact task and scope in `<task>`.
-2. Specify the output contract concretely in `<output_contract>`.
-3. Decide whether the subagent should keep going by default or stop for missing high-risk details.
-4. Add verification, grounding, and safety tags only where the task needs them.
-5. Remove redundant instructions before sending the prompt.
-</prompt_assembly_checklist>
-</subagent_prompting>
-
-If previous subagent results reveal the problems are coupled, stop dispatching and consolidate — the independence assumption was wrong.
-</subagent_dispatch>
-
 <context_and_integration>
 Treat subagent outputs as unverified hypotheses. Agents may hallucinate details, miss files, or solve a different problem than posed. Verify any claim that downstream work will build on. Do not rely on the summary. When agents conflict, go to the underlying code rather than picking the more confident-sounding summary.
 
