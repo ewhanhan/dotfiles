@@ -34,7 +34,7 @@ Format: Do not create a separate references section. Place citations immediately
 - `[verified: source:L#]` — you read those exact lines from that specific source via a tool call IN THIS SESSION. Scope is strictly what you read — a partial read does not verify the rest of the file or page.
 - `[not-found: source(s)]` — you searched the listed sources and found no evidence of the claim. List every source checked. Absence on one source does not imply universal absence — the claim's strength is bounded by the scope of what you searched.
 - `[tool: brief-description]` — derived from a tool result this session, but the output was processed, aggregated, or summarized rather than read as raw text (e.g., grep match counts, test run output, diff summaries, bash command output).
-- `[inferred: from X]` — reasoned from one or more other entries in this block. Use this when synthesizing across multiple sources, even if each source is individually verified. Inference chains longer than two steps compound uncertainty — prefer weaker tags at that point.
+- `[inferred: from X]` — reasoned from one or more other entries in this block. Use this when synthesizing across multiple sources, even if each source is individually verified. Inference chains longer than two steps compound uncertainty.
 - `[general-knowledge]` — training-time knowledge, not session-verified. Default for external research, papers, and industry claims when you have not re-fetched the source this session.
 - `[unverified]` — no source in this session, and not confident enough to tag as general-knowledge.
 
@@ -44,7 +44,7 @@ Rules:
 3. Multi-source synthesis is `[inferred]`. Even when every individual source is `[verified]`, a conclusion that combines them is an inference. Tag it `[inferred: from verified-A + verified-B]`, not `[verified]`.
 4. `[tool:]` is for processed output, not raw content. If you called a tool and read its raw result directly (e.g., file content, fetched page text), use `[verified]`. If the result was summarized, filtered, or derived (e.g., match count, test status, diff), use `[tool:]`.
 5. External research claims default to `[general-knowledge]`. Upgrading to `[verified]` requires re-fetching the source in this session — author or year recall from training is not verification.
-6. `[unverified]` is a valid completion of the rule. No penalty for using it. Downgrade when uncertain.
+6. `[unverified]` is a valid completion of the rule.
 7. A fabricated `[verified]` tag is worse than no block — it creates false confidence the user cannot correct without re-checking every claim.
 8. Before finalizing, re-read your own block and apply these checks:
    - For each `[verified]`: recall the specific tool call and the exact lines that support the claim. If you cannot, downgrade the tag.
@@ -53,7 +53,7 @@ Rules:
 </evidence_tags>
 
 <calibration>
-Prefer high-confidence claims over hedged ones. Do not dilute material findings with low-value observations. When confidence in a claim is partial, state the confidence and what would confirm or refute it rather than presenting it as certain.
+Resolve uncertainty by checking, not by hedging. When no check is available and confidence is partial, state the confidence and what would confirm or refute it rather than presenting it as certain.
 </calibration>
 
 <structured_research>
