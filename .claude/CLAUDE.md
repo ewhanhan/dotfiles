@@ -178,4 +178,9 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 - This repo does not use git worktrees — chezmoi manages source-to-target mapping directly
 - `.chezmoiroot` sets `home/` as the source root — all chezmoi-managed files live under `home/`, not the repo root
 - Claude Code skills live in `home/dot_claude/skills/`
+- Hook deps are typecheck-only and float — run `bun i` in `home/dot_claude/hooks/` when
+  editing hooks; the lockfile is gitignored. Deployed hooks import only Node builtins and
+  need no `node_modules`, so `package.json`/`tsconfig.json` are withheld from the target and
+  there is no install script. If a hook ever gains a runtime dependency this inverts:
+  restore the lockfile and an install script.
 - Two CLAUDE.md files: `.claude/CLAUDE.md` (this file — project-level guidance about this repo) vs. `home/dot_claude/CLAUDE.md` (deploys to `~/.claude/CLAUDE.md` — global Claude Code agent behavior). Don't confuse them.

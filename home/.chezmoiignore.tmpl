@@ -21,7 +21,13 @@
 !.claude/CLAUDE.md
 !.claude/commands/
 !.claude/hooks/
+# Build-time only: hooks run from the deployed .ts files alone.
+# bun.lock is gitignored but `bun i` recreates it locally — chezmoi does not
+# read .gitignore, so it needs an entry here too or it gets deployed.
 .claude/hooks/node_modules/
+.claude/hooks/package.json
+.claude/hooks/tsconfig.json
+.claude/hooks/bun.lock
 !.claude/keybindings.json
 !.claude/skills/
 

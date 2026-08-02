@@ -31,4 +31,7 @@ Temporary Items
 **/*.log
 **/*.zwc
 
+# Hook deps are typecheck-only and float; see .claude/CLAUDE.md
+home/dot_claude/hooks/bun.lock
+
 **/.claude/settings.local.json
