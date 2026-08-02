@@ -28,26 +28,6 @@ Am I saying that we should stop linting? Not at all!
 
 ---
 
-## Marie Kondo Your Lint Config
-
-Here's what I suggest you to do on Monday. Gather your team for half an hour, go through every lint rule enabled in your project's config, and ask yourself: _"Has this rule ever helped us catch a bug?"_ If not, _turn it off._ (You can also start from a clean slate with the default ESLint config from [Vite](https://vitejs.dev/) or [Next.js](https://nextjs.org/docs/app/building-your-application/configuring/eslint) — they ship sensible defaults without opinionated styling rules.)
-
-At the very least, your team should have a process for removing rules that cause friction. Don't assume that whatever you or something somebody else added to your lint config a year ago is a "best practice". Question it and look for answers. Don't let anyone tell you you're not smart enough to pick your lint rules.
-
-**But what about formatting?** Use [Prettier](https://prettier.io/) and forget about the "style nits". You don't need a tool to shout at you for putting an extra space if another tool can fix it for you. Use the linter to find _bugs_, not enforcing the _a e s t h e t i c s_.
-
-Of course, there are aspects of the coding style that aren't directly related to formatting but can still be annoying when inconsistent across the project.
-
-However, many of them are too subtle to catch with a lint rule anyway. This is why it's important to **build trust** between the team members, and to share useful learnings in the form of a wiki page or a short design guide.
-
-Not everything is worth automating! The insights gained from _actually reading_ the rationale in such a guide can be more valuable than following the "rules".
-
-**But if following a strict style guide is a distraction, what's actually important?**
-
-That's the topic of this post.
-
----
-
 ## Writing Resilient Components
 
 No amount of indentation or sorting imports alphabetically can fix a broken design. So instead of focusing on how some code _looks_, I will focus on how it _works_. There's a few component design principles that I find very helpful:
