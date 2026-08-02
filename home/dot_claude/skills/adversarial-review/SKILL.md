@@ -1,12 +1,10 @@
 ---
 name: adversarial-review
 description: >-
-  This skill should be used when the user asks to "adversarial review",
-  "attack this change", "find reasons not to ship", "red team this code",
-  "find reasons this shouldn't merge", or wants a skeptical second opinion
-  before shipping. Performs adversarial code review that finds the strongest
-  reasons a change should not ship yet. Do not use for routine code review
-  or style feedback — only when the user wants an explicitly adversarial stance.
+  INVOKE THIS SKILL when attacking a change before ship, red-teaming code,
+  or finding reasons a diff shouldn't merge. Covers the disprove-the-change
+  method, attack surface, material-only finding bar, grounded file:line
+  citations, and a needs-attention/approve verdict.
 ---
 
 <task>
