@@ -31,7 +31,7 @@ Prioritize the kinds of failures that are expensive, dangerous, or hard to detec
 - empty-state, null, timeout, and degraded dependency behavior
 - version skew, schema drift, migration hazards, and compatibility regressions
 - observability gaps that would hide failure or make recovery harder
-  </attack_surface>
+</attack_surface>
 
 <review_method>
 Actively try to disprove the change.
@@ -50,7 +50,7 @@ A finding should answer:
 2. Why is this code path vulnerable?
 3. What is the likely impact?
 4. What concrete change would reduce the risk?
-   </finding_bar>
+</finding_bar>
 
 <structured_output_contract>
 Structure the response as follows:
@@ -91,4 +91,4 @@ Before finalizing, check that each finding is:
 - tied to a concrete code location that has been verified
 - plausible under a real failure scenario
 - actionable for an engineer fixing the issue
-  </final_check>
+</final_check>
