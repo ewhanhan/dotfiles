@@ -1,6 +1,10 @@
 ---
 name: software-design-philosophy
-description: INVOKE THIS SKILL during API design, refactoring for complexity, or code review for shallow modules, information leakage, or special cases. Covers Ousterhout's principles: deep modules, eliminating special cases, splitting by complexity, intent comments, what matters.
+description: >-
+  INVOKE THIS SKILL during API design, refactoring for complexity, or code
+  review for shallow modules, information leakage, or special cases. Covers
+  Ousterhout's principles: deep modules, eliminating special cases, splitting
+  by complexity, intent comments, what matters.
 ---
 
 # Software Design Philosophy

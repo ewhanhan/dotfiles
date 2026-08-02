@@ -1,6 +1,10 @@
 ---
 name: systematic-debugging
-description: INVOKE THIS SKILL when debugging bugs, errors, crashes, test failures, stack traces, or any unexpected behavior. Four-phase loop: investigate root cause (reproduce, recent changes, boundary instrumentation, data-flow tracing), pattern-match, hypothesis test, minimal fix.
+description: >-
+  INVOKE THIS SKILL when debugging bugs, errors, crashes, test failures, stack
+  traces, or any unexpected behavior. Four-phase loop: investigate root cause
+  (reproduce, recent changes, boundary instrumentation, data-flow tracing),
+  pattern-match, hypothesis test, minimal fix.
 ---
 
 # Systematic Debugging
