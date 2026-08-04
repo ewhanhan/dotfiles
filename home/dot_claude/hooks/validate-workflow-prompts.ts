@@ -125,6 +125,27 @@ const RULES = [
 const IDENT_START = /[A-Za-z_$]/;
 const IDENT_PART = /[A-Za-z0-9_$]/;
 
+/** Index just past the identifier whose first char is at `start`. */
+function scanIdent(src: string, start: number): number {
+  let i = start + 1;
+  while (i < src.length && IDENT_PART.test(src.charAt(i))) i++;
+  return i;
+}
+
+// Exclude member accesses like `x.agent(` or `x.schema`: when the previous
+// significant char is `.`, the identifier is a property, not a free reference.
+function precededByDot(src: string, identStart: number): boolean {
+  let k = identStart - 1;
+  while (k >= 0 && /\s/.test(src.charAt(k))) k--;
+  return k >= 0 && src.charAt(k) === '.';
+}
+
+/** Index of the first non-whitespace char at or after `i`. */
+function skipWs(src: string, i: number): number {
+  while (i < src.length && /\s/.test(src.charAt(i))) i++;
+  return i;
+}
+
 function skipString(src: string, i: number, quote: string): number {
   i++;
   while (i < src.length) {
@@ -369,15 +390,10 @@ function hasSchemaOption(optsSrc: string): boolean {
     }
     const c = optsSrc.charAt(i);
     if (IDENT_START.test(c)) {
-      let j = i + 1;
-      while (j < optsSrc.length && IDENT_PART.test(optsSrc.charAt(j))) j++;
+      const j = scanIdent(optsSrc, i);
       if (optsSrc.slice(i, j) === 'schema') {
-        let k = i - 1;
-        while (k >= 0 && /\s/.test(optsSrc.charAt(k))) k--;
-        const isMember = k >= 0 && optsSrc.charAt(k) === '.';
-        let p = j;
-        while (p < optsSrc.length && /\s/.test(optsSrc.charAt(p))) p++;
-        if (!isMember && optsSrc.charAt(p) === ':') {
+        const p = skipWs(optsSrc, j);
+        if (!precededByDot(optsSrc, i) && optsSrc.charAt(p) === ':') {
           return true;
         }
       }
@@ -402,17 +418,12 @@ function scanAgentCalls(src: string): Array<AgentCall> {
     }
     const c = src.charAt(i);
     if (IDENT_START.test(c)) {
-      let j = i + 1;
-      while (j < src.length && IDENT_PART.test(src.charAt(j))) j++;
+      const j = scanIdent(src, i);
       const word = src.slice(i, j);
       if (word === 'agent') {
-        // Exclude member calls like `x.agent(` and identifiers like `subagent`.
-        let k = i - 1;
-        while (k >= 0 && /\s/.test(src.charAt(k))) k--;
-        const isMember = k >= 0 && src.charAt(k) === '.';
-        let p = j;
-        while (p < src.length && /\s/.test(src.charAt(p))) p++;
-        if (!isMember && src.charAt(p) === '(') {
+        // `subagent` never matches: scanIdent consumed the whole word.
+        const p = skipWs(src, j);
+        if (!precededByDot(src, i) && src.charAt(p) === '(') {
           const end = skipDelimited(src, p, '(', ')');
           const args = src.slice(p + 1, end - 1);
           const { first, rest } = splitFirstArg(args);
@@ -472,18 +483,15 @@ function collectStringConsts(src: string): Map<string, ConstValue> {
       continue;
     }
     if (IDENT_START.test(src.charAt(i))) {
-      let j = i + 1;
-      while (j < src.length && IDENT_PART.test(src.charAt(j))) j++;
+      const j = scanIdent(src, i);
       const word = src.slice(i, j);
       if (word === 'const') {
-        let p = j;
-        while (p < src.length && /\s/.test(src.charAt(p))) p++;
+        let p = skipWs(src, j);
         const nameStart = p;
         if (IDENT_START.test(src.charAt(p))) {
-          p++;
-          while (p < src.length && IDENT_PART.test(src.charAt(p))) p++;
+          p = scanIdent(src, nameStart);
           const name = src.slice(nameStart, p);
-          while (p < src.length && /\s/.test(src.charAt(p))) p++;
+          p = skipWs(src, p);
           if (src.charAt(p) === '=') {
             p++;
             // Collect the initializer's `+` chain of literals. A non-literal
@@ -492,7 +500,7 @@ function collectStringConsts(src: string): Map<string, ConstValue> {
             const parts: Array<ConstPart> = [];
             let hasUnresolved = false;
             for (;;) {
-              while (p < src.length && /\s/.test(src.charAt(p))) p++;
+              p = skipWs(src, p);
               const q = src.charAt(p);
               if (q === '"' || q === "'") {
                 const end = skipString(src, p, q);
@@ -509,8 +517,7 @@ function collectStringConsts(src: string): Map<string, ConstValue> {
                 hasUnresolved = true;
                 break;
               }
-              let next = p;
-              while (next < src.length && /\s/.test(src.charAt(next))) next++;
+              const next = skipWs(src, p);
               if (src.charAt(next) !== '+') break;
               p = next + 1;
             }
@@ -581,15 +588,10 @@ function resolvePromptText(
       continue;
     }
     if (IDENT_START.test(c)) {
-      let j = i + 1;
-      while (j < expr.length && IDENT_PART.test(expr.charAt(j))) j++;
+      const j = scanIdent(expr, i);
       const name = expr.slice(i, j);
-      let k = i - 1;
-      while (k >= 0 && /\s/.test(expr.charAt(k))) k--;
-      const isMember = k >= 0 && expr.charAt(k) === '.';
-      let p = j;
-      while (p < expr.length && /\s/.test(expr.charAt(p))) p++;
-      const isCall = expr.charAt(p) === '(';
+      const isMember = precededByDot(expr, i);
+      const isCall = expr.charAt(skipWs(expr, j)) === '(';
       const value = consts.get(name);
       if (!isMember && !isCall && value !== undefined) {
         const resolved = resolveConst(value, consts, new Set([name]));
