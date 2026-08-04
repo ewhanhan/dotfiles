@@ -775,7 +775,7 @@ const UNVERIFIABLE_MESSAGE: Record<UnverifiableReason, string> = {
 };
 
 function formatCall(result: CallResult): string {
-  const heading = `  agent ${result.label} — "${result.preview}":`;
+  const heading = `  agent ${result.label} — prompt preview: "${result.preview}":`;
   if (result.kind === 'unverifiable') {
     return `${heading}\n${CALL_INDENT}${UNVERIFIABLE_MESSAGE[result.reason]}`;
   }
