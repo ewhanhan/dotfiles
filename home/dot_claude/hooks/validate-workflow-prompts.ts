@@ -118,6 +118,14 @@ Consider adding based on task type:
   - Research or recommendation tasks: add <research_mode> and <citation_rules>
   - Write-capable tasks: add <action_safety> so the subagent stays narrow and avoids unrelated refactors`;
 
+// Shown only when a prompt failed as unverifiable — a resolvability failure
+// is fixed by restructuring, and one concrete pattern beats prose.
+const VALID_PATTERN_EXAMPLE = `
+Valid pattern — blocks static, data dynamic:
+  const BASE = \`<task>Review the file for bugs</task>
+<grounding_rules>Cite file:line for every claim</grounding_rules>\`
+  pipeline(items, it => agent(\`\${BASE}\\nFile: \${it.path}\`, {schema: FINDINGS}))`;
+
 // The rule whose presence the `schema` option can satisfy in lieu of a tag.
 const OUTPUT_CONTRACT_TAG = 'output_contract';
 const CALL_INDENT = '    ';
@@ -684,8 +692,15 @@ function resolveConst(
 
 // ── Validation ──────────────────────────────────────────────────────
 
+type UnverifiableReason = 'opaque' | 'unresolved';
+
 type CallResult =
-  | { kind: 'unverifiable'; label: string; preview: string }
+  | {
+      kind: 'unverifiable';
+      reason: UnverifiableReason;
+      label: string;
+      preview: string;
+    }
   | {
       kind: 'checked';
       label: string;
@@ -712,7 +727,7 @@ function validateCall(
 
   // Nothing statically visible (bare variable, or a call like `agent(build())`).
   if (!text.trim()) {
-    return { kind: 'unverifiable', ...base };
+    return { kind: 'unverifiable', reason: 'opaque', ...base };
   }
 
   const missing = RULES.filter((rule: ValidationRule) => {
@@ -725,7 +740,7 @@ function validateCall(
   // A required block looks absent, but part of the prompt is dynamic and could
   // contain it — don't claim it's missing; ask for it to be made resolvable.
   if (missingRequired.length > 0 && hasUnresolved) {
-    return { kind: 'unverifiable', ...base };
+    return { kind: 'unverifiable', reason: 'unresolved', ...base };
   }
 
   return {
@@ -744,14 +759,25 @@ function denyHeader(failing: number, total: number): string {
     `Workflow subagents inherit nothing from your session, so each agent() prompt ` +
     `must carry the same contract blocks as an Agent dispatch — the required blocks ` +
     `are listed below. Fix the prompts in the script and relaunch.\n` +
-    `Note: the \`schema\` option already satisfies <output_contract>.`
+    `Notes:\n` +
+    `- The \`schema\` option already satisfies <output_contract>.\n` +
+    `- Dynamic \${...} interpolation is allowed — the hook only checks that the\n` +
+    `  required blocks appear in statically resolvable text (literal text or\n` +
+    `  simple string consts).`
   );
 }
+
+const UNVERIFIABLE_MESSAGE: Record<UnverifiableReason, string> = {
+  opaque:
+    '✗ prompt is fully dynamic (bare variable or call) — write a template literal at the agent() call site with the required blocks in literal text; per-item data can stay interpolated',
+  unresolved:
+    "✗ required blocks not found in the statically visible text, and the dynamic parts can't be checked — move the blocks into literal text or a simple string const; per-item data can stay interpolated",
+};
 
 function formatCall(result: CallResult): string {
   const heading = `  agent ${result.label} — "${result.preview}":`;
   if (result.kind === 'unverifiable') {
-    return `${heading}\n${CALL_INDENT}✗ prompt can't be resolved statically (dynamic variable or call) — inline the blocks, or factor them into a simple string const`;
+    return `${heading}\n${CALL_INDENT}${UNVERIFIABLE_MESSAGE[result.reason]}`;
   }
   const lines = [...result.missingRequired, ...result.missingRecommended].map(
     rule => formatRule(rule, CALL_INDENT),
@@ -763,10 +789,12 @@ function buildDenyReason(
   failing: ReadonlyArray<CallResult>,
   total: number,
 ): string {
+  const unverifiable = failing.some(result => result.kind === 'unverifiable');
   return [
     denyHeader(failing.length, total),
     '',
     ...failing.map(formatCall),
+    ...(unverifiable ? [VALID_PATTERN_EXAMPLE] : []),
     TASK_SPECIFIC_CUE,
   ].join('\n');
 }
