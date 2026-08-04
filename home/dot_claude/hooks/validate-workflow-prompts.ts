@@ -68,8 +68,8 @@ import type {
 
 // ── Prompt contract ─────────────────────────────────────────────────
 // SYNC(subagent-prompt-contract): keep RULES / MIN_TAG_CONTENT_LENGTH aligned
-// with validate-agent-prompt.ts. Both mirror ~/.claude/CLAUDE.md
-// <subagent_prompting> <default_prompt_structure>.
+// with validate-agent-prompt.ts. The canonical contract text is the
+// <subagent_prompting> block in that file's DENY_HEADER.
 
 type RuleLevel = 'required' | 'recommended';
 
@@ -741,8 +741,9 @@ function validateCall(
 function denyHeader(failing: number, total: number): string {
   return (
     `Workflow blocked: ${failing} of ${total} agent() prompt(s) don't meet the subagent prompt contract.\n\n` +
-    `Workflow subagents must follow the same structure as Agent dispatches ` +
-    `(~/.claude/CLAUDE.md <subagent_prompting>). Fix the prompts in the script and relaunch.\n` +
+    `Workflow subagents inherit nothing from your session, so each agent() prompt ` +
+    `must carry the same contract blocks as an Agent dispatch — the required blocks ` +
+    `are listed below. Fix the prompts in the script and relaunch.\n` +
     `Note: the \`schema\` option already satisfies <output_contract>.`
   );
 }

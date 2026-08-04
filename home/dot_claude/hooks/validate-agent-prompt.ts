@@ -9,8 +9,8 @@
  * without a string prompt — is allowed through (fail-open). A genuinely
  * empty prompt string is denied with the full rule list.
  *
- * Rules: ~/.claude/CLAUDE.md <subagent_prompting> section —
- * <default_prompt_structure> blocks are enforced,
+ * Rules: the canonical contract text is the <subagent_prompting> block in
+ * DENY_HEADER below — <default_prompt_structure> blocks are enforced,
  * <task_specific_blocks> are included as cues.
  *
  * WHY THIS EXISTS:
