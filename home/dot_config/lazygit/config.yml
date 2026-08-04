@@ -35,12 +35,11 @@ git:
   overrideGpg: true
   parseEmoji: true
   skipHookPrefix: wip
-  pagers:
+  diffRenderers:
     - colorArg: always
-      pager: delta --dark --paging=never --line-numbers --hyperlinks --navigate
+      command: delta --dark --paging=never --line-numbers --hyperlinks --navigate
     - colorArg: always
-      pager: delta --dark --paging=never --line-numbers --hyperlinks --navigate --side-by-side
-
+      command: delta --dark --paging=never --line-numbers --hyperlinks --navigate --side-by-side
 # === KEYBINDINGS ===
 keybinding:
   universal:
