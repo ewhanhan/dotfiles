@@ -7,29 +7,24 @@ notARepository: 'quit'
 quitOnTopLevelReturn: true
 disableStartupPopups: true
 promptToReturnFromSubprocess: false
-
 # === GUI: Layout ===
 gui:
   nerdFontsVersion: '3'
   filterMode: 'fuzzy'
   statusPanelView: 'allBranchesLog'
-
   # GUI: Chrome removal
   showBottomLine: false
   showCommandLog: false
   showListFooter: false
   showPanelJumps: false
   showRandomTip: false
-
   # GUI: Information display
   showBranchCommitHash: true
   showDivergenceFromBaseBranch: 'arrowAndNumber'
-
   # GUI: Theme — SYNC(theme) — keep in sync with terminal theme
   theme:
     selectedLineBgColor:
       - '#3c3836'
-
 # === GIT ===
 git:
   overrideGpg: true
@@ -56,7 +51,6 @@ keybinding:
     renameBranch: 'r'
     rebaseBranch: 'R'
     setUpstream: 't'
-
 # === CUSTOM COMMANDS ===
 customCommands:
   - key: 'P'
@@ -64,7 +58,6 @@ customCommands:
     command: 'git push --force-with-lease'
     description: 'Force push with lease'
     loadingText: 'Pushing...'
-
   - key: 'S'
     context: 'localBranches'
     description: 'Squash all commits and rebase onto selected branch'
@@ -90,7 +83,6 @@ customCommands:
       git commit -m "$MSG"
       git rebase "$BASE"
     loadingText: 'Squashing and rebasing...'
-
   - key: '<c-v>'
     context: 'global'
     description: 'Create new conventional commit'
