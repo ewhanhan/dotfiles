@@ -684,23 +684,15 @@ type CallResult =
       kind: 'unverifiable';
       reason: UnverifiableReason;
       label: string;
-      preview: string;
+      promptSrc: string;
     }
   | {
       kind: 'checked';
       label: string;
-      preview: string;
+      promptSrc: string;
       missingRequired: ReadonlyArray<ValidationRule>;
       missingRecommended: ReadonlyArray<ValidationRule>;
     };
-
-function preview(promptSrc: string): string {
-  const flat = promptSrc
-    .replace(/\s+/g, ' ')
-    .replace(/^['"`+\s]+/, '')
-    .trim();
-  return flat.length > PREVIEW_LEN ? `${flat.slice(0, PREVIEW_LEN)}…` : flat;
-}
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -729,7 +721,7 @@ function validateCall(
   consts: Map<string, ConstValue>,
 ): CallResult {
   const hasSchema = hasSchemaOption(call.optsSrc);
-  const base = { label: call.label, preview: preview(call.promptSrc) };
+  const base = { label: call.label, promptSrc: call.promptSrc };
   const { text, hasUnresolved } = resolvePromptText(call.promptSrc, consts);
 
   // Nothing statically visible (bare variable, or a call like `agent(build())`).
@@ -783,6 +775,14 @@ Valid pattern — blocks static, data dynamic:
 const CALL_INDENT = '    ';
 const PREVIEW_LEN = 60;
 
+function preview(promptSrc: string): string {
+  const flat = promptSrc
+    .replace(/\s+/g, ' ')
+    .replace(/^['"`+\s]+/, '')
+    .trim();
+  return flat.length > PREVIEW_LEN ? `${flat.slice(0, PREVIEW_LEN)}…` : flat;
+}
+
 function formatRule(rule: ValidationRule, indent: string): string {
   const tags = rule.tags.map(t => `<${t}>`).join(' or ');
   return `${indent}${LEVEL_MARKER[rule.level]} ${tags} — ${rule.description}`;
@@ -810,7 +810,7 @@ const UNVERIFIABLE_MESSAGE: Record<UnverifiableReason, string> = {
 };
 
 function formatCall(result: CallResult): string {
-  const heading = `  agent ${result.label} — prompt preview: "${result.preview}":`;
+  const heading = `  agent ${result.label} — prompt preview: "${preview(result.promptSrc)}":`;
   if (result.kind === 'unverifiable') {
     return `${heading}\n${CALL_INDENT}${UNVERIFIABLE_MESSAGE[result.reason]}`;
   }
