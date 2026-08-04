@@ -105,3 +105,19 @@ agent(P, {})'
   run bash -c "printf 'not json' | bun '${HOOK}'"
   assert_output --partial '"permissionDecision":"allow"'
 }
+
+@test "does not treat member calls like x.agent() as agent dispatches" {
+  run run_hook 'const r = api.agent(buildOpaque(), {})
+agent(`<task>Check the API result carefully</task>
+<grounding_rules>Cite the response body</grounding_rules>
+<default_follow_through_policy>Proceed by default</default_follow_through_policy>`, {schema: {type: "object"}})'
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "member .schema access does not satisfy the output contract" {
+  run run_hook 'agent(`<task>Check the thing carefully</task>
+<grounding_rules>Cite lines for all claims</grounding_rules>
+<default_follow_through_policy>Proceed by default</default_follow_through_policy>`, {config: cfg.schema})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '✗ <output_contract>'
+}
