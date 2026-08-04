@@ -46,6 +46,14 @@
  * lookback) or inside an agent() argument list is not modeled. On any parse
  * error the hook fails open.
  *
+ * PIPELINE (read main() at the bottom first):
+ *   readScript          — narrow tool_input to an inspectable script source
+ *   scanAgentCalls      — locate agent() calls; split prompt source from options
+ *   collectStringConsts — collect string/template const bindings
+ *   validateCall        — resolve each prompt via resolvePromptText, then check
+ *                         RULES (the schema option satisfies <output_contract>)
+ *   buildDenyReason / buildRecommendedContext — compose the decision message
+ *
  * FAIL-OPEN IS INTENTIONAL:
  * On any parse/IO error the hook allows (stderr logged). A broken validator
  * must not block all workflow launches. Do not change this to fail-closed.
@@ -61,6 +69,8 @@
  */
 
 import { readFileSync } from 'node:fs';
+// Hook I/O types come from the SDK (see validate-agent-prompt.ts header for
+// the refresh cadence).
 import type {
   PreToolUseHookInput,
   SyncHookJSONOutput,
@@ -80,11 +90,6 @@ type ValidationRule = {
 };
 
 const MIN_TAG_CONTENT_LENGTH = 10;
-
-const LEVEL_MARKER: Record<RuleLevel, string> = {
-  required: '✗',
-  recommended: '○',
-};
 
 const RULES = [
   {
@@ -111,76 +116,11 @@ const RULES = [
   },
 ] as const satisfies ReadonlyArray<ValidationRule>;
 
-const TASK_SPECIFIC_CUE = `
-Consider adding based on task type:
-  - Coding or debugging: add <completeness_contract>, <verification_loop>, <missing_context_gating>
-  - Review or adversarial review: add <dig_deeper_nudge>
-  - Research or recommendation tasks: add <research_mode> and <citation_rules>
-  - Write-capable tasks: add <action_safety> so the subagent stays narrow and avoids unrelated refactors`;
-
-// Shown only when a prompt failed as unverifiable — a resolvability failure
-// is fixed by restructuring, and one concrete pattern beats prose.
-const VALID_PATTERN_EXAMPLE = `
-Valid pattern — blocks static, data dynamic:
-  const BASE = \`<task>Review the file for bugs</task>
-<grounding_rules>Cite file:line for every claim</grounding_rules>\`
-  pipeline(items, it => agent(\`\${BASE}\\nFile: \${it.path}\`, {schema: FINDINGS}))`;
-
-// The rule whose presence the `schema` option can satisfy in lieu of a tag.
-const OUTPUT_CONTRACT_TAG = 'output_contract';
-const CALL_INDENT = '    ';
-const PREVIEW_LEN = 60;
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function hasAnyTagWithContent(
-  prompt: string,
-  tags: ReadonlyArray<string>,
-): boolean {
-  return tags.some(tag => {
-    // Escape the tag so a future metacharacter tag can't corrupt the pattern;
-    // the lookahead requires at least one non-whitespace char so a padded or
-    // whitespace-only block does not satisfy the length gate.
-    const esc = escapeRegExp(tag);
-    return new RegExp(
-      `<${esc}(?:\\s[^>]*)?>(?=[\\s\\S]*?\\S[\\s\\S]*?<\\/${esc}>)[\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${esc}>`,
-    ).test(prompt);
-  });
-}
-
-function formatRule(rule: ValidationRule, indent: string): string {
-  const tags = rule.tags.map(t => `<${t}>`).join(' or ');
-  return `${indent}${LEVEL_MARKER[rule.level]} ${tags} — ${rule.description}`;
-}
-
-// ── Hook I/O types ──────────────────────────────────────────────────
-// PreToolUseHookInput / SyncHookJSONOutput are imported from the SDK at the top
-// of this file (see validate-agent-prompt.ts header for the refresh cadence).
-// The Workflow tool input is intentionally read as `unknown` and narrowed in
-// readScript() rather than typed as the SDK `WorkflowInput`: the script string
-// is security-gated, so it must be validated at runtime, not merely asserted.
-
-// ── Script scanning ─────────────────────────────────────────────────
-// A small string/template/comment/regex-aware walker. It is deliberately not a full
-// JS parser: it locates top-level `agent(` calls, extracts the first argument
-// (the prompt) and the options object source, and is robust to concatenation,
-// template literals, and nesting inside parallel()/pipeline()/.map().
-
-type AgentCall = {
-  promptSrc: string;
-  optsSrc: string;
-  label: string;
-};
-
-// A collected `const` value: the literal operands of its initializer's `+`
-// chain. A single/double-quoted part is used verbatim (its `${...}` is not
-// interpolated); a template part has its `${NAME}` expanded against other
-// consts during resolution. `hasUnresolved` marks a non-literal operand
-// (call, identifier, …) whose text is unknown.
-type ConstPart = { kind: 'string' | 'template'; body: string };
-type ConstValue = { parts: ReadonlyArray<ConstPart>; hasUnresolved: boolean };
+// ── Lexer primitives ────────────────────────────────────────────────
+// A small string/template/comment/regex-aware walker layer — deliberately not
+// a full JS parser. Shared by the scanner (scanAgentCalls, splitFirstArg,
+// hasSchemaOption), the const collector (collectStringConsts), and the
+// resolver (resolvePromptText).
 
 const IDENT_START = /[A-Za-z_$]/;
 const IDENT_PART = /[A-Za-z0-9_$]/;
@@ -375,6 +315,17 @@ function skipDelimited(
   return i;
 }
 
+// ── Script scanning ─────────────────────────────────────────────────
+// Locates top-level `agent(` calls, extracts the first argument (the prompt)
+// and the options object source; robust to concatenation, template literals,
+// and nesting inside parallel()/pipeline()/.map().
+
+type AgentCall = {
+  promptSrc: string;
+  optsSrc: string;
+  label: string;
+};
+
 /** Split an argument-list source into its first argument and the remainder. */
 function splitFirstArg(args: string): { first: string; rest: string } {
   let depth = 0;
@@ -496,6 +447,14 @@ function scanAgentCalls(src: string): Array<AgentCall> {
 // sound: resolution is scope-flat (last same-named const wins). Anything
 // unresolved is tracked so a possibly-present block is never reported as
 // confidently missing.
+
+// A collected `const` value: the literal operands of its initializer's `+`
+// chain. A single/double-quoted part is used verbatim (its `${...}` is not
+// interpolated); a template part has its `${NAME}` expanded against other
+// consts during resolution. `hasUnresolved` marks a non-literal operand
+// (call, identifier, …) whose text is unknown.
+type ConstPart = { kind: 'string' | 'template'; body: string };
+type ConstValue = { parts: ReadonlyArray<ConstPart>; hasUnresolved: boolean };
 
 /**
  * Collect `const NAME = <string|template literal>` bindings. `let` is excluded
@@ -741,6 +700,28 @@ function preview(promptSrc: string): string {
   return flat.length > PREVIEW_LEN ? `${flat.slice(0, PREVIEW_LEN)}…` : flat;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function hasAnyTagWithContent(
+  prompt: string,
+  tags: ReadonlyArray<string>,
+): boolean {
+  return tags.some(tag => {
+    // Escape the tag so a future metacharacter tag can't corrupt the pattern;
+    // the lookahead requires at least one non-whitespace char so a padded or
+    // whitespace-only block does not satisfy the length gate.
+    const esc = escapeRegExp(tag);
+    return new RegExp(
+      `<${esc}(?:\\s[^>]*)?>(?=[\\s\\S]*?\\S[\\s\\S]*?<\\/${esc}>)[\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${esc}>`,
+    ).test(prompt);
+  });
+}
+
+// The rule whose presence the `schema` option can satisfy in lieu of a tag.
+const OUTPUT_CONTRACT_TAG = 'output_contract';
+
 function validateCall(
   call: AgentCall,
   consts: Map<string, ConstValue>,
@@ -775,7 +756,35 @@ function validateCall(
   };
 }
 
-// ── Output ──────────────────────────────────────────────────────────
+// ── Message formatting ──────────────────────────────────────────────
+
+const LEVEL_MARKER: Record<RuleLevel, string> = {
+  required: '✗',
+  recommended: '○',
+};
+
+const TASK_SPECIFIC_CUE = `
+Consider adding based on task type:
+  - Coding or debugging: add <completeness_contract>, <verification_loop>, <missing_context_gating>
+  - Review or adversarial review: add <dig_deeper_nudge>
+  - Research or recommendation tasks: add <research_mode> and <citation_rules>
+  - Write-capable tasks: add <action_safety> so the subagent stays narrow and avoids unrelated refactors`;
+
+// Shown only when a prompt failed as unverifiable — a resolvability failure
+// is fixed by restructuring, and one concrete pattern beats prose.
+const VALID_PATTERN_EXAMPLE = `
+Valid pattern — blocks static, data dynamic:
+  const BASE = \`<task>Review the file for bugs</task>
+<grounding_rules>Cite file:line for every claim</grounding_rules>\`
+  pipeline(items, it => agent(\`\${BASE}\\nFile: \${it.path}\`, {schema: FINDINGS}))`;
+
+const CALL_INDENT = '    ';
+const PREVIEW_LEN = 60;
+
+function formatRule(rule: ValidationRule, indent: string): string {
+  const tags = rule.tags.map(t => `<${t}>`).join(' or ');
+  return `${indent}${LEVEL_MARKER[rule.level]} ${tags} — ${rule.description}`;
+}
 
 function denyHeader(failing: number, total: number): string {
   return (
@@ -830,6 +839,8 @@ function buildRecommendedContext(soft: ReadonlyArray<CallResult>): string {
   ].join('\n');
 }
 
+// ── Hook I/O & entrypoint ───────────────────────────────────────────
+
 function allow(additionalContext?: string): SyncHookJSONOutput {
   return {
     hookSpecificOutput: {
@@ -854,6 +865,9 @@ function respond(result: SyncHookJSONOutput): void {
   console.log(JSON.stringify(result));
 }
 
+// tool_input is intentionally read as `unknown` and narrowed here rather than
+// typed as the SDK `WorkflowInput`: the script string is security-gated, so it
+// must be validated at runtime, not merely asserted.
 function readScript(toolInput: unknown): string {
   if (typeof toolInput !== 'object' || toolInput === null) return '';
   if ('script' in toolInput && typeof toolInput.script === 'string') {
