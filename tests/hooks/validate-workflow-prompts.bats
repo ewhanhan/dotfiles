@@ -1,0 +1,107 @@
+#!/usr/bin/env bats
+#
+# validate-workflow-prompts.bats - Tests for the Workflow PreToolUse hook
+#
+# Run: bats tests/hooks/validate-workflow-prompts.bats
+#
+# Black-box: pipe a PreToolUse envelope to the hook and assert on the JSON
+# decision it prints. Locks the resolvability contract — dynamic ${...}
+# interpolation is allowed as long as the required blocks are statically
+# visible — and the fail-open paths.
+
+load '../test_helper/bats_helper'
+
+HOOK="${DOTFILES_DIR}/home/dot_claude/hooks/validate-workflow-prompts.ts"
+
+# A prompt const carrying every required (and recommended) block.
+FULL_BLOCKS='const BASE = `<task>Review the file for bugs</task>
+<output_contract>Return a JSON array of findings</output_contract>
+<grounding_rules>Cite file:line for every claim</grounding_rules>
+<default_follow_through_policy>Proceed without asking questions</default_follow_through_policy>`'
+
+setup() {
+  command -v bun >/dev/null || skip "bun not installed"
+  command -v jq >/dev/null || skip "jq not installed"
+}
+
+# Wrap a workflow script in the PreToolUse envelope and run the hook.
+run_hook() {
+  printf '%s' "$1" \
+    | jq -Rs '{tool_name: "Workflow", tool_input: {script: .}}' \
+    | bun "${HOOK}"
+}
+
+@test "allows static blocks with dynamic per-item interpolation" {
+  run run_hook "${FULL_BLOCKS}"'
+pipeline(items, it => agent(`${BASE}\nFile: ${it.path}`, {}))'
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "allows inline ternary and JSON.stringify beside static blocks" {
+  run run_hook 'const inv = getInventories()
+agent(`<task>Audit the app inventory</task>
+<output_contract>Return a markdown table</output_contract>
+<grounding_rules>Cite the inventory entry</grounding_rules>
+<default_follow_through_policy>Proceed by default</default_follow_through_policy>
+Mode: ${flag ? "strict" : "lenient"}
+Data: ${JSON.stringify(inv)}`, {})'
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "schema option satisfies the output contract" {
+  run run_hook 'agent(`<task>Summarize repository structure</task>
+<grounding_rules>Only claim what you read</grounding_rules>
+<default_follow_through_policy>Proceed by default</default_follow_through_policy>`, {schema: {type: "object"}})'
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "resolves blocks spanning an all-literal concatenated const" {
+  run run_hook 'const P = "<task>Do the thing carefully</task>" + "<output_contract>Return JSON findings</output_contract>" + "<grounding_rules>Cite everything precisely</grounding_rules>" + "<default_follow_through_policy>Proceed by default</default_follow_through_policy>"
+agent(P, {})'
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "denies a fully dynamic prompt with the opaque verdict and example" {
+  run run_hook 'agent(buildPrompt(it), {label: "check"})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial 'fully dynamic'
+  assert_output --partial 'Valid pattern'
+}
+
+@test "denies unresolved blocks without claiming they are missing" {
+  run run_hook 'agent(`Judge "${b.desc}" via the ${lens} lens`, {schema: VERDICT})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial "can't be checked"
+  assert_output --partial 'Valid pattern'
+}
+
+@test "denies a static prompt missing blocks, without the example footer" {
+  run run_hook 'agent("verify this thing carefully", {})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '✗ <task>'
+  assert_output --partial 'prompt preview:'
+  refute_output --partial 'Valid pattern'
+}
+
+@test "mixed literal-plus-call concat degrades to unverifiable" {
+  run run_hook 'const P = "<task>Do the thing carefully</task>" + buildRest()
+agent(P, {})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial "can't be checked"
+  refute_output --partial '✗ <task>'
+}
+
+@test "allows non-Workflow tool calls through" {
+  run bash -c "printf '%s' '{\"tool_name\":\"Read\",\"tool_input\":{}}' | bun '${HOOK}'"
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "allows launches by name (no inspectable script)" {
+  run bash -c "printf '%s' '{\"tool_name\":\"Workflow\",\"tool_input\":{\"name\":\"deep-research\"}}' | bun '${HOOK}'"
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "fails open on malformed input" {
+  run bash -c "printf 'not json' | bun '${HOOK}'"
+  assert_output --partial '"permissionDecision":"allow"'
+}
