@@ -13,9 +13,9 @@
  * }
  */
 
-import { statSync } from 'fs';
-import { dirname, basename, extname, resolve } from 'path';
-import { spawnSync } from 'child_process';
+import { statSync } from 'node:fs';
+import { dirname, basename, extname, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 type ToolName = 'Write' | 'Edit' | 'MultiEdit';
 
@@ -28,7 +28,11 @@ type ValidatedHookInput = {
 };
 
 type SkipReason =
-  'unknown-ext' | 'too-large' | 'stat-failed' | 'binary' | 'ignore-pragma';
+  | 'unknown-ext'
+  | 'too-large'
+  | 'stat-failed'
+  | 'binary'
+  | 'ignore-pragma';
 
 type FormatResult =
   | { readonly status: 'skipped'; readonly reason: SkipReason }
@@ -141,7 +145,7 @@ async function formatFile(absPath: string): Promise<FormatResult> {
   // cwd is the file's directory so prettier walks up from there for config resolution
   const result = spawnSync('bunx', ['prettier', '--write', absPath], {
     cwd: dirname(absPath),
-    encoding: 'utf-8',
+    encoding: 'utf8',
     stdio: ['pipe', 'pipe', 'pipe'],
     timeout: PRETTIER_TIMEOUT_MS,
   });
@@ -200,23 +204,27 @@ async function runHook(): Promise<void> {
   const result = await formatFile(absPath);
 
   switch (result.status) {
-    case 'formatted':
+    case 'formatted': {
       console.log(
         `${LOG_PREFIX} ✨ Formatted ${basename(absPath)} with prettier`,
       );
       break;
-    case 'error':
+    }
+    case 'error': {
       console.error(`${LOG_PREFIX} ${result.message}`);
       break;
-    case 'skipped':
+    }
+    case 'skipped': {
       if (process.env.AUTO_FORMAT_DEBUG) {
         console.error(
           `${LOG_PREFIX} skipped ${basename(absPath)} (${result.reason})`,
         );
       }
       break;
-    case 'unchanged':
+    }
+    case 'unchanged': {
       break;
+    }
     default: {
       const _exhaustive: never = result;
       throw new Error(

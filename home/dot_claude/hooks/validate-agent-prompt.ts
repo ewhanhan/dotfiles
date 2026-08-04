@@ -219,7 +219,7 @@ Required (${LEVEL_MARKER.required}) and recommended (${LEVEL_MARKER.recommended}
 const INDENT = '  ';
 
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 function hasAnyTagWithContent(
@@ -232,7 +232,7 @@ function hasAnyTagWithContent(
     // whitespace-only block does not satisfy the length gate.
     const esc = escapeRegExp(tag);
     return new RegExp(
-      `<${esc}(?:\\s[^>]*)?>(?=[\\s\\S]*?\\S[\\s\\S]*?<\\/${esc}>)[\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${esc}>`,
+      String.raw`<${esc}(?:\s[^>]*)?>(?=[\s\S]*?\S[\s\S]*?<\/${esc}>)[\s\S]{${MIN_TAG_CONTENT_LENGTH},}?<\/${esc}>`,
     ).test(prompt);
   });
 }
@@ -319,11 +319,11 @@ async function main(): Promise<void> {
     );
     const missingRequired = missing.filter(r => r.level === 'required');
 
-    if (!missingRequired.length) {
+    if (missingRequired.length === 0) {
       respond(
         allow(
           missing.length > 0 ?
-            [ALLOW_HEADER, ...missing.map(formatRule)].join('\n')
+            [ALLOW_HEADER, ...missing.map(rule => formatRule(rule))].join('\n')
           : undefined,
         ),
       );

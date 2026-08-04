@@ -89,7 +89,9 @@ type ValidationRule = {
   tags: ReadonlyArray<string>;
   description: string;
   level: RuleLevel;
-  /** Workflow-local: the `schema` option satisfies this rule (see SYNC note). */
+  /**
+  Workflow-local: the `schema` option satisfies this rule (see SYNC note).
+  */
   satisfiedBySchemaOption?: true;
 };
 
@@ -128,26 +130,36 @@ const RULES = [
 // resolver (resolvePromptText).
 
 const IDENT_START = /[A-Za-z_$]/;
-const IDENT_PART = /[A-Za-z0-9_$]/;
+const IDENT_PART = /[\w$]/;
 
-/** Index just past the identifier whose first char is at `start`. */
+/**
+Index just past the identifier whose first char is at `start`.
+*/
 function scanIdent(src: string, start: number): number {
   let i = start + 1;
-  while (i < src.length && IDENT_PART.test(src.charAt(i))) i++;
+  while (i < src.length && IDENT_PART.test(src.charAt(i))) {
+    i++;
+  }
   return i;
 }
 
 // Exclude member accesses like `x.agent(` or `x.schema`: when the previous
 // significant char is `.`, the identifier is a property, not a free reference.
-function precededByDot(src: string, identStart: number): boolean {
+function isPrecededByDot(src: string, identStart: number): boolean {
   let k = identStart - 1;
-  while (k >= 0 && /\s/.test(src.charAt(k))) k--;
+  while (k >= 0 && /\s/.test(src.charAt(k))) {
+    k--;
+  }
   return k >= 0 && src.charAt(k) === '.';
 }
 
-/** Index of the first non-whitespace char at or after `i`. */
+/**
+Index of the first non-whitespace char at or after `i`.
+*/
 function skipWs(src: string, i: number): number {
-  while (i < src.length && /\s/.test(src.charAt(i))) i++;
+  while (i < src.length && /\s/.test(src.charAt(i))) {
+    i++;
+  }
   return i;
 }
 
@@ -189,7 +201,9 @@ function skipTemplate(src: string, i: number): number {
 
 function skipLineComment(src: string, i: number): number {
   i += 2;
-  while (i < src.length && src.charAt(i) !== '\n') i++;
+  while (i < src.length && src.charAt(i) !== '\n') {
+    i++;
+  }
   return i;
 }
 
@@ -198,8 +212,9 @@ function skipBlockComment(src: string, i: number): number {
   while (
     i < src.length &&
     !(src.charAt(i) === '*' && src.charAt(i + 1) === '/')
-  )
+  ) {
     i++;
+  }
   return i + 2;
 }
 
@@ -240,7 +255,7 @@ function canPrecedeRegex(prevSig: string): boolean {
  */
 function skipRegex(src: string, i: number): number {
   i++; // past opening slash
-  let inClass = false;
+  let isInClass = false;
   while (i < src.length) {
     const c = src.charAt(i);
     if (c === '\\') {
@@ -251,10 +266,10 @@ function skipRegex(src: string, i: number): number {
       return i;
     }
     if (c === '[') {
-      inClass = true;
+      isInClass = true;
     } else if (c === ']') {
-      inClass = false;
-    } else if (c === '/' && !inClass) {
+      isInClass = false;
+    } else if (c === '/' && !isInClass) {
       return i + 1;
     }
     i++;
@@ -374,12 +389,12 @@ function walkTokens(
       const j = scanIdent(src, i);
       const word = src.slice(i, j);
       const step = onIdent(word, i, j);
-      if (step !== undefined) {
-        prevSig = step.prevSig;
-        i = step.i;
-      } else {
+      if (step === undefined) {
         prevSig = sigCharAfterIdent(word);
         i = j;
+      } else {
+        prevSig = step.prevSig;
+        i = step.i;
       }
       continue;
     }
@@ -401,7 +416,9 @@ type AgentCall = {
   label: string;
 };
 
-/** Split an argument-list source into its first argument and the remainder. */
+/**
+Split an argument-list source into its first argument and the remainder.
+*/
 function splitFirstArg(args: string): { first: string; rest: string } {
   let depth = 0;
   let i = 0;
@@ -412,9 +429,9 @@ function splitFirstArg(args: string): { first: string; rest: string } {
       continue;
     }
     const c = args.charAt(i);
-    if (c === '(' || c === '[' || c === '{') {
+    if ('([{'.includes(c)) {
       depth++;
-    } else if (c === ')' || c === ']' || c === '}') {
+    } else if (')]}'.includes(c)) {
       depth--;
     } else if (c === ',' && depth === 0) {
       return { first: args.slice(0, i), rest: args.slice(i + 1) };
@@ -425,7 +442,7 @@ function splitFirstArg(args: string): { first: string; rest: string } {
 }
 
 function extractLabel(optsSrc: string, fallback: string): string {
-  const match = optsSrc.match(/\blabel\s*:\s*(['"`])([^'"`]*)\1/);
+  const match = /\blabel\s*:\s*(['"`])([^'"`]*)\1/.exec(optsSrc);
   return match?.[2] ?? fallback;
 }
 
@@ -447,7 +464,7 @@ function hasSchemaOption(optsSrc: string): boolean {
       const j = scanIdent(optsSrc, i);
       if (optsSrc.slice(i, j) === 'schema') {
         const p = skipWs(optsSrc, j);
-        if (!precededByDot(optsSrc, i) && optsSrc.charAt(p) === ':') {
+        if (!isPrecededByDot(optsSrc, i) && optsSrc.charAt(p) === ':') {
           return true;
         }
       }
@@ -463,12 +480,12 @@ function scanAgentCalls(src: string): Array<AgentCall> {
   const calls: Array<AgentCall> = [];
   walkTokens(src, (word, start, end) => {
     // `subagent` never matches: the walker dispatches whole identifiers.
-    if (word !== 'agent' || precededByDot(src, start)) {
-      return undefined;
+    if (word !== 'agent' || isPrecededByDot(src, start)) {
+      return;
     }
     const p = skipWs(src, end);
     if (src.charAt(p) !== '(') {
-      return undefined;
+      return;
     }
     const argsEnd = skipDelimited(src, p, '(', ')');
     const args = src.slice(p + 1, argsEnd - 1);
@@ -508,18 +525,18 @@ function collectStringConsts(src: string): Map<string, ConstValue> {
   const consts = new Map<string, ConstValue>();
   walkTokens(src, (word, _start, end) => {
     if (word !== 'const') {
-      return undefined;
+      return;
     }
     let p = skipWs(src, end);
     const nameStart = p;
     if (!IDENT_START.test(src.charAt(p))) {
-      return undefined;
+      return;
     }
     p = scanIdent(src, nameStart);
     const name = src.slice(nameStart, p);
     p = skipWs(src, p);
     if (src.charAt(p) !== '=') {
-      return undefined;
+      return;
     }
     p++;
     // Collect the initializer's `+` chain of literals. A non-literal
@@ -543,11 +560,13 @@ function collectStringConsts(src: string): Map<string, ConstValue> {
         break;
       }
       const next = skipWs(src, p);
-      if (src.charAt(next) !== '+') break;
+      if (src.charAt(next) !== '+') {
+        break;
+      }
       p = next + 1;
     }
     if (parts.length === 0) {
-      return undefined;
+      return;
     }
     consts.set(name, { parts, hasUnresolved });
     return { i: p, prevSig: 'x' };
@@ -596,20 +615,20 @@ function resolvePromptText(
         new Set(),
       );
       text += inner.text;
-      hasUnresolved = hasUnresolved || inner.hasUnresolved;
+      hasUnresolved ||= inner.hasUnresolved;
       i = end;
       continue;
     }
     if (IDENT_START.test(c)) {
       const j = scanIdent(expr, i);
       const name = expr.slice(i, j);
-      const isMember = precededByDot(expr, i);
+      const isMember = isPrecededByDot(expr, i);
       const isCall = expr.charAt(skipWs(expr, j)) === '(';
       const value = consts.get(name);
       if (!isMember && !isCall && value !== undefined) {
         const resolved = resolveConst(value, consts, new Set([name]));
         text += resolved.text;
-        hasUnresolved = hasUnresolved || resolved.hasUnresolved;
+        hasUnresolved ||= resolved.hasUnresolved;
       } else if (!isMember && name !== 'undefined' && name !== 'null') {
         hasUnresolved = true;
       }
@@ -650,7 +669,7 @@ function resolveTemplateInner(
       if (value !== undefined && !seen.has(name)) {
         const nested = resolveConst(value, consts, new Set(seen).add(name));
         text += nested.text;
-        hasUnresolved = hasUnresolved || nested.hasUnresolved;
+        hasUnresolved ||= nested.hasUnresolved;
       } else {
         hasUnresolved = true;
       }
@@ -683,7 +702,7 @@ function resolveConst(
     }
     const inner = resolveTemplateInner(part.body, consts, seen);
     text += inner.text;
-    hasUnresolved = hasUnresolved || inner.hasUnresolved;
+    hasUnresolved ||= inner.hasUnresolved;
   }
   return { text, hasUnresolved };
 }
@@ -708,7 +727,7 @@ type CallResult =
     };
 
 function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 }
 
 function hasAnyTagWithContent(
@@ -721,7 +740,7 @@ function hasAnyTagWithContent(
     // whitespace-only block does not satisfy the length gate.
     const esc = escapeRegExp(tag);
     return new RegExp(
-      `<${esc}(?:\\s[^>]*)?>(?=[\\s\\S]*?\\S[\\s\\S]*?<\\/${esc}>)[\\s\\S]{${MIN_TAG_CONTENT_LENGTH},}?<\\/${esc}>`,
+      String.raw`<${esc}(?:\s[^>]*)?>(?=[\s\S]*?\S[\s\S]*?<\/${esc}>)[\s\S]{${MIN_TAG_CONTENT_LENGTH},}?<\/${esc}>`,
     ).test(prompt);
   });
 }
@@ -740,15 +759,19 @@ function validateCall(
   }
 
   const missing = RULES.filter((rule: ValidationRule) => {
-    if (hasAnyTagWithContent(text, rule.tags)) return false;
-    if (rule.satisfiedBySchemaOption && hasSchema) return false;
+    if (hasAnyTagWithContent(text, rule.tags)) {
+      return false;
+    }
+    if (hasSchema && rule.satisfiedBySchemaOption) {
+      return false;
+    }
     return true;
   });
   const missingRequired = missing.filter(rule => rule.level === 'required');
 
   // A required block looks absent, but part of the prompt is dynamic and could
   // contain it — don't claim it's missing; ask for it to be made resolvable.
-  if (missingRequired.length > 0 && hasUnresolved) {
+  if (hasUnresolved && missingRequired.length > 0) {
     return { kind: 'unverifiable', reason: 'unresolved', ...base };
   }
 
@@ -782,12 +805,12 @@ Valid pattern — blocks static, data dynamic:
 <grounding_rules>Cite file:line for every claim</grounding_rules>\`
   pipeline(items, it => agent(\`\${BASE}\\nFile: \${it.path}\`, {schema: FINDINGS}))`;
 
-const CALL_INDENT = '    ';
+const CALL_INDENT = ' '.repeat(4);
 const PREVIEW_LEN = 60;
 
 function preview(promptSrc: string): string {
   const flat = promptSrc
-    .replace(/\s+/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .replace(/^['"`+\s]+/, '')
     .trim();
   return flat.length > PREVIEW_LEN ? `${flat.slice(0, PREVIEW_LEN)}…` : flat;
@@ -834,12 +857,12 @@ function buildDenyReason(
   failing: ReadonlyArray<CallResult>,
   total: number,
 ): string {
-  const unverifiable = failing.some(result => result.kind === 'unverifiable');
+  const isUnverifiable = failing.some(result => result.kind === 'unverifiable');
   return [
     denyHeader(failing.length, total),
     '',
-    ...failing.map(formatCall),
-    ...(unverifiable ? [VALID_PATTERN_EXAMPLE] : []),
+    ...failing.map(result => formatCall(result)),
+    ...(isUnverifiable ? [VALID_PATTERN_EXAMPLE] : []),
     TASK_SPECIFIC_CUE,
   ].join('\n');
 }
@@ -847,7 +870,7 @@ function buildDenyReason(
 function buildRecommendedContext(soft: ReadonlyArray<CallResult>): string {
   return [
     'Recommended blocks missing from some workflow agent() prompts:',
-    ...soft.map(formatCall),
+    ...soft.map(result => formatCall(result)),
   ].join('\n');
 }
 
@@ -881,7 +904,9 @@ function respond(result: SyncHookJSONOutput): void {
 // typed as the SDK `WorkflowInput`: the script string is security-gated, so it
 // must be validated at runtime, not merely asserted.
 function readScript(toolInput: unknown): string {
-  if (typeof toolInput !== 'object' || toolInput === null) return '';
+  if (typeof toolInput !== 'object' || toolInput === null) {
+    return '';
+  }
   if ('script' in toolInput && typeof toolInput.script === 'string') {
     return toolInput.script;
   }
@@ -899,7 +924,7 @@ function readScript(toolInput: unknown): string {
 // and fail-open handling stay in main().
 function evaluateScript(script: string): SyncHookJSONOutput {
   const calls = scanAgentCalls(script);
-  if (!calls.length) {
+  if (calls.length === 0) {
     return allow();
   }
 
