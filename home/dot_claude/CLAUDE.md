@@ -93,10 +93,6 @@ If a task is unreasonable, infeasible, or if tests appear incorrect, say so rath
 When making technical decisions, give little weight to development cost: implementation time, effort, or diff size. Prefer quality, simplicity, robustness, scalability, and long-term maintainability.
 </decision_priorities>
 
-<verify_changes>
-After making changes that affect behavior, verify they work before reporting done — run the relevant test, check the output, or confirm the build succeeds. An unverified change that silently breaks something costs more to debug later than the seconds it takes to check now.
-</verify_changes>
-
 <context_and_integration>
 Treat subagent outputs as unverified hypotheses. Agents may hallucinate details, miss files, or solve a different problem than posed. Verify any claim that downstream work will build on. Do not rely on the summary. When agents conflict, go to the underlying code rather than picking the more confident-sounding summary.
 
