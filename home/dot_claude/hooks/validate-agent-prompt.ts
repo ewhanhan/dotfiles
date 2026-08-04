@@ -94,7 +94,9 @@ const LEVEL_MARKER: Record<RuleLevel, string> = {
 
 // SYNC(subagent-prompt-contract): keep RULES aligned with
 // validate-workflow-prompts.ts, whose local copy enforces the same contract
-// on dynamic-workflow agent() prompts.
+// on dynamic-workflow agent() prompts. That copy adds a workflow-local
+// satisfiedBySchemaOption field (the Agent tool has no schema option);
+// ignore it when diffing the two RULES arrays.
 const RULES = [
   {
     tags: ['task'],

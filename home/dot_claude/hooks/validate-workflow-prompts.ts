@@ -80,6 +80,8 @@ import type {
 // SYNC(subagent-prompt-contract): keep RULES / MIN_TAG_CONTENT_LENGTH aligned
 // with validate-agent-prompt.ts. The canonical contract text is the
 // <subagent_prompting> block in that file's DENY_HEADER.
+// The satisfiedBySchemaOption field is workflow-local (the Agent tool has no
+// schema option) and is excluded from the alignment diff.
 
 type RuleLevel = 'required' | 'recommended';
 
@@ -87,6 +89,8 @@ type ValidationRule = {
   tags: ReadonlyArray<string>;
   description: string;
   level: RuleLevel;
+  /** Workflow-local: the `schema` option satisfies this rule (see SYNC note). */
+  satisfiedBySchemaOption?: true;
 };
 
 const MIN_TAG_CONTENT_LENGTH = 10;
@@ -101,6 +105,7 @@ const RULES = [
     tags: ['output_contract', 'structured_output_contract'],
     level: 'required',
     description: 'an exact specification appropriate to the task',
+    satisfiedBySchemaOption: true,
   },
   {
     tags: ['grounding_rules', 'citation_rules'],
@@ -713,9 +718,6 @@ function hasAnyTagWithContent(
   });
 }
 
-// The rule whose presence the `schema` option can satisfy in lieu of a tag.
-const OUTPUT_CONTRACT_TAG = 'output_contract';
-
 function validateCall(
   call: AgentCall,
   consts: Map<string, ConstValue>,
@@ -731,7 +733,7 @@ function validateCall(
 
   const missing = RULES.filter((rule: ValidationRule) => {
     if (hasAnyTagWithContent(text, rule.tags)) return false;
-    if (rule.tags.includes(OUTPUT_CONTRACT_TAG) && hasSchema) return false;
+    if (rule.satisfiedBySchemaOption && hasSchema) return false;
     return true;
   });
   const missingRequired = missing.filter(rule => rule.level === 'required');
