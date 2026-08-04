@@ -887,6 +887,32 @@ function readScript(toolInput: unknown): string {
   return ''; // launched by name (saved/bundled) → out of scope
 }
 
+// Pure decision core: script source in, hook decision out. All stdin/stdout
+// and fail-open handling stay in main().
+function evaluateScript(script: string): SyncHookJSONOutput {
+  const calls = scanAgentCalls(script);
+  if (!calls.length) {
+    return allow();
+  }
+
+  const consts = collectStringConsts(script);
+  const results = calls.map(call => validateCall(call, consts));
+  const failing = results.filter(
+    result =>
+      result.kind === 'unverifiable' || result.missingRequired.length > 0,
+  );
+
+  if (!failing.length) {
+    const soft = results.filter(
+      result =>
+        result.kind === 'checked' && result.missingRecommended.length > 0,
+    );
+    return allow(soft.length ? buildRecommendedContext(soft) : undefined);
+  }
+
+  return deny(buildDenyReason(failing, calls.length));
+}
+
 async function main(): Promise<void> {
   try {
     const input: PreToolUseHookInput = JSON.parse(await Bun.stdin.text());
@@ -902,29 +928,7 @@ async function main(): Promise<void> {
       return;
     }
 
-    const calls = scanAgentCalls(script);
-    if (!calls.length) {
-      respond(allow());
-      return;
-    }
-
-    const consts = collectStringConsts(script);
-    const results = calls.map(call => validateCall(call, consts));
-    const failing = results.filter(
-      result =>
-        result.kind === 'unverifiable' || result.missingRequired.length > 0,
-    );
-
-    if (!failing.length) {
-      const soft = results.filter(
-        result =>
-          result.kind === 'checked' && result.missingRecommended.length > 0,
-      );
-      respond(allow(soft.length ? buildRecommendedContext(soft) : undefined));
-      return;
-    }
-
-    respond(deny(buildDenyReason(failing, calls.length)));
+    respond(evaluateScript(script));
   } catch (err) {
     console.error(
       `[validate-workflow-prompts] Hook error, allowing by default: ${err}`,
