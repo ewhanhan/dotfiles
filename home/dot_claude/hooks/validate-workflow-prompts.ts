@@ -174,10 +174,13 @@ type AgentCall = {
   label: string;
 };
 
-// A collected `const` value, tagged by literal kind: a single/double-quoted
-// string is used verbatim (its `${...}` is not interpolated), a template has its
-// `${NAME}` expanded against other consts during resolution.
-type ConstValue = { kind: 'string' | 'template'; body: string };
+// A collected `const` value: the literal operands of its initializer's `+`
+// chain. A single/double-quoted part is used verbatim (its `${...}` is not
+// interpolated); a template part has its `${NAME}` expanded against other
+// consts during resolution. `hasUnresolved` marks a non-literal operand
+// (call, identifier, …) whose text is unknown.
+type ConstPart = { kind: 'string' | 'template'; body: string };
+type ConstValue = { parts: ReadonlyArray<ConstPart>; hasUnresolved: boolean };
 
 const IDENT_START = /[A-Za-z_$]/;
 const IDENT_PART = /[A-Za-z0-9_$]/;
@@ -524,26 +527,38 @@ function collectStringConsts(src: string): Map<string, ConstValue> {
           while (p < src.length && /\s/.test(src.charAt(p))) p++;
           if (src.charAt(p) === '=') {
             p++;
-            while (p < src.length && /\s/.test(src.charAt(p))) p++;
-            const q = src.charAt(p);
-            if (q === '"' || q === "'") {
-              const end = skipString(src, p, q);
-              consts.set(name, {
-                kind: 'string',
-                body: src.slice(p + 1, end - 1),
-              });
-              prevSig = 'x';
-              i = end;
-              continue;
+            // Collect the initializer's `+` chain of literals. A non-literal
+            // operand ends collection and marks the value unresolved, so a
+            // block hidden inside it is never reported as confidently missing.
+            const parts: Array<ConstPart> = [];
+            let hasUnresolved = false;
+            for (;;) {
+              while (p < src.length && /\s/.test(src.charAt(p))) p++;
+              const q = src.charAt(p);
+              if (q === '"' || q === "'") {
+                const end = skipString(src, p, q);
+                parts.push({ kind: 'string', body: src.slice(p + 1, end - 1) });
+                p = end;
+              } else if (q === '`') {
+                const end = skipTemplate(src, p);
+                parts.push({
+                  kind: 'template',
+                  body: src.slice(p + 1, end - 1),
+                });
+                p = end;
+              } else {
+                hasUnresolved = true;
+                break;
+              }
+              let next = p;
+              while (next < src.length && /\s/.test(src.charAt(next))) next++;
+              if (src.charAt(next) !== '+') break;
+              p = next + 1;
             }
-            if (q === '`') {
-              const end = skipTemplate(src, p);
-              consts.set(name, {
-                kind: 'template',
-                body: src.slice(p + 1, end - 1),
-              });
+            if (parts.length > 0) {
+              consts.set(name, { parts, hasUnresolved });
               prevSig = 'x';
-              i = end;
+              i = p;
               continue;
             }
           }
@@ -676,18 +691,27 @@ function resolveTemplateInner(
 
 /**
  * Resolve a collected const to the text it contributes. A single/double-quoted
- * const is literal (its `${...}` stays raw — JS doesn't interpolate it); a
- * template const has its `${NAME}` expanded against other consts.
+ * part is literal (its `${...}` stays raw — JS doesn't interpolate it); a
+ * template part has its `${NAME}` expanded against other consts. A non-literal
+ * operand in the initializer propagates as `hasUnresolved`.
  */
 function resolveConst(
   value: ConstValue,
   consts: Map<string, ConstValue>,
   seen: ReadonlySet<string>,
 ): Resolved {
-  if (value.kind === 'string') {
-    return { text: value.body, hasUnresolved: false };
+  let text = '';
+  let hasUnresolved = value.hasUnresolved;
+  for (const part of value.parts) {
+    if (part.kind === 'string') {
+      text += part.body;
+      continue;
+    }
+    const inner = resolveTemplateInner(part.body, consts, seen);
+    text += inner.text;
+    hasUnresolved = hasUnresolved || inner.hasUnresolved;
   }
-  return resolveTemplateInner(value.body, consts, seen);
+  return { text, hasUnresolved };
 }
 
 // ── Validation ──────────────────────────────────────────────────────
