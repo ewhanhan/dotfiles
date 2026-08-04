@@ -910,22 +910,36 @@ function evaluateScript(script: string): SyncHookJSONOutput {
       result.kind === 'unverifiable' || result.missingRequired.length > 0,
   );
 
-  if (!failing.length) {
+  if (failing.length === 0) {
     const soft = results.filter(
       result =>
         result.kind === 'checked' && result.missingRecommended.length > 0,
     );
-    return allow(soft.length ? buildRecommendedContext(soft) : undefined);
+    return allow(soft.length > 0 ? buildRecommendedContext(soft) : undefined);
   }
 
   return deny(buildDenyReason(failing, calls.length));
 }
 
+// The envelope is narrowed at runtime for the same reason as tool_input in
+// readScript: JSON.parse returns `any`, and this input gates a security
+// decision, so it must be validated, not asserted.
+function isWorkflowHookInput(
+  input: unknown,
+): input is PreToolUseHookInput & { tool_name: 'Workflow' } {
+  return (
+    typeof input === 'object' &&
+    input !== null &&
+    'tool_name' in input &&
+    input.tool_name === 'Workflow'
+  );
+}
+
 async function main(): Promise<void> {
   try {
-    const input: PreToolUseHookInput = JSON.parse(await Bun.stdin.text());
+    const input: unknown = JSON.parse(await Bun.stdin.text());
 
-    if (input.tool_name !== 'Workflow') {
+    if (!isWorkflowHookInput(input)) {
       respond(allow());
       return;
     }
@@ -937,15 +951,19 @@ async function main(): Promise<void> {
     }
 
     respond(evaluateScript(script));
-  } catch (err) {
+  } catch (error) {
     console.error(
-      `[validate-workflow-prompts] Hook error, allowing by default: ${err}`,
+      `[validate-workflow-prompts] Hook error, allowing by default: ${String(error)}`,
     );
     respond(allow());
   }
 }
 
-main().catch(err => {
-  console.error(`[validate-workflow-prompts] Unhandled error: ${err}`);
+try {
+  await main();
+} catch (error) {
+  console.error(
+    `[validate-workflow-prompts] Unhandled error: ${String(error)}`,
+  );
   process.exit(0);
-});
+}

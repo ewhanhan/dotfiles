@@ -163,7 +163,7 @@ async function formatFile(absPath: string): Promise<FormatResult> {
       };
     }
 
-    const firstLine = result.stderr?.split('\n').find(line => line.trim());
+    const firstLine = result.stderr.split('\n').find(line => line.trim());
     return {
       status: 'error',
       message:
@@ -175,7 +175,7 @@ async function formatFile(absPath: string): Promise<FormatResult> {
 
   // prettier --write prints "<path> <time>ms (unchanged)" when nothing changed,
   // and empty stdout when it skips the file (e.g. matched by .prettierignore).
-  const summary = result.stdout?.trim() ?? '';
+  const summary = result.stdout.trim();
   const isUnchanged = summary === '' || summary.endsWith('(unchanged)');
   return { status: isUnchanged ? 'unchanged' : 'formatted' };
 }
@@ -184,13 +184,15 @@ async function runHook(): Promise<void> {
   let input: ValidatedHookInput;
   try {
     const stdin = await Bun.stdin.text();
-    const parsed = JSON.parse(stdin);
+    const parsed: unknown = JSON.parse(stdin);
     if (!isValidHookInput(parsed)) {
       return;
     }
     input = parsed;
-  } catch (err) {
-    console.error(`${LOG_PREFIX} ${err instanceof Error ? err.message : err}`);
+  } catch (error) {
+    console.error(
+      `${LOG_PREFIX} ${error instanceof Error ? error.message : String(error)}`,
+    );
     return;
   }
 
@@ -226,8 +228,10 @@ async function runHook(): Promise<void> {
 
 try {
   await runHook();
-} catch (err) {
-  console.error(`${LOG_PREFIX} ${err instanceof Error ? err.message : err}`);
+} catch (error) {
+  console.error(
+    `${LOG_PREFIX} ${error instanceof Error ? error.message : String(error)}`,
+  );
 } finally {
   process.exit(0);
 }

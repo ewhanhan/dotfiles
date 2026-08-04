@@ -246,17 +246,26 @@ function formatRule(rule: ValidationRule): string {
 }
 
 function formatDenyReason(rules: ReadonlyArray<ValidationRule>): string {
-  return [DENY_HEADER, ...rules.map(formatRule), TASK_SPECIFIC_CUE].join('\n');
+  return [
+    DENY_HEADER,
+    ...rules.map(rule => formatRule(rule)),
+    TASK_SPECIFIC_CUE,
+  ].join('\n');
 }
 
 // Narrows on tool_name and validates the one field the hook reads — a string
 // prompt — so a shape-drifted payload fails the guard and fails open instead
 // of being trusted. Other AgentInput fields are never read, so left unchecked.
-function isAgentHookInput(input: PreToolUseHookInput): input is AgentHookInput {
-  if (input.tool_name !== 'Agent') {
+function isAgentHookInput(input: unknown): input is AgentHookInput {
+  if (
+    typeof input !== 'object' ||
+    input === null ||
+    !('tool_name' in input) ||
+    input.tool_name !== 'Agent'
+  ) {
     return false;
   }
-  const toolInput = input.tool_input;
+  const toolInput = 'tool_input' in input ? input.tool_input : undefined;
   return (
     typeof toolInput === 'object' &&
     toolInput !== null &&
@@ -291,7 +300,7 @@ function respond(result: SyncHookJSONOutput): void {
 
 async function main(): Promise<void> {
   try {
-    const input: PreToolUseHookInput = JSON.parse(await Bun.stdin.text());
+    const input: unknown = JSON.parse(await Bun.stdin.text());
 
     if (!isAgentHookInput(input)) {
       respond(allow());
@@ -322,15 +331,17 @@ async function main(): Promise<void> {
     }
 
     respond(deny(formatDenyReason(missing)));
-  } catch (err) {
+  } catch (error) {
     console.error(
-      `[validate-agent-prompt] Hook error, allowing by default: ${err}`,
+      `[validate-agent-prompt] Hook error, allowing by default: ${String(error)}`,
     );
     respond(allow());
   }
 }
 
-main().catch(err => {
-  console.error(`[validate-agent-prompt] Unhandled error: ${err}`);
+try {
+  await main();
+} catch (error) {
+  console.error(`[validate-agent-prompt] Unhandled error: ${String(error)}`);
   process.exit(0);
-});
+}
