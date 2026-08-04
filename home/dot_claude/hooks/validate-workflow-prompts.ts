@@ -265,10 +265,14 @@ function skipRegex(src: string, i: number): number {
 /**
  * Advance past a string/template/comment — or a regex literal when `prevSig` marks
  * expression position — if one begins at `i`; else return i unchanged. `prevSig` is
- * the previous significant char (see sigAfter); omit it to disable regex detection
+ * the previous significant char (see sigCharAfterSkip); omit it to disable regex detection
  * for callers that don't track token context.
  */
-function skipTrivia(src: string, i: number, prevSig?: string): number {
+function skipLiteralOrComment(
+  src: string,
+  i: number,
+  prevSig?: string,
+): number {
   const c = src.charAt(i);
   if (c === '/' && src.charAt(i + 1) === '/') {
     return skipLineComment(src, i);
@@ -289,12 +293,12 @@ function skipTrivia(src: string, i: number, prevSig?: string): number {
 }
 
 /**
- * The significant char to remember after skipTrivia advanced past the construct at
+ * The significant char to remember after skipLiteralOrComment advanced past the construct at
  * `start`: strings/templates/regexes are operand values (a following `/` is
  * division), so return a non-preceder marker; comments are insignificant, so keep
  * the prior significant char.
  */
-function sigAfter(src: string, start: number, prevSig: string): string {
+function sigCharAfterSkip(src: string, start: number, prevSig: string): string {
   const c = src.charAt(start);
   const n = src.charAt(start + 1);
   if (c === '/' && (n === '/' || n === '*')) {
@@ -307,7 +311,7 @@ function sigAfter(src: string, start: number, prevSig: string): string {
  * prevSig to record after consuming the identifier `word`: keywords like `return`
  * can precede a regex; other identifiers are operands (a following `/` is division).
  */
-function sigAfterIdent(word: string): string {
+function sigCharAfterIdent(word: string): string {
   return REGEX_PRECEDER_KEYWORDS.has(word) ? '=' : 'x';
 }
 
@@ -325,7 +329,7 @@ function skipDelimited(
   let i = openIdx + 1;
   let depth = 1;
   while (i < src.length && depth > 0) {
-    const skipped = skipTrivia(src, i);
+    const skipped = skipLiteralOrComment(src, i);
     if (skipped !== i) {
       i = skipped;
       continue;
@@ -357,7 +361,7 @@ function splitFirstArg(args: string): { first: string; rest: string } {
   let depth = 0;
   let i = 0;
   while (i < args.length) {
-    const skipped = skipTrivia(args, i);
+    const skipped = skipLiteralOrComment(args, i);
     if (skipped !== i) {
       i = skipped;
       continue;
@@ -381,14 +385,14 @@ function extractLabel(optsSrc: string, fallback: string): string {
 }
 
 /**
- * True when the options object has a `schema` property key. Trivia-aware so a
+ * True when the options object has a `schema` property key. Literal/comment-aware so a
  * `schema:` substring inside a string/template/comment (e.g.
  * `note: 'obey the schema: strict'`) does NOT count — a naive regex would.
  */
 function hasSchemaOption(optsSrc: string): boolean {
   let i = 0;
   while (i < optsSrc.length) {
-    const skipped = skipTrivia(optsSrc, i);
+    const skipped = skipLiteralOrComment(optsSrc, i);
     if (skipped !== i) {
       i = skipped;
       continue;
@@ -415,9 +419,9 @@ function scanAgentCalls(src: string): Array<AgentCall> {
   let i = 0;
   let prevSig = '';
   while (i < src.length) {
-    const skipped = skipTrivia(src, i, prevSig);
+    const skipped = skipLiteralOrComment(src, i, prevSig);
     if (skipped !== i) {
-      prevSig = sigAfter(src, i, prevSig);
+      prevSig = sigCharAfterSkip(src, i, prevSig);
       i = skipped;
       continue;
     }
@@ -443,7 +447,7 @@ function scanAgentCalls(src: string): Array<AgentCall> {
           continue;
         }
       }
-      prevSig = sigAfterIdent(word);
+      prevSig = sigCharAfterIdent(word);
       i = j;
       continue;
     }
@@ -481,9 +485,9 @@ function collectStringConsts(src: string): Map<string, ConstValue> {
   let i = 0;
   let prevSig = '';
   while (i < src.length) {
-    const skipped = skipTrivia(src, i, prevSig);
+    const skipped = skipLiteralOrComment(src, i, prevSig);
     if (skipped !== i) {
-      prevSig = sigAfter(src, i, prevSig);
+      prevSig = sigCharAfterSkip(src, i, prevSig);
       i = skipped;
       continue;
     }
@@ -535,7 +539,7 @@ function collectStringConsts(src: string): Map<string, ConstValue> {
           }
         }
       }
-      prevSig = sigAfterIdent(word);
+      prevSig = sigCharAfterIdent(word);
       i = j;
       continue;
     }
