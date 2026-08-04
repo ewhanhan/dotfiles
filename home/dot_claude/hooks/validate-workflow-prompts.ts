@@ -345,6 +345,51 @@ function skipDelimited(
   return i;
 }
 
+// One identifier-dispatch step: a handler either consumes a construct and
+// returns the resume index plus the prevSig to record, or returns undefined
+// to let the walker apply the default identifier bookkeeping.
+type TokenStep = { i: number; prevSig: string } | undefined;
+
+/**
+ * The token-walk skeleton shared by scanAgentCalls and collectStringConsts:
+ * advances through src with literals/comments/regexes skipped and prevSig
+ * maintained, dispatching each free identifier to `onIdent`. A handler that
+ * consumes a construct owns the correctness of the TokenStep it returns.
+ */
+function walkTokens(
+  src: string,
+  onIdent: (word: string, start: number, end: number) => TokenStep,
+): void {
+  let i = 0;
+  let prevSig = '';
+  while (i < src.length) {
+    const skipped = skipLiteralOrComment(src, i, prevSig);
+    if (skipped !== i) {
+      prevSig = sigCharAfterSkip(src, i, prevSig);
+      i = skipped;
+      continue;
+    }
+    const c = src.charAt(i);
+    if (IDENT_START.test(c)) {
+      const j = scanIdent(src, i);
+      const word = src.slice(i, j);
+      const step = onIdent(word, i, j);
+      if (step !== undefined) {
+        prevSig = step.prevSig;
+        i = step.i;
+      } else {
+        prevSig = sigCharAfterIdent(word);
+        i = j;
+      }
+      continue;
+    }
+    if (!/\s/.test(c)) {
+      prevSig = c;
+    }
+    i++;
+  }
+}
+
 // ── Script scanning ─────────────────────────────────────────────────
 // Locates top-level `agent(` calls, extracts the first argument (the prompt)
 // and the options object source; robust to concatenation, template literals,
@@ -416,46 +461,25 @@ function hasSchemaOption(optsSrc: string): boolean {
 
 function scanAgentCalls(src: string): Array<AgentCall> {
   const calls: Array<AgentCall> = [];
-  let i = 0;
-  let prevSig = '';
-  while (i < src.length) {
-    const skipped = skipLiteralOrComment(src, i, prevSig);
-    if (skipped !== i) {
-      prevSig = sigCharAfterSkip(src, i, prevSig);
-      i = skipped;
-      continue;
+  walkTokens(src, (word, start, end) => {
+    // `subagent` never matches: the walker dispatches whole identifiers.
+    if (word !== 'agent' || precededByDot(src, start)) {
+      return undefined;
     }
-    const c = src.charAt(i);
-    if (IDENT_START.test(c)) {
-      const j = scanIdent(src, i);
-      const word = src.slice(i, j);
-      if (word === 'agent') {
-        // `subagent` never matches: scanIdent consumed the whole word.
-        const p = skipWs(src, j);
-        if (!precededByDot(src, i) && src.charAt(p) === '(') {
-          const end = skipDelimited(src, p, '(', ')');
-          const args = src.slice(p + 1, end - 1);
-          const { first, rest } = splitFirstArg(args);
-          const promptSrc = first.trim();
-          calls.push({
-            promptSrc,
-            optsSrc: rest,
-            label: extractLabel(rest, `#${calls.length + 1}`),
-          });
-          prevSig = ')';
-          i = end;
-          continue;
-        }
-      }
-      prevSig = sigCharAfterIdent(word);
-      i = j;
-      continue;
+    const p = skipWs(src, end);
+    if (src.charAt(p) !== '(') {
+      return undefined;
     }
-    if (!/\s/.test(c)) {
-      prevSig = c;
-    }
-    i++;
-  }
+    const argsEnd = skipDelimited(src, p, '(', ')');
+    const args = src.slice(p + 1, argsEnd - 1);
+    const { first, rest } = splitFirstArg(args);
+    calls.push({
+      promptSrc: first.trim(),
+      optsSrc: rest,
+      label: extractLabel(rest, `#${calls.length + 1}`),
+    });
+    return { i: argsEnd, prevSig: ')' };
+  });
   return calls;
 }
 
@@ -482,72 +506,52 @@ type ConstValue = { parts: ReadonlyArray<ConstPart>; hasUnresolved: boolean };
  */
 function collectStringConsts(src: string): Map<string, ConstValue> {
   const consts = new Map<string, ConstValue>();
-  let i = 0;
-  let prevSig = '';
-  while (i < src.length) {
-    const skipped = skipLiteralOrComment(src, i, prevSig);
-    if (skipped !== i) {
-      prevSig = sigCharAfterSkip(src, i, prevSig);
-      i = skipped;
-      continue;
+  walkTokens(src, (word, _start, end) => {
+    if (word !== 'const') {
+      return undefined;
     }
-    if (IDENT_START.test(src.charAt(i))) {
-      const j = scanIdent(src, i);
-      const word = src.slice(i, j);
-      if (word === 'const') {
-        let p = skipWs(src, j);
-        const nameStart = p;
-        if (IDENT_START.test(src.charAt(p))) {
-          p = scanIdent(src, nameStart);
-          const name = src.slice(nameStart, p);
-          p = skipWs(src, p);
-          if (src.charAt(p) === '=') {
-            p++;
-            // Collect the initializer's `+` chain of literals. A non-literal
-            // operand ends collection and marks the value unresolved, so a
-            // block hidden inside it is never reported as confidently missing.
-            const parts: Array<ConstPart> = [];
-            let hasUnresolved = false;
-            for (;;) {
-              p = skipWs(src, p);
-              const q = src.charAt(p);
-              if (q === '"' || q === "'") {
-                const end = skipString(src, p, q);
-                parts.push({ kind: 'string', body: src.slice(p + 1, end - 1) });
-                p = end;
-              } else if (q === '`') {
-                const end = skipTemplate(src, p);
-                parts.push({
-                  kind: 'template',
-                  body: src.slice(p + 1, end - 1),
-                });
-                p = end;
-              } else {
-                hasUnresolved = true;
-                break;
-              }
-              const next = skipWs(src, p);
-              if (src.charAt(next) !== '+') break;
-              p = next + 1;
-            }
-            if (parts.length > 0) {
-              consts.set(name, { parts, hasUnresolved });
-              prevSig = 'x';
-              i = p;
-              continue;
-            }
-          }
-        }
+    let p = skipWs(src, end);
+    const nameStart = p;
+    if (!IDENT_START.test(src.charAt(p))) {
+      return undefined;
+    }
+    p = scanIdent(src, nameStart);
+    const name = src.slice(nameStart, p);
+    p = skipWs(src, p);
+    if (src.charAt(p) !== '=') {
+      return undefined;
+    }
+    p++;
+    // Collect the initializer's `+` chain of literals. A non-literal
+    // operand ends collection and marks the value unresolved, so a
+    // block hidden inside it is never reported as confidently missing.
+    const parts: Array<ConstPart> = [];
+    let hasUnresolved = false;
+    for (;;) {
+      p = skipWs(src, p);
+      const q = src.charAt(p);
+      if (q === '"' || q === "'") {
+        const litEnd = skipString(src, p, q);
+        parts.push({ kind: 'string', body: src.slice(p + 1, litEnd - 1) });
+        p = litEnd;
+      } else if (q === '`') {
+        const litEnd = skipTemplate(src, p);
+        parts.push({ kind: 'template', body: src.slice(p + 1, litEnd - 1) });
+        p = litEnd;
+      } else {
+        hasUnresolved = true;
+        break;
       }
-      prevSig = sigCharAfterIdent(word);
-      i = j;
-      continue;
+      const next = skipWs(src, p);
+      if (src.charAt(next) !== '+') break;
+      p = next + 1;
     }
-    if (!/\s/.test(src.charAt(i))) {
-      prevSig = src.charAt(i);
+    if (parts.length === 0) {
+      return undefined;
     }
-    i++;
-  }
+    consts.set(name, { parts, hasUnresolved });
+    return { i: p, prevSig: 'x' };
+  });
   return consts;
 }
 
