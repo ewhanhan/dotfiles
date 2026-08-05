@@ -91,6 +91,18 @@ readonly _COPY_PATTERNS_DIRS=(
   '.specify'
 )
 
+# 'marker:dir' pairs: copy root-relative dir only when marker exists --
+# for names too common to glob tree-wide like the patterns above.
+readonly _COPY_GUARDED_DIRS=(
+  '.specify:specs'
+)
+
+# Per-worktree state removed after copying; never inherit from the source.
+readonly _CLEAR_AFTER_COPY=(
+  # inherited, /speckit-plan silently resumes the source worktree's feature
+  '.specify/feature.json'
+)
+
 ###############################################################################
 # Capability Detection
 ###############################################################################
@@ -180,6 +192,8 @@ Behavior:
 
   Background (detached):
   - Copies directory patterns: $(printf '%s, ' "${_COPY_PATTERNS_DIRS[@]}" | sed 's/, $//')
+  - Copies guarded dirs when their marker exists (marker:dir): $(printf '%s, ' "${_COPY_GUARDED_DIRS[@]}" | sed 's/, $//')
+  - Clears per-worktree state: $(printf '%s, ' "${_CLEAR_AFTER_COPY[@]}" | sed 's/, $//')
   - Copies node_modules via copy-on-write when supported, staged in
     <worktree>/.git-worktree-add-tmp.node_modules.\$\$ and atomically moved into place;
     if you run 'npm install' in the new worktree before the move completes,
@@ -416,6 +430,49 @@ _copy_matching_files() {
     _debug printf "Copying: %s\\n" "${__relpath}"
     _cp_cow "${__found}" "${__dst}/${__relpath}" || true
   done < <(_find_matching_files "${__src}" "$@")
+}
+
+# _copy_guarded_dirs()
+#
+# Usage:
+#   _copy_guarded_dirs <source-dir> <target-dir>
+#
+# Description:
+#   Copy each _COPY_GUARDED_DIRS entry whose marker exists in the source.
+#   Returns 1 if any copy failed.
+_copy_guarded_dirs() {
+  local __src="${1:-}"
+  local __dst="${2:-}"
+  local __entry __marker __dir __rc=0
+
+  for __entry in "${_COPY_GUARDED_DIRS[@]}"; do
+    __marker="${__entry%%:*}"
+    __dir="${__entry#*:}"
+    [[ -e "${__src}/${__marker}" && -d "${__src}/${__dir}" ]] || continue
+    _debug printf "Copying guarded dir: %s (marker %s)\\n" "${__dir}" "${__marker}"
+    _cp_cow "${__src}/${__dir}" "${__dst}/${__dir}" || {
+      _warn printf "Guarded dir copy failed: %s\\n" "${__dir}"
+      __rc=1
+    }
+  done
+  return "${__rc}"
+}
+
+# _clear_state_files()
+#
+# Usage:
+#   _clear_state_files <target-dir>
+#
+# Description:
+#   Remove _CLEAR_AFTER_COPY entries from the target worktree. Best-effort.
+_clear_state_files() {
+  local __dst="${1:-}"
+  local __path
+
+  for __path in "${_CLEAR_AFTER_COPY[@]}"; do
+    _debug printf "Clearing state file: %s\\n" "${__path}"
+    rm -f "${__dst:?}/${__path}" 2>/dev/null || true
+  done
 }
 
 # _fetch_remote()
@@ -690,6 +747,14 @@ _worktree_add_async_tail() {
         _warn printf "Some directory copies failed\\n"
         __had_failure=1
       }
+
+    _copy_guarded_dirs "${__copy_source}" "${__target}" \
+      || {
+        _warn printf "Some guarded directory copies failed\\n"
+        __had_failure=1
+      }
+
+    _clear_state_files "${__target}"
 
     if [[ -d "${__copy_source}/node_modules" ]]; then
       _copy_node_modules_atomic "${__copy_source}/node_modules" "${__target}" \
