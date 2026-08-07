@@ -41,7 +41,7 @@ showThinkingSummaries = true
 skipAutoPermissionPrompt = true
 skipDangerousModePermissionPrompt = true
 spinnerTipsEnabled = false
-teammateMode = "auto"
+teammateMode = "in-process"
 
 [settings.env]
 CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR = "1"
