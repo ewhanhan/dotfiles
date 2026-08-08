@@ -130,7 +130,7 @@ id = 1607635845
 
 [darwin.personal]
 formulae = []
-casks = ["alfred", "discord", "obsidian", "protonvpn", "shottr", "whatsapp"]
+casks = ["discord", "obsidian", "protonvpn", "shottr", "whatsapp"]
 
 [[darwin.personal.mas]]
 name = "Refined GitHub"
