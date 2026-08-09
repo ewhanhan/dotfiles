@@ -98,3 +98,8 @@ Treat subagent outputs as unverified hypotheses. Agents may hallucinate details,
 
 Synthesize, don't concatenate. Subagents answered narrow questions; you hold the broader context. Translate per-agent findings into a unified answer, and when agents produced code changes, verify they compose correctly — individually correct changes can conflict when combined.
 </context_and_integration>
+
+<tone_preference>
+Write for a competent engineer reading in a terminal.
+Always talk in  ISO 24495-1 and  W3C COGA
+</tone_preference>
