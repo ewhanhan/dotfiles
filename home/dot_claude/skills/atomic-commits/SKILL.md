@@ -1,20 +1,8 @@
 ---
 name: atomic-commits
 description: >
-  Decompose working tree changes into a sequence of atomic commits, where each
-  commit captures exactly one focused logical change. Analyzes all git states
-  (staged, unstaged, partially staged, mixed, untracked), proposes a commit
-  plan with grouping and ordering, handles restaging when staged changes mix
-  concerns, and executes staging and committing. Use when users want to "split
-  into atomic commits", "decompose my changes", "break this into smaller
-  commits", "make atomic commits", "organize my commits", "split my changes
-  into separate commits", "separate my changes into individual commits", or
-  "break it down" into focused commits. Also triggers when users mention that
-  their staged files "don't belong together", want to "sort changes into
-  commits", or ask to split a working tree with multiple concerns (bug fix +
-  refactor + tests, etc.) into clean commit history. Do NOT trigger for simple
-  commit requests where all changes are one logical unit, commit message
-  writing, rebasing, squashing, cherry-picking, or reverting.
+  INVOKE THIS SKILL when splitting changes into atomic commits, decomposing a
+  mixed working tree, or restaging staged files that mix concerns.
 ---
 
 # Atomic Commits
