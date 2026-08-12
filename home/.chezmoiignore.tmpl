@@ -43,7 +43,7 @@
 !.local/bin/h
 !.local/bin/killport
 !.local/bin/slice-path.py
-{{- if .sudoOpRef }}
+{{- if and .sudoOpRef (eq .chezmoi.os "darwin") }}
 !.local/bin/sudo-askpass
 {{- end }}
 
