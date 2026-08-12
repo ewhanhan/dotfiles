@@ -7,4 +7,10 @@ set -o pipefail
 # Fail fast over SSH — op desktop auth would hang the sudo prompt otherwise
 [[ -n "${SSH_CONNECTION:-}${SSH_TTY:-}${SSH_CLIENT:-}" ]] && exit 1
 
+# Homebrew Cask runs postflight/sudo steps with a synthetic $HOME so vendor
+# scripts can't discover the real home dir. Restore it here so op can find
+# the 1Password desktop-integration socket under the real ~/Library.
+HOME="$(dscl . -read "/Users/$USER" NFSHomeDirectory 2>/dev/null | awk '{print $2}')"
+export HOME
+
 /opt/homebrew/bin/op read "{{ .sudoOpRef }}"
