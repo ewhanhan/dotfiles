@@ -56,7 +56,7 @@ command-palette-entry = title:Presentation: Reset Font,description:Reset font si
 # === PLATFORM SPECIFIC ===
 
 config-file = ?config-macos
-config-file = ?config-macos-tmux
+# config-file = ?config-macos-tmux
 
 # Machine-local, last-wins overrides (untracked, mirrors ~/.zshrc.local).
 config-file = ?config.local
