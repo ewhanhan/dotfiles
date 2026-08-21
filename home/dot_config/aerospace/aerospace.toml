@@ -150,9 +150,9 @@ run = ['move-node-to-workspace overflow', 'layout floating']
 # https://ghostty.org/docs/help/macos-tiling-wms
 # https://github.com/nikitabobko/AeroSpace/issues/68
 [[on-window-detected]]
-if.app-id = 'com.mitchellh.ghostty'
+if.app-id = "com.mitchellh.ghostty"
 check-further-callbacks = true
-run = ['move-node-to-workspace terminal']
+run = ["move-node-to-workspace terminal", "layout floating", "fullscreen"]
 
 [[on-window-detected]]
 if.app-id = 'com.apple.Safari'
