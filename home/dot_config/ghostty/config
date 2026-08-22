@@ -4,7 +4,7 @@
 # === APPEARANCE & THEMING ===
 
 # SYNC(theme) — keep in sync with terminal theme
-theme = gruvbox-material-medium-dark
+theme = Gruvbox Material Dark
 
 # Window appearance
 window-theme = dark
