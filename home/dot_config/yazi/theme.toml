@@ -1,3 +1,4 @@
 # SYNC(theme) — keep in sync with terminal theme
 [flavor]
 dark = "gruvbox-material"
+light = "gruvbox-material"
