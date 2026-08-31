@@ -31,6 +31,7 @@ attribution = { commit = "", pr = "" }
 autoCompactEnabled = false
 claudeInChromeDefaultEnabled = false
 cleanupPeriodDays = 360
+disableClaudeAiConnectors = true
 editorMode = "vim"
 fastMode = false
 preferredNotifChannel = "auto"
