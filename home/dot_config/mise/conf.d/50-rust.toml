@@ -1,4 +1,4 @@
 # Rust ecosystem — toggled via `langs.rust` in chezmoi.toml.
 
 [tools]
-rust = [{ version = "latest" }]
+rust = [{ version = "stable" }]
