@@ -105,8 +105,9 @@ setup_file() {
 
   local brew_prefix
   brew_prefix="$(zsh_login_env_var HOMEBREW_PREFIX)"
-  [[ -d "${brew_prefix}/opt/coreutils/libexec/gnubin" ]] \
-    || skip "GNU coreutils not installed"
+  # Gate on gnu-sed: coreutils is deliberately excluded from the gnubin glob.
+  [[ -d "${brew_prefix}/opt/gnu-sed/libexec/gnubin" ]] \
+    || skip "GNU sed not installed"
 
   assert_optional_segment "gnubin"
 }

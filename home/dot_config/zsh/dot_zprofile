@@ -44,8 +44,12 @@
   # === GNU TOOLS ===
   # macOS only — Linux's system tools are already GNU. Prepend so GNU versions
   # override BSD userland (sed, find, awk, etc.).
+  # coreutils is excluded: GNU stat/date/readlink take different flags than BSD
+  # (`stat -c%Y` vs `-f%m`), silently breaking macOS-targeted scripts. Use the
+  # g-prefixed binaries Homebrew installs in ${HOMEBREW_PREFIX}/bin instead.
   if [[ "$OSTYPE" == darwin* ]] && (( $+HOMEBREW_PREFIX )); then
     path=("${HOMEBREW_PREFIX}"/opt/*/libexec/gnubin(N-/) $path)
+    path=(${path:#*/coreutils/libexec/gnubin})
   fi
 
   # === MASON ===
