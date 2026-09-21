@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "lines": [
     [
       {
@@ -24,8 +24,8 @@
         "type": "git-branch",
         "color": "brightBlack",
         "metadata": {
-          "hideNoGit": "true",
-          "linkToGitHub": "true"
+          "linkToGitHub": "true",
+          "hide": "no-git"
         }
       },
       {
@@ -100,10 +100,18 @@
   "minimalistMode": false,
   "powerline": {
     "enabled": false,
-    "separators": [""],
-    "separatorInvertBackground": [false],
-    "startCaps": [""],
-    "endCaps": [""],
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [
+      ""
+    ],
+    "endCaps": [
+      ""
+    ],
     "theme": "gruvbox",
     "autoAlign": true,
     "continueThemeAcrossLines": false
