@@ -26,6 +26,7 @@ function comp-regen {
   [[ -d ${comp_dir} ]] || mkdir -p "${comp_dir}"
 
   local -A tools=(
+    [mise]='mise completion zsh'
     [op]='op completion zsh'
     [pnpm]='pnpm completion zsh'
     [uv]='uv generate-shell-completion zsh'

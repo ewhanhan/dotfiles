@@ -15,7 +15,6 @@ zmodule utility
 # Development Tools
 #
 
-zmodule joke/zim-mise
 zmodule fzf
 zmodule archive
 
