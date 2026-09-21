@@ -196,7 +196,6 @@ allow = [
   # === SKILLS ===
   "Skill",
 ]
-deny = ["Read(./.env*)"]
 
 # === HOOKS ===
 
