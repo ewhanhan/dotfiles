@@ -35,6 +35,9 @@ confirm-close-surface = true
 # Enable desktop notifications (OSC 9/777)
 desktop-notifications = true
 
+# Suppress the size popup; AeroSpace resizes windows programmatically
+resize-overlay = never
+
 # === CLIPBOARD ===
 
 clipboard-read = allow

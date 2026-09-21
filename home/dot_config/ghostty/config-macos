@@ -10,6 +10,9 @@ quick-terminal-position = center
 quick-terminal-animation-duration = 0
 quick-terminal-autohide = true
 
+# Follow the pointer; default `main` follows keyboard focus instead
+quick-terminal-screen = mouse
+
 keybind = global:ctrl+grave_accent=toggle_quick_terminal
 
 macos-titlebar-style = tabs
