@@ -1,0 +1,43 @@
+---
+title: Dynamic Imports for Heavy Components
+impact: CRITICAL
+impactDescription: directly affects TTI and LCP
+tags: bundle, dynamic-import, code-splitting, react-lazy
+---
+
+## Dynamic Imports for Heavy Components
+
+Use `React.lazy()` with a Suspense boundary to lazy-load large components not needed on initial render.
+
+**Incorrect (Monaco bundles with main chunk ~300KB):**
+
+```tsx
+import { MonacoEditor } from './monaco-editor'
+
+function CodePanel({ code }: { code: string }) {
+  return <MonacoEditor value={code} />
+}
+```
+
+**Correct (Monaco loads on demand):**
+
+```tsx
+'use client'
+import { lazy, Suspense } from 'react'
+
+const MonacoEditor = lazy(() =>
+  import('./monaco-editor').then(m => ({ default: m.MonacoEditor }))
+)
+
+function CodePanel({ code }: { code: string }) {
+  return (
+    <Suspense fallback={<EditorSkeleton />}>
+      <MonacoEditor value={code} />
+    </Suspense>
+  )
+}
+```
+
+If the component must never render on the server (it touches `window` at import time), gate it behind a mounted check so the lazy import only runs on the client.
+
+Reference: [React.lazy documentation](https://react.dev/reference/react/lazy)
