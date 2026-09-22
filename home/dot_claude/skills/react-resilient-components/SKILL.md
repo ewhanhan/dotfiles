@@ -8,7 +8,7 @@ description: >
   diagnosing stale-prop or stale-closure bugs, or testing component resilience
   to re-renders. Also triggers when reviewing React components for correctness
   issues beyond performance. Does NOT trigger for general React performance
-  optimization (use vercel-react-best-practices for that).
+  optimization (use react-performance-best-practices for that).
 ---
 
 # Writing Resilient Components

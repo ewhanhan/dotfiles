@@ -14,7 +14,7 @@ description: >
   Also triggers when behavior changes under StrictMode double-rendering.
   Does NOT trigger for Effect mechanics and dependency arrays (use
   react-escape-hatches), state shape and sharing (use react-state-management),
-  or memoization and performance (use vercel-react-best-practices).
+  or memoization and performance (use react-performance-best-practices).
 ---
 
 # The Rules of React

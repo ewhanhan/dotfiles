@@ -19,7 +19,7 @@ description: >
   Figma)-like product, where do I start", "what should I optimize
   first". Does NOT trigger for implementation work (writing
   components, debugging hooks, fixing re-renders — use
-  react-resilient-components or vercel-react-best-practices), backend
+  react-resilient-components or react-performance-best-practices), backend
   / distributed-system design, or general software architecture
   outside the frontend domain.
 ---

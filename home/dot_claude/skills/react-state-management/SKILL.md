@@ -11,7 +11,7 @@ description: >
   state when an item ID changes, modeling loading/error/success flows, or
   removing prop drilling with Context. Does NOT trigger for re-render
   correctness or stale-closure/stale-prop bugs (use react-resilient-components)
-  or performance/memoization (use vercel-react-best-practices).
+  or performance/memoization (use react-performance-best-practices).
 ---
 
 # React State Management

@@ -18,7 +18,7 @@ description: >
   high-level resilience principles, this one is the deep-dive on Effect and
   ref mechanics. Does NOT trigger for state shape and sharing across
   components (use react-state-management) or performance/memoization (use
-  vercel-react-best-practices).
+  react-performance-best-practices).
 ---
 
 # React Escape Hatches
