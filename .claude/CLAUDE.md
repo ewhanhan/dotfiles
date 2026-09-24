@@ -29,10 +29,12 @@ dotfiles repository using **chezmoi** for configuration management. Source files
 
 Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`):
 
-| Variable    | Type   | Values     | Controls                               |
-| ----------- | ------ | ---------- | -------------------------------------- |
-| `.personal` | bool   | true/false | Personal vs. work machine distinctions |
-| `.email`    | string | Git email  | Git config identity                    |
+| Variable     | Type   | Values                                                 | Controls                                                                                     |
+| ------------ | ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `.personal`  | bool   | true/false                                             | Personal vs. work machine distinctions                                                       |
+| `.email`     | string | Git email                                              | Git config identity                                                                          |
+| `.sudoOpRef` | string | 1Password reference, empty to disable                  | macOS: deploys `sudo-askpass` and sets `SUDO_ASKPASS` + `sudo -A` in zsh                     |
+| `.langs`     | list   | `node`, `python`, `go`, `rust` (default: node, python) | Which mise `conf.d/` language fragments deploy and install (map in `.chezmoidata/mise.toml`) |
 
 ## Repository Structure
 
@@ -43,10 +45,10 @@ Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`):
 ├── notes/                    # Style guides and references
 ├── tests/                    # Bats test suite
 └── home/                     # Chezmoi source root
-    ├── .chezmoi.toml.tmpl    # Config with prompts (personal, email, terminal)
+    ├── .chezmoi.toml.tmpl    # Config with prompts (personal, email, sudoOpRef, langs)
     ├── .chezmoiexternal.toml.tmpl # External repos (nvim, tpm)
-    ├── .chezmoiignore.tmpl   # Conditional ignores by OS/terminal
-    ├── .chezmoidata/         # Data files (packages.toml, mise-tools.toml, claude.toml)
+    ├── .chezmoiignore.tmpl   # Conditional ignores by OS and data (sudoOpRef, langs)
+    ├── .chezmoidata/         # Data files (packages.toml, mise.toml, claude.toml)
     ├── .chezmoiscripts/      # Setup scripts (brew, macos defaults)
     ├── dot_config/           # XDG configs → ~/.config/
     ├── dot_local/            # Local files → ~/.local/
@@ -68,10 +70,10 @@ Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`):
 5. `.p10k.zsh` - Powerlevel10k theme
 6. `.zshrc.local` - Machine-specific overrides (not tracked)
 
-**Data Pipeline:** Data in `.chezmoidata/*.toml` → consumed by `.tmpl` templates → `chezmoi apply` → `run_onchange_after_*` scripts react to content changes:
+**Data Pipeline:** Data in `.chezmoidata/*.toml` → consumed by `.tmpl` templates → `chezmoi apply` → `run_onchange_*` scripts react to content changes:
 
-- `packages.toml` → `darwin/run_onchange_before_install-packages.sh.tmpl` (Homebrew)
-- `mise-tools.toml` → `run_onchange_after_install-mise-tools.sh.tmpl` (mise runtimes)
+- `packages.toml` → `run_onchange_before_install-packages.sh.tmpl` (Homebrew, macOS and Linux)
+- `mise.toml` (language → fragment map) + `dot_config/mise/conf.d/*.toml` → `run_onchange_after_10-install-mise-tools.sh.tmpl` (mise runtimes)
 - `claude.toml` → `run_onchange_after_update-claude-settings.sh.tmpl` (jq merge into `~/.claude/settings.json`)
 
 `run_onchange_` scripts embed `{{ include "file" | sha256sum }}` in a comment — chezmoi hashes the rendered script, so when the data file changes, the hash changes and chezmoi re-runs the script.
@@ -80,7 +82,7 @@ Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`):
 
 **External Repos:** Nvim config (`ewhanhan/nvim.git`) and TPM are managed as separate git repos via `.chezmoiexternal.toml.tmpl` — not stored in this repo.
 
-**Tool Management:** mise handles language runtimes; Homebrew handles CLI tools and system packages. mise config in `home/dot_config/mise/config.toml.tmpl`, tool definitions in `.chezmoidata/mise-tools.toml`.
+**Tool Management:** mise handles language runtimes; Homebrew handles CLI tools and system packages. mise settings in `home/dot_config/mise/config.toml`; tools in `home/dot_config/mise/conf.d/*.toml` fragments. `10-tools.toml` always deploys; language fragments deploy per `.langs`, mapped in `.chezmoidata/mise.toml`.
 
 ## Script Creation
 
@@ -89,7 +91,7 @@ Boilerplate templates live in `boilerplate/bash-boilerplate/`. All new scripts s
 | If the script…                          | Use                | Repo example                     |
 | --------------------------------------- | ------------------ | -------------------------------- |
 | Is a simple utility (no option parsing) | `bash-simple`      | `executable_killport`            |
-| Needs option parsing, debug, or errors  | `bash-simple-plus` | `executable_wtadd`               |
+| Needs option parsing, debug, or errors  | `bash-simple-plus` | `executable_git-worktree-list`   |
 | Has subcommands                         | `bash-subcommands` | —                                |
 | Is an interactive shell function        | `functions.bash`   | `dot_local/share/zsh/functions/` |
 
