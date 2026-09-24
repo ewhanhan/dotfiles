@@ -25,14 +25,11 @@ setup_file() {
   git commit -q -m c2
 }
 
+# Tests run --foreground unless they exercise the detached tail, and those
+# wait for it, so no tail outlives its test and races teardown's rm.
 setup() {
   setup_test_tmpdir
   save_path
-
-  # Isolate the async log/status dir the script writes to so tests never
-  # touch the real ~/.cache. The detached background tail (dir copies,
-  # git fetch) also lands here.
-  export XDG_CACHE_HOME="${TEST_TMPDIR}/cache"
 
   # git stores worktree paths canonically (macOS /var -> /private/var); the
   # script resolves through pwd, so compare against the physical path.
@@ -45,18 +42,9 @@ setup() {
 
 teardown() {
   restore_path
-
-  # The script launches a detached async tail (git fetch, temp cleanup) that
-  # keeps writing under the worktree after the foreground returns. Retry the
-  # cleanup to absorb the brief writer/rm race rather than fail teardown on a
-  # transient ENOTEMPTY; the tail has no real work on the seed repo, so it
-  # finishes near-instantly and the first retry almost always wins.
-  local i
-  for i in $(seq 1 50); do
-    rm -rf "${TEST_TMPDIR}" 2>/dev/null && return 0
-    sleep 0.1
-  done
-  rm -rf "${TEST_TMPDIR}"  # final attempt; let a genuine failure surface
+  # Undo chmod 000 fixtures, which would otherwise block rm -rf.
+  chmod -R u+rwx "${TEST_TMPDIR}" 2>/dev/null || true
+  cleanup_test_tmpdir
 }
 
 # === Helpers ===
@@ -66,27 +54,39 @@ commit_all() {
   git commit -q -m "$1"
 }
 
-# Block until the detached background tail writes a terminal status, then
-# require it to be 'done'. Polls because the tail is disowned, so there is no
-# pid to `wait` on. The tail writes its own status file (the fg only writes
-# one on a crash), so the glob matches once the tail has started.
+# Commit a root package.json with node_modules ignored, then install a fake
+# dependency into the source worktree.
+seed_node_modules() {
+  printf '{}\n' >package.json
+  printf 'node_modules/\n' >.gitignore
+  commit_all "add package"
+  mkdir -p node_modules/dep
+  printf 'x\n' >node_modules/dep/index.js
+}
+
+git_dir_of() {
+  git -C "$1" rev-parse --absolute-git-dir
+}
+
+# Block until the detached tail of the worktree at $1 records a terminal
+# state, then require it to be 'done'. Polls because the tail is disowned,
+# so there is no pid to `wait` on.
 wait_for_tail() {
-  local timeout=10
+  local git_dir status_file state="" timeout=10
+  git_dir="$(git_dir_of "$1")"
+  status_file="${git_dir}/git-worktree-add.status"
   local deadline=$((SECONDS + timeout))
-  local status_file state=""
   while ((SECONDS < deadline)); do
-    for status_file in "${XDG_CACHE_HOME}"/git-worktree-add/*.status; do
-      [[ -f "${status_file}" ]] || continue
+    if [[ -f "${status_file}" ]]; then
       IFS= read -r state <"${status_file}"
-      if [[ "${state}" == "done" ]]; then
-        return 0
-      elif [[ "${state}" == "failed" ]]; then
-        fail "background tail failed: $(<"${status_file%.status}.log")"
-      fi
-    done
+      case "${state}" in
+        done) return 0 ;;
+        failed*) fail "tail ${state}: $(<"${git_dir}/git-worktree-add.log")" ;;
+      esac
+    fi
     sleep 0.1
   done
-  fail "background tail did not finish within ${timeout}s (last state: '${state}')"
+  fail "tail did not finish within ${timeout}s (last state: '${state}')"
 }
 
 # === Tests: help and argument validation ===
@@ -95,6 +95,12 @@ wait_for_tail() {
   run "${GIT_WORKTREE_ADD}" --help
   assert_success
   assert_output --partial "--start-point"
+}
+
+@test "--help lists --foreground" {
+  run "${GIT_WORKTREE_ADD}" --help
+  assert_success
+  assert_output --partial "--foreground"
 }
 
 @test "--start-point with no value fails" {
@@ -122,7 +128,7 @@ wait_for_tail() {
 @test "new branch is created at --start-point" {
   local sp
   sp="$(git rev-parse HEAD~1)"
-  run "${GIT_WORKTREE_ADD}" --start-point "${sp}" newbr
+  run "${GIT_WORKTREE_ADD}" --foreground --start-point "${sp}" newbr
   assert_success
   [[ -d "${TEST_TMPDIR_PHYS}/newbr" ]] || fail "worktree dir missing"
 
@@ -138,7 +144,7 @@ wait_for_tail() {
 @test "--start-point=<ref> form creates the branch at <ref>" {
   local sp
   sp="$(git rev-parse HEAD~1)"
-  run "${GIT_WORKTREE_ADD}" --start-point="${sp}" eqform
+  run "${GIT_WORKTREE_ADD}" --foreground --start-point="${sp}" eqform
   assert_success
   run git -C "${TEST_TMPDIR_PHYS}/eqform" rev-parse HEAD
   assert_output "${sp}"
@@ -147,7 +153,7 @@ wait_for_tail() {
 @test "new branch without --start-point bases at current HEAD" {
   local cur
   cur="$(git rev-parse HEAD)"
-  run "${GIT_WORKTREE_ADD}" plain
+  run "${GIT_WORKTREE_ADD}" --foreground plain
   assert_success
   run git -C "${TEST_TMPDIR_PHYS}/plain" rev-parse HEAD
   assert_output "${cur}"
@@ -169,7 +175,7 @@ wait_for_tail() {
   [[ ! -d "${TEST_TMPDIR_PHYS}/badsp" ]] || fail "worktree created despite bad start-point"
 }
 
-# === Tests: copying local state into the new worktree ===
+# === Tests: detached tail ===
 
 @test "ignored .env is copied before the foreground returns" {
   printf '.env\n' >.gitignore
@@ -180,29 +186,69 @@ wait_for_tail() {
   assert_success
   # Checked before waiting: direnv and mise need it on the first cd.
   assert_file_contains "${TEST_TMPDIR_PHYS}/envcopy/.env" '^SECRET=1$'
-  wait_for_tail
+  wait_for_tail "${TEST_TMPDIR_PHYS}/envcopy"
 }
 
-@test "untracked .claude directory is copied by the background tail" {
+@test "detached tail logs and records done in the worktree's git dir" {
+  seed_node_modules
+
+  run "${GIT_WORKTREE_ADD}" detached
+  assert_success
+  local git_dir
+  git_dir="$(git_dir_of "${TEST_TMPDIR_PHYS}/detached")"
+  assert_output --partial "status: ${git_dir}/git-worktree-add.status"
+  wait_for_tail "${TEST_TMPDIR_PHYS}/detached"
+  assert_file_exists "${git_dir}/git-worktree-add.log"
+  assert_file_exists "${TEST_TMPDIR_PHYS}/detached/node_modules/dep/index.js"
+}
+
+# === Tests: --foreground ===
+
+@test "--foreground finishes the tail before returning and writes no status" {
+  seed_node_modules
+
+  run "${GIT_WORKTREE_ADD}" --foreground fg
+  assert_success
+  assert_file_exists "${TEST_TMPDIR_PHYS}/fg/node_modules/dep/index.js"
+  local git_dir
+  git_dir="$(git_dir_of "${TEST_TMPDIR_PHYS}/fg")"
+  assert_not_exists "${git_dir}/git-worktree-add.status"
+  assert_not_exists "${git_dir}/git-worktree-add.log"
+}
+
+@test "--foreground exits non-zero when a tail copy fails" {
+  if ((EUID == 0)); then
+    skip "root bypasses permission checks"
+  fi
+  seed_node_modules
+  mkdir node_modules/locked
+  chmod 000 node_modules/locked
+
+  run "${GIT_WORKTREE_ADD}" --foreground fgfail
+  assert_failure
+  assert_output --partial "some copies failed"
+  # The worktree exists; only the tail failed, and it cleaned up staging.
+  assert_dir_exists "${TEST_TMPDIR_PHYS}/fgfail"
+  run compgen -G "${TEST_TMPDIR_PHYS}/fgfail/.git-worktree-add-tmp.*"
+  assert_failure
+}
+
+# === Tests: copying local state into the new worktree ===
+
+@test "untracked .claude directory is copied by the tail" {
   mkdir .claude
   printf '{}\n' >.claude/settings.local.json
 
-  run "${GIT_WORKTREE_ADD}" claudecopy
+  run "${GIT_WORKTREE_ADD}" --foreground claudecopy
   assert_success
-  wait_for_tail
   assert_file_exists "${TEST_TMPDIR_PHYS}/claudecopy/.claude/settings.local.json"
 }
 
 @test "root node_modules is copied and no staging dir is left behind" {
-  printf '{}\n' >package.json
-  printf 'node_modules/\n' >.gitignore
-  commit_all "add package"
-  mkdir -p node_modules/dep
-  printf 'x\n' >node_modules/dep/index.js
+  seed_node_modules
 
-  run "${GIT_WORKTREE_ADD}" depcopy
+  run "${GIT_WORKTREE_ADD}" --foreground depcopy
   assert_success
-  wait_for_tail
   assert_file_exists "${TEST_TMPDIR_PHYS}/depcopy/node_modules/dep/index.js"
   run compgen -G "${TEST_TMPDIR_PHYS}/depcopy/.git-worktree-add-tmp.*"
   assert_failure
@@ -213,9 +259,8 @@ wait_for_tail() {
   printf 'memory\n' >.specify/memory.md
   printf '{"feature":"001-x"}\n' >.specify/feature.json
 
-  run "${GIT_WORKTREE_ADD}" speccopy
+  run "${GIT_WORKTREE_ADD}" --foreground speccopy
   assert_success
-  wait_for_tail
   assert_file_exists "${TEST_TMPDIR_PHYS}/speccopy/.specify/memory.md"
   assert_not_exists "${TEST_TMPDIR_PHYS}/speccopy/.specify/feature.json"
 }
@@ -224,9 +269,8 @@ wait_for_tail() {
   mkdir -p .specify specs/001-x
   printf 'spec\n' >specs/001-x/spec.md
 
-  run "${GIT_WORKTREE_ADD}" guarded
+  run "${GIT_WORKTREE_ADD}" --foreground guarded
   assert_success
-  wait_for_tail
   assert_file_exists "${TEST_TMPDIR_PHYS}/guarded/specs/001-x/spec.md"
 }
 
@@ -234,8 +278,7 @@ wait_for_tail() {
   mkdir -p specs/001-x
   printf 'spec\n' >specs/001-x/spec.md
 
-  run "${GIT_WORKTREE_ADD}" unguarded
+  run "${GIT_WORKTREE_ADD}" --foreground unguarded
   assert_success
-  wait_for_tail
   assert_not_exists "${TEST_TMPDIR_PHYS}/unguarded/specs"
 }
