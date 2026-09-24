@@ -282,3 +282,61 @@ wait_for_tail() {
   assert_success
   assert_not_exists "${TEST_TMPDIR_PHYS}/unguarded/specs"
 }
+
+# === Tests: which untracked entries are copied ===
+
+@test "tracked file with local edits keeps the checkout's version" {
+  printf '20\n' >.nvmrc
+  commit_all "pin node"
+  printf '22\n' >.nvmrc
+
+  run "${GIT_WORKTREE_ADD}" --foreground tracked
+  assert_success
+  assert_file_contains "${TEST_TMPDIR_PHYS}/tracked/.nvmrc" '^20$'
+}
+
+@test "untracked file that is not ignored is copied" {
+  printf 'notes\n' >CLAUDE.md
+
+  run "${GIT_WORKTREE_ADD}" --foreground untracked
+  assert_success
+  assert_file_exists "${TEST_TMPDIR_PHYS}/untracked/CLAUDE.md"
+}
+
+@test "untracked files inside a partly tracked dir are copied alone" {
+  mkdir .vscode
+  printf 'committed\n' >.vscode/settings.json
+  commit_all "share vscode settings"
+  printf 'local\n' >.vscode/settings.json
+  printf '{}\n' >.vscode/launch.json
+
+  run "${GIT_WORKTREE_ADD}" --foreground partial
+  assert_success
+  assert_file_exists "${TEST_TMPDIR_PHYS}/partial/.vscode/launch.json"
+  assert_file_contains "${TEST_TMPDIR_PHYS}/partial/.vscode/settings.json" '^committed$'
+}
+
+@test "fully untracked dir matching no pattern is skipped and logged" {
+  # A pattern match nested inside (.vscode) must not pull the cache in.
+  mkdir -p .vscode-test/ext/.vscode
+  printf '{}\n' >.vscode-test/ext/.vscode/settings.json
+
+  run "${GIT_WORKTREE_ADD}" skipped
+  assert_success
+  wait_for_tail "${TEST_TMPDIR_PHYS}/skipped"
+  assert_not_exists "${TEST_TMPDIR_PHYS}/skipped/.vscode-test"
+  assert_file_contains "$(git_dir_of "${TEST_TMPDIR_PHYS}/skipped")/git-worktree-add.log" \
+    '^skipped untracked dir: \.vscode-test$'
+}
+
+@test "--foreground exits non-zero when a directory copy fails" {
+  if ((EUID == 0)); then
+    skip "root bypasses permission checks"
+  fi
+  mkdir -p .claude/locked
+  chmod 000 .claude/locked
+
+  run "${GIT_WORKTREE_ADD}" --foreground dirfail
+  assert_failure
+  assert_output --partial "Some directory copies failed"
+}

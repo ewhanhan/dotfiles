@@ -15,9 +15,7 @@
 #
 # Depends on:
 #   git
-#   find
 #   cp
-#   fd (optional, preferred over find for pattern matching)
 #   direnv (optional)
 
 ###############################################################################
@@ -47,8 +45,10 @@ _COLOR_RESET=$'\033[0m'
 # Configuration
 ###############################################################################
 
-# Patterns to copy to new worktrees. FILES copied in fg so direnv has
-# its inputs; DIRS (potentially large) copied in the bg tail.
+# Globs matched against the source worktree's untracked entries (see
+# _classify_untracked). FILES match an entry's name and are copied in the
+# fg so direnv has its inputs; DIRS match any component of an entry's
+# path and are copied (potentially large) by the tail.
 readonly _COPY_PATTERNS_FILES=(
   # Environment and secrets
   '.env'
@@ -104,13 +104,15 @@ readonly _CLEAR_AFTER_COPY=(
 )
 
 ###############################################################################
-# Capability Detection
+# State
 ###############################################################################
 
-# Prefer fd over find for pattern matching (faster, simpler glob handling).
-_HAS_FD=0
-command -v fd >/dev/null 2>&1 && _HAS_FD=1
-readonly _HAS_FD
+# Filled by _classify_untracked with paths relative to the worktree root.
+# Read by index or behind a length check: bash 3.2 treats "${arr[@]}" on an
+# empty array as unbound under nounset.
+_FG_ENTRIES=()   # FILES matches, copied before the command returns
+_TAIL_ENTRIES=() # DIRS matches, copied by the tail
+_SKIPPED_DIRS=() # collapsed untracked dirs that matched no pattern
 
 ###############################################################################
 # Debug
@@ -186,13 +188,19 @@ Behavior:
   has its inputs, runs 'direnv allow', then returns. The slow tail runs in
   a detached background process, or inline with --foreground.
 
+  Only untracked and ignored entries (git ls-files --others --directory)
+  are copied; tracked files always come from the checkout. A fully
+  untracked directory is a single entry: it is copied only if its path
+  matches a pattern, and is otherwise listed as 'skipped untracked dir'
+  in the tail log (or with --verbose).
+
   Foreground (blocks):
   - git worktree add (slashes in names → underscores)
-  - Copies untracked files: $(printf '%s, ' "${_COPY_PATTERNS_FILES[@]}" | sed 's/, $//')
+  - Copies untracked entries named: $(printf '%s, ' "${_COPY_PATTERNS_FILES[@]}" | sed 's/, $//')
   - 'direnv allow' if .envrc is present
 
   Tail (detached unless --foreground):
-  - Copies directory patterns: $(printf '%s, ' "${_COPY_PATTERNS_DIRS[@]}" | sed 's/, $//')
+  - Copies untracked entries within: $(printf '%s, ' "${_COPY_PATTERNS_DIRS[@]}" | sed 's/, $//')
   - Copies guarded dirs when their marker exists (marker:dir): $(printf '%s, ' "${_COPY_GUARDED_DIRS[@]}" | sed 's/, $//')
   - Clears per-worktree state: $(printf '%s, ' "${_CLEAR_AFTER_COPY[@]}" | sed 's/, $//')
   - Copies node_modules via copy-on-write when supported, staged in
@@ -375,73 +383,118 @@ _create_worktree() {
   fi
 }
 
-# _find_matching_files()
+# _matches_any()
 #
 # Usage:
-#   _find_matching_files <source-dir> <pattern>...
+#   _matches_any <name> <glob>...
 #
 # Description:
-#   Emit NUL-delimited paths under source-dir matching the given globs.
-#   Prunes node_modules and .git directories. Uses fd when available
-#   (faster, native glob support), falls back to find.
-_find_matching_files() {
-  local __src="${1:-}"
+#   Return 0 if name matches any of the globs.
+_matches_any() {
+  local __name="${1:-}"
   shift
-  local __pattern
-
-  if ((_HAS_FD)); then
-    # fd: one invocation per pattern in glob mode.
-    #   --hidden     include dotfiles (fd excludes by default)
-    #   --no-ignore  bypass .gitignore (find doesn't respect it)
-    #   --exclude    prune directories
-    #   --print0     NUL-delimited output
-    for __pattern in "$@"; do
-      fd --glob "${__pattern}" \
-        --hidden \
-        --no-ignore \
-        --exclude 'node_modules' \
-        --exclude '.git' \
-        --print0 \
-        "${__src}" || true
-    done
-  else
-    # find fallback: build ( -name X -o -name Y -o ... ) expression
-    local __args=()
-    for __pattern in "$@"; do
-      ((${#__args[@]})) && __args+=(-o)
-      __args+=(-name "${__pattern}")
-    done
-
-    find "${__src}" \( -name 'node_modules' -o -name '.git' \) -prune \
-      -o \( "${__args[@]}" \) -print0
-  fi
+  local __glob
+  for __glob in "$@"; do
+    # shellcheck disable=SC2053  # unquoted RHS: glob match intended
+    if [[ "${__name}" == ${__glob} ]]; then
+      return 0
+    fi
+  done
+  return 1
 }
 
-# _copy_matching_files()
+# _path_has_component()
 #
 # Usage:
-#   _copy_matching_files <source-dir> <target-dir> <pattern>...
+#   _path_has_component <relative-path> <glob>...
 #
 # Description:
-#   Copy files matching the given globs from source to target. Prunes
-#   node_modules and .git directories. Handles filenames containing
-#   spaces or newlines safely.
-_copy_matching_files() {
+#   Return 0 if any '/'-separated component of the path matches any of the
+#   globs.
+_path_has_component() {
+  local __path="${1:-}"
+  shift
+  local __parts __part
+  IFS=/ read -r -a __parts <<<"${__path}"
+  for __part in "${__parts[@]}"; do
+    if _matches_any "${__part}" "$@"; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# _classify_untracked()
+#
+# Usage:
+#   _classify_untracked <source-dir>
+#
+# Description:
+#   Sort the source worktree's untracked and ignored entries into
+#   _FG_ENTRIES, _TAIL_ENTRIES, and _SKIPPED_DIRS. Tracked files are never
+#   listed, so the checkout stays authoritative for them. --directory
+#   collapses a fully untracked dir into one entry whose contents are never
+#   searched (keeping tool caches like .vscode-test/ out); it is copied
+#   only if its own path matches. node_modules is left to the tail's
+#   node_modules copy.
+_classify_untracked() {
+  local __src="${1:-}"
+  local __entry __path
+
+  _FG_ENTRIES=()
+  _TAIL_ENTRIES=()
+  _SKIPPED_DIRS=()
+
+  while IFS= read -r -d '' __entry; do
+    __path="${__entry%/}"
+    if [[ "${__path##*/}" == "node_modules" ]]; then
+      continue
+    elif _matches_any "${__path##*/}" "${_COPY_PATTERNS_FILES[@]}"; then
+      _FG_ENTRIES+=("${__path}")
+    elif _path_has_component "${__path}" "${_COPY_PATTERNS_DIRS[@]}"; then
+      _TAIL_ENTRIES+=("${__path}")
+    elif [[ "${__entry}" == */ ]]; then
+      _SKIPPED_DIRS+=("${__path}")
+    fi
+  done < <(_git_at "${__src}" ls-files -z --others --directory)
+}
+
+# _copy_entries()
+#
+# Usage:
+#   _copy_entries <source-dir> <target-dir> <relative-path>...
+#
+# Description:
+#   Copy each path from source to the same place under target. Keeps going
+#   after a failure so one bad entry doesn't block the rest; returns 1 if
+#   any copy failed.
+_copy_entries() {
   local __src="${1:-}"
   local __dst="${2:-}"
   shift 2
-  local __found __relpath
+  local __path __rc=0
+  for __path in "$@"; do
+    _debug printf "Copying: %s\\n" "${__path}"
+    if ! _cp_cow "${__src}/${__path}" "${__dst}/${__path}"; then
+      __rc=1
+    fi
+  done
+  return "${__rc}"
+}
 
-  [[ -d "${__src}" ]] || {
-    _warn printf "Copy source is not a directory: %s\\n" "${__src}"
-    return 1
-  }
-
-  while IFS= read -r -d '' __found; do
-    __relpath="${__found#"${__src}"/}"
-    _debug printf "Copying: %s\\n" "${__relpath}"
-    _cp_cow "${__found}" "${__dst}/${__relpath}" || true
-  done < <(_find_matching_files "${__src}" "$@")
+# _print_skipped_dirs()
+#
+# Usage:
+#   _print_skipped_dirs
+#
+# Description:
+#   Print each collapsed untracked dir that matched no pattern, so a file
+#   missing from the new worktree can be traced to its skipped parent.
+_print_skipped_dirs() {
+  local __i
+  for ((__i = 0; __i < ${#_SKIPPED_DIRS[@]}; __i++)); do
+    printf "skipped untracked dir: %s\\n" "${_SKIPPED_DIRS[__i]}"
+  done
 }
 
 # _copy_guarded_dirs()
@@ -671,26 +724,25 @@ _worktree_add_tail() {
     "${__target}" "${__copy_source}"
 
   if [[ -n "${__copy_source}" && -d "${__copy_source}" ]]; then
-    _copy_matching_files "${__copy_source}" "${__target}" "${_COPY_PATTERNS_DIRS[@]}" \
-      || {
+    if ((${#_TAIL_ENTRIES[@]} > 0)); then
+      if ! _copy_entries "${__copy_source}" "${__target}" "${_TAIL_ENTRIES[@]}"; then
         _warn printf "Some directory copies failed\\n"
         __had_failure=1
-      }
+      fi
+    fi
 
-    _copy_guarded_dirs "${__copy_source}" "${__target}" \
-      || {
-        _warn printf "Some guarded directory copies failed\\n"
-        __had_failure=1
-      }
+    if ! _copy_guarded_dirs "${__copy_source}" "${__target}"; then
+      _warn printf "Some guarded directory copies failed\\n"
+      __had_failure=1
+    fi
 
     _clear_state_files "${__target}"
 
     if [[ -d "${__copy_source}/node_modules" ]]; then
-      _copy_node_modules_atomic "${__copy_source}/node_modules" "${__target}" \
-        || {
-          _warn printf "node_modules copy failed\\n"
-          __had_failure=1
-        }
+      if ! _copy_node_modules_atomic "${__copy_source}/node_modules" "${__target}"; then
+        _warn printf "node_modules copy failed\\n"
+        __had_failure=1
+      fi
     fi
   fi
 
@@ -813,8 +865,15 @@ _worktree_add() {
   fi
 
   if [[ -n "${__copy_source}" && -d "${__copy_source}" ]]; then
-    _copy_matching_files "${__copy_source}" "${__target_path}" "${_COPY_PATTERNS_FILES[@]}" \
-      || _warn printf "Some foreground file copies failed\\n"
+    _classify_untracked "${__copy_source}"
+    if ((${#_SKIPPED_DIRS[@]} > 0)); then
+      _debug _print_skipped_dirs
+    fi
+    if ((${#_FG_ENTRIES[@]} > 0)); then
+      if ! _copy_entries "${__copy_source}" "${__target_path}" "${_FG_ENTRIES[@]}"; then
+        _warn printf "Some foreground file copies failed\\n"
+      fi
+    fi
   else
     _debug printf "No valid copy source: skipping foreground file copy\\n"
   fi
@@ -854,6 +913,7 @@ _worktree_add() {
     # shellcheck disable=SC2064
     trap "_async_finalize \"${__status_file}\" \"\$?\" \"${__target_path}\"" EXIT
     _write_status "${__status_file}" "pending"
+    _print_skipped_dirs
     _worktree_add_tail "${__target_path}" "${__copy_source}"
   ) >"${__log_file}" 2>&1 </dev/null &
   local __bg_pid=$!
