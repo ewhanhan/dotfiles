@@ -207,10 +207,11 @@ Behavior:
   - Copies untracked entries within a guarded dir when its marker exists
     (marker:dir): $(printf '%s, ' "${_COPY_GUARDED_DIRS[@]}" | sed 's/, $//')
   - Clears per-worktree state: $(printf '%s, ' "${_CLEAR_AFTER_COPY[@]}" | sed 's/, $//')
-  - Copies node_modules via copy-on-write when supported, staged in
-    <worktree>/.git-worktree-add-tmp.node_modules.\$\$ and atomically moved into place;
-    if you run 'npm install' in the new worktree before the move completes,
-    the move is skipped (your install wins).
+  - Copies node_modules for every package on the new branch (each dir with
+    a tracked package.json) whose source dir has one, via copy-on-write
+    when supported. All are staged in <worktree>/.git-worktree-add-tmp.*
+    and then renamed into place; a node_modules that already exists, e.g.
+    from an install you started, is kept and only the rest are filled in.
   - 'git fetch' (not pull — avoids races against your first edits).
 
   A detached tail logs to git-worktree-add.log and records its state in
@@ -639,45 +640,106 @@ _notify_failure() {
   fi
 }
 
-# _copy_node_modules_atomic()
+# _discard()
 #
 # Usage:
-#   _copy_node_modules_atomic <source-node-modules> <target-worktree>
+#   _discard <path>
 #
 # Description:
-#   Copy node_modules to a same-filesystem temp directory inside the target
-#   worktree, then atomically rename to <target>/node_modules. If the user
-#   has already created node_modules in the worktree (e.g. by running
-#   'npm install'), the rename is skipped and the temp dir is removed —
-#   the user's install wins.
+#   Best-effort removal of a staged copy. A failure here must not mask the
+#   copy result the caller is about to report.
+_discard() {
+  rm -rf "${1:?}" 2>/dev/null || true
+}
+
+# _move_into_place()
 #
-#   Same-filesystem temp is required: mktemp -d defaults to $TMPDIR which
-#   often crosses filesystems, where mv becomes copy+delete (not atomic).
-_copy_node_modules_atomic() {
-  local __src="${1:-}"
-  local __wt="${2:-}"
-  local __tmp="${__wt}/.git-worktree-add-tmp.node_modules.$$"
-  local __dst="${__wt}/node_modules"
-
-  [[ -d "${__src}" ]] || return 0
-
-  _debug printf "Staging node_modules: %s\\n" "${__tmp}"
-  if ! _replicate "${__src}" "${__tmp}"; then
-    rm -rf "${__tmp}" 2>/dev/null || true
-    return 1
-  fi
+# Usage:
+#   _move_into_place <staged-dir> <destination>
+#
+# Description:
+#   Rename a staged node_modules to its destination unless one already
+#   exists (from the checkout or an install the user started), in which
+#   case the staged copy is dropped. If the destination appears between
+#   the check and the rename, mv moves the staged dir inside it; that
+#   stray copy is removed.
+_move_into_place() {
+  local __tmp="${1:-}"
+  local __dst="${2:-}"
+  local __stray="${__dst}/${__tmp##*/}"
 
   if [[ -e "${__dst}" || -L "${__dst}" ]]; then
-    _warn printf "node_modules already present in worktree; keeping user copy\\n"
-    rm -rf "${__tmp}" 2>/dev/null || true
+    _warn printf "%s already present; keeping it\\n" "${__dst}"
+    _discard "${__tmp}"
     return 0
   fi
 
-  mv "${__tmp}" "${__dst}" || {
-    _warn printf "Failed to rename staged node_modules into place\\n"
-    rm -rf "${__tmp}" 2>/dev/null || true
+  if ! mv "${__tmp}" "${__dst}"; then
+    _warn printf "Failed to move staged copy into %s\\n" "${__dst}"
+    _discard "${__tmp}"
     return 1
-  }
+  fi
+
+  if [[ -e "${__stray}" || -L "${__stray}" ]]; then
+    _warn printf "%s appeared during the copy; keeping it\\n" "${__dst}"
+    _discard "${__stray}"
+  fi
+}
+
+# _copy_node_modules()
+#
+# Usage:
+#   _copy_node_modules <source-worktree> <target-worktree>
+#
+# Description:
+#   Copy node_modules for every package on the new branch: each dir whose
+#   package.json is tracked in the target and present on disk, when the
+#   source has node_modules at the same path. Every copy is staged first
+#   and then all are renamed, so each node_modules appears whole and the
+#   window for racing a concurrent install stays short. Staging in the
+#   target root keeps each rename on one filesystem, where mv is atomic.
+#   Existing node_modules are kept per dir; the rest are still filled in.
+#   Returns 1 if any copy or rename failed.
+_copy_node_modules() {
+  local __src="${1:-}"
+  local __wt="${2:-}"
+  local __file __rel __tmp __i __n=0 __rc=0
+  local __rels=() __tmps=()
+
+  while IFS= read -r -d '' __file; do
+    if [[ "${__file}" == */* ]]; then
+      __rel="${__file%/*}/node_modules"
+    else
+      __rel="node_modules"
+    fi
+
+    # In the index but not on disk (e.g. excluded by sparse checkout).
+    if [[ ! -f "${__wt}/${__file}" ]]; then
+      continue
+    fi
+    if [[ ! -e "${__src}/${__rel}" && ! -L "${__src}/${__rel}" ]]; then
+      continue
+    fi
+
+    __tmp="${__wt}/.git-worktree-add-tmp.node_modules.$$.${__n}"
+    __n=$((__n + 1))
+    _debug printf "Staging %s\\n" "${__rel}"
+    if _replicate "${__src}/${__rel}" "${__tmp}"; then
+      __rels+=("${__rel}")
+      __tmps+=("${__tmp}")
+    else
+      _discard "${__tmp}"
+      __rc=1
+    fi
+  done < <(_git_at "${__wt}" ls-files -z -- ':(glob)**/package.json')
+
+  for ((__i = 0; __i < ${#__rels[@]}; __i++)); do
+    if ! _move_into_place "${__tmps[__i]}" "${__wt}/${__rels[__i]}"; then
+      __rc=1
+    fi
+  done
+
+  return "${__rc}"
 }
 
 # _cleanup_staging()
@@ -750,11 +812,9 @@ _worktree_add_tail() {
 
     _clear_state_files "${__target}"
 
-    if [[ -d "${__copy_source}/node_modules" ]]; then
-      if ! _copy_node_modules_atomic "${__copy_source}/node_modules" "${__target}"; then
-        _warn printf "node_modules copy failed\\n"
-        __had_failure=1
-      fi
+    if ! _copy_node_modules "${__copy_source}" "${__target}"; then
+      _warn printf "Some node_modules copies failed\\n"
+      __had_failure=1
     fi
   fi
 

@@ -415,6 +415,78 @@ wait_for_tail() {
   assert_file_exists "${TEST_TMPDIR_PHYS}/specsplit/specs/002-y/spec.md"
 }
 
+# === Tests: node_modules across packages ===
+
+# Commit a root package and a nested pkg/ package with node_modules ignored.
+commit_workspace() {
+  printf '{}\n' >package.json
+  mkdir -p pkg
+  printf '{}\n' >pkg/package.json
+  printf 'node_modules/\n' >.gitignore
+  commit_all "add workspace"
+}
+
+@test "nested package node_modules is copied with its links intact" {
+  commit_workspace
+  mkdir -p node_modules/.pnpm/dep pkg/node_modules
+  printf 'x\n' >node_modules/.pnpm/dep/index.js
+  ln -s ../../node_modules/.pnpm/dep pkg/node_modules/dep # pnpm-style
+
+  run "${GIT_WORKTREE_ADD}" --foreground nested
+  assert_success
+  assert_file_exists "${TEST_TMPDIR_PHYS}/nested/node_modules/.pnpm/dep/index.js"
+  run readlink "${TEST_TMPDIR_PHYS}/nested/pkg/node_modules/dep"
+  assert_output "../../node_modules/.pnpm/dep"
+  assert_no_staging_dirs "${TEST_TMPDIR_PHYS}/nested"
+}
+
+@test "node_modules is skipped for a package the new branch lacks" {
+  local before_pkg
+  before_pkg="$(git rev-parse HEAD)"
+  commit_workspace
+  mkdir -p pkg/node_modules/dep
+
+  run "${GIT_WORKTREE_ADD}" --foreground --start-point "${before_pkg}" nopkg
+  assert_success
+  assert_not_exists "${TEST_TMPDIR_PHYS}/nopkg/pkg"
+}
+
+@test "leftover node_modules under a dir only the new branch tracks is copied" {
+  git switch -q -c feat
+  mkdir -p apps/new
+  printf '{}\n' >apps/new/package.json
+  printf 'node_modules/\n' >.gitignore
+  commit_all "add app"
+  git switch -q main
+  # Left behind by the branch switch: untracked on main, tracked on feat.
+  mkdir -p apps/new/node_modules/dep
+
+  run "${GIT_WORKTREE_ADD}" --foreground feat
+  assert_success
+  assert_dir_exists "${TEST_TMPDIR_PHYS}/feat/apps/new/node_modules/dep"
+}
+
+@test "existing node_modules is kept while the others are filled in" {
+  # The new branch checks in root node_modules, so it exists before the
+  # tail runs: it must be kept, and pkg/ must still get its copy.
+  commit_workspace
+  git switch -q -c vendored
+  mkdir node_modules
+  printf 'checked in\n' >node_modules/marker
+  git add -f node_modules/marker
+  git commit -q -m "vendor root deps"
+  git switch -q main
+  mkdir -p node_modules/dep pkg/node_modules/dep
+
+  run "${GIT_WORKTREE_ADD}" --foreground vendored
+  assert_success
+  assert_file_exists "${TEST_TMPDIR_PHYS}/vendored/node_modules/marker"
+  assert_not_exists "${TEST_TMPDIR_PHYS}/vendored/node_modules/dep"
+  assert_dir_exists "${TEST_TMPDIR_PHYS}/vendored/pkg/node_modules/dep"
+  assert_no_staging_dirs "${TEST_TMPDIR_PHYS}/vendored"
+  assert_output --partial "already present; keeping it"
+}
+
 # === Tests: bare-repo layout ===
 
 @test "bare layout copies from the worktree of the bare repo's HEAD branch" {
