@@ -130,7 +130,7 @@ wait_for_tail() {
   sp="$(git rev-parse HEAD~1)"
   run "${GIT_WORKTREE_ADD}" --foreground --start-point "${sp}" newbr
   assert_success
-  [[ -d "${TEST_TMPDIR_PHYS}/newbr" ]] || fail "worktree dir missing"
+  assert_dir_exists "${TEST_TMPDIR_PHYS}/newbr"
 
   # HEAD of the new branch is the start-point (HEAD~1), not current HEAD.
   run git -C "${TEST_TMPDIR_PHYS}/newbr" rev-parse HEAD
@@ -166,13 +166,13 @@ wait_for_tail() {
   run "${GIT_WORKTREE_ADD}" --start-point HEAD existing
   assert_failure
   assert_output --partial "start-point applies to new branches only"
-  [[ ! -d "${TEST_TMPDIR_PHYS}/existing" ]] || fail "worktree created despite refusal"
+  assert_dir_not_exists "${TEST_TMPDIR_PHYS}/existing"
 }
 
 @test "invalid --start-point fails without creating a worktree" {
   run "${GIT_WORKTREE_ADD}" --start-point deadbeefbad badsp
   assert_failure
-  [[ ! -d "${TEST_TMPDIR_PHYS}/badsp" ]] || fail "worktree created despite bad start-point"
+  assert_dir_not_exists "${TEST_TMPDIR_PHYS}/badsp"
 }
 
 # === Tests: detached tail ===

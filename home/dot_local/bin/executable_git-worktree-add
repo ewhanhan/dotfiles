@@ -253,16 +253,19 @@ while ((${#})); do
     --start-point)
       shift
       _START_POINT="${1:-}"
-      [[ -n "${_START_POINT}" ]] \
-        || _exit_1 printf "%s requires a value\\n" "${__arg}"
-      [[ "${_START_POINT}" != -* ]] \
-        || _exit_1 printf "%s value cannot start with '-' (got %s)\\n" \
+      if [[ -z "${_START_POINT}" ]]; then
+        _exit_1 printf "%s requires a value\\n" "${__arg}"
+      fi
+      if [[ "${_START_POINT}" == -* ]]; then
+        _exit_1 printf "%s value cannot start with '-' (got %s)\\n" \
           "${__arg}" "${_START_POINT}"
+      fi
       ;;
     --start-point=*)
       _START_POINT="${__arg#*=}"
-      [[ -n "${_START_POINT}" ]] \
-        || _exit_1 printf "Option --start-point requires a value\\n"
+      if [[ -z "${_START_POINT}" ]]; then
+        _exit_1 printf "Option --start-point requires a value\\n"
+      fi
       ;;
     --endopts)
       shift
@@ -355,8 +358,9 @@ _create_worktree() {
     # git rejects a start-point when checking out an existing branch, and
     # silently honoring the branch's current tip would place the worktree at
     # a different commit than requested. Fail loudly instead.
-    [[ -z "${__start_point}" ]] \
-      || _exit_1 printf "Cannot use --start-point with existing branch '%s' (start-point applies to new branches only)\\n" "${__branch}"
+    if [[ -n "${__start_point}" ]]; then
+      _exit_1 printf "Cannot use --start-point with existing branch '%s' (start-point applies to new branches only)\\n" "${__branch}"
+    fi
     _debug printf "Branch exists, checking out\\n"
     if ! git worktree add "${__target}" "${__branch}"; then
       _exit_1 printf "Failed to create git worktree for branch: %s\\n" "${__branch}"
@@ -553,7 +557,9 @@ _write_status() {
 _notify_failure() {
   local __msg="${1:-}"
 
-  [[ "${GIT_WORKTREE_ADD_NOTIFY:-0}" == "1" ]] || return 0
+  if [[ "${GIT_WORKTREE_ADD_NOTIFY:-0}" != "1" ]]; then
+    return 0
+  fi
 
   if command -v osascript >/dev/null 2>&1; then
     osascript -e "display notification \"${__msg//\"/\\\"}\" with title \"git-worktree-add\"" \
@@ -710,14 +716,18 @@ _validate_path_component() {
   local __name="${1:-}"
   local __value="${2:-}"
 
-  [[ -n "${__value}" ]] \
-    || _exit_1 printf "%s required\\n" "${__name}"
-  [[ "${__value}" != *..* ]] \
-    || _exit_1 printf "%s cannot contain '..' (path traversal)\\n" "${__name}"
-  [[ ! "${__value}" =~ [[:cntrl:]] ]] \
-    || _exit_1 printf "%s cannot contain control characters\\n" "${__name}"
-  [[ ! "${__value}" =~ [\$\`\;] ]] \
-    || _warn printf "%s contains shell metacharacters\\n" "${__name}"
+  if [[ -z "${__value}" ]]; then
+    _exit_1 printf "%s required\\n" "${__name}"
+  fi
+  if [[ "${__value}" == *..* ]]; then
+    _exit_1 printf "%s cannot contain '..' (path traversal)\\n" "${__name}"
+  fi
+  if [[ "${__value}" =~ [[:cntrl:]] ]]; then
+    _exit_1 printf "%s cannot contain control characters\\n" "${__name}"
+  fi
+  if [[ "${__value}" =~ [\$\`\;] ]]; then
+    _warn printf "%s contains shell metacharacters\\n" "${__name}"
+  fi
 }
 
 # _worktree_add()
@@ -747,8 +757,9 @@ _worktree_add() {
 
   # Validate branch name
   _validate_path_component "Branch name" "${__branch_name}"
-  git check-ref-format "refs/heads/${__branch_name}" 2>/dev/null \
-    || _exit_1 printf "Invalid git branch: '%s'\\n" "${__branch_name}"
+  if ! git check-ref-format "refs/heads/${__branch_name}" 2>/dev/null; then
+    _exit_1 printf "Invalid git branch: '%s'\\n" "${__branch_name}"
+  fi
 
   # Determine directory name (custom or derived from branch)
   local __dirname
@@ -769,12 +780,14 @@ _worktree_add() {
   local __parent_dir
   if [[ "${__is_worktree}" == "true" ]]; then
     # Worktree: create sibling alongside current worktree
-    __parent_dir="$(dirname "$(git rev-parse --show-toplevel)")" \
-      || _exit_1 printf "Failed to determine worktree root directory\\n"
+    if ! __parent_dir="$(dirname "$(git rev-parse --show-toplevel)")"; then
+      _exit_1 printf "Failed to determine worktree root directory\\n"
+    fi
   else
     # Bare repo: create inside project root (contains .bare, worktrees)
-    __parent_dir="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)" \
-      || _exit_1 printf "Failed to determine repository root directory\\n"
+    if ! __parent_dir="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"; then
+      _exit_1 printf "Failed to determine repository root directory\\n"
+    fi
   fi
   _debug printf "parent_dir: %s\\n" "${__parent_dir}"
 
