@@ -11,7 +11,7 @@
 # Boilerplate: https://github.com/xwmx/bash-boilerplate
 #
 # Usage:
-#   git worktree-add [options] <branch-name>
+#   git worktree-add [options] <branch-name> [dirname]
 #
 # Depends on:
 #   git
@@ -197,12 +197,12 @@ Behavior:
   worktree is overwritten, and symlinks are recreated as symlinks with
   the same target.
 
-  Foreground (blocks):
+  Before the command returns:
   - git worktree add (slashes in names → underscores)
   - Copies untracked entries named: $(printf '%s, ' "${_COPY_PATTERNS_FILES[@]}" | sed 's/, $//')
   - 'direnv allow' if .envrc is present
 
-  Tail (detached unless --foreground):
+  Tail (in the background unless --foreground):
   - Copies untracked entries within: $(printf '%s, ' "${_COPY_PATTERNS_DIRS[@]}" | sed 's/, $//')
   - Copies untracked entries within a guarded dir when its marker exists
     (marker:dir): $(printf '%s, ' "${_COPY_GUARDED_DIRS[@]}" | sed 's/, $//')
@@ -232,6 +232,7 @@ Examples:
   ${_ME} feature/login                    # Creates ../feature_login
   ${_ME} feature/login review/login       # Creates ../review_login
   ${_ME} --start-point origin/main hotfix # New branch based on origin/main
+  ${_ME} --foreground feature/login       # Wait for every copy (e.g. before tests)
 HEREDOC
 }
 
