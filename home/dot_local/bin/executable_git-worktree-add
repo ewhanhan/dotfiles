@@ -91,8 +91,9 @@ readonly _COPY_PATTERNS_DIRS=(
   '.specify'
 )
 
-# 'marker:dir' pairs: copy root-relative dir only when marker exists --
-# for names too common to glob tree-wide like the patterns above.
+# 'marker:dir' pairs: untracked entries under the root-relative dir go to
+# the tail only when marker exists in the source -- for names too common
+# to match anywhere in the tree like DIRS.
 readonly _COPY_GUARDED_DIRS=(
   '.specify:specs'
 )
@@ -192,7 +193,9 @@ Behavior:
   are copied; tracked files always come from the checkout. A fully
   untracked directory is a single entry: it is copied only if its path
   matches a pattern, and is otherwise listed as 'skipped untracked dir'
-  in the tail log (or with --verbose).
+  in the tail log (or with --verbose). Nothing already in the new
+  worktree is overwritten, and symlinks are recreated as symlinks with
+  the same target.
 
   Foreground (blocks):
   - git worktree add (slashes in names → underscores)
@@ -201,7 +204,8 @@ Behavior:
 
   Tail (detached unless --foreground):
   - Copies untracked entries within: $(printf '%s, ' "${_COPY_PATTERNS_DIRS[@]}" | sed 's/, $//')
-  - Copies guarded dirs when their marker exists (marker:dir): $(printf '%s, ' "${_COPY_GUARDED_DIRS[@]}" | sed 's/, $//')
+  - Copies untracked entries within a guarded dir when its marker exists
+    (marker:dir): $(printf '%s, ' "${_COPY_GUARDED_DIRS[@]}" | sed 's/, $//')
   - Clears per-worktree state: $(printf '%s, ' "${_CLEAR_AFTER_COPY[@]}" | sed 's/, $//')
   - Copies node_modules via copy-on-write when supported, staged in
     <worktree>/.git-worktree-add-tmp.node_modules.\$\$ and atomically moved into place;
@@ -304,45 +308,57 @@ fi
 # Program Functions
 ###############################################################################
 
-# _cp_cow()
+# _replicate()
 #
 # Usage:
-#   _cp_cow <source> <destination>
+#   _replicate <source> <destination>
 #
 # Description:
-#   Copy files/directories using copy-on-write when available.
-#   Tries macOS CoW (-c), then falls back to regular copy.
-_cp_cow() {
+#   Recreate source at destination without touching anything already
+#   there: an existing destination (even a dangling symlink) is left alone,
+#   so the checkout and any install the user started win. Symlinks are
+#   recreated with the same target text; files and dirs are cloned with
+#   the system cp's -c (clonefile on macOS) and fall back to a plain copy.
+_replicate() {
   local __src="${1:-}"
   local __dst="${2:-}"
 
-  # Validate inputs
-  [[ -n "${__dst}" ]] || {
-    _warn printf "Destination required\\n"
-    return 1
-  }
-
-  [[ -e "${__src}" ]] || {
+  if [[ -e "${__dst}" || -L "${__dst}" ]]; then
+    _debug printf "Exists, skipping: %s\\n" "${__dst}"
+    return 0
+  fi
+  if [[ ! -e "${__src}" && ! -L "${__src}" ]]; then
     _warn printf "Source does not exist: %s\\n" "${__src}"
     return 1
-  }
+  fi
 
   _debug printf "Copying: %s -> %s\\n" "${__src}" "${__dst}"
+  mkdir -p "$(dirname "${__dst}")"
 
-  if [[ -d "${__src}" ]]; then
-    # Directory: use /. idiom to copy contents (avoids nesting if dst exists)
+  if [[ -L "${__src}" ]]; then
+    if ln -s "$(readlink "${__src}")" "${__dst}"; then
+      return 0
+    fi
+  elif [[ -d "${__src}" ]]; then
+    # Copy contents via /. so the fallback can't nest inside a partial copy.
     mkdir -p "${__dst}"
-    /bin/cp -Rc "${__src}/." "${__dst}/" 2>/dev/null \
-      || /bin/cp -R "${__src}/." "${__dst}/" 2>/dev/null
+    if /bin/cp -Rc "${__src}/." "${__dst}/" 2>/dev/null; then
+      return 0
+    fi
+    if /bin/cp -R "${__src}/." "${__dst}/" 2>/dev/null; then
+      return 0
+    fi
   else
-    # File: CoW clone with fallback
-    mkdir -p "$(dirname "${__dst}")"
-    /bin/cp -c "${__src}" "${__dst}" 2>/dev/null \
-      || /bin/cp "${__src}" "${__dst}" 2>/dev/null
-  fi || {
-    _warn printf "Unable to copy %s to %s\\n" "${__src}" "${__dst}"
-    return 1
-  }
+    if /bin/cp -c "${__src}" "${__dst}" 2>/dev/null; then
+      return 0
+    fi
+    if /bin/cp "${__src}" "${__dst}" 2>/dev/null; then
+      return 0
+    fi
+  fi
+
+  _warn printf "Unable to copy %s to %s\\n" "${__src}" "${__dst}"
+  return 1
 }
 
 # _create_worktree()
@@ -424,6 +440,25 @@ _path_has_component() {
   return 1
 }
 
+# _is_within()
+#
+# Usage:
+#   _is_within <relative-path> <relative-dir>...
+#
+# Description:
+#   Return 0 if the path is one of the dirs or lies beneath one.
+_is_within() {
+  local __path="${1:-}"
+  shift
+  local __dir
+  for __dir in "$@"; do
+    if [[ "${__path}" == "${__dir}" || "${__path}" == "${__dir}/"* ]]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 # _classify_untracked()
 #
 # Usage:
@@ -439,11 +474,18 @@ _path_has_component() {
 #   node_modules copy.
 _classify_untracked() {
   local __src="${1:-}"
-  local __entry __path
+  local __entry __path __rule
+  local __guarded=()
 
   _FG_ENTRIES=()
   _TAIL_ENTRIES=()
   _SKIPPED_DIRS=()
+
+  for __rule in "${_COPY_GUARDED_DIRS[@]}"; do
+    if [[ -e "${__src}/${__rule%%:*}" ]]; then
+      __guarded+=("${__rule#*:}")
+    fi
+  done
 
   while IFS= read -r -d '' __entry; do
     __path="${__entry%/}"
@@ -452,6 +494,8 @@ _classify_untracked() {
     elif _matches_any "${__path##*/}" "${_COPY_PATTERNS_FILES[@]}"; then
       _FG_ENTRIES+=("${__path}")
     elif _path_has_component "${__path}" "${_COPY_PATTERNS_DIRS[@]}"; then
+      _TAIL_ENTRIES+=("${__path}")
+    elif ((${#__guarded[@]} > 0)) && _is_within "${__path}" "${__guarded[@]}"; then
       _TAIL_ENTRIES+=("${__path}")
     elif [[ "${__entry}" == */ ]]; then
       _SKIPPED_DIRS+=("${__path}")
@@ -474,8 +518,7 @@ _copy_entries() {
   shift 2
   local __path __rc=0
   for __path in "$@"; do
-    _debug printf "Copying: %s\\n" "${__path}"
-    if ! _cp_cow "${__src}/${__path}" "${__dst}/${__path}"; then
+    if ! _replicate "${__src}/${__path}" "${__dst}/${__path}"; then
       __rc=1
     fi
   done
@@ -495,32 +538,6 @@ _print_skipped_dirs() {
   for ((__i = 0; __i < ${#_SKIPPED_DIRS[@]}; __i++)); do
     printf "skipped untracked dir: %s\\n" "${_SKIPPED_DIRS[__i]}"
   done
-}
-
-# _copy_guarded_dirs()
-#
-# Usage:
-#   _copy_guarded_dirs <source-dir> <target-dir>
-#
-# Description:
-#   Copy each _COPY_GUARDED_DIRS entry whose marker exists in the source.
-#   Returns 1 if any copy failed.
-_copy_guarded_dirs() {
-  local __src="${1:-}"
-  local __dst="${2:-}"
-  local __entry __marker __dir __rc=0
-
-  for __entry in "${_COPY_GUARDED_DIRS[@]}"; do
-    __marker="${__entry%%:*}"
-    __dir="${__entry#*:}"
-    [[ -e "${__src}/${__marker}" && -d "${__src}/${__dir}" ]] || continue
-    _debug printf "Copying guarded dir: %s (marker %s)\\n" "${__dir}" "${__marker}"
-    _cp_cow "${__src}/${__dir}" "${__dst}/${__dir}" || {
-      _warn printf "Guarded dir copy failed: %s\\n" "${__dir}"
-      __rc=1
-    }
-  done
-  return "${__rc}"
 }
 
 # _clear_state_files()
@@ -645,12 +662,12 @@ _copy_node_modules_atomic() {
   [[ -d "${__src}" ]] || return 0
 
   _debug printf "Staging node_modules: %s\\n" "${__tmp}"
-  if ! _cp_cow "${__src}" "${__tmp}"; then
+  if ! _replicate "${__src}" "${__tmp}"; then
     rm -rf "${__tmp}" 2>/dev/null || true
     return 1
   fi
 
-  if [[ -e "${__dst}" ]]; then
+  if [[ -e "${__dst}" || -L "${__dst}" ]]; then
     _warn printf "node_modules already present in worktree; keeping user copy\\n"
     rm -rf "${__tmp}" 2>/dev/null || true
     return 0
@@ -729,11 +746,6 @@ _worktree_add_tail() {
         _warn printf "Some directory copies failed\\n"
         __had_failure=1
       fi
-    fi
-
-    if ! _copy_guarded_dirs "${__copy_source}" "${__target}"; then
-      _warn printf "Some guarded directory copies failed\\n"
-      __had_failure=1
     fi
 
     _clear_state_files "${__target}"

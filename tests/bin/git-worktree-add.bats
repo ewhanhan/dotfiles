@@ -362,6 +362,59 @@ wait_for_tail() {
   assert_file_contains "${TEST_TMPDIR_PHYS}/unicode/apps/café app/.env" '^SECRET=1$'
 }
 
+# === Tests: replicating without overwriting ===
+
+@test "symlinked entries are recreated as symlinks with the same target" {
+  mkdir -p "${TEST_TMPDIR_PHYS}/shared"
+  printf 'SECRET=1\n' >"${TEST_TMPDIR_PHYS}/shared/.env"
+  ln -s ../shared/.env .env
+
+  run "${GIT_WORKTREE_ADD}" --foreground linked
+  assert_success
+  assert_link_exists "${TEST_TMPDIR_PHYS}/linked/.env"
+  run readlink "${TEST_TMPDIR_PHYS}/linked/.env"
+  assert_output "../shared/.env"
+}
+
+@test "symlinked root node_modules stays a symlink" {
+  printf '{}\n' >package.json
+  commit_all "add package"
+  mkdir -p "${TEST_TMPDIR_PHYS}/shared-nm/dep"
+  ln -s ../shared-nm node_modules
+
+  run "${GIT_WORKTREE_ADD}" --foreground nmlink
+  assert_success
+  assert_link_exists "${TEST_TMPDIR_PHYS}/nmlink/node_modules"
+  run readlink "${TEST_TMPDIR_PHYS}/nmlink/node_modules"
+  assert_output "../shared-nm"
+}
+
+@test "entry the new branch already tracks keeps the checkout's version" {
+  git switch -q -c pinned
+  printf 'nodejs 20\n' >.tool-versions
+  commit_all "pin node"
+  git switch -q main
+  printf 'nodejs 22\n' >.tool-versions # untracked on main
+
+  run "${GIT_WORKTREE_ADD}" --foreground pinned
+  assert_success
+  assert_file_contains "${TEST_TMPDIR_PHYS}/pinned/.tool-versions" '^nodejs 20$'
+}
+
+@test "guarded dir copies only its untracked entries" {
+  mkdir -p .specify specs/001-x
+  printf 'committed\n' >specs/001-x/spec.md
+  commit_all "add spec"
+  printf 'local\n' >specs/001-x/spec.md
+  mkdir specs/002-y
+  printf 'draft\n' >specs/002-y/spec.md
+
+  run "${GIT_WORKTREE_ADD}" --foreground specsplit
+  assert_success
+  assert_file_contains "${TEST_TMPDIR_PHYS}/specsplit/specs/001-x/spec.md" '^committed$'
+  assert_file_exists "${TEST_TMPDIR_PHYS}/specsplit/specs/002-y/spec.md"
+}
+
 # === Tests: bare-repo layout ===
 
 @test "bare layout copies from the worktree of the bare repo's HEAD branch" {
