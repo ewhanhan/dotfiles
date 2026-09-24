@@ -59,6 +59,36 @@ teardown() {
   rm -rf "${TEST_TMPDIR}"  # final attempt; let a genuine failure surface
 }
 
+# === Helpers ===
+
+commit_all() {
+  git add -A
+  git commit -q -m "$1"
+}
+
+# Block until the detached background tail writes a terminal status, then
+# require it to be 'done'. Polls because the tail is disowned, so there is no
+# pid to `wait` on. The tail writes its own status file (the fg only writes
+# one on a crash), so the glob matches once the tail has started.
+wait_for_tail() {
+  local timeout=10
+  local deadline=$((SECONDS + timeout))
+  local status_file state=""
+  while ((SECONDS < deadline)); do
+    for status_file in "${XDG_CACHE_HOME}"/git-worktree-add/*.status; do
+      [[ -f "${status_file}" ]] || continue
+      IFS= read -r state <"${status_file}"
+      if [[ "${state}" == "done" ]]; then
+        return 0
+      elif [[ "${state}" == "failed" ]]; then
+        fail "background tail failed: $(<"${status_file%.status}.log")"
+      fi
+    done
+    sleep 0.1
+  done
+  fail "background tail did not finish within ${timeout}s (last state: '${state}')"
+}
+
 # === Tests: help and argument validation ===
 
 @test "--help lists --start-point" {
@@ -137,4 +167,75 @@ teardown() {
   run "${GIT_WORKTREE_ADD}" --start-point deadbeefbad badsp
   assert_failure
   [[ ! -d "${TEST_TMPDIR_PHYS}/badsp" ]] || fail "worktree created despite bad start-point"
+}
+
+# === Tests: copying local state into the new worktree ===
+
+@test "ignored .env is copied before the foreground returns" {
+  printf '.env\n' >.gitignore
+  commit_all "ignore .env"
+  printf 'SECRET=1\n' >.env
+
+  run "${GIT_WORKTREE_ADD}" envcopy
+  assert_success
+  # Checked before waiting: direnv and mise need it on the first cd.
+  assert_file_contains "${TEST_TMPDIR_PHYS}/envcopy/.env" '^SECRET=1$'
+  wait_for_tail
+}
+
+@test "untracked .claude directory is copied by the background tail" {
+  mkdir .claude
+  printf '{}\n' >.claude/settings.local.json
+
+  run "${GIT_WORKTREE_ADD}" claudecopy
+  assert_success
+  wait_for_tail
+  assert_file_exists "${TEST_TMPDIR_PHYS}/claudecopy/.claude/settings.local.json"
+}
+
+@test "root node_modules is copied and no staging dir is left behind" {
+  printf '{}\n' >package.json
+  printf 'node_modules/\n' >.gitignore
+  commit_all "add package"
+  mkdir -p node_modules/dep
+  printf 'x\n' >node_modules/dep/index.js
+
+  run "${GIT_WORKTREE_ADD}" depcopy
+  assert_success
+  wait_for_tail
+  assert_file_exists "${TEST_TMPDIR_PHYS}/depcopy/node_modules/dep/index.js"
+  run compgen -G "${TEST_TMPDIR_PHYS}/depcopy/.git-worktree-add-tmp.*"
+  assert_failure
+}
+
+@test ".specify is copied without the source's active feature pointer" {
+  mkdir .specify
+  printf 'memory\n' >.specify/memory.md
+  printf '{"feature":"001-x"}\n' >.specify/feature.json
+
+  run "${GIT_WORKTREE_ADD}" speccopy
+  assert_success
+  wait_for_tail
+  assert_file_exists "${TEST_TMPDIR_PHYS}/speccopy/.specify/memory.md"
+  assert_not_exists "${TEST_TMPDIR_PHYS}/speccopy/.specify/feature.json"
+}
+
+@test "specs/ is copied when the .specify marker exists" {
+  mkdir -p .specify specs/001-x
+  printf 'spec\n' >specs/001-x/spec.md
+
+  run "${GIT_WORKTREE_ADD}" guarded
+  assert_success
+  wait_for_tail
+  assert_file_exists "${TEST_TMPDIR_PHYS}/guarded/specs/001-x/spec.md"
+}
+
+@test "specs/ is not copied without the .specify marker" {
+  mkdir -p specs/001-x
+  printf 'spec\n' >specs/001-x/spec.md
+
+  run "${GIT_WORKTREE_ADD}" unguarded
+  assert_success
+  wait_for_tail
+  assert_not_exists "${TEST_TMPDIR_PHYS}/unguarded/specs"
 }
