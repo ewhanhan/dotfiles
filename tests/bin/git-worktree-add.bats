@@ -12,8 +12,13 @@ GIT_WORKTREE_ADD="${DOTFILES_DIR}/home/dot_local/bin/executable_git-worktree-add
 # One seed repo per file, cloned per test via cp -a. Two commits so HEAD~1
 # is a distinct start-point: c1 has f=one, c2 has f=two.
 setup_file() {
+  # Ignore the developer's global and system git config (commit signing,
+  # hooks, init.defaultBranch). Exports here are visible to every test.
+  export GIT_CONFIG_GLOBAL=/dev/null
+  export GIT_CONFIG_NOSYSTEM=1
+
   cd "${BATS_FILE_TMPDIR}"
-  git init -q seed
+  git init -q -b main seed
   cd seed
   git config user.email test@example.com
   git config user.name test
@@ -68,6 +73,17 @@ git_dir_of() {
   git -C "$1" rev-parse --absolute-git-dir
 }
 
+# Fail if any node_modules staging dir survived in the worktree at $1.
+assert_no_staging_dirs() {
+  local leftovers=()
+  shopt -s nullglob
+  leftovers=("$1"/.git-worktree-add-tmp.*)
+  shopt -u nullglob
+  if ((${#leftovers[@]} > 0)); then
+    fail "staging dirs left behind: ${leftovers[*]}"
+  fi
+}
+
 # Block until the detached tail of the worktree at $1 records a terminal
 # state, then require it to be 'done'. Polls because the tail is disowned,
 # so there is no pid to `wait` on.
@@ -91,15 +107,10 @@ wait_for_tail() {
 
 # === Tests: help and argument validation ===
 
-@test "--help lists --start-point" {
+@test "--help documents the options" {
   run "${GIT_WORKTREE_ADD}" --help
   assert_success
   assert_output --partial "--start-point"
-}
-
-@test "--help lists --foreground" {
-  run "${GIT_WORKTREE_ADD}" --help
-  assert_success
   assert_output --partial "--foreground"
 }
 
@@ -229,8 +240,7 @@ wait_for_tail() {
   assert_output --partial "some copies failed"
   # The worktree exists; only the tail failed, and it cleaned up staging.
   assert_dir_exists "${TEST_TMPDIR_PHYS}/fgfail"
-  run compgen -G "${TEST_TMPDIR_PHYS}/fgfail/.git-worktree-add-tmp.*"
-  assert_failure
+  assert_no_staging_dirs "${TEST_TMPDIR_PHYS}/fgfail"
 }
 
 # === Tests: copying local state into the new worktree ===
@@ -250,8 +260,7 @@ wait_for_tail() {
   run "${GIT_WORKTREE_ADD}" --foreground depcopy
   assert_success
   assert_file_exists "${TEST_TMPDIR_PHYS}/depcopy/node_modules/dep/index.js"
-  run compgen -G "${TEST_TMPDIR_PHYS}/depcopy/.git-worktree-add-tmp.*"
-  assert_failure
+  assert_no_staging_dirs "${TEST_TMPDIR_PHYS}/depcopy"
 }
 
 @test ".specify is copied without the source's active feature pointer" {
@@ -339,4 +348,33 @@ wait_for_tail() {
   run "${GIT_WORKTREE_ADD}" --foreground dirfail
   assert_failure
   assert_output --partial "Some directory copies failed"
+}
+
+@test "entries under paths with spaces and non-ASCII names are copied" {
+  # Without ls-files -z, git would quote this path (core.quotePath).
+  mkdir -p "apps/café app"
+  printf 'x\n' >"apps/café app/index.js"
+  commit_all "add app"
+  printf 'SECRET=1\n' >"apps/café app/.env"
+
+  run "${GIT_WORKTREE_ADD}" --foreground unicode
+  assert_success
+  assert_file_contains "${TEST_TMPDIR_PHYS}/unicode/apps/café app/.env" '^SECRET=1$'
+}
+
+# === Tests: bare-repo layout ===
+
+@test "bare layout copies from the worktree of the bare repo's HEAD branch" {
+  # project/.bare holds the repo, project/.git points at it, and worktrees
+  # are siblings: the layout the script infers its copy source from.
+  local project="${TEST_TMPDIR_PHYS}/project"
+  git clone -q --bare "${REPO}" "${project}/.bare"
+  printf 'gitdir: ./.bare\n' >"${project}/.git"
+  git -C "${project}" worktree add -q main main
+  printf 'SECRET=1\n' >"${project}/main/.env"
+  cd "${project}"
+
+  run "${GIT_WORKTREE_ADD}" --foreground feature
+  assert_success
+  assert_file_contains "${project}/feature/.env" '^SECRET=1$'
 }
