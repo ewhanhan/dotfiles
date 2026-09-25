@@ -44,8 +44,8 @@ function comp-regen {
     compfile="${comp_dir}/_${tool}"
     if [[ ! -e ${compfile} || ${compfile} -ot ${command} ]]; then
       if ${(z)cmd} >| "${compfile}.tmp" 2>/dev/null; then
+        # Silent: runs after the p10k instant prompt, where output triggers its warning.
         mv "${compfile}.tmp" "${compfile}"
-        print -u2 -PR "%F{green}*%f Regenerated %B${tool}%b completions"
       else
         rm -f "${compfile}.tmp" 2>/dev/null
       fi

@@ -19,9 +19,10 @@ for func in "${XDG_DATA_HOME:-${HOME}/.local/share}"/zsh/functions/*.zsh(N-.); s
 
 # === ZIM FRAMEWORK ===
 # Install missing modules and update ${ZIM_HOME}/init.zsh if missing or outdated.
+# -q: errors only; install progress would trip the p10k instant prompt warning.
 ZIM_HOME="${ZDOTDIR:-${HOME}/.config/zsh}/.zim"
 if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}/.config/zsh}/.zimrc}" ]]; then
-  source "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" init
+  source "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" init -q
 fi
 source "${ZIM_HOME}/init.zsh"
 
