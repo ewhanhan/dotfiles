@@ -189,6 +189,13 @@ setup_file() {
   assert_equal "${value}" "${HOME}/.config/npm/npmrc"
 }
 
+# bats test_tags=integration
+@test "zshenv: NPM_CONFIG_FUND is false" {
+  local value
+  value="$(zsh_env_var NPM_CONFIG_FUND)"
+  assert_equal "${value}" "false"
+}
+
 # === EDITORS ===
 
 # bats test_tags=integration

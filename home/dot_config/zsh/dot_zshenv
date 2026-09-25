@@ -48,6 +48,9 @@
   export NODE_REPL_HISTORY="${XDG_STATE_HOME}/node_repl_history"
   export NPM_CONFIG_CACHE="${XDG_CACHE_HOME}/npm"
   export NPM_CONFIG_USERCONFIG="${XDG_CONFIG_HOME}/npm/npmrc"
+  # Settings live here, not in npmrc: npm owns that file (`npm login` writes
+  # per-machine registry tokens to it), so chezmoi ignores it.
+  export NPM_CONFIG_FUND=false
 
   # === EDITORS ===
   export VISUAL="nvim"
