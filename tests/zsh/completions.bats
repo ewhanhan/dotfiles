@@ -19,7 +19,6 @@ setup() {
   # Create mock tools that output fake completion scripts
   create_mock_script "uv" 'if [ "$1" = "generate-shell-completion" ] && [ "$2" = "zsh" ]; then echo "#compdef uv"; fi'
   create_mock_script "uvx" 'if [ "$1" = "--generate-shell-completion" ] && [ "$2" = "zsh" ]; then echo "#compdef uvx"; fi'
-  create_mock_script "op" 'if [ "$1" = "completion" ] && [ "$2" = "zsh" ]; then echo "#compdef op"; fi'
   create_mock_script "pnpm" 'if [ "$1" = "completion" ] && [ "$2" = "zsh" ]; then echo "#compdef pnpm"; fi'
 }
 

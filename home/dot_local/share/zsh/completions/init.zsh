@@ -2,7 +2,11 @@
 # User Completions Module
 #
 # Auto-regenerates completions when tool binaries change.
-# Uses mtime comparison (same pattern as zim-github-cli, zim-yq).
+# Uses mtime comparison against the resolved binary.
+#
+# Only for tools whose package manager ships no completion. Homebrew already
+# installs _gh, _yq, _mise, _op into site-functions and refreshes them on
+# upgrade; generating them here would shadow those with a second copy.
 #
 # Usage:
 #   comp-regen          - Force regenerate all completions
@@ -26,8 +30,6 @@ function comp-regen {
   [[ -d ${comp_dir} ]] || mkdir -p "${comp_dir}"
 
   local -A tools=(
-    [mise]='mise completion zsh'
-    [op]='op completion zsh'
     [pnpm]='pnpm completion zsh'
     [uv]='uv generate-shell-completion zsh'
     [uvx]='uvx --generate-shell-completion zsh'

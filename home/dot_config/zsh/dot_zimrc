@@ -19,8 +19,6 @@ zmodule fzf
 zmodule archive
 
 zmodule kiesman99/zim-zoxide
-zmodule joke/zim-github-cli
-zmodule joke/zim-yq
 zmodule jeffreytse/zsh-vi-mode
 zmodule romkatv/powerlevel10k --use degit
 
