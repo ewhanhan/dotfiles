@@ -22,3 +22,12 @@ idiomatic_version_file_enable_tools = [
   "python",
   "rust",
 ]
+
+# https://mise.jdx.dev/configuration/settings.html#rust.rustup_home
+# Set here rather than inherited from .zshenv: mise run without the zsh env
+# (GUI apps, non-zsh shells) otherwise falls back to ~/.rustup and ~/.cargo.
+# SYNC(rust-homes): must match RUSTUP_HOME / CARGO_HOME in .config/zsh/.zshenv.
+rust.rustup_home = "~/.local/share/rustup"
+
+# https://mise.jdx.dev/configuration/settings.html#rust.cargo_home
+rust.cargo_home = "~/.local/share/cargo"

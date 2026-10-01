@@ -32,8 +32,9 @@
   export PNPM_HOME="${XDG_DATA_HOME}/pnpm"
 
   # === RUST ===
-  # cargo/rustup read these directly. mise also respects them by default —
-  # no MISE_RUSTUP_HOME / MISE_CARGO_HOME needed unless isolating from a system rustup.
+  # cargo/rustup read these directly. mise uses its own rust.rustup_home /
+  # rust.cargo_home settings instead, which take precedence over these.
+  # SYNC(rust-homes): must match those settings in .config/mise/config.toml.
   export CARGO_HOME="${XDG_DATA_HOME}/cargo"
   export RUSTUP_HOME="${XDG_DATA_HOME}/rustup"
 
