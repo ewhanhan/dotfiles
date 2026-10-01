@@ -66,6 +66,26 @@ is_macos() {
   [[ "$(uname -s)" == "Darwin" ]]
 }
 
+# === CHEZMOI DATA ===
+
+# Skip unless chezmoi deploys the mise fragment for a language (per `langs`).
+# Asks chezmoi rather than re-deriving the selection, so .chezmoiignore.tmpl
+# stays the single source of truth. Fails on names absent from the lang map.
+# Usage: skip_unless_mise_lang "rust"
+skip_unless_mise_lang() {
+  local lang="$1"
+  local fragment
+  fragment="$(chezmoi execute-template "{{ get .mise.langs \"${lang}\" }}")"
+
+  if [[ -z "${fragment}" ]]; then
+    fail "unknown mise lang (not in .chezmoidata/mise.toml): ${lang}"
+  fi
+
+  if ! chezmoi source-path "${HOME}/.config/mise/conf.d/${fragment}" &>/dev/null; then
+    skip "mise lang not selected in chezmoi langs: ${lang}"
+  fi
+}
+
 # === PATH ANALYSIS ===
 
 # Find 1-based index of a segment in a colon-separated PATH string.
