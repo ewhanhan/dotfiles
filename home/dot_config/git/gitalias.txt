@@ -1187,7 +1187,7 @@
   mainly = "!git checkout \"$(git default-branch)\" && git fetch origin --prune && git reset --hard \"origin/$(git default-branch)\""
 
   # Ignore all untracked files by appending them to .gitignore:
-  ignore = "!git status | grep -P \"^\\t\" | grep -vF .gitignore | sed \"s/^\\t//\" >> .gitignore"
+  ignore = "!git status | awk '/^\\t/ && index($0, \".gitignore\") == 0 { sub(/^\\t/, \"\"); print }' >> .gitignore"
 
   # Do a push/pull for just one branch
   push1 = "!git push origin \"$(git current-branch)\""
@@ -1808,7 +1808,7 @@
   svn-b = svn branch
   svn-m = merge --squash
   svn-c = svn dcommit
-  svn-cp = !GIT_EDITOR='sed -i /^git-svn-id:/d' git cherry-pick --edit
+  svn-cp = "!GIT_EDITOR=\"perl -i -ne 'print unless /^git-svn-id:/'\" git cherry-pick --edit"
 
 
 ########################################################################
