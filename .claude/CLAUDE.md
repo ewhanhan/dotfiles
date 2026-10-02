@@ -90,7 +90,7 @@ Boilerplate templates live in `boilerplate/bash-boilerplate/`. All new scripts s
 
 | If the script…                          | Use                | Repo example                     |
 | --------------------------------------- | ------------------ | -------------------------------- |
-| Is a simple utility (no option parsing) | `bash-simple`      | `executable_killport`            |
+| Is a simple utility (no option parsing) | `bash-simple`      | `executable_sudo-askpass.tmpl`   |
 | Needs option parsing, debug, or errors  | `bash-simple-plus` | `executable_git-worktree-list`   |
 | Has subcommands                         | `bash-subcommands` | —                                |
 | Is an interactive shell function        | `functions.bash`   | `dot_local/share/zsh/functions/` |
