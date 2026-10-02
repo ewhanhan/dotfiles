@@ -4,10 +4,14 @@
   //
   // LLM-friendly settings for documentation repos
 
-  // Disable all rules that overlap with Prettier formatting
-  "extends": ["markdownlint/style/prettier"],
-
   "config": {
+    // Disable all rules that overlap with Prettier formatting. Must be a string
+    // (array crashes cli2) and sit inside "config" (top-level is ignored).
+    "extends": "markdownlint/style/prettier",
+
+    // Rules the preset disables are re-enabled below by alias, not ID: the
+    // preset's alias wins over a local ID key.
+
     // === LLM-FRIENDLY: Allow long lines for single-paragraph-per-line ===
     "MD013": false,
     "MD034": false, // Allow bare URLs (LLMs parse URLs directly, no markup needed)
@@ -30,24 +34,24 @@
     "MD046": { "style": "fenced" }, // Consistent fenced code blocks
 
     // === GOOGLE STYLE GUIDE ===
-    "MD003": { "style": "atx" }, // ATX headings only (# not underlines)
-    "MD007": { "indent": 2 }, // Unordered list indentation of 2 spaces
-    "MD009": { "br_spaces": 0, "strict": true }, // No trailing whitespace
-    "MD022": true, // Blank lines around headings
+    "heading-style": { "style": "atx" }, // MD003: ATX headings only (# not underlines)
+    "ul-indent": { "indent": 2 }, // MD007: Unordered list indentation of 2 spaces
+    "no-trailing-spaces": { "br_spaces": 0, "strict": true }, // MD009: No trailing whitespace
+    "blanks-around-headings": true, // MD022: Blank lines around headings
     "MD025": true, // Single H1 per document
 
     // === ERROR PREVENTION ===
     "MD001": true, // Heading levels should increment by one
     "MD011": true, // No reversed links: (text)[url] → [text](url)
-    "MD018": true, // No missing space after #: #Heading → # Heading
-    "MD019": true, // No multiple spaces after #: #  Heading → # Heading
+    "no-missing-space-atx": true, // MD018: No missing space after #: #Heading → # Heading
+    "no-multiple-space-atx": true, // MD019: No multiple spaces after #: #  Heading → # Heading
     "MD037": true, // No space in emphasis: ** text ** → **text**
     "MD039": true, // No space in links: [ text ](url) → [text](url)
     "MD042": true, // No empty links
 
     // === STYLE CONSISTENCY ===
-    "MD031": true, // Blank lines around fenced code blocks
-    "MD049": { "style": "asterisk" }, // Use *italic* not _italic_
-    "MD050": { "style": "asterisk" } // Use **bold** not __bold__
+    "blanks-around-fences": true, // MD031: Blank lines around fenced code blocks
+    "emphasis-style": { "style": "asterisk" }, // MD049: Use *italic* not _italic_
+    "strong-style": { "style": "asterisk" } // MD050: Use **bold** not __bold__
   }
 }
