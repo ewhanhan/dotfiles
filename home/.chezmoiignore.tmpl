@@ -43,9 +43,7 @@
 !.local/bin/git-worktree-list
 !.local/bin/git-worktree-remove
 !.local/bin/git-worktree-rename
-!.local/bin/h
 !.local/bin/killport
-!.local/bin/slice-path.py
 {{- if and .sudoOpRef (eq .chezmoi.os "darwin") }}
 !.local/bin/sudo-askpass
 {{- end }}
@@ -63,7 +61,6 @@
 {{- if ne .chezmoi.os "darwin" }}
 .chezmoiscripts/darwin/**
 .config/aerospace
-.config/cmux
 .config/homebrew
 .config/karabiner
 {{- end }}
