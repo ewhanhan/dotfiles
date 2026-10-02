@@ -100,16 +100,14 @@ setup_file() {
 }
 
 # bats test_tags=integration
-@test "zprofile: GNU gnubin in PATH if installed (macOS only)" {
-  is_macos || skip "GNU gnubin only applies to macOS"
+# GNU sed/find/libtool shadowing BSD userland breaks macOS-targeted scripts
+# (`sed -i ''`), Apple-libtool builds, and Python source builds (brew doctor).
+@test "zprofile: GNU gnubin not in PATH (macOS only)" {
+  is_macos || skip "gnubin only exists under Homebrew on macOS"
 
-  local brew_prefix
-  brew_prefix="$(zsh_login_env_var HOMEBREW_PREFIX)"
-  # Gate on gnu-sed: coreutils is deliberately excluded from the gnubin glob.
-  [[ -d "${brew_prefix}/opt/gnu-sed/libexec/gnubin" ]] \
-    || skip "GNU sed not installed"
-
-  assert_optional_segment "gnubin"
+  if path_contains "gnubin"; then
+    fail "gnubin in PATH shadows BSD userland; use g-prefixed binaries"
+  fi
 }
 
 # === PATH ORDERING ===
@@ -127,17 +125,6 @@ setup_file() {
 
   # Use the actual Homebrew bin path for precise ordering check
   assert_path_order ".local/bin" "${brew_prefix}/bin"
-}
-
-# bats test_tags=integration
-@test "zprofile: GNU gnubin appears before mise shims (macOS only)" {
-  is_macos || skip "GNU gnubin ordering only applies to macOS"
-
-  if ! path_contains "gnubin"; then
-    skip "GNU gnubin not in PATH"
-  fi
-
-  assert_path_order "gnubin" "mise/shims"
 }
 
 # bats test_tags=integration
