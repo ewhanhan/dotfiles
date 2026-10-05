@@ -158,3 +158,50 @@ const half = total / 2, ratio = a / b
 agent(`${BASE}\nHalf: ${half}`, {})'
   assert_output --partial '"permissionDecision":"allow"'
 }
+
+# === The schema option: spellings, consts, and dynamic options ===
+
+NO_OC='`<task>Summarize repository structure</task>
+<grounding_rules>Only claim what you read</grounding_rules>
+<default_follow_through_policy>Proceed by default</default_follow_through_policy>`'
+
+@test "shorthand and quoted schema keys satisfy the output contract" {
+  local opts
+  for opts in '{schema}' "{'schema': S}" '{"schema": S}' '{label: "x", schema}'; do
+    run run_hook "const S = {type: 'object'}
+const schema = S
+agent(${NO_OC}, ${opts})"
+    assert_output --partial '"permissionDecision":"allow"'
+  done
+}
+
+@test "a schema key nested in another option does not count" {
+  run run_hook "agent(${NO_OC}, {meta: {schema: {type: 'object'}}})"
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '✗ <output_contract>'
+}
+
+@test "an options const with schema satisfies the output contract" {
+  run run_hook "const OPTS = {label: 'scan', schema: {type: 'object'}}
+agent(${NO_OC}, OPTS)"
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "a spread of an options const with schema satisfies the output contract" {
+  run run_hook "const BASE_OPTS = {schema: {type: 'object'}}
+agent(${NO_OC}, {...BASE_OPTS, label: 'scan'})"
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "an options const without schema still needs the output contract" {
+  run run_hook "const OPTS = {label: 'scan'}
+agent(${NO_OC}, OPTS)"
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '✗ <output_contract>'
+}
+
+@test "options too dynamic to read gate the call without claiming schema is missing" {
+  run run_hook "agent(${NO_OC}, buildOpts())"
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial 'too dynamic to tell whether `schema` is set'
+}

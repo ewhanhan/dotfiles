@@ -30,7 +30,9 @@
  * SCHEMA SATISFIES OUTPUT CONTRACT:
  * A call passing the `schema` option has a structured output contract by the
  * workflow API's own mechanism, so `schema` satisfies the <output_contract>
- * requirement even without the XML tag.
+ * requirement even without the XML tag. Only a top-level key of the options
+ * counts, in any spelling (`schema:`, quoted, shorthand), through an options
+ * const or a spread of one; options too dynamic to read gate the call.
  *
  * STATIC-ANALYSIS LIMITS (fail-safe):
  * The prompts don't exist yet at PreToolUse time, so the hook approximates each
@@ -51,7 +53,7 @@
  *   tokenize            — the one lexical pass; everything below reads tokens
  *   scanAgentCalls      — locate agent() calls (template `${...}` included);
  *                         split prompt tokens from options tokens
- *   collectStringConsts — collect string/template const bindings
+ *   collectConsts       — collect string/template/object const bindings
  *   validateCall        — resolve each prompt via resolvePromptText, then check
  *                         RULES (the schema option satisfies <output_contract>)
  *   buildDenyReason / buildRecommendedContext — compose the decision message
@@ -501,19 +503,70 @@ function extractLabel(optsSrc: string, fallback: string): string {
   return match?.[2] ?? fallback;
 }
 
+type SchemaOption = 'present' | 'absent' | 'unknown';
+
 /**
- * True when the options have a `schema` property key. Token-based, so a
- * `schema:` substring inside a string/template/comment (e.g.
- * `note: 'obey the schema: strict'`) does NOT count.
+ * Whether an agent() options argument sets `schema`. Reads only the object's
+ * own top-level keys: the documented options (label, phase, schema, model,
+ * effort, isolation, agentType) nest nothing but the schema value itself. Every
+ * key spelling counts (`schema:`, `'schema':`, `"schema":`, shorthand
+ * `{schema}`); an options const, or a spread of one, is followed. Anything
+ * else dynamic (a call, an unknown name, a computed key) is 'unknown'.
  */
-function hasSchemaOption(optsTokens: ReadonlyArray<Token>): boolean {
-  return optsTokens.some(
-    (token, k) =>
-      token.kind === 'ident' &&
-      token.text === 'schema' &&
-      !isMemberAt(optsTokens, k) &&
-      isPunct(optsTokens[k + 1], ':'),
-  );
+function schemaOption(
+  optsTokens: ReadonlyArray<Token>,
+  consts: Map<string, ConstValue>,
+  seen: ReadonlySet<string>,
+): SchemaOption {
+  const [first] = optsTokens;
+  if (first === undefined) {
+    return 'absent';
+  }
+  if (optsTokens.length === 1 && first.kind === 'ident') {
+    const value = consts.get(first.text);
+    return value?.kind === 'object' && !seen.has(first.text) ?
+        schemaOption(value.tokens, consts, new Set(seen).add(first.text))
+      : 'unknown';
+  }
+  if (
+    !isPunct(first, '{') ||
+    closingIndex(optsTokens, 0) !== optsTokens.length - 1
+  ) {
+    return 'unknown';
+  }
+  const entries = splitArgs(optsTokens.slice(1, -1));
+  let result: SchemaOption = 'absent';
+  for (const entry of entries) {
+    const [key, afterKey] = entry;
+    if (key === undefined) {
+      continue; // trailing comma
+    }
+    if (isPunct(key, '.')) {
+      // `...spread`: the three dots are separate punct tokens.
+      const spread = schemaOption(
+        entry.filter(token => !isPunct(token, '.')),
+        consts,
+        seen,
+      );
+      if (spread === 'present') {
+        return 'present';
+      }
+      if (spread === 'unknown') {
+        result = 'unknown';
+      }
+      continue;
+    }
+    const isSchemaKey =
+      (key.kind === 'ident' && key.text === 'schema') ||
+      (key.kind === 'string' && key.body === 'schema');
+    if (isSchemaKey && (afterKey === undefined || isPunct(afterKey, ':'))) {
+      return 'present';
+    }
+    if (isPunct(key, '[')) {
+      result = 'unknown'; // computed key
+    }
+  }
+  return result;
 }
 
 function scanAgentCalls(
@@ -554,24 +607,29 @@ function scanAgentCalls(
 // unresolved is tracked so a possibly-present required block is never
 // reported as confidently missing.
 
-// A collected `const` value: the leading literal operands of its
-// initializer's `+` chain. A quoted part is used verbatim (its `${...}` is not
-// interpolated); a template part has its `${NAME}` expanded against other
-// consts during resolution. `hasUnresolved` marks a non-literal operand (call,
-// identifier, …) that ended collection, whose text is unknown.
+// A collected `const` value. A text const holds the leading literal operands
+// of its initializer's `+` chain: a quoted part is used verbatim (its `${...}`
+// is not interpolated); a template part has its `${NAME}` expanded against
+// other consts during resolution; `hasUnresolved` marks a non-literal operand
+// (call, identifier, …) that ended collection, whose text is unknown. An
+// object const holds its object literal's tokens, for agent() options.
 type ConstPart =
   | { kind: 'string'; body: string }
   | { kind: 'template'; parts: ReadonlyArray<TemplatePart> };
-type ConstValue = { parts: ReadonlyArray<ConstPart>; hasUnresolved: boolean };
+type TextConst = {
+  kind: 'text';
+  parts: ReadonlyArray<ConstPart>;
+  hasUnresolved: boolean;
+};
+type ObjectConst = { kind: 'object'; tokens: ReadonlyArray<Token> };
+type ConstValue = TextConst | ObjectConst;
 
 /**
- * Collect top-level `const NAME = <string|template literal> [+ ...]` bindings.
- * `let` is excluded (reassignable → the captured value may not be the one that
- * runs).
+ * Collect top-level `const NAME = <string|template literal> [+ ...]` and
+ * `const NAME = { ... }` bindings. `let` is excluded (reassignable → the
+ * captured value may not be the one that runs).
  */
-function collectStringConsts(
-  tokens: ReadonlyArray<Token>,
-): Map<string, ConstValue> {
+function collectConsts(tokens: ReadonlyArray<Token>): Map<string, ConstValue> {
   const consts = new Map<string, ConstValue>();
   for (const [k, token] of tokens.entries()) {
     const name = tokens[k + 1];
@@ -581,6 +639,14 @@ function collectStringConsts(
       name?.kind !== 'ident' ||
       !isPunct(tokens[k + 2], '=')
     ) {
+      continue;
+    }
+    if (isPunct(tokens[k + 3], '{')) {
+      const close = closingIndex(tokens, k + 3);
+      consts.set(name.text, {
+        kind: 'object',
+        tokens: tokens.slice(k + 3, close + 1),
+      });
       continue;
     }
     const parts: Array<ConstPart> = [];
@@ -600,7 +666,7 @@ function collectStringConsts(
       }
     }
     if (parts.length > 0) {
-      consts.set(name.text, { parts, hasUnresolved });
+      consts.set(name.text, { kind: 'text', parts, hasUnresolved });
     }
   }
   return consts;
@@ -631,7 +697,7 @@ function resolvePromptText(
       hasUnresolved ||= inner.hasUnresolved;
     } else if (token.kind === 'ident' && !isMemberAt(tokens, k)) {
       const value = consts.get(token.text);
-      if (value !== undefined && !isPunct(tokens[k + 1], '(')) {
+      if (value?.kind === 'text' && !isPunct(tokens[k + 1], '(')) {
         const resolved = resolveConst(value, consts, new Set([token.text]));
         text += resolved.text;
         hasUnresolved ||= resolved.hasUnresolved;
@@ -663,7 +729,7 @@ function resolveTemplate(
     const name = part.src.trim();
     const value =
       /^[A-Za-z_$][\w$]*$/.test(name) ? consts.get(name) : undefined;
-    if (value !== undefined && !seen.has(name)) {
+    if (value?.kind === 'text' && !seen.has(name)) {
       const nested = resolveConst(value, consts, new Set(seen).add(name));
       text += nested.text;
       hasUnresolved ||= nested.hasUnresolved;
@@ -680,7 +746,7 @@ function resolveTemplate(
  * non-literal operand in the initializer propagates as `hasUnresolved`.
  */
 function resolveConst(
-  value: ConstValue,
+  value: TextConst,
   consts: Map<string, ConstValue>,
   seen: ReadonlySet<string>,
 ): Resolved {
@@ -700,7 +766,7 @@ function resolveConst(
 
 // ── Validation ──────────────────────────────────────────────────────
 
-type UnverifiableReason = 'opaque' | 'unresolved';
+type UnverifiableReason = 'opaque' | 'unresolved' | 'opaque-options';
 
 type CallResult =
   | {
@@ -740,7 +806,7 @@ function validateCall(
   call: AgentCall,
   consts: Map<string, ConstValue>,
 ): CallResult {
-  const hasSchema = hasSchemaOption(call.optsTokens);
+  const schema = schemaOption(call.optsTokens, consts, new Set());
   const base = { label: call.label, promptSrc: call.promptSrc };
   const { text, hasUnresolved } = resolvePromptText(call.promptTokens, consts);
 
@@ -753,7 +819,7 @@ function validateCall(
     if (hasAnyTagWithContent(text, rule.tags)) {
       return false;
     }
-    if (hasSchema && rule.satisfiedBySchemaOption) {
+    if (schema === 'present' && rule.satisfiedBySchemaOption) {
       return false;
     }
     return true;
@@ -764,6 +830,17 @@ function validateCall(
   // contain it — don't claim it's missing; ask for it to be made resolvable.
   if (hasUnresolved && missingRequired.length > 0) {
     return { kind: 'unverifiable', reason: 'unresolved', ...base };
+  }
+
+  // A block only `schema` could supply is absent, and the options are too
+  // dynamic to tell whether `schema` is set.
+  if (
+    schema === 'unknown' &&
+    missingRequired.some(
+      (rule: ValidationRule) => rule.satisfiedBySchemaOption === true,
+    )
+  ) {
+    return { kind: 'unverifiable', reason: 'opaque-options', ...base };
   }
 
   return {
@@ -831,6 +908,8 @@ const UNVERIFIABLE_MESSAGE: Record<UnverifiableReason, string> = {
     '✗ prompt is fully dynamic (bare variable or call) — write a template literal at the agent() call site with the required blocks in literal text; per-item data can stay interpolated',
   unresolved:
     "✗ required blocks not found in the statically visible text, and the dynamic parts can't be checked — move the blocks into literal text or a simple string const; per-item data can stay interpolated",
+  'opaque-options':
+    '✗ <output_contract> not found, and the options are too dynamic to tell whether `schema` is set — pass an object literal or a const object with `schema`, or add <output_contract>',
 };
 
 function formatCall(result: CallResult): string {
@@ -937,7 +1016,7 @@ function evaluateScript(script: string): SyncHookJSONOutput {
     return allow();
   }
 
-  const consts = collectStringConsts(lexed.tokens);
+  const consts = collectConsts(lexed.tokens);
   const results = calls.map(call => validateCall(call, consts));
   const failing = results.filter(
     result =>
