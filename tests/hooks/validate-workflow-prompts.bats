@@ -255,3 +255,47 @@ agent(BASE, {})"
   assert_output --partial '"permissionDecision":"deny"'
   assert_output --partial '✗ <task>'
 }
+
+# === Sub-workflows: workflow({scriptPath}) children are checked ===
+
+# run_parent <parent-script> [cwd]: run the hook on an inline script whose
+# children live in BATS_TEST_TMPDIR.
+run_parent() {
+  run bash -c 'jq -n --arg s "$1" --arg c "$2" "{tool_name: \"Workflow\", cwd: \$c, tool_input: {script: \$s}}" | bun "$3"' \
+    _ "$1" "${2:-${BATS_TEST_TMPDIR}}" "${HOOK}"
+}
+
+@test "a child script run by workflow({scriptPath}) is checked" {
+  printf '%s\n' 'agent("verify this thing carefully", {})' >"${BATS_TEST_TMPDIR}/child.js"
+  run_parent "await workflow({scriptPath: '${BATS_TEST_TMPDIR}/child.js'})"
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '✗ <task>'
+}
+
+@test "a relative child path resolves against the session cwd" {
+  printf '%s\n' 'agent("verify this thing carefully", {})' >"${BATS_TEST_TMPDIR}/child.js"
+  run_parent "await workflow({scriptPath: './child.js'})"
+  assert_output --partial '"permissionDecision":"deny"'
+}
+
+@test "a compliant child script is allowed" {
+  printf '%s\n' "${FULL_BLOCKS}" 'agent(BASE, {})' >"${BATS_TEST_TMPDIR}/child.js"
+  run_parent "await workflow({scriptPath: '${BATS_TEST_TMPDIR}/child.js'})"
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "a saved workflow run by name is out of scope" {
+  run_parent "await workflow('deep-research', {topic: 'x'})"
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "a child script that can't be read is out of scope" {
+  run_parent "await workflow({scriptPath: '${BATS_TEST_TMPDIR}/missing.js'})"
+  assert_output --partial '"permissionDecision":"allow"'
+}
+
+@test "a child script the validator can't locate gates the run" {
+  run_parent 'await workflow({scriptPath: pickScript()})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial "can't locate"
+}

@@ -59,6 +59,8 @@
  *   collectConsts       — collect string/template/object const bindings
  *   validateCall        — resolve each prompt via resolvePromptText, then check
  *                         RULES (the schema option satisfies <output_contract>)
+ *   scanWorkflowRefs    — find workflow({scriptPath}) children; each is
+ *                         checked like the parent, one level deep
  *   buildDenyReason / buildRecommendedContext — compose the decision message
  *
  * FAIL-OPEN IS INTENTIONAL:
@@ -78,6 +80,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 // Hook I/O types come from the SDK (see validate-agent-prompt.ts header for
 // the refresh cadence).
 import type {
@@ -506,6 +509,54 @@ function extractLabel(optsSrc: string, fallback: string): string {
   return match?.[2] ?? fallback;
 }
 
+type ObjectEntry =
+  | { kind: 'property'; key: string; value: ReadonlyArray<Token> }
+  | { kind: 'spread'; value: ReadonlyArray<Token> }
+  | { kind: 'computed' }
+  | { kind: 'other' };
+
+/**
+The top-level entries of an object literal spanning all of `tokens`, or
+undefined when `tokens` isn't one. A key is an identifier or a quoted string;
+shorthand `{name}` is a property whose value is the name itself.
+*/
+function objectEntries(
+  tokens: ReadonlyArray<Token>,
+): Array<ObjectEntry> | undefined {
+  if (
+    !isPunct(tokens[0], '{') ||
+    closingIndex(tokens, 0) !== tokens.length - 1
+  ) {
+    return undefined;
+  }
+  const entries = splitArgs(tokens.slice(1, -1)).filter(
+    entry => entry.length > 0, // trailing comma
+  );
+  return entries.map((entry): ObjectEntry => {
+    const [first, second] = entry;
+    if (isPunct(first, '.')) {
+      // `...spread`: the three dots are separate punct tokens.
+      return { kind: 'spread', value: entry.slice(3) };
+    }
+    if (isPunct(first, '[')) {
+      return { kind: 'computed' };
+    }
+    const key =
+      first?.kind === 'ident' ? first.text
+      : first?.kind === 'string' ? first.body
+      : undefined;
+    if (key === undefined) {
+      return { kind: 'other' };
+    }
+    if (second === undefined && first?.kind === 'ident') {
+      return { kind: 'property', key, value: entry };
+    }
+    return isPunct(second, ':') ?
+        { kind: 'property', key, value: entry.slice(2) }
+      : { kind: 'other' };
+  });
+}
+
 type SchemaOption = 'present' | 'absent' | 'unknown';
 
 /**
@@ -531,42 +582,25 @@ function schemaOption(
         schemaOption(value.tokens, consts, new Set(seen).add(first.text))
       : 'unknown';
   }
-  if (
-    !isPunct(first, '{') ||
-    closingIndex(optsTokens, 0) !== optsTokens.length - 1
-  ) {
+  const entries = objectEntries(optsTokens);
+  if (entries === undefined) {
     return 'unknown';
   }
-  const entries = splitArgs(optsTokens.slice(1, -1));
   let result: SchemaOption = 'absent';
   for (const entry of entries) {
-    const [key, afterKey] = entry;
-    if (key === undefined) {
-      continue; // trailing comma
+    if (entry.kind === 'property' && entry.key === 'schema') {
+      return 'present';
     }
-    if (isPunct(key, '.')) {
-      // `...spread`: the three dots are separate punct tokens.
-      const spread = schemaOption(
-        entry.filter(token => !isPunct(token, '.')),
-        consts,
-        seen,
-      );
+    if (entry.kind === 'spread') {
+      const spread = schemaOption(entry.value, consts, seen);
       if (spread === 'present') {
         return 'present';
       }
       if (spread === 'unknown') {
         result = 'unknown';
       }
-      continue;
-    }
-    const isSchemaKey =
-      (key.kind === 'ident' && key.text === 'schema') ||
-      (key.kind === 'string' && key.body === 'schema');
-    if (isSchemaKey && (afterKey === undefined || isPunct(afterKey, ':'))) {
-      return 'present';
-    }
-    if (isPunct(key, '[')) {
-      result = 'unknown'; // computed key
+    } else if (entry.kind === 'computed') {
+      result = 'unknown';
     }
   }
   return result;
@@ -767,6 +801,75 @@ function resolveConst(
   return { text, hasUnresolved };
 }
 
+// ── Sub-workflows ───────────────────────────────────────────────────
+// `workflow(nameOrRef, args?)` runs another workflow inline: a saved one by
+// name, or a script file by `{scriptPath}`. A named one is out of scope, as a
+// Workflow launch by name is; a script file is checked like the parent.
+
+type WorkflowRef =
+  | { kind: 'name' }
+  | { kind: 'path'; path: string; src: string }
+  | { kind: 'dynamic'; src: string };
+
+/**
+The fully static string `tokens` evaluate to, or undefined.
+*/
+function staticString(
+  tokens: ReadonlyArray<Token>,
+  consts: Map<string, ConstValue>,
+): string | undefined {
+  if (tokens.length === 0) {
+    return undefined;
+  }
+  const { text, hasUnresolved } = resolvePromptText(tokens, consts);
+  return hasUnresolved ? undefined : text;
+}
+
+function workflowRef(
+  arg: ReadonlyArray<Token>,
+  consts: Map<string, ConstValue>,
+  src: string,
+): WorkflowRef {
+  if (staticString(arg, consts) !== undefined) {
+    return { kind: 'name' };
+  }
+  const scriptPath = objectEntries(arg)?.find(
+    entry => entry.kind === 'property' && entry.key === 'scriptPath',
+  );
+  const path =
+    scriptPath?.kind === 'property' ?
+      staticString(scriptPath.value, consts)
+    : undefined;
+  return path === undefined ?
+      { kind: 'dynamic', src }
+    : { kind: 'path', path, src };
+}
+
+function scanWorkflowRefs(
+  src: string,
+  tokens: ReadonlyArray<Token>,
+  consts: Map<string, ConstValue>,
+): Array<WorkflowRef> {
+  const refs: Array<WorkflowRef> = [];
+  for (const list of tokenLists(tokens)) {
+    for (const [k, token] of list.entries()) {
+      if (
+        token.kind !== 'ident' ||
+        token.text !== 'workflow' ||
+        isMemberAt(list, k) ||
+        !isPunct(list[k + 1], '(')
+      ) {
+        continue;
+      }
+      const close = closingIndex(list, k + 1);
+      const [arg = []] = splitArgs(list.slice(k + 2, close));
+      const callSrc = sourceOf(src, list.slice(k, close + 1));
+      refs.push(workflowRef(arg, consts, callSrc));
+    }
+  }
+  return refs;
+}
+
 // ── Validation ──────────────────────────────────────────────────────
 
 type UnverifiableReason = 'opaque' | 'unresolved' | 'opaque-options';
@@ -958,6 +1061,14 @@ function buildUnreadableReason({ what, line }: Unterminated): string {
   );
 }
 
+function buildDynamicWorkflowReason(src: string): string {
+  return (
+    `Workflow blocked: ${src} runs a script the validator can't locate ` +
+    `statically, so its agent() prompts can't be checked. Pass a saved ` +
+    `workflow's name or {scriptPath: '<literal path>'}, then relaunch.`
+  );
+}
+
 function buildRecommendedContext(soft: ReadonlyArray<CallResult>): string {
   return [
     'Recommended blocks missing from some workflow agent() prompts:',
@@ -1022,9 +1133,65 @@ function readScripts(toolInput: unknown): Array<ScriptSource> {
   return sources.filter(source => source.text.trim() !== '');
 }
 
-// Pure decision core: one script source in, a verdict out. Hook JSON and
-// fail-open handling stay in main().
-function evaluateScript(script: string): Verdict {
+type LabeledVerdict = { label: string; verdict: Verdict };
+
+/**
+Merge verdicts: any deny denies. With more than one, each message is prefixed
+with its label so the reader can tell the sources apart.
+*/
+function mergeVerdicts(items: ReadonlyArray<LabeledVerdict>): Verdict {
+  const show = (label: string, message: string): string =>
+    items.length > 1 ? `[${label}] ${message}` : message;
+  const denials = items.flatMap(({ label, verdict }) =>
+    verdict.decision === 'deny' ? [show(label, verdict.reason)] : [],
+  );
+  if (denials.length > 0) {
+    return { decision: 'deny', reason: denials.join('\n\n') };
+  }
+  const contexts = items.flatMap(({ label, verdict }) =>
+    verdict.decision === 'allow' && verdict.context ?
+      [show(label, verdict.context)]
+    : [],
+  );
+  return contexts.length > 0 ?
+      { decision: 'allow', context: contexts.join('\n\n') }
+    : { decision: 'allow' };
+}
+
+function evaluateCalls(
+  calls: ReadonlyArray<AgentCall>,
+  consts: Map<string, ConstValue>,
+): Verdict {
+  const results = calls.map(call => validateCall(call, consts));
+  const failing = results.filter(
+    result =>
+      result.kind === 'unverifiable' || result.missingRequired.length > 0,
+  );
+  if (failing.length > 0) {
+    return {
+      decision: 'deny',
+      reason: buildDenyReason(failing, calls.length),
+    };
+  }
+  const soft = results.filter(
+    result => result.kind === 'checked' && result.missingRecommended.length > 0,
+  );
+  return soft.length > 0 ?
+      { decision: 'allow', context: buildRecommendedContext(soft) }
+    : { decision: 'allow' };
+}
+
+// Reads a sub-workflow's script file; undefined when it can't be read (the
+// run can't load it either, so there is nothing to check).
+type ScriptLoader = (path: string) => string | undefined;
+
+/**
+ * Pure decision core: one script source in, a verdict out. With a loader, each
+ * `workflow({scriptPath})` child is checked too, one level deep (a nested
+ * workflow() inside a child throws at run time). Hook JSON and fail-open
+ * handling stay in main().
+ */
+function evaluateScript(script: string, loadScript?: ScriptLoader): Verdict {
   const lexed = tokenize(script);
   if (!lexed.ok) {
     return {
@@ -1032,59 +1199,38 @@ function evaluateScript(script: string): Verdict {
       reason: buildUnreadableReason(lexed.unterminated),
     };
   }
-  const calls = scanAgentCalls(script, lexed.tokens);
-  if (calls.length === 0) {
-    return { decision: 'allow' };
-  }
-
   const consts = collectConsts(lexed.tokens);
-  const results = calls.map(call => validateCall(call, consts));
-  const failing = results.filter(
-    result =>
-      result.kind === 'unverifiable' || result.missingRequired.length > 0,
-  );
-
-  if (failing.length === 0) {
-    const soft = results.filter(
-      result =>
-        result.kind === 'checked' && result.missingRecommended.length > 0,
-    );
-    return soft.length > 0 ?
-        { decision: 'allow', context: buildRecommendedContext(soft) }
-      : { decision: 'allow' };
+  const items: Array<LabeledVerdict> = [
+    {
+      label: 'agent() calls',
+      verdict: evaluateCalls(scanAgentCalls(script, lexed.tokens), consts),
+    },
+  ];
+  if (loadScript) {
+    for (const ref of scanWorkflowRefs(script, lexed.tokens, consts)) {
+      if (ref.kind === 'dynamic') {
+        items.push({
+          label: ref.src,
+          verdict: {
+            decision: 'deny',
+            reason: buildDynamicWorkflowReason(ref.src),
+          },
+        });
+      } else if (ref.kind === 'path') {
+        const child = loadScript(ref.path);
+        if (child !== undefined) {
+          items.push({ label: ref.src, verdict: evaluateScript(child) });
+        }
+      }
+    }
   }
-
-  return {
-    decision: 'deny',
-    reason: buildDenyReason(failing, calls.length),
-  };
+  return mergeVerdicts(items);
 }
 
-/**
-Combine the verdicts for every source: any deny denies. With more than one
-source, each message names the field it came from.
-*/
-function combineVerdicts(
-  sources: ReadonlyArray<ScriptSource>,
-): SyncHookJSONOutput {
-  const named = (source: ScriptSource, message: string): string =>
-    sources.length > 1 ? `[tool_input.${source.field}] ${message}` : message;
-  const verdicts = sources.map(source => ({
-    source,
-    verdict: evaluateScript(source.text),
-  }));
-  const denials = verdicts.flatMap(({ source, verdict }) =>
-    verdict.decision === 'deny' ? [named(source, verdict.reason)] : [],
-  );
-  if (denials.length > 0) {
-    return deny(denials.join('\n\n'));
-  }
-  const contexts = verdicts.flatMap(({ source, verdict }) =>
-    verdict.decision === 'allow' && verdict.context ?
-      [named(source, verdict.context)]
-    : [],
-  );
-  return allow(contexts.length > 0 ? contexts.join('\n\n') : undefined);
+function toHookOutput(verdict: Verdict): SyncHookJSONOutput {
+  return verdict.decision === 'deny' ?
+      deny(verdict.reason)
+    : allow(verdict.context);
 }
 
 // The envelope is narrowed at runtime for the same reason as tool_input in
@@ -1110,7 +1256,20 @@ async function main(): Promise<void> {
       return;
     }
 
-    respond(combineVerdicts(readScripts(input.tool_input)));
+    const cwd = typeof input.cwd === 'string' ? input.cwd : process.cwd();
+    const loadScript: ScriptLoader = path => {
+      try {
+        return readFileSync(resolve(cwd, path), 'utf8');
+      } catch {
+        return; // unreadable: the run can't load it either
+      }
+    };
+    const sources = readScripts(input.tool_input);
+    const verdicts = sources.map(source => ({
+      label: `tool_input.${source.field}`,
+      verdict: evaluateScript(source.text, loadScript),
+    }));
+    respond(toHookOutput(mergeVerdicts(verdicts)));
   } catch (error) {
     console.error(
       `[validate-workflow-prompts] Hook error, allowing by default: ${String(error)}`,
