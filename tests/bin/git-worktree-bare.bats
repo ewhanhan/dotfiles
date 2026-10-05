@@ -164,3 +164,28 @@ assert_rollback_restores() {
   assert_output --partial "Conversion stopped partway"
   assert_rollback_restores
 }
+
+# === Tests: the dirty-tree prompt ===
+
+@test "a dirty tree without a terminal stops with the non-interactive message" {
+  command -v python3 >/dev/null || skip "python3 is required to control the tty"
+  clone_repo
+  echo dirt >"${REPO}/untracked"
+  cd "${REPO}"
+  run_no_tty /bin/bash "${GIT_WORKTREE_BARE}"
+  assert_failure
+  assert_output --partial "Non-interactive session with dirty state"
+  refute_output --partial "Device not configured"
+  assert_dir_exists "${REPO}/.git"
+}
+
+@test "a dirty tree converts after answering y at the prompt" {
+  command -v python3 >/dev/null || skip "python3 is required to control the tty"
+  clone_repo
+  echo dirt >"${REPO}/untracked"
+  cd "${REPO}"
+  run_answering y /bin/bash "${GIT_WORKTREE_BARE}"
+  assert_success
+  assert_output --partial "Continue with conversion?"
+  assert_converted
+}

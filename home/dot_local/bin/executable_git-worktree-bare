@@ -228,7 +228,9 @@ _check_dirty_state() {
   _warn printf "Working tree has uncommitted changes:\\n"
   git status --short 1>&2
 
-  if [[ ! -t 0 ]] && ! [[ -e /dev/tty ]]; then
+  # Probe by opening: the /dev/tty node exists even without a controlling
+  # terminal (macOS), where only open() fails ("Device not configured").
+  if ! { : </dev/tty; } 2>/dev/null; then
     _exit_1 printf "Non-interactive session with dirty state. Use --force to override.\\n"
   fi
 
