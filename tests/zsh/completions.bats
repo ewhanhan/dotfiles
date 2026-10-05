@@ -66,18 +66,31 @@ run_completions_init() {
 }
 
 @test "completions: does not regenerate when file is newer than binary" {
+  local compfile="${TEST_TMPDIR}/cache/zsh/completions/_uv"
   run_completions_init
   assert_success
 
-  # Backdate the mock binary so completion file is newer
+  # Regeneration is silent, so detect it by mtime: stamp the file at a fixed
+  # time after the binary's; a rewrite would make it newer than the marker.
   touch -t 200001010000 "${MOCK_BIN}/uv"
+  touch -t 201001010000 "${compfile}"
+  touch -t 201001010001 "${TEST_TMPDIR}/marker"
 
-  # Run again — redirect stderr to stdout inside zsh so run captures it
-  run zsh -c "
-    export PATH='${MOCK_BIN}:/usr/bin:/bin:/usr/sbin:/sbin'
-    export XDG_CACHE_HOME='${TEST_TMPDIR}/cache'
-    source '${COMPLETIONS_INIT}' 2>&1
-  "
+  run_completions_init
   assert_success
-  refute_output --partial "Regenerated uv"
+  [[ ! "${compfile}" -nt "${TEST_TMPDIR}/marker" ]] || fail "_uv was regenerated"
+}
+
+@test "completions: regenerates when binary is newer than file" {
+  local compfile="${TEST_TMPDIR}/cache/zsh/completions/_uv"
+  run_completions_init
+  assert_success
+
+  touch -t 201001010000 "${compfile}"
+  touch -t 201001010001 "${TEST_TMPDIR}/marker"
+  touch "${MOCK_BIN}/uv" # binary updated after the file was generated
+
+  run_completions_init
+  assert_success
+  [[ "${compfile}" -nt "${TEST_TMPDIR}/marker" ]] || fail "_uv was not regenerated"
 }
