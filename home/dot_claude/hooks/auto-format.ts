@@ -13,8 +13,8 @@
  * }
  */
 
-import { statSync } from 'node:fs';
-import { dirname, basename, extname, resolve } from 'node:path';
+import { existsSync, statSync } from 'node:fs';
+import { dirname, basename, extname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 type ToolName = 'Write' | 'Edit' | 'MultiEdit';
@@ -84,6 +84,40 @@ async function hasFormatIgnorePragma(filePath: string): Promise<boolean> {
   }
 }
 
+const IGNORE_FILE_NAMES = ['.gitignore', '.prettierignore'] as const;
+
+/**
+ * Every ignore file from the repository root down to `dir`, root first, or
+ * an empty list outside a git repository (prettier then keeps its defaults).
+ *
+ * Prettier reads ignore files only from its cwd, and an explicit
+ * `--ignore-path` replaces those defaults rather than adding to them
+ * (https://prettier.io/docs/cli#--ignore-path), so a monorepo's root and
+ * per-package ignore files must all be passed. Each file's patterns resolve
+ * relative to its own directory: observed on prettier 3.9.9, not documented.
+ * Prettier 2 honors only the last `--ignore-path`; root-first order makes
+ * that the nearest one.
+ */
+function ignorePathsFor(
+  dir: string,
+  isPresent: (path: string) => boolean,
+): Array<string> {
+  const found: Array<string> = [];
+  for (let current = dir; ; current = dirname(current)) {
+    found.unshift(
+      ...IGNORE_FILE_NAMES.map(name => join(current, name)).filter(path =>
+        isPresent(path),
+      ),
+    );
+    if (isPresent(join(current, '.git'))) {
+      return found;
+    }
+    if (dirname(current) === current) {
+      return [];
+    }
+  }
+}
+
 async function isBinaryFile(filePath: string): Promise<boolean> {
   try {
     const bytes = await Bun.file(filePath)
@@ -142,8 +176,19 @@ async function formatFile(absPath: string): Promise<FormatResult> {
     return { status: 'skipped', reason: 'ignore-pragma' };
   }
 
-  // cwd is the file's directory so prettier walks up from there for config resolution
-  const result = spawnSync('bunx', ['prettier', '--write', absPath], {
+  const args = [
+    'prettier',
+    '--write',
+    ...ignorePathsFor(dirname(absPath), existsSync).flatMap(path => [
+      '--ignore-path',
+      path,
+    ]),
+    absPath,
+  ];
+  // cwd is the file's directory so bunx resolves the nearest local prettier
+  // (a package may pin its own). Config resolves from the file's path and
+  // ignore files are passed explicitly, so cwd affects neither.
+  const result = spawnSync('bunx', args, {
     cwd: dirname(absPath),
     encoding: 'utf8',
     stdio: ['pipe', 'pipe', 'pipe'],
