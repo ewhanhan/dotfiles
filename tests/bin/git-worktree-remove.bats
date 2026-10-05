@@ -9,41 +9,6 @@ load '../test_helper/bats_helper'
 
 GIT_WORKTREE_REMOVE="${DOTFILES_DIR}/home/dot_local/bin/executable_git-worktree-remove"
 
-# Runs argv in a new session, so the script has no controlling terminal and
-# its /dev/tty prompt cannot block on the developer's terminal.
-NO_TTY_DRIVER='
-import os, sys
-os.setsid()
-os.execvp(sys.argv[1], sys.argv[1:])
-'
-
-# Runs argv[2:] on a pty and answers the first "[y/N]" prompt with argv[1].
-# Prints the transcript and exits with the child's status.
-PTY_DRIVER='
-import os, pty, select, sys, time
-answer, argv = sys.argv[1], sys.argv[2:]
-pid, fd = pty.fork()
-if pid == 0:
-    os.execvp(argv[0], argv)
-out, sent, deadline = b"", False, time.time() + 20
-while time.time() < deadline:
-    if not select.select([fd], [], [], 0.2)[0]:
-        continue
-    try:
-        chunk = os.read(fd, 4096)
-    except OSError:
-        break
-    if not chunk:
-        break
-    out += chunk
-    if not sent and b"[y/N]" in out:
-        os.write(fd, (answer + "\n").encode())
-        sent = True
-_, status = os.waitpid(pid, 0)
-sys.stdout.write(out.decode(errors="replace").replace("\r", ""))
-sys.exit(os.waitstatus_to_exitcode(status))
-'
-
 setup_file() {
   # Ignore the developer's global and system git config (commit signing,
   # hooks, init.defaultBranch). Exports here are visible to every test.
@@ -87,14 +52,14 @@ teardown() {
 # === Helpers ===
 
 run_remove() {
-  run python3 -c "${NO_TTY_DRIVER}" "${GIT_WORKTREE_REMOVE}" "$@" </dev/null
+  run_no_tty "${GIT_WORKTREE_REMOVE}" "$@"
 }
 
 # run_remove_answering <answer> <args...>
 run_remove_answering() {
   local answer="$1"
   shift
-  run python3 -c "${PTY_DRIVER}" "${answer}" "${GIT_WORKTREE_REMOVE}" "$@"
+  run_answering "${answer}" "${GIT_WORKTREE_REMOVE}" "$@"
 }
 
 # Block until the invocation's status file leaves 'pending'; echo its first line.
