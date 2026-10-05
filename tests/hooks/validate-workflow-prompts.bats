@@ -121,3 +121,40 @@ agent(`<task>Check the API result carefully</task>
   assert_output --partial '"permissionDecision":"deny"'
   assert_output --partial '✗ <output_contract>'
 }
+
+# === Tokenizer: regex literals, template interpolation, unreadable scripts ===
+
+@test "a regex with a quote after throw does not hide later agent() calls" {
+  run run_hook 'function f(){ throw /'"'"'/ }
+agent("verify this thing carefully", {})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '✗ <task>'
+}
+
+@test "a regex with a quote inside template interpolation does not hide later calls" {
+  run run_hook "${FULL_BLOCKS}"'
+agent(`${BASE}\nData: ${x.replace(/'"'"'/g, "")}`, {})
+agent("verify this thing carefully", {})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '1 of 2 agent()'
+}
+
+@test "agent() calls inside template interpolation are checked" {
+  run run_hook 'const report = `Result: ${await agent("verify this thing carefully", {})}`'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '✗ <task>'
+}
+
+@test "an unterminated literal gates the run as unreadable" {
+  run run_hook 'const s = "never closed
+agent("verify this thing carefully", {})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial 'could not read the script past line 1 (unterminated string)'
+}
+
+@test "division is not mistaken for a regex" {
+  run run_hook "${FULL_BLOCKS}"'
+const half = total / 2, ratio = a / b
+agent(`${BASE}\nHalf: ${half}`, {})'
+  assert_output --partial '"permissionDecision":"allow"'
+}

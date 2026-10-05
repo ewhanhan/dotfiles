@@ -40,23 +40,27 @@
  * resolution is scope-flat (last same-named const wins). A prompt it can't
  * resolve at all (bare variable, `agent(build())`), or one whose dynamic part
  * could hold a block that looks missing, is reported unverifiable and gates the
- * run rather than guessed. Regex literals are stepped over heuristically (the
- * standard expression-position guess) so their quotes/comment-starters don't
- * desync the walker; a regex after a bare keyword like `return` (single-char
- * lookback) or inside an agent() argument list is not modeled. On any parse
- * error the hook fails open.
+ * run rather than guessed. The tokenizer tells a regex literal from division
+ * by the previous token (the standard expression-position guess, applied the
+ * same way everywhere, including inside template `${...}`). If it still hits an
+ * unterminated string/template/comment, the script is unreadable: the run is
+ * gated like an unverifiable prompt, since a misread could hide later calls.
  *
  * PIPELINE (read main() at the bottom first):
  *   readScript          — narrow tool_input to an inspectable script source
- *   scanAgentCalls      — locate agent() calls; split prompt source from options
+ *   tokenize            — the one lexical pass; everything below reads tokens
+ *   scanAgentCalls      — locate agent() calls (template `${...}` included);
+ *                         split prompt tokens from options tokens
  *   collectStringConsts — collect string/template const bindings
  *   validateCall        — resolve each prompt via resolvePromptText, then check
  *                         RULES (the schema option satisfies <output_contract>)
  *   buildDenyReason / buildRecommendedContext — compose the decision message
  *
  * FAIL-OPEN IS INTENTIONAL:
- * On any parse/IO error the hook allows (stderr logged). A broken validator
- * must not block all workflow launches. Do not change this to fail-closed.
+ * On any hook error (exception, malformed input, IO) the hook allows (stderr
+ * logged). A broken validator must not block all workflow launches. Do not
+ * change this to fail-closed. An unreadable script is not a hook error: it is
+ * a verdict about the script, gated like an unverifiable prompt (above).
  *
  * SOURCE OF TRUTH: chezmoi at
  *   ~/.local/share/chezmoi/home/dot_claude/hooks/validate-workflow-prompts.ts
@@ -123,104 +127,41 @@ const RULES = [
   },
 ] as const satisfies ReadonlyArray<ValidationRule>;
 
-// ── Lexer primitives ────────────────────────────────────────────────
-// A small string/template/comment/regex-aware walker layer — deliberately not
-// a full JS parser. Shared by the scanner (scanAgentCalls, splitFirstArg,
-// hasSchemaOption), the const collector (collectStringConsts), and the
-// resolver (resolvePromptText).
+// ── Tokenizer ───────────────────────────────────────────────────────
+// The script boundary: raw source becomes tokens exactly once, and every later
+// stage reads tokens. String/template/comment/regex handling lives only here,
+// so no stage can mistake a literal's contents for code. Deliberately not a
+// full JS parser: it knows just enough lexical grammar to keep literals intact.
+
+type TemplatePart =
+  | { kind: 'text'; raw: string }
+  | { kind: 'expr'; src: string; tokens: ReadonlyArray<Token> };
+
+type Token = { start: number; end: number } & (
+  | { kind: 'ident'; text: string }
+  | { kind: 'punct'; text: string }
+  | { kind: 'string'; body: string }
+  | { kind: 'template'; parts: ReadonlyArray<TemplatePart> }
+  | { kind: 'regex' }
+  | { kind: 'number' }
+);
+
+type Unterminated = { what: 'string' | 'template' | 'comment'; line: number };
+
+type TokenizeResult =
+  | { ok: true; tokens: ReadonlyArray<Token> }
+  | { ok: false; unterminated: Unterminated };
 
 const IDENT_START = /[A-Za-z_$]/;
 const IDENT_PART = /[\w$]/;
 
-/**
-Index just past the identifier whose first char is at `start`.
-*/
-function scanIdent(src: string, start: number): number {
-  let i = start + 1;
-  while (i < src.length && IDENT_PART.test(src.charAt(i))) {
-    i++;
-  }
-  return i;
-}
-
-// Exclude member accesses like `x.agent(` or `x.schema`: when the previous
-// significant char is `.`, the identifier is a property, not a free reference.
-function isPrecededByDot(src: string, identStart: number): boolean {
-  let k = identStart - 1;
-  while (k >= 0 && /\s/.test(src.charAt(k))) {
-    k--;
-  }
-  return k >= 0 && src.charAt(k) === '.';
-}
-
-/**
-Index of the first non-whitespace char at or after `i`.
-*/
-function skipWs(src: string, i: number): number {
-  while (i < src.length && /\s/.test(src.charAt(i))) {
-    i++;
-  }
-  return i;
-}
-
-function skipString(src: string, i: number, quote: string): number {
-  i++;
-  while (i < src.length) {
-    const c = src.charAt(i);
-    if (c === '\\') {
-      i += 2;
-      continue;
-    }
-    if (c === quote) {
-      return i + 1;
-    }
-    i++;
-  }
-  return i;
-}
-
-function skipTemplate(src: string, i: number): number {
-  i++; // past opening backtick
-  while (i < src.length) {
-    const c = src.charAt(i);
-    if (c === '\\') {
-      i += 2;
-      continue;
-    }
-    if (c === '`') {
-      return i + 1;
-    }
-    if (c === '$' && src.charAt(i + 1) === '{') {
-      i = skipDelimited(src, i + 1, '{', '}');
-      continue;
-    }
-    i++;
-  }
-  return i;
-}
-
-function skipLineComment(src: string, i: number): number {
-  i += 2;
-  while (i < src.length && src.charAt(i) !== '\n') {
-    i++;
-  }
-  return i;
-}
-
-function skipBlockComment(src: string, i: number): number {
-  i += 2;
-  while (
-    i < src.length &&
-    !(src.charAt(i) === '*' && src.charAt(i + 1) === '/')
-  ) {
-    i++;
-  }
-  return i + 2;
-}
-
+// A `/` starts a regex literal only in expression position: at the start, or
+// after a token that can't end an expression (one of these chars, or one of
+// these keywords). Everything else is division.
 const REGEX_PRECEDER_CHARS = '([{,;:=!&|?+-*/%^~<>';
 const REGEX_PRECEDER_KEYWORDS = new Set([
   'return',
+  'throw',
   'typeof',
   'instanceof',
   'in',
@@ -235,26 +176,67 @@ const REGEX_PRECEDER_KEYWORDS = new Set([
   'case',
 ]);
 
-/**
- * A `/` starts a regex literal (not division) only in expression position — when
- * the previous significant token can't end an expression. Best-effort char/keyword
- * heuristic (see STATIC-ANALYSIS LIMITS header).
- */
-function canPrecedeRegex(prevSig: string): boolean {
-  return (
-    prevSig === '' ||
-    (prevSig.length === 1 && REGEX_PRECEDER_CHARS.includes(prevSig))
-  );
+function canStartRegex(prev: Token | undefined): boolean {
+  if (prev === undefined) {
+    return true;
+  }
+  if (prev.kind === 'punct') {
+    return REGEX_PRECEDER_CHARS.includes(prev.text);
+  }
+  return prev.kind === 'ident' && REGEX_PRECEDER_KEYWORDS.has(prev.text);
+}
+
+// Internal to tokenize(): thrown where a literal runs off its end, converted
+// to a TokenizeResult at the boundary.
+class UnterminatedLiteral extends Error {
+  constructor(
+    readonly what: Unterminated['what'],
+    readonly at: number,
+  ) {
+    super(`unterminated ${what}`);
+  }
 }
 
 /**
- * Advance past a regex literal whose opening `/` is at `i`. Honors escapes and
- * character classes (a `/` inside `[...]` doesn't close it). A newline aborts —
- * regex literals can't span lines, so a misdetected division stops here instead of
- * swallowing the rest of the source.
- */
-function skipRegex(src: string, i: number): number {
-  i++; // past opening slash
+Index just past the identifier whose first char is at `start`.
+*/
+function scanIdent(src: string, start: number): number {
+  let i = start + 1;
+  while (i < src.length && IDENT_PART.test(src.charAt(i))) {
+    i++;
+  }
+  return i;
+}
+
+/**
+Index just past the quoted string opening at `start`. A raw newline ends a
+quoted string in JS, so reaching one (or the end) means unterminated.
+*/
+function endOfString(src: string, start: number, quote: string): number {
+  let i = start + 1;
+  while (i < src.length) {
+    const c = src.charAt(i);
+    if (c === '\\') {
+      i += 2;
+      continue;
+    }
+    if (c === quote) {
+      return i + 1;
+    }
+    if (c === '\n') {
+      break;
+    }
+    i++;
+  }
+  throw new UnterminatedLiteral('string', start);
+}
+
+/**
+Index just past the regex literal opening at `start`, or undefined when the
+line ends first: regexes can't span lines, so that `/` was division.
+*/
+function endOfRegex(src: string, start: number): number | undefined {
+  let i = start + 1;
   let isInClass = false;
   while (i < src.length) {
     const c = src.charAt(i);
@@ -263,183 +245,256 @@ function skipRegex(src: string, i: number): number {
       continue;
     }
     if (c === '\n') {
-      return i;
+      return undefined;
     }
     if (c === '[') {
       isInClass = true;
     } else if (c === ']') {
       isInClass = false;
     } else if (c === '/' && !isInClass) {
-      return i + 1;
-    }
-    i++;
-  }
-  return i;
-}
-
-/**
- * Advance past a string/template/comment — or a regex literal when `prevSig` marks
- * expression position — if one begins at `i`; else return i unchanged. `prevSig` is
- * the previous significant char (see sigCharAfterSkip); omit it to disable regex detection
- * for callers that don't track token context.
- */
-function skipLiteralOrComment(
-  src: string,
-  i: number,
-  prevSig?: string,
-): number {
-  const c = src.charAt(i);
-  if (c === '/' && src.charAt(i + 1) === '/') {
-    return skipLineComment(src, i);
-  }
-  if (c === '/' && src.charAt(i + 1) === '*') {
-    return skipBlockComment(src, i);
-  }
-  if (c === '"' || c === "'") {
-    return skipString(src, i, c);
-  }
-  if (c === '`') {
-    return skipTemplate(src, i);
-  }
-  if (c === '/' && prevSig !== undefined && canPrecedeRegex(prevSig)) {
-    return skipRegex(src, i);
-  }
-  return i;
-}
-
-/**
- * The significant char to remember after skipLiteralOrComment advanced past the construct at
- * `start`: strings/templates/regexes are operand values (a following `/` is
- * division), so return a non-preceder marker; comments are insignificant, so keep
- * the prior significant char.
- */
-function sigCharAfterSkip(src: string, start: number, prevSig: string): string {
-  const c = src.charAt(start);
-  const n = src.charAt(start + 1);
-  if (c === '/' && (n === '/' || n === '*')) {
-    return prevSig; // comment
-  }
-  return 'x'; // string, template, or regex value
-}
-
-/**
- * prevSig to record after consuming the identifier `word`: keywords like `return`
- * can precede a regex; other identifiers are operands (a following `/` is division).
- */
-function sigCharAfterIdent(word: string): string {
-  return REGEX_PRECEDER_KEYWORDS.has(word) ? '=' : 'x';
-}
-
-/**
- * Return the index just past a balanced `open`/`close` region whose opening
- * delimiter is at `openIdx`. String/template/comment-aware so delimiters inside
- * strings or comments do not affect depth.
- */
-function skipDelimited(
-  src: string,
-  openIdx: number,
-  open: string,
-  close: string,
-): number {
-  let i = openIdx + 1;
-  let depth = 1;
-  while (i < src.length && depth > 0) {
-    const skipped = skipLiteralOrComment(src, i);
-    if (skipped !== i) {
-      i = skipped;
-      continue;
-    }
-    const c = src.charAt(i);
-    if (c === open) {
-      depth++;
-    } else if (c === close) {
-      depth--;
-    }
-    i++;
-  }
-  return i;
-}
-
-// One identifier-dispatch step: a handler either consumes a construct and
-// returns the resume index plus the prevSig to record, or returns undefined
-// to let the walker apply the default identifier bookkeeping.
-type TokenStep = { i: number; prevSig: string } | undefined;
-
-/**
- * The token-walk skeleton shared by scanAgentCalls and collectStringConsts:
- * advances through src with literals/comments/regexes skipped and prevSig
- * maintained, dispatching each free identifier to `onIdent`. A handler that
- * consumes a construct owns the correctness of the TokenStep it returns.
- */
-function walkTokens(
-  src: string,
-  onIdent: (word: string, start: number, end: number) => TokenStep,
-): void {
-  let i = 0;
-  let prevSig = '';
-  while (i < src.length) {
-    const skipped = skipLiteralOrComment(src, i, prevSig);
-    if (skipped !== i) {
-      prevSig = sigCharAfterSkip(src, i, prevSig);
-      i = skipped;
-      continue;
-    }
-    const c = src.charAt(i);
-    if (IDENT_START.test(c)) {
-      const j = scanIdent(src, i);
-      const word = src.slice(i, j);
-      const step = onIdent(word, i, j);
-      if (step === undefined) {
-        prevSig = sigCharAfterIdent(word);
-        i = j;
-      } else {
-        prevSig = step.prevSig;
-        i = step.i;
+      i++;
+      while (i < src.length && IDENT_PART.test(src.charAt(i))) {
+        i++; // flags
       }
-      continue;
-    }
-    if (!/\s/.test(c)) {
-      prevSig = c;
+      return i;
     }
     i++;
   }
+  return undefined;
+}
+
+function lexTemplate(src: string, start: number): Token {
+  const parts: Array<TemplatePart> = [];
+  let raw = '';
+  let i = start + 1;
+  while (i < src.length) {
+    const c = src.charAt(i);
+    if (c === '\\') {
+      raw += src.slice(i, i + 2);
+      i += 2;
+      continue;
+    }
+    if (c === '`') {
+      parts.push({ kind: 'text', raw });
+      return { kind: 'template', parts, start, end: i + 1 };
+    }
+    if (c === '$' && src.charAt(i + 1) === '{') {
+      parts.push({ kind: 'text', raw });
+      raw = '';
+      const expr = lex(src, i + 2, true);
+      parts.push({
+        kind: 'expr',
+        src: src.slice(i + 2, expr.end - 1),
+        tokens: expr.tokens,
+      });
+      i = expr.end;
+      continue;
+    }
+    raw += c;
+    i++;
+  }
+  throw new UnterminatedLiteral('template', start);
+}
+
+/**
+Tokenize from `start`. As a template `${...}` body (`isTemplateExpr`), stop
+just past the `}` that closes it; otherwise run to the end of the source.
+*/
+function lex(
+  src: string,
+  start: number,
+  isTemplateExpr: boolean,
+): { tokens: Array<Token>; end: number } {
+  const tokens: Array<Token> = [];
+  let braceDepth = 0;
+  let i = start;
+  while (i < src.length) {
+    const c = src.charAt(i);
+    const next = src.charAt(i + 1);
+    if (/\s/.test(c)) {
+      i++;
+      continue;
+    }
+    if (c === '/' && next === '/') {
+      const newline = src.indexOf('\n', i);
+      i = newline === -1 ? src.length : newline;
+      continue;
+    }
+    if (c === '/' && next === '*') {
+      const close = src.indexOf('*/', i + 2);
+      if (close === -1) {
+        throw new UnterminatedLiteral('comment', i);
+      }
+      i = close + 2;
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      const end = endOfString(src, i, c);
+      tokens.push({
+        kind: 'string',
+        body: src.slice(i + 1, end - 1),
+        start: i,
+        end,
+      });
+      i = end;
+      continue;
+    }
+    if (c === '`') {
+      const token = lexTemplate(src, i);
+      tokens.push(token);
+      i = token.end;
+      continue;
+    }
+    if (c === '/' && canStartRegex(tokens.at(-1))) {
+      const end = endOfRegex(src, i);
+      if (end !== undefined) {
+        tokens.push({ kind: 'regex', start: i, end });
+        i = end;
+        continue;
+      }
+    }
+    if (IDENT_START.test(c)) {
+      const end = scanIdent(src, i);
+      tokens.push({ kind: 'ident', text: src.slice(i, end), start: i, end });
+      i = end;
+      continue;
+    }
+    if (/\d/.test(c) || (c === '.' && /\d/.test(next))) {
+      let end = i + 1;
+      while (end < src.length && /[\w.]/.test(src.charAt(end))) {
+        end++;
+      }
+      tokens.push({ kind: 'number', start: i, end });
+      i = end;
+      continue;
+    }
+    if (isTemplateExpr && c === '}' && braceDepth === 0) {
+      return { tokens, end: i + 1 };
+    }
+    if (c === '{') {
+      braceDepth++;
+    } else if (c === '}') {
+      braceDepth--;
+    }
+    tokens.push({ kind: 'punct', text: c, start: i, end: i + 1 });
+    i++;
+  }
+  if (isTemplateExpr) {
+    throw new UnterminatedLiteral('template', start);
+  }
+  return { tokens, end: i };
+}
+
+function tokenize(src: string): TokenizeResult {
+  try {
+    return { ok: true, tokens: lex(src, 0, false).tokens };
+  } catch (error) {
+    if (!(error instanceof UnterminatedLiteral)) {
+      throw error;
+    }
+    const line = src.slice(0, error.at).split('\n').length;
+    return { ok: false, unterminated: { what: error.what, line } };
+  }
+}
+
+// ── Token helpers ───────────────────────────────────────────────────
+
+function isPunct(token: Token | undefined, text: string): boolean {
+  return token?.kind === 'punct' && token.text === text;
+}
+
+// Excludes member accesses like `x.agent(` or `x.schema`: after a `.`, an
+// identifier is a property, not a free reference.
+function isMemberAt(tokens: ReadonlyArray<Token>, index: number): boolean {
+  return isPunct(tokens[index - 1], '.');
+}
+
+const OPENERS = '([{';
+const CLOSERS = ')]}';
+
+/**
+Index of the bracket that closes the one opening at `open`, or the token count
+when the source ends first.
+*/
+function closingIndex(tokens: ReadonlyArray<Token>, open: number): number {
+  let depth = 0;
+  for (let k = open; k < tokens.length; k++) {
+    const token = tokens[k];
+    if (token?.kind !== 'punct') {
+      continue;
+    }
+    if (OPENERS.includes(token.text)) {
+      depth++;
+    } else if (CLOSERS.includes(token.text)) {
+      depth--;
+      if (depth === 0) {
+        return k;
+      }
+    }
+  }
+  return tokens.length;
+}
+
+/**
+Split an argument list at its top-level commas.
+*/
+function splitArgs(tokens: ReadonlyArray<Token>): Array<ReadonlyArray<Token>> {
+  const args: Array<ReadonlyArray<Token>> = [];
+  let depth = 0;
+  let from = 0;
+  for (const [k, token] of tokens.entries()) {
+    if (token.kind !== 'punct') {
+      continue;
+    }
+    if (OPENERS.includes(token.text)) {
+      depth++;
+    } else if (CLOSERS.includes(token.text)) {
+      depth--;
+    } else if (depth === 0 && token.text === ',') {
+      args.push(tokens.slice(from, k));
+      from = k + 1;
+    }
+  }
+  args.push(tokens.slice(from));
+  return args;
+}
+
+function sourceOf(src: string, tokens: ReadonlyArray<Token>): string {
+  const first = tokens[0];
+  const last = tokens.at(-1);
+  return first && last ? src.slice(first.start, last.end) : '';
+}
+
+/**
+Every token list in the script: the top level plus each template `${...}` body,
+recursively, so calls nested inside template interpolation are seen too.
+*/
+function tokenLists(tokens: ReadonlyArray<Token>): Array<ReadonlyArray<Token>> {
+  const lists: Array<ReadonlyArray<Token>> = [tokens];
+  for (const token of tokens) {
+    if (token.kind !== 'template') {
+      continue;
+    }
+    for (const part of token.parts) {
+      if (part.kind === 'expr') {
+        lists.push(...tokenLists(part.tokens));
+      }
+    }
+  }
+  return lists;
 }
 
 // ── Script scanning ─────────────────────────────────────────────────
-// Locates top-level `agent(` calls, extracts the first argument (the prompt)
-// and the options object source; robust to concatenation, template literals,
-// and nesting inside parallel()/pipeline()/.map().
+// Locates every free `agent(` call, wherever it sits (nested in
+// parallel()/pipeline()/.map(), another call's arguments, or a template
+// interpolation), and splits its prompt argument from its options.
 
 type AgentCall = {
+  promptTokens: ReadonlyArray<Token>;
   promptSrc: string;
-  optsSrc: string;
+  optsTokens: ReadonlyArray<Token>;
   label: string;
 };
-
-/**
-Split an argument-list source into its first argument and the remainder.
-*/
-function splitFirstArg(args: string): { first: string; rest: string } {
-  let depth = 0;
-  let i = 0;
-  while (i < args.length) {
-    const skipped = skipLiteralOrComment(args, i);
-    if (skipped !== i) {
-      i = skipped;
-      continue;
-    }
-    const c = args.charAt(i);
-    if ('([{'.includes(c)) {
-      depth++;
-    } else if (')]}'.includes(c)) {
-      depth--;
-    } else if (c === ',' && depth === 0) {
-      return { first: args.slice(0, i), rest: args.slice(i + 1) };
-    }
-    i++;
-  }
-  return { first: args, rest: '' };
-}
 
 function extractLabel(optsSrc: string, fallback: string): string {
   const match = /\blabel\s*:\s*(['"`])([^'"`]*)\1/.exec(optsSrc);
@@ -447,56 +502,46 @@ function extractLabel(optsSrc: string, fallback: string): string {
 }
 
 /**
- * True when the options object has a `schema` property key. Literal/comment-aware so a
+ * True when the options have a `schema` property key. Token-based, so a
  * `schema:` substring inside a string/template/comment (e.g.
- * `note: 'obey the schema: strict'`) does NOT count — a naive regex would.
+ * `note: 'obey the schema: strict'`) does NOT count.
  */
-function hasSchemaOption(optsSrc: string): boolean {
-  let i = 0;
-  while (i < optsSrc.length) {
-    const skipped = skipLiteralOrComment(optsSrc, i);
-    if (skipped !== i) {
-      i = skipped;
-      continue;
-    }
-    const c = optsSrc.charAt(i);
-    if (IDENT_START.test(c)) {
-      const j = scanIdent(optsSrc, i);
-      if (optsSrc.slice(i, j) === 'schema') {
-        const p = skipWs(optsSrc, j);
-        if (!isPrecededByDot(optsSrc, i) && optsSrc.charAt(p) === ':') {
-          return true;
-        }
-      }
-      i = j;
-      continue;
-    }
-    i++;
-  }
-  return false;
+function hasSchemaOption(optsTokens: ReadonlyArray<Token>): boolean {
+  return optsTokens.some(
+    (token, k) =>
+      token.kind === 'ident' &&
+      token.text === 'schema' &&
+      !isMemberAt(optsTokens, k) &&
+      isPunct(optsTokens[k + 1], ':'),
+  );
 }
 
-function scanAgentCalls(src: string): Array<AgentCall> {
+function scanAgentCalls(
+  src: string,
+  tokens: ReadonlyArray<Token>,
+): Array<AgentCall> {
   const calls: Array<AgentCall> = [];
-  walkTokens(src, (word, start, end) => {
-    // `subagent` never matches: the walker dispatches whole identifiers.
-    if (word !== 'agent' || isPrecededByDot(src, start)) {
-      return;
+  for (const list of tokenLists(tokens)) {
+    for (const [k, token] of list.entries()) {
+      if (
+        token.kind !== 'ident' ||
+        token.text !== 'agent' ||
+        isMemberAt(list, k) ||
+        !isPunct(list[k + 1], '(')
+      ) {
+        continue;
+      }
+      const [promptTokens = [], optsTokens = []] = splitArgs(
+        list.slice(k + 2, closingIndex(list, k + 1)),
+      );
+      calls.push({
+        promptTokens,
+        promptSrc: sourceOf(src, promptTokens),
+        optsTokens,
+        label: extractLabel(sourceOf(src, optsTokens), `#${calls.length + 1}`),
+      });
     }
-    const p = skipWs(src, end);
-    if (src.charAt(p) !== '(') {
-      return;
-    }
-    const argsEnd = skipDelimited(src, p, '(', ')');
-    const args = src.slice(p + 1, argsEnd - 1);
-    const { first, rest } = splitFirstArg(args);
-    calls.push({
-      promptSrc: first.trim(),
-      optsSrc: rest,
-      label: extractLabel(rest, `#${calls.length + 1}`),
-    });
-    return { i: argsEnd, prevSig: ')' };
-  });
+  }
   return calls;
 }
 
@@ -506,71 +551,58 @@ function scanAgentCalls(src: string): Array<AgentCall> {
 // following `${NAME}` interpolation and bare `NAME` concatenation to simple
 // string/template `const`s, transitively with a cycle guard. Best-effort, not
 // sound: resolution is scope-flat (last same-named const wins). Anything
-// unresolved is tracked so a possibly-present block is never reported as
-// confidently missing.
+// unresolved is tracked so a possibly-present required block is never
+// reported as confidently missing.
 
-// A collected `const` value: the literal operands of its initializer's `+`
-// chain. A single/double-quoted part is used verbatim (its `${...}` is not
+// A collected `const` value: the leading literal operands of its
+// initializer's `+` chain. A quoted part is used verbatim (its `${...}` is not
 // interpolated); a template part has its `${NAME}` expanded against other
-// consts during resolution. `hasUnresolved` marks a non-literal operand
-// (call, identifier, …) whose text is unknown.
-type ConstPart = { kind: 'string' | 'template'; body: string };
+// consts during resolution. `hasUnresolved` marks a non-literal operand (call,
+// identifier, …) that ended collection, whose text is unknown.
+type ConstPart =
+  | { kind: 'string'; body: string }
+  | { kind: 'template'; parts: ReadonlyArray<TemplatePart> };
 type ConstValue = { parts: ReadonlyArray<ConstPart>; hasUnresolved: boolean };
 
 /**
- * Collect `const NAME = <string|template literal>` bindings. `let` is excluded
- * (reassignable → the captured value may not be the one that runs).
+ * Collect top-level `const NAME = <string|template literal> [+ ...]` bindings.
+ * `let` is excluded (reassignable → the captured value may not be the one that
+ * runs).
  */
-function collectStringConsts(src: string): Map<string, ConstValue> {
+function collectStringConsts(
+  tokens: ReadonlyArray<Token>,
+): Map<string, ConstValue> {
   const consts = new Map<string, ConstValue>();
-  walkTokens(src, (word, _start, end) => {
-    if (word !== 'const') {
-      return;
+  for (const [k, token] of tokens.entries()) {
+    const name = tokens[k + 1];
+    if (
+      token.kind !== 'ident' ||
+      token.text !== 'const' ||
+      name?.kind !== 'ident' ||
+      !isPunct(tokens[k + 2], '=')
+    ) {
+      continue;
     }
-    let p = skipWs(src, end);
-    const nameStart = p;
-    if (!IDENT_START.test(src.charAt(p))) {
-      return;
-    }
-    p = scanIdent(src, nameStart);
-    const name = src.slice(nameStart, p);
-    p = skipWs(src, p);
-    if (src.charAt(p) !== '=') {
-      return;
-    }
-    p++;
-    // Collect the initializer's `+` chain of literals. A non-literal
-    // operand ends collection and marks the value unresolved, so a
-    // block hidden inside it is never reported as confidently missing.
     const parts: Array<ConstPart> = [];
     let hasUnresolved = false;
-    for (;;) {
-      p = skipWs(src, p);
-      const q = src.charAt(p);
-      if (q === '"' || q === "'") {
-        const litEnd = skipString(src, p, q);
-        parts.push({ kind: 'string', body: src.slice(p + 1, litEnd - 1) });
-        p = litEnd;
-      } else if (q === '`') {
-        const litEnd = skipTemplate(src, p);
-        parts.push({ kind: 'template', body: src.slice(p + 1, litEnd - 1) });
-        p = litEnd;
+    for (let p = k + 3; ; p += 2) {
+      const operand = tokens[p];
+      if (operand?.kind === 'string') {
+        parts.push({ kind: 'string', body: operand.body });
+      } else if (operand?.kind === 'template') {
+        parts.push({ kind: 'template', parts: operand.parts });
       } else {
         hasUnresolved = true;
         break;
       }
-      const next = skipWs(src, p);
-      if (src.charAt(next) !== '+') {
+      if (!isPunct(tokens[p + 1], '+')) {
         break;
       }
-      p = next + 1;
     }
-    if (parts.length === 0) {
-      return;
+    if (parts.length > 0) {
+      consts.set(name.text, { parts, hasUnresolved });
     }
-    consts.set(name, { parts, hasUnresolved });
-    return { i: p, prevSig: 'x' };
-  });
+  }
   return consts;
 }
 
@@ -585,108 +617,67 @@ type Resolved = { text: string; hasUnresolved: boolean };
  * verdict.
  */
 function resolvePromptText(
-  expr: string,
+  tokens: ReadonlyArray<Token>,
   consts: Map<string, ConstValue>,
 ): Resolved {
   let text = '';
   let hasUnresolved = false;
-  let i = 0;
-  while (i < expr.length) {
-    const c = expr.charAt(i);
-    if (c === '/' && expr.charAt(i + 1) === '/') {
-      i = skipLineComment(expr, i);
-      continue;
-    }
-    if (c === '/' && expr.charAt(i + 1) === '*') {
-      i = skipBlockComment(expr, i);
-      continue;
-    }
-    if (c === '"' || c === "'") {
-      const end = skipString(expr, i, c);
-      text += expr.slice(i + 1, end - 1);
-      i = end;
-      continue;
-    }
-    if (c === '`') {
-      const end = skipTemplate(expr, i);
-      const inner = resolveTemplateInner(
-        expr.slice(i + 1, end - 1),
-        consts,
-        new Set(),
-      );
+  for (const [k, token] of tokens.entries()) {
+    if (token.kind === 'string') {
+      text += token.body;
+    } else if (token.kind === 'template') {
+      const inner = resolveTemplate(token.parts, consts, new Set());
       text += inner.text;
       hasUnresolved ||= inner.hasUnresolved;
-      i = end;
-      continue;
-    }
-    if (IDENT_START.test(c)) {
-      const j = scanIdent(expr, i);
-      const name = expr.slice(i, j);
-      const isMember = isPrecededByDot(expr, i);
-      const isCall = expr.charAt(skipWs(expr, j)) === '(';
-      const value = consts.get(name);
-      if (!isMember && !isCall && value !== undefined) {
-        const resolved = resolveConst(value, consts, new Set([name]));
+    } else if (token.kind === 'ident' && !isMemberAt(tokens, k)) {
+      const value = consts.get(token.text);
+      if (value !== undefined && !isPunct(tokens[k + 1], '(')) {
+        const resolved = resolveConst(value, consts, new Set([token.text]));
         text += resolved.text;
         hasUnresolved ||= resolved.hasUnresolved;
-      } else if (!isMember && name !== 'undefined' && name !== 'null') {
+      } else if (token.text !== 'undefined' && token.text !== 'null') {
         hasUnresolved = true;
       }
-      i = j;
-      continue;
     }
-    i++;
   }
   return { text, hasUnresolved };
 }
 
 /**
- * Resolve `${NAME}` in a template body against known consts, transitively (a
- * referenced template const is itself resolved). `seen` guards reference cycles.
- * A dynamic `${expr}` or unknown/cyclic name contributes nothing and sets
- * `hasUnresolved`.
+ * Resolve a template's parts against known consts, transitively (a referenced
+ * template const is itself resolved). `seen` guards reference cycles. A dynamic
+ * `${expr}` or unknown/cyclic name contributes nothing and sets `hasUnresolved`.
  */
-function resolveTemplateInner(
-  inner: string,
+function resolveTemplate(
+  parts: ReadonlyArray<TemplatePart>,
   consts: Map<string, ConstValue>,
   seen: ReadonlySet<string>,
 ): Resolved {
   let text = '';
   let hasUnresolved = false;
-  let i = 0;
-  while (i < inner.length) {
-    const c = inner.charAt(i);
-    if (c === '\\') {
-      text += inner.slice(i, i + 2);
-      i += 2;
+  for (const part of parts) {
+    if (part.kind === 'text') {
+      text += part.raw;
       continue;
     }
-    if (c === '$' && inner.charAt(i + 1) === '{') {
-      const end = skipDelimited(inner, i + 1, '{', '}');
-      const name = inner.slice(i + 2, end - 1).trim();
-      const value =
-        /^[A-Za-z_$][\w$]*$/.test(name) ? consts.get(name) : undefined;
-      if (value !== undefined && !seen.has(name)) {
-        const nested = resolveConst(value, consts, new Set(seen).add(name));
-        text += nested.text;
-        hasUnresolved ||= nested.hasUnresolved;
-      } else {
-        hasUnresolved = true;
-      }
-      i = end;
-      continue;
+    const name = part.src.trim();
+    const value =
+      /^[A-Za-z_$][\w$]*$/.test(name) ? consts.get(name) : undefined;
+    if (value !== undefined && !seen.has(name)) {
+      const nested = resolveConst(value, consts, new Set(seen).add(name));
+      text += nested.text;
+      hasUnresolved ||= nested.hasUnresolved;
+    } else {
+      hasUnresolved = true;
     }
-    text += c;
-    i++;
   }
   return { text, hasUnresolved };
 }
 
 /**
- * Resolve a collected const to the text it contributes. A single/double-quoted
- * part is literal (its `${...}` stays raw — JS doesn't interpolate it); a
- * template part has its `${NAME}` expanded against other consts. A non-literal
- * operand in the initializer propagates as `hasUnresolved`.
+ * Resolve a collected const to the text it contributes. A quoted part is
+ * literal; a template part has its `${NAME}` expanded against other consts. A
+ * non-literal operand in the initializer propagates as `hasUnresolved`.
  */
 function resolveConst(
   value: ConstValue,
@@ -700,7 +691,7 @@ function resolveConst(
       text += part.body;
       continue;
     }
-    const inner = resolveTemplateInner(part.body, consts, seen);
+    const inner = resolveTemplate(part.parts, consts, seen);
     text += inner.text;
     hasUnresolved ||= inner.hasUnresolved;
   }
@@ -749,9 +740,9 @@ function validateCall(
   call: AgentCall,
   consts: Map<string, ConstValue>,
 ): CallResult {
-  const hasSchema = hasSchemaOption(call.optsSrc);
+  const hasSchema = hasSchemaOption(call.optsTokens);
   const base = { label: call.label, promptSrc: call.promptSrc };
-  const { text, hasUnresolved } = resolvePromptText(call.promptSrc, consts);
+  const { text, hasUnresolved } = resolvePromptText(call.promptTokens, consts);
 
   // Nothing statically visible (bare variable, or a call like `agent(build())`).
   if (!text.trim()) {
@@ -867,6 +858,20 @@ function buildDenyReason(
   ].join('\n');
 }
 
+// The tokenizer hit an unterminated literal. Either the script is invalid
+// JavaScript (the run would fail anyway) or the validator misread it; either
+// way no agent() call past that point could be checked, so the run is gated,
+// like any unverifiable prompt, rather than waved through.
+function buildUnreadableReason({ what, line }: Unterminated): string {
+  return (
+    `Workflow blocked: the prompt validator could not read the script past line ${line} ` +
+    `(unterminated ${what}), so its agent() prompts can't be checked.\n\n` +
+    `If the script is valid JavaScript, the validator misread an expression near that ` +
+    `line, most likely a regex literal containing a quote. Rewrite it as ` +
+    `new RegExp('...') or move it out of the script, then relaunch.`
+  );
+}
+
 function buildRecommendedContext(soft: ReadonlyArray<CallResult>): string {
   return [
     'Recommended blocks missing from some workflow agent() prompts:',
@@ -923,12 +928,16 @@ function readScript(toolInput: unknown): string {
 // Pure decision core: script source in, hook decision out. All stdin/stdout
 // and fail-open handling stay in main().
 function evaluateScript(script: string): SyncHookJSONOutput {
-  const calls = scanAgentCalls(script);
+  const lexed = tokenize(script);
+  if (!lexed.ok) {
+    return deny(buildUnreadableReason(lexed.unterminated));
+  }
+  const calls = scanAgentCalls(script, lexed.tokens);
   if (calls.length === 0) {
     return allow();
   }
 
-  const consts = collectStringConsts(script);
+  const consts = collectStringConsts(lexed.tokens);
   const results = calls.map(call => validateCall(call, consts));
   const failing = results.filter(
     result =>
