@@ -34,8 +34,9 @@
  * — do not re-add them.
  *
  * WHAT THIS VALIDATES vs WHAT IT DOESN'T:
- * Required (gates dispatch):
- *   - <task> with >=10 chars content
+ * Required (gates dispatch), each satisfied by a block with >=10 chars of
+ * trimmed content, counted up to that block's own closing tag:
+ *   - <task>
  *   - <output_contract> or <structured_output_contract>
  *   - <grounding_rules> or <citation_rules>
  * Recommended (additionalContext on allow, piggybacked on deny):
@@ -227,13 +228,17 @@ function hasAnyTagWithContent(
   tags: ReadonlyArray<string>,
 ): boolean {
   return tags.some(tag => {
-    // Escape the tag so a future metacharacter tag can't corrupt the pattern;
-    // the lookahead requires at least one non-whitespace char so a padded or
-    // whitespace-only block does not satisfy the length gate.
+    // Each block's content ends at its own first closing tag, so an empty
+    // block can't borrow a later block's content; the length gate counts
+    // trimmed content, so padding doesn't satisfy it. The tag is escaped so
+    // a future metacharacter tag can't corrupt the pattern.
     const esc = escapeRegExp(tag);
-    return new RegExp(
-      String.raw`<${esc}(?:\s[^>]*)?>(?=[\s\S]*?\S[\s\S]*?<\/${esc}>)[\s\S]{${MIN_TAG_CONTENT_LENGTH},}?<\/${esc}>`,
-    ).test(prompt);
+    const blocks = prompt.matchAll(
+      new RegExp(String.raw`<${esc}(?:\s[^>]*)?>([\s\S]*?)<\/${esc}>`, 'g'),
+    );
+    return blocks.some(
+      ([, content = '']) => content.trim().length >= MIN_TAG_CONTENT_LENGTH,
+    );
   });
 }
 

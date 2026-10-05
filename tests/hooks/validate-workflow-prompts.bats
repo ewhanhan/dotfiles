@@ -245,3 +245,13 @@ agent(BASE, {})")"
 agent(BASE, {})"
   assert_output --partial '"permissionDecision":"allow"'
 }
+
+# === Tag content: each block ends at its own closing tag ===
+
+@test "an empty block cannot borrow a later block's content" {
+  run run_hook 'agent(`<task>          </task> <task>x</task>
+<output_contract>Return a JSON array of findings</output_contract>
+<grounding_rules>Cite file:line for every claim</grounding_rules>`, {})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '✗ <task>'
+}
