@@ -204,6 +204,15 @@ assert_branch_exists() {
   assert_dir_not_exists "${TEST_TMPDIR_PHYS}/stray"
 }
 
+@test "non-worktree directory is skipped without a controlling terminal" {
+  mkdir "${TEST_TMPDIR_PHYS}/stray"
+  run_remove stray
+  assert_success
+  assert_output --partial "Non-interactive session, skipping"
+  refute_output --partial "Device not configured"
+  assert_dir_exists "${TEST_TMPDIR_PHYS}/stray"
+}
+
 @test "non-worktree directory is kept after answering n" {
   mkdir "${TEST_TMPDIR_PHYS}/stray"
   run_remove_answering n stray

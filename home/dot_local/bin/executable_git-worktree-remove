@@ -330,8 +330,8 @@ _is_registered_worktree() {
 #
 # Description:
 #   Interactive sync escape hatch for directories that exist but aren't
-#   registered worktrees. With --force or in a non-interactive session,
-#   skip silently. Otherwise prompt; on 'y', 'rm -rf' the directory and
+#   registered worktrees. With --force or without a controlling terminal,
+#   skip with a warning. Otherwise prompt; on 'y', 'rm -rf' the directory and
 #   force-delete the legacy-derived branch in the foreground (this path
 #   is rare and the user just acknowledged the wait).
 _handle_non_worktree() {
@@ -343,7 +343,9 @@ _handle_non_worktree() {
     return 0
   fi
   _warn printf "Directory '%s' is not a registered worktree.\\n" "${__dir_name}"
-  if [[ ! -t 0 && ! -e /dev/tty ]]; then
+  # Probe by opening: the /dev/tty node exists even without a controlling
+  # terminal (macOS), where only open() fails ("Device not configured").
+  if ! { : </dev/tty; } 2>/dev/null; then
     _warn printf "Non-interactive session, skipping. Use --force to suppress.\\n"
     return 0
   fi
