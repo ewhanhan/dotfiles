@@ -1,23 +1,85 @@
 #!/bin/bash
 #
 # Merge Claude Code settings from .chezmoidata/claude.toml into ~/.claude/settings.json.
-# Works with both real directories and symlinks.
+# ~/.claude may be a symlink; a symlinked settings.json is replaced by a regular file.
+#
+# claude.toml values win. Objects and arrays also keep entries added outside chezmoi
+# (e.g. rules saved through /permissions). STATE_FILE records what the last run
+# deployed, so entries since removed from claude.toml are removed here unless they
+# were changed locally.
 
 # claude.toml hash: {{ include ".chezmoidata/claude.toml" | sha256sum }}
 
 set -euo pipefail
 
 readonly SETTINGS_FILE="${HOME}/.claude/settings.json"
+readonly STATE_FILE="${XDG_STATE_HOME:-${HOME}/.local/state}/chezmoi/claude-settings.last-applied.json"
 readonly TMP_FILE="${SETTINGS_FILE}.tmp.$$"
-trap 'rm -f "${TMP_FILE}"' EXIT
+readonly STATE_TMP_FILE="${STATE_FILE}.tmp.$$"
+trap 'rm -f "${TMP_FILE}" "${STATE_TMP_FILE}"' EXIT
+
+# shellcheck disable=SC2016 # jq variables, not shell expansions
+readonly MERGE_FILTER='
+# Strips what $last deployed from the input, keeping local changes; null if none.
+def prune($last):
+  if . == $last then
+    null
+  elif type == "array" and ($last | type) == "array" then
+    . - $last | if length == 0 then null else . end
+  elif type == "object" and ($last | type) == "object" then
+    reduce ($last | keys_unsorted[]) as $k (.;
+      if has($k) then
+        (.[$k] | prune($last[$k])) as $v
+        | if $v == null then del(.[$k]) else .[$k] = $v end
+      else
+        .
+      end)
+    | if length == 0 then null else . end
+  else
+    .
+  end;
+
+# Input is the live settings. An array becomes ours plus the live entries that
+# neither ours nor $last has; $last is null on the first run.
+def merge3($ours; $last):
+  if ($ours | type) == "object" and type == "object" then
+    . as $live
+    | reduce ($ours | keys_unsorted[]) as $k ($live;
+        .[$k] = ($live[$k] | merge3($ours[$k];
+          if ($last | type) == "object" then $last[$k] else null end)))
+    | if ($last | type) == "object" then
+        prune($last | with_entries(select(.key as $k | $ours | has($k) | not))) // {}
+      else
+        .
+      end
+  elif ($ours | type) == "array" and type == "array" then
+    $ours + ((. - (if ($last | type) == "array" then $last else [] end)) - $ours)
+  else
+    $ours
+  end;
+
+merge3($managed; $last)
+'
+
+# Prints the single JSON object in file $1 ({} when empty); fails on anything else.
+read_json_object() {
+  local content
+  content=$(cat "$1") || return 1
+  if [[ -z "${content//[[:space:]]/}" ]]; then
+    printf '{}\n'
+    return 0
+  fi
+  printf '%s\n' "${content}" \
+    | jq -e -s 'length == 1 and (.[0] | type) == "object"' >/dev/null 2>&1 \
+    || return 1
+  printf '%s\n' "${content}"
+}
 
 main() {
-  # Skip if Claude Code is not installed
   if ! command -v claude &>/dev/null; then
     return 0
   fi
 
-  # Check jq is available
   if ! command -v jq &>/dev/null; then
     echo "ERROR: jq required but not installed" >&2
     return 1
@@ -31,47 +93,62 @@ main() {
     fi
   fi
 
-  # Read existing settings or start with empty object
   local existing='{}'
   if [[ -f "${SETTINGS_FILE}" ]]; then
-    if ! existing=$(cat "${SETTINGS_FILE}"); then
-      echo "ERROR: Cannot read ${SETTINGS_FILE}" >&2
-      return 1
-    fi
-    # Validate existing file is valid JSON
-    if ! echo "${existing}" | jq empty 2>/dev/null; then
-      echo "ERROR: ${SETTINGS_FILE} contains invalid JSON" >&2
+    if ! existing=$(read_json_object "${SETTINGS_FILE}"); then
+      echo "ERROR: ${SETTINGS_FILE} must contain a single JSON object" >&2
       return 1
     fi
   fi
 
-  # Settings from .chezmoidata/claude.toml
-  local settings hooks status_line plugins
-  settings='{{ .settings | toJson }}'
-  hooks='{{ .hooks | toJson }}'
-  status_line='{{ .statusLine | toJson }}'
-  plugins='{{ .plugins | toJson }}'
+  local last='null'
+  if [[ -f "${STATE_FILE}" ]] && ! last=$(read_json_object "${STATE_FILE}"); then
+    echo "WARNING: ${STATE_FILE} is not a JSON object; keeping every live entry" >&2
+    last='null'
+  fi
 
-  # Merge: existing + our settings (ours take precedence)
-  local result
-  if ! result=$(echo "${existing}" | jq \
+  # Settings from .chezmoidata/claude.toml, with embedded ' escaped as '\''
+  local settings hooks status_line plugins managed
+  settings='{{ .settings | toJson | replace "'" "'\\''" }}'
+  hooks='{{ .hooks | toJson | replace "'" "'\\''" }}'
+  status_line='{{ .statusLine | toJson | replace "'" "'\\''" }}'
+  plugins='{{ .plugins | toJson | replace "'" "'\\''" }}'
+
+  # shellcheck disable=SC2016 # jq variables, not shell expansions
+  if ! managed=$(jq -n \
     --argjson settings "${settings}" \
     --argjson hooks "${hooks}" \
     --argjson statusLine "${status_line}" \
     --argjson plugins "${plugins}" \
-    '. * $settings * {hooks: $hooks, statusLine: $statusLine, enabledPlugins: $plugins}'); then
+    '$settings + {hooks: $hooks, statusLine: $statusLine, enabledPlugins: $plugins}'); then
+    echo "ERROR: Failed to build managed settings" >&2
+    return 1
+  fi
+
+  local result
+  if ! result=$(printf '%s\n' "${existing}" | jq \
+    --argjson managed "${managed}" \
+    --argjson last "${last}" \
+    "${MERGE_FILTER}"); then
     echo "ERROR: Failed to merge settings" >&2
     return 1
   fi
 
   # Atomic write: write to temp file, then move
-  if ! echo "${result}" >"${TMP_FILE}"; then
+  if ! printf '%s\n' "${result}" >"${TMP_FILE}"; then
     echo "ERROR: Failed to write ${TMP_FILE}" >&2
     return 1
   fi
 
   if ! mv "${TMP_FILE}" "${SETTINGS_FILE}"; then
     echo "ERROR: Failed to move ${TMP_FILE} to ${SETTINGS_FILE}" >&2
+    return 1
+  fi
+
+  if ! mkdir -p "${STATE_FILE%/*}" \
+    || ! printf '%s\n' "${managed}" >"${STATE_TMP_FILE}" \
+    || ! mv "${STATE_TMP_FILE}" "${STATE_FILE}"; then
+    echo "ERROR: Failed to write ${STATE_FILE}" >&2
     return 1
   fi
 
