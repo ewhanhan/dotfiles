@@ -108,3 +108,18 @@ assert_untouched() {
   run_hook "${dir}/keep.js"
   assert_formatted "${dir}/keep.js"
 }
+
+@test "file type prettier has no parser for is left alone without an error" {
+  printf 'x   =  1\n' >"${PROJ}/a.py"
+  run_hook "${PROJ}/a.py"
+  assert_success
+  assert_output ""
+  [[ "$(<"${PROJ}/a.py")" == 'x   =  1' ]]
+}
+
+@test "file type whose prettier plugin is not installed is skipped without an error" {
+  printf '<script>let   x=1</script>\n' >"${PROJ}/a.svelte"
+  run_hook "${PROJ}/a.svelte"
+  assert_success
+  assert_output ""
+}

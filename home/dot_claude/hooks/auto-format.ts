@@ -14,7 +14,7 @@
  */
 
 import { existsSync, statSync } from 'node:fs';
-import { dirname, basename, extname, join, resolve } from 'node:path';
+import { dirname, basename, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 type ToolName = 'Write' | 'Edit' | 'MultiEdit';
@@ -27,12 +27,7 @@ type ValidatedHookInput = {
   };
 };
 
-type SkipReason =
-  | 'unknown-ext'
-  | 'too-large'
-  | 'stat-failed'
-  | 'binary'
-  | 'ignore-pragma';
+type SkipReason = 'too-large' | 'stat-failed' | 'binary' | 'ignore-pragma';
 
 type FormatResult =
   | { readonly status: 'skipped'; readonly reason: SkipReason }
@@ -45,31 +40,6 @@ const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const PRETTIER_TIMEOUT_MS = 30_000;
 const PRAGMA_CHECK_BYTES = 1024;
 const BINARY_SAMPLE_BYTES = 512;
-
-const PRETTIER_EXTENSIONS = new Set([
-  '.js',
-  '.jsx',
-  '.mjs',
-  '.cjs',
-  '.ts',
-  '.tsx',
-  '.mts',
-  '.cts',
-  '.json',
-  '.css',
-  '.scss',
-  '.less',
-  '.html',
-  '.vue',
-  '.svelte',
-  '.astro',
-  '.md',
-  '.mdx',
-  '.yaml',
-  '.yml',
-  '.graphql',
-  '.gql',
-]);
 
 // Not native prettier features — prettier only has inline prettier-ignore
 async function hasFormatIgnorePragma(filePath: string): Promise<boolean> {
@@ -152,11 +122,6 @@ function isValidHookInput(data: unknown): data is ValidatedHookInput {
 }
 
 async function formatFile(absPath: string): Promise<FormatResult> {
-  const ext = extname(absPath).toLowerCase();
-  if (!PRETTIER_EXTENSIONS.has(ext)) {
-    return { status: 'skipped', reason: 'unknown-ext' };
-  }
-
   try {
     if (statSync(absPath).size > MAX_FILE_SIZE_BYTES) {
       return { status: 'skipped', reason: 'too-large' };
@@ -176,9 +141,11 @@ async function formatFile(absPath: string): Promise<FormatResult> {
     return { status: 'skipped', reason: 'ignore-pragma' };
   }
 
+  // --ignore-unknown skips files prettier has no parser for.
   const args = [
     'prettier',
     '--write',
+    '--ignore-unknown',
     ...ignorePathsFor(dirname(absPath), existsSync).flatMap(path => [
       '--ignore-path',
       path,
@@ -223,7 +190,7 @@ async function formatFile(absPath: string): Promise<FormatResult> {
   }
 
   // prettier --write prints "<path> <time>ms (unchanged)" when nothing changed,
-  // and empty stdout when it skips the file (e.g. matched by .prettierignore).
+  // and empty stdout when it skips the file (ignore file or unknown type).
   const summary = result.stdout.trim();
   const isUnchanged = summary === '' || summary.endsWith('(unchanged)');
   return { status: isUnchanged ? 'unchanged' : 'formatted' };
