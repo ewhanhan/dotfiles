@@ -64,10 +64,12 @@
  *   buildDenyReason / buildRecommendedContext — compose the decision message
  *
  * FAIL-OPEN IS INTENTIONAL:
- * On any hook error (exception, malformed input, IO) the hook allows (stderr
- * logged). A broken validator must not block all workflow launches. Do not
- * change this to fail-closed. An unreadable script is not a hook error: it is
- * a verdict about the script, gated like an unverifiable prompt (above).
+ * On a hook error (an exception or malformed input) the hook allows and logs
+ * to stderr. A broken validator must not block all workflow launches. Do not
+ * change this to fail-closed. A script file that can't be read is allowed
+ * silently: the run can't load it either. A script the tokenizer can't read
+ * is not a hook error: it is a verdict about the script, gated like an
+ * unverifiable prompt (above).
  *
  * SOURCE OF TRUTH: chezmoi at
  *   ~/.local/share/chezmoi/home/dot_claude/hooks/validate-workflow-prompts.ts
