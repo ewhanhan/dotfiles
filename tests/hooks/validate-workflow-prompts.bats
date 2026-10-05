@@ -205,3 +205,43 @@ agent(${NO_OC}, OPTS)"
   assert_output --partial '"permissionDecision":"deny"'
   assert_output --partial 'too dynamic to tell whether `schema` is set'
 }
+
+# === Script sources: script, scriptPath, or both ===
+
+# run_sources <script-json-value> <scriptPath-file-contents>
+run_sources() {
+  local file="${BATS_TEST_TMPDIR}/wf.js"
+  printf '%s' "$2" >"${file}"
+  run bash -c 'jq -n --argjson s "$1" --arg p "$2" "{tool_name: \"Workflow\", tool_input: {script: \$s, scriptPath: \$p}}" | bun "$3"' \
+    _ "$1" "${file}" "${HOOK}"
+}
+
+@test "an empty script does not skip checking scriptPath" {
+  run_sources '""' 'agent("verify this thing carefully", {})'
+  assert_output --partial '"permissionDecision":"deny"'
+}
+
+@test "with both present, a failing scriptPath denies even when script passes" {
+  local good
+  good="$(jq -Rs . <<<"${FULL_BLOCKS}
+agent(BASE, {})")"
+  run_sources "${good}" 'agent("verify this thing carefully", {})'
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '[tool_input.scriptPath]'
+}
+
+@test "with both present, a failing script denies even when scriptPath passes" {
+  run_sources '"agent(\"verify this thing carefully\", {})"' "${FULL_BLOCKS}
+agent(BASE, {})"
+  assert_output --partial '"permissionDecision":"deny"'
+  assert_output --partial '[tool_input.script]'
+}
+
+@test "with both present and passing, the run is allowed" {
+  local good
+  good="$(jq -Rs . <<<"${FULL_BLOCKS}
+agent(BASE, {})")"
+  run_sources "${good}" "${FULL_BLOCKS}
+agent(BASE, {})"
+  assert_output --partial '"permissionDecision":"allow"'
+}

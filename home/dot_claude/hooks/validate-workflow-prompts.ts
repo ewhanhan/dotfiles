@@ -22,8 +22,11 @@
  * per-agent breakdown Claude can fix, then relaunch.
  *
  * SCOPE — authored scripts only:
- * Only `tool_input.script` (inline) and `tool_input.scriptPath` (a re-run of
- * an edited script) are scanned. Runs launched by `name` — saved or bundled
+ * `tool_input.script` (inline) and `tool_input.scriptPath` (a re-run of an
+ * edited script) are scanned, and when both are present, both are: the tool
+ * schema says `scriptPath` takes precedence, while the CLI has been read to
+ * run `script`, and checking every source is right either way. An empty
+ * string counts as absent. Runs launched by `name` — saved or bundled
  * workflows such as /deep-research — carry no inspectable script and are
  * allowed unchanged, treated as already vetted.
  *
@@ -49,7 +52,7 @@
  * gated like an unverifiable prompt, since a misread could hide later calls.
  *
  * PIPELINE (read main() at the bottom first):
- *   readScript          — narrow tool_input to an inspectable script source
+ *   readScripts         — narrow tool_input to every inspectable script source
  *   tokenize            — the one lexical pass; everything below reads tokens
  *   scanAgentCalls      — locate agent() calls (template `${...}` included);
  *                         split prompt tokens from options tokens
@@ -984,36 +987,50 @@ function respond(result: SyncHookJSONOutput): void {
   console.log(JSON.stringify(result));
 }
 
+type Verdict =
+  | { decision: 'allow'; context?: string }
+  | { decision: 'deny'; reason: string };
+
+type ScriptSource = { field: 'script' | 'scriptPath'; text: string };
+
 // tool_input is intentionally read as `unknown` and narrowed here rather than
 // typed as the SDK `WorkflowInput`: the script string is security-gated, so it
 // must be validated at runtime, not merely asserted.
-function readScript(toolInput: unknown): string {
+function readScripts(toolInput: unknown): Array<ScriptSource> {
   if (typeof toolInput !== 'object' || toolInput === null) {
-    return '';
+    return [];
   }
+  const sources: Array<ScriptSource> = [];
   if ('script' in toolInput && typeof toolInput.script === 'string') {
-    return toolInput.script;
+    sources.push({ field: 'script', text: toolInput.script });
   }
   if ('scriptPath' in toolInput && typeof toolInput.scriptPath === 'string') {
     try {
-      return readFileSync(toolInput.scriptPath, 'utf8');
+      sources.push({
+        field: 'scriptPath',
+        text: readFileSync(toolInput.scriptPath, 'utf8'),
+      });
     } catch {
-      return ''; // unreadable → out of scope, fail open
+      // unreadable → the run can't load it either; out of scope, fail open
     }
   }
-  return ''; // launched by name (saved/bundled) → out of scope
+  // A launch by name (saved/bundled) carries no source: out of scope.
+  return sources.filter(source => source.text.trim() !== '');
 }
 
-// Pure decision core: script source in, hook decision out. All stdin/stdout
-// and fail-open handling stay in main().
-function evaluateScript(script: string): SyncHookJSONOutput {
+// Pure decision core: one script source in, a verdict out. Hook JSON and
+// fail-open handling stay in main().
+function evaluateScript(script: string): Verdict {
   const lexed = tokenize(script);
   if (!lexed.ok) {
-    return deny(buildUnreadableReason(lexed.unterminated));
+    return {
+      decision: 'deny',
+      reason: buildUnreadableReason(lexed.unterminated),
+    };
   }
   const calls = scanAgentCalls(script, lexed.tokens);
   if (calls.length === 0) {
-    return allow();
+    return { decision: 'allow' };
   }
 
   const consts = collectConsts(lexed.tokens);
@@ -1028,14 +1045,46 @@ function evaluateScript(script: string): SyncHookJSONOutput {
       result =>
         result.kind === 'checked' && result.missingRecommended.length > 0,
     );
-    return allow(soft.length > 0 ? buildRecommendedContext(soft) : undefined);
+    return soft.length > 0 ?
+        { decision: 'allow', context: buildRecommendedContext(soft) }
+      : { decision: 'allow' };
   }
 
-  return deny(buildDenyReason(failing, calls.length));
+  return {
+    decision: 'deny',
+    reason: buildDenyReason(failing, calls.length),
+  };
+}
+
+/**
+Combine the verdicts for every source: any deny denies. With more than one
+source, each message names the field it came from.
+*/
+function combineVerdicts(
+  sources: ReadonlyArray<ScriptSource>,
+): SyncHookJSONOutput {
+  const named = (source: ScriptSource, message: string): string =>
+    sources.length > 1 ? `[tool_input.${source.field}] ${message}` : message;
+  const verdicts = sources.map(source => ({
+    source,
+    verdict: evaluateScript(source.text),
+  }));
+  const denials = verdicts.flatMap(({ source, verdict }) =>
+    verdict.decision === 'deny' ? [named(source, verdict.reason)] : [],
+  );
+  if (denials.length > 0) {
+    return deny(denials.join('\n\n'));
+  }
+  const contexts = verdicts.flatMap(({ source, verdict }) =>
+    verdict.decision === 'allow' && verdict.context ?
+      [named(source, verdict.context)]
+    : [],
+  );
+  return allow(contexts.length > 0 ? contexts.join('\n\n') : undefined);
 }
 
 // The envelope is narrowed at runtime for the same reason as tool_input in
-// readScript: JSON.parse returns `any`, and this input gates a security
+// readScripts: JSON.parse returns `any`, and this input gates a security
 // decision, so it must be validated, not asserted.
 function isWorkflowHookInput(
   input: unknown,
@@ -1057,13 +1106,7 @@ async function main(): Promise<void> {
       return;
     }
 
-    const script = readScript(input.tool_input);
-    if (!script) {
-      respond(allow());
-      return;
-    }
-
-    respond(evaluateScript(script));
+    respond(combineVerdicts(readScripts(input.tool_input)));
   } catch (error) {
     console.error(
       `[validate-workflow-prompts] Hook error, allowing by default: ${String(error)}`,
