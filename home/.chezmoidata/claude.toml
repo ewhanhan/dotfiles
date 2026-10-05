@@ -52,6 +52,9 @@ CLAUDE_CODE_MAX_OUTPUT_TOKENS = "128000"
 CLAUDE_CODE_NEW_INIT = "1"
 CLAUDE_CODE_NO_FLICKER = "1"
 CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE = "1"
+# zsh's NOMATCH, `=` expansion and lack of word splitting broke Claude's commands.
+# SYNC(claude-shell): needs the "bash" formula in .chezmoidata/packages.toml.
+CLAUDE_CODE_SHELL = "/opt/homebrew/bin/bash"
 DISABLE_BUG_COMMAND = "1"
 DISABLE_ERROR_REPORTING = "1"
 DISABLE_FEEDBACK_COMMAND = "1"

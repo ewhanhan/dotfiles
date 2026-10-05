@@ -10,6 +10,7 @@
 # (casks and `mas` have no Linux equivalent in Homebrew).
 [core]
 formulae = [
+  # SYNC(claude-shell): CLAUDE_CODE_SHELL in .chezmoidata/claude.toml
   "bash",
   "bat",
   "chezmoi",
