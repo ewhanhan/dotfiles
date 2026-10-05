@@ -105,6 +105,8 @@ Behavior:
   - Converts the .git directory into a bare repository (.bare)
   - Creates a worktree for the currently checked-out branch
   - Preserves all local branches, stashes, and history
+  - Works offline: remotes and their fetch settings are kept unchanged
+    and nothing is fetched (run 'git fetch --all' afterwards to refresh)
 
 Structure created:
   repo-name/
@@ -261,7 +263,7 @@ _get_current_branch() {
 #
 # Description:
 #   Convert .git directory to .bare and set up gitfile.
-#   Configures fetch refspec and updates HEAD.
+#   Updates HEAD. Remote and fetch settings move with .git unchanged.
 _convert_to_bare() {
   local __toplevel="${1:-}"
 
@@ -276,22 +278,9 @@ _convert_to_bare() {
   # Configure as bare repository
   git config core.bare true
 
-  # Configure fetch refspec (bare clones don't fetch all branches by default)
-  git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
-
   # Point HEAD away from current branch to avoid "already checked out" error
   # when creating the worktree. Use a symbolic ref to a nonexistent placeholder.
   git symbolic-ref HEAD refs/heads/_bare_init
-
-  # Fetch all branches (skip if no remote)
-  if git remote get-url origin >/dev/null 2>&1; then
-    _debug printf "Fetching all branches\\n"
-    if ! git fetch origin; then
-      _warn printf "Failed to fetch from origin (continuing without fetch)\\n"
-    fi
-  else
-    _warn printf "No remote 'origin' configured, skipping fetch\\n"
-  fi
 }
 
 # _create_worktree()
@@ -396,6 +385,9 @@ _worktree_bare() {
   _success printf "Converted to bare worktree layout\\n"
   printf "  Bare repo: %s/.bare\\n" "${__toplevel}"
   printf "  Worktree:  %s/%s\\n" "${__toplevel}" "${__worktree_dirname}"
+  if [[ -n "$(git remote)" ]]; then
+    printf "  Remotes were not fetched; run: git fetch --all\\n"
+  fi
 }
 
 ###############################################################################
