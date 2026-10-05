@@ -433,6 +433,23 @@ _create_worktree() {
     if ! git worktree add -b "${__branch}" "${__target}" "${__start_point}"; then
       _exit_1 printf "Failed to create git worktree with new branch: %s\\n" "${__branch}"
     fi
+    # A same-named remote branch the start-point isn't: the new branch
+    # diverges from it and won't track it, so say so.
+    if ((${#__remotes[@]} > 0)); then
+      local __start_ref __names=""
+      __start_ref="$(git rev-parse --symbolic-full-name "${__start_point}" 2>/dev/null || true)"
+      for __remote in "${__remotes[@]}"; do
+        if [[ "${__start_ref}" == "refs/remotes/${__remote}/${__branch}" ]]; then
+          __names=""
+          break
+        fi
+        __names+="${__remote}/${__branch}, "
+      done
+      if [[ -n "${__names}" ]]; then
+        _warn printf "%s exists; '%s' starts at %s instead and won't track it\\n" \
+          "${__names%, }" "${__branch}" "${__start_point}"
+      fi
+    fi
     return 0
   fi
 

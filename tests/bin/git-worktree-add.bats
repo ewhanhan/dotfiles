@@ -619,3 +619,19 @@ assert_tracks() {
   run git -C "${project}/feat" rev-parse --abbrev-ref '@{upstream}'
   assert_output "upstream/feat"
 }
+
+@test "--start-point elsewhere warns that a same-named remote branch won't be tracked" {
+  add_remote upstream feat
+  run "${GIT_WORKTREE_ADD}" --foreground --start-point main feat
+  assert_success
+  assert_output --partial "upstream/feat exists; 'feat' starts at main instead and won't track it"
+  run git -C "${TEST_TMPDIR_PHYS}/feat" rev-parse HEAD
+  assert_output "$(git rev-parse main)"
+}
+
+@test "--start-point at the remote branch itself does not warn" {
+  add_remote upstream feat
+  run "${GIT_WORKTREE_ADD}" --foreground --start-point upstream/feat feat
+  assert_success
+  refute_output --partial "won't track it"
+}
