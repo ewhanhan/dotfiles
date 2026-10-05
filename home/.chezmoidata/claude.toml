@@ -176,13 +176,10 @@ allow = [
   "Read(//tmp/**)",
   "Read(~/.claude/**)",
   "Read(~/.config/**)",
-  "Read(~/.dotfiles/**)",
   "Read(~/.local/**)",
 
   # === WEB ACCESS ===
   "WebSearch",
-  "WebFetch(domain:api.*)",
-  "WebFetch(domain:docs.*)",
   "WebFetch(domain:docs.anthropic.com)",
   "WebFetch(domain:developer.mozilla.org)",
   "WebFetch(domain:github.com)",
