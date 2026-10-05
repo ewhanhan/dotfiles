@@ -105,7 +105,9 @@ Options:
 Behavior:
   For each worktree name provided, the foreground validates inputs:
   - Name format and absence of path traversal
-  - Directory exists and is a registered git worktree
+  - Directory exists, is not a symlink, and is a registered git worktree
+    (matched by file identity, so symlinked or differently-cased paths
+    to the same directory are recognized)
   - Branch is not 'main' or 'master' (protected)
   - Worktree has no uncommitted/untracked changes (skip with --force)
 
@@ -243,13 +245,10 @@ _get_worktree_branch() {
   local __worktree_path="${1:-}"
   local __current_worktree="" __line __branch_name=""
 
-  # Normalize to absolute path for reliable comparison
-  __worktree_path="$(cd "${__worktree_path}" 2>/dev/null && pwd)" || return 0
-
   while IFS= read -r __line; do
     if [[ "${__line}" =~ ^worktree\ (.+)$ ]]; then
       __current_worktree="${BASH_REMATCH[1]}"
-    elif [[ "${__current_worktree}" == "${__worktree_path}" ]] \
+    elif [[ -n "${__current_worktree}" && "${__worktree_path}" -ef "${__current_worktree}" ]] \
       && [[ "${__line}" =~ ^branch\ refs/heads/(.+)$ ]]; then
       __branch_name="${BASH_REMATCH[1]}"
       break
@@ -301,15 +300,22 @@ _validate_worktree_name() {
 # Description:
 #   Check if the given path is a registered git worktree.
 #   Returns 0 if yes, 1 if no.
+#
+#   Compares by file identity (-ef: same device and inode), not by string.
+#   Porcelain prints physical paths, while <path> may be logical (a
+#   symlinked cwd such as /tmp or /var/folders on macOS) or differ in case
+#   on a case-insensitive filesystem. A string mismatch would misroute a
+#   registered worktree into _handle_non_worktree's 'rm -rf', skipping the
+#   dirty-tree check.
 _is_registered_worktree() {
   local __path="${1:-}"
   local __line
 
-  # Normalize to absolute path
-  __path="$(cd "${__path}" 2>/dev/null && pwd)" || return 1
+  [[ -d "${__path}" ]] || return 1
 
   while IFS= read -r __line; do
-    if [[ "${__line}" == "worktree ${__path}" ]]; then
+    [[ "${__line}" == "worktree "* ]] || continue
+    if [[ "${__path}" -ef "${__line#worktree }" ]]; then
       return 0
     fi
   done <<<"${_PORCELAIN_CACHE}"
@@ -388,7 +394,15 @@ _validate_and_queue() {
   _debug printf "Validating: %s\\n" "${__dir_name}"
   _debug printf "Full path: %s\\n" "${__full_path}"
 
-  if [[ -n "${_CURRENT_WORKTREE}" ]] && [[ "$(basename "${_CURRENT_WORKTREE}")" == "${__dir_name}" ]]; then
+  # A symlink would alias another directory: -ef below follows it, so the
+  # target worktree would be removed and the link left dangling. Refuse
+  # rather than guess which one the user meant.
+  if [[ -L "${__full_path}" ]]; then
+    _warn printf "'%s' is a symlink; remove it with rm, or name the worktree it points to\\n" "${__dir_name}"
+    return 1
+  fi
+
+  if [[ -n "${_CURRENT_WORKTREE}" && "${__full_path}" -ef "${_CURRENT_WORKTREE}" ]]; then
     _warn printf "Cannot remove current worktree '%s', skipping\\n" "${__dir_name}"
     return 0
   fi
