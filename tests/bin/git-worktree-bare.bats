@@ -67,6 +67,7 @@ assert_converted() {
   assert_success
   assert_converted
   assert_file_not_exists "${REPO}/f"
+  refute_output --partial "Conversion stopped partway"
 }
 
 @test "a repo with no remotes converts without creating origin" {
@@ -108,4 +109,58 @@ assert_converted() {
   assert_converted
   refute_output --partial "fatal"
   assert_output --partial "Remotes were not fetched; run: git fetch --all"
+}
+
+# === Tests: a run stopped partway prints a working rollback ===
+
+# Run the rollback command the script printed, then check the original
+# clone is back: .git directory, core.bare false, HEAD on main, files intact.
+assert_rollback_restores() {
+  local cmd
+  cmd="$(grep -E '^  cd .* && rm -f \.git && mv \.bare \.git' <<<"${output}")" \
+    || fail "no rollback command in output"
+  (eval "${cmd}") || fail "rollback command failed: ${cmd}"
+  assert_dir_exists "${REPO}/.git"
+  assert_dir_not_exists "${REPO}/.bare"
+  [[ "$(git -C "${REPO}" config core.bare)" == false ]] || fail "core.bare is not false"
+  [[ "$(git -C "${REPO}" symbolic-ref --short HEAD)" == main ]] || fail "HEAD is not main"
+  assert_file_exists "${REPO}/f"
+  [[ "$(git -C "${REPO}" status --porcelain --untracked-files=no)" == "" ]] \
+    || fail "tracked files changed"
+}
+
+@test "a failed config write prints a rollback that restores the clone" {
+  clone_repo
+  : >"${REPO}/.git/config.lock"
+  run_bare
+  assert_failure
+  assert_output --partial "Conversion stopped partway"
+  rm -f "${REPO}/.bare/config.lock"
+  assert_rollback_restores
+}
+
+@test "a failed worktree add prints a rollback that restores the clone" {
+  clone_repo
+  echo taken >"${REPO}/main" # the worktree path is already taken
+  run_bare --force
+  assert_failure
+  assert_output --partial "Failed to create worktree"
+  assert_output --partial "Conversion stopped partway"
+  assert_rollback_restores
+}
+
+@test "an interrupt partway prints the rollback" {
+  clone_repo
+  local real_git
+  real_git="$(command -v git)"
+  mkdir -p "${TEST_TMPDIR}/bin"
+  # At `git worktree add`, interrupt both the script and this git, as Ctrl-C
+  # does to the whole foreground process group (bash only quits on SIGINT
+  # when its child died of it too).
+  printf '#!/bin/bash\nif [[ "$1" == worktree ]]; then kill -INT "$PPID" "$$"; sleep 1; fi\nexec %q "$@"\n' \
+    "${real_git}" >"${TEST_TMPDIR}/bin/git"
+  chmod +x "${TEST_TMPDIR}/bin/git"
+  PATH="${TEST_TMPDIR}/bin:${PATH}" run_bare
+  assert_output --partial "Conversion stopped partway"
+  assert_rollback_restores
 }

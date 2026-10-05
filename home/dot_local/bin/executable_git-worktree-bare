@@ -298,10 +298,31 @@ _create_worktree() {
   _debug printf "Creating worktree for: %s in %s\\n" "${__branch}" "${__dirname}"
 
   if ! git worktree add "${__toplevel}/${__dirname}" "${__branch}"; then
-    _warn printf "Conversion partially complete. To recover, run:\\n"
-    _warn printf "  cd %s && git worktree add %s %s\\n" "${__toplevel}" "${__dirname}" "${__branch}"
     _exit_1 printf "Failed to create worktree for branch: %s\\n" "${__branch}"
   fi
+}
+
+# _print_rollback()
+#
+# Usage:
+#   trap '_print_rollback <toplevel> <branch>' EXIT
+#
+# Description:
+#   EXIT trap for the window between moving .git and creating the worktree.
+#   If the run stops there, by error or Ctrl-C, print the command that
+#   restores the original clone. Decides from the repo's on-disk state, not
+#   $?, which is 0 inside an EXIT trap after SIGINT; the trap is removed once
+#   the worktree exists, so a completed conversion never reaches this.
+_print_rollback() {
+  local __toplevel="${1:-}"
+  local __branch="${2:-}"
+  if [[ ! -d "${__toplevel}/.bare" || -d "${__toplevel}/.git" ]]; then
+    return 0 # .git was never moved: nothing to undo
+  fi
+  _warn printf "Conversion stopped partway. To restore the original clone, run:\\n"
+  printf "  cd %q && rm -f .git && mv .bare .git && git config core.bare false && git symbolic-ref HEAD %q\\n" \
+    "${__toplevel}" "refs/heads/${__branch}" 1>&2
+  _warn printf "If git reported a stale lock file, delete it first.\\n"
 }
 
 # _cleanup_working_tree()
@@ -370,6 +391,11 @@ _worktree_bare() {
   __toplevel="$(git rev-parse --show-toplevel)"
   _debug printf "Toplevel: %s\\n" "${__toplevel}"
 
+  # From here until the worktree exists, a stopped run leaves a half-converted
+  # repo; the trap prints how to undo it.
+  # shellcheck disable=SC2064  # bake the paths in at install time
+  trap "_print_rollback $(printf '%q %q' "${__toplevel}" "${__branch}")" EXIT
+
   # Convert .git to .bare layout
   _convert_to_bare "${__toplevel}"
 
@@ -378,6 +404,7 @@ _worktree_bare() {
 
   # Create worktree for current branch (before cleanup so files are safe on failure)
   _create_worktree "${__toplevel}" "${__branch}"
+  trap - EXIT
 
   # Clean up old working tree files
   _cleanup_working_tree "${__toplevel}" "${__worktree_dirname}"
