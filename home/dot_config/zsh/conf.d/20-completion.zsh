@@ -1,6 +1,5 @@
 # === COMPLETION CONFIGURATION ===
 zstyle ':completion::complete:*' cache-path ${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/zcompcache
-zstyle ':completion:*:git-checkout:*' sort false      # preserve git order
 # Suppress the [all commands] tag: git --list-cmds includes the `alias`
 # category, so it duplicates every entry in [aliases]. Less-common subcommands
 # and external git-* shims must be typed in full to be completed.
