@@ -123,3 +123,10 @@ assert_untouched() {
   assert_success
   assert_output ""
 }
+
+@test "@noformat pragma keeps a file untouched" {
+  printf '/**\n * @noformat\n */\n%s\n' "${UNFORMATTED}" >"${PROJ}/a.js"
+  run_hook "${PROJ}/a.js"
+  refute_output --partial "Formatted"
+  grep -qxF "${UNFORMATTED}" "${PROJ}/a.js"
+}

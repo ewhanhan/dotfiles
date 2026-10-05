@@ -27,7 +27,7 @@ type ValidatedHookInput = {
   };
 };
 
-type SkipReason = 'too-large' | 'stat-failed' | 'binary' | 'ignore-pragma';
+type SkipReason = 'too-large' | 'stat-failed' | 'binary';
 
 type FormatResult =
   | { readonly status: 'skipped'; readonly reason: SkipReason }
@@ -38,21 +38,7 @@ type FormatResult =
 const LOG_PREFIX = '[auto-format]';
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const PRETTIER_TIMEOUT_MS = 30_000;
-const PRAGMA_CHECK_BYTES = 1024;
 const BINARY_SAMPLE_BYTES = 512;
-
-// Not native prettier features — prettier only has inline prettier-ignore
-async function hasFormatIgnorePragma(filePath: string): Promise<boolean> {
-  try {
-    const chunk = await Bun.file(filePath).slice(0, PRAGMA_CHECK_BYTES).text();
-    return (
-      chunk.includes('@format-ignore') ||
-      chunk.includes('@prettier-ignore-file')
-    );
-  } catch {
-    return false;
-  }
-}
 
 const IGNORE_FILE_NAMES = ['.gitignore', '.prettierignore'] as const;
 
@@ -130,22 +116,18 @@ async function formatFile(absPath: string): Promise<FormatResult> {
     return { status: 'skipped', reason: 'stat-failed' };
   }
 
-  const [isBinary, hasPragma] = await Promise.all([
-    isBinaryFile(absPath),
-    hasFormatIgnorePragma(absPath),
-  ]);
-  if (isBinary) {
+  if (await isBinaryFile(absPath)) {
     return { status: 'skipped', reason: 'binary' };
   }
-  if (hasPragma) {
-    return { status: 'skipped', reason: 'ignore-pragma' };
-  }
 
-  // --ignore-unknown skips files prettier has no parser for.
+  // --ignore-unknown skips files prettier has no parser for, and
+  // --check-ignore-pragma honors @noformat/@noprettier (prettier >= 3.6;
+  // older versions warn on stderr and continue).
   const args = [
     'prettier',
     '--write',
     '--ignore-unknown',
+    '--check-ignore-pragma',
     ...ignorePathsFor(dirname(absPath), existsSync).flatMap(path => [
       '--ignore-path',
       path,
@@ -190,7 +172,8 @@ async function formatFile(absPath: string): Promise<FormatResult> {
   }
 
   // prettier --write prints "<path> <time>ms (unchanged)" when nothing changed,
-  // and empty stdout when it skips the file (ignore file or unknown type).
+  // and empty stdout when it skips the file (ignore file, unknown type, or
+  // ignore pragma).
   const summary = result.stdout.trim();
   const isUnchanged = summary === '' || summary.endsWith('(unchanged)');
   return { status: isUnchanged ? 'unchanged' : 'formatted' };
