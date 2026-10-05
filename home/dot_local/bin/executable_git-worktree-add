@@ -223,10 +223,18 @@ Behavior:
   background failure (uses osascript on macOS, notify-send on Linux;
   silent otherwise).
 
-Branch handling:
-  - If branch exists locally or remotely: checks it out
-  - If branch doesn't exist: creates new branch
-  - --start-point <ref> bases a new branch at <ref> (new branches only)
+Branch handling (remote branches as of your last fetch):
+  - Exists locally: checks it out
+  - Exists on one remote: creates it, tracking that remote's branch
+  - Exists on several remotes: uses checkout.defaultRemote if it names
+    one of them, else stops and asks you to pick one with
+    --start-point <remote>/<branch>
+  - Exists nowhere: creates a new branch from HEAD
+  - --start-point <ref> bases a new branch at <ref> (not for a branch that
+    exists locally); --start-point HEAD starts fresh even when a remote
+    has a branch of that name
+  A branch taken from a remote tracks it, so a plain 'git push' goes to
+  that remote unless remote.pushDefault is set.
 
 Examples:
   ${_ME} feature/login                    # Creates ../feature_login
@@ -363,13 +371,35 @@ _replicate() {
   return 1
 }
 
+# _remotes_with_branch()
+#
+# Usage:
+#   _remotes_with_branch <branch>
+#
+# Description:
+#   Print each remote that has a remote-tracking branch named exactly
+#   <branch> (as of the last fetch), one per line. Checks each remote by
+#   name: a refs/remotes/*/<branch> glob misses remotes whose names
+#   contain '/'.
+_remotes_with_branch() {
+  local __branch="${1:-}" __remote
+  while IFS= read -r __remote; do
+    if git show-ref --verify --quiet "refs/remotes/${__remote}/${__branch}"; then
+      printf "%s\\n" "${__remote}"
+    fi
+  done < <(git remote)
+}
+
 # _create_worktree()
 #
 # Usage:
-#   _create_worktree <branch-name> <target-path>
+#   _create_worktree <branch-name> <target-path> [start-point]
 #
 # Description:
-#   Create git worktree, handling existing vs new branches.
+#   Create git worktree, handling local, remote-only, and new branches.
+#   A remote-only branch is left to git's own resolution (`git worktree add
+#   <path> <branch>`), which picks the one remote that has it, or the one
+#   checkout.defaultRemote names, and sets up tracking.
 _create_worktree() {
   local __branch="${1:-}"
   local __target="${2:-}"
@@ -378,26 +408,62 @@ _create_worktree() {
   _debug printf "Creating worktree: branch=%s target=%s start_point=%s\\n" \
     "${__branch}" "${__target}" "${__start_point}"
 
-  # Check if branch exists locally or on remote (exact match, no regex)
-  if git show-ref --verify --quiet "refs/heads/${__branch}" 2>/dev/null \
-    || git show-ref --verify --quiet "refs/remotes/origin/${__branch}" 2>/dev/null; then
+  if git show-ref --verify --quiet "refs/heads/${__branch}"; then
     # git rejects a start-point when checking out an existing branch, and
     # silently honoring the branch's current tip would place the worktree at
     # a different commit than requested. Fail loudly instead.
     if [[ -n "${__start_point}" ]]; then
       _exit_1 printf "Cannot use --start-point with existing branch '%s' (start-point applies to new branches only)\\n" "${__branch}"
     fi
-    _debug printf "Branch exists, checking out\\n"
+    _debug printf "Branch exists locally, checking out\\n"
     if ! git worktree add "${__target}" "${__branch}"; then
       _exit_1 printf "Failed to create git worktree for branch: %s\\n" "${__branch}"
     fi
-  else
-    _debug printf "Creating new branch\\n"
-    # ${__start_point:+...} appends the start-point only when set (quoted;
-    # the script's IFS already prevents word-splitting on spaces).
-    if ! git worktree add -b "${__branch}" "${__target}" ${__start_point:+"${__start_point}"}; then
+    return 0
+  fi
+
+  local __remotes=() __remote
+  while IFS= read -r __remote; do
+    __remotes+=("${__remote}")
+  done < <(_remotes_with_branch "${__branch}")
+  _debug printf "Remotes with branch: %s\\n" "${__remotes[*]-}"
+
+  if [[ -n "${__start_point}" ]]; then
+    _debug printf "Creating branch at start-point\\n"
+    if ! git worktree add -b "${__branch}" "${__target}" "${__start_point}"; then
       _exit_1 printf "Failed to create git worktree with new branch: %s\\n" "${__branch}"
     fi
+    return 0
+  fi
+
+  if ((${#__remotes[@]} == 0)); then
+    _debug printf "Creating new branch\\n"
+    if ! git worktree add -b "${__branch}" "${__target}"; then
+      _exit_1 printf "Failed to create git worktree with new branch: %s\\n" "${__branch}"
+    fi
+    printf "Created new branch '%s' from HEAD (none of that name locally or on any remote, as of your last fetch)\\n" "${__branch}"
+    return 0
+  fi
+
+  if ((${#__remotes[@]} > 1)); then
+    local __default_remote __is_default_listed=0
+    __default_remote="$(git config checkout.defaultRemote || true)"
+    for __remote in "${__remotes[@]}"; do
+      if [[ "${__remote}" == "${__default_remote}" ]]; then
+        __is_default_listed=1
+      fi
+    done
+    if ((! __is_default_listed)); then
+      local __names
+      __names="$(printf "%s, " "${__remotes[@]}")"
+      _exit_1 printf "'%s' exists on several remotes (%s). Pick one with --start-point <remote>/%s, or set: git config checkout.defaultRemote <remote>\\n" \
+        "${__branch}" "${__names%, }" "${__branch}"
+    fi
+  fi
+
+  _debug printf "Branch exists on a remote, letting git resolve it\\n"
+  if ! git worktree add "${__target}" "${__branch}"; then
+    _exit_1 printf "Failed to create git worktree for branch: %s\\n" "${__branch}"
   fi
 }
 

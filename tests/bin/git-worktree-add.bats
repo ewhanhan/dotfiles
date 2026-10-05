@@ -503,3 +503,119 @@ commit_workspace() {
   assert_success
   assert_file_contains "${project}/feature/.env" '^SECRET=1$'
 }
+
+# === Tests: which branch a name resolves to (local, remote, or new) ===
+
+# add_remote <name> [branch...]: a bare remote holding main plus each given
+# branch at its own commit (so tests can tell remotes apart), fetched.
+add_remote() {
+  local name="$1" dir="${TEST_TMPDIR_PHYS}/remote-${1//\//_}.git" b c
+  shift
+  git clone -q --bare "${REPO}" "${dir}"
+  for b in "$@"; do
+    c="$(git -C "${dir}" -c user.name=test -c user.email=test@example.com \
+      commit-tree -p main -m "${name}/${b}" 'main^{tree}')"
+    git -C "${dir}" update-ref "refs/heads/${b}" "${c}"
+  done
+  git remote add "${name}" "${dir}"
+  git fetch -q "${name}"
+}
+
+# assert_tracks <dir> <branch> <remote>: the worktree sits at <remote>/<branch>
+# and the branch tracks it.
+assert_tracks() {
+  run git -C "${TEST_TMPDIR_PHYS}/$1" rev-parse HEAD
+  assert_output "$(git rev-parse "$3/$2")"
+  run git -C "${TEST_TMPDIR_PHYS}/$1" rev-parse --abbrev-ref '@{upstream}'
+  assert_output "$3/$2"
+}
+
+@test "a local branch is checked out" {
+  git branch localbr HEAD~1
+  run "${GIT_WORKTREE_ADD}" --foreground localbr
+  assert_success
+  run git -C "${TEST_TMPDIR_PHYS}/localbr" rev-parse HEAD
+  assert_output "$(git rev-parse HEAD~1)"
+}
+
+@test "a branch only on origin is checked out tracking it" {
+  add_remote origin feat
+  run "${GIT_WORKTREE_ADD}" --foreground feat
+  assert_success
+  assert_tracks feat feat origin
+}
+
+@test "a branch only on a non-origin remote is checked out tracking it" {
+  add_remote upstream feat
+  run "${GIT_WORKTREE_ADD}" --foreground feat
+  assert_success
+  refute_output --partial "Created new branch"
+  assert_tracks feat feat upstream
+}
+
+@test "remote branches and remotes with '/' in their names resolve" {
+  add_remote team/fork feature/x
+  run "${GIT_WORKTREE_ADD}" --foreground feature/x
+  assert_success
+  assert_tracks feature_x feature/x team/fork
+}
+
+@test "a branch on several remotes uses checkout.defaultRemote" {
+  add_remote upstream feat
+  add_remote fork feat
+  git config checkout.defaultRemote fork
+  run "${GIT_WORKTREE_ADD}" --foreground feat
+  assert_success
+  assert_tracks feat feat fork
+}
+
+@test "a branch on several remotes without a default stops and says how to pick" {
+  add_remote upstream feat
+  add_remote fork feat
+  run "${GIT_WORKTREE_ADD}" --foreground feat
+  assert_failure
+  assert_output --partial "'feat' exists on several remotes (fork, upstream)"
+  assert_output --partial "--start-point <remote>/feat"
+  assert_dir_not_exists "${TEST_TMPDIR_PHYS}/feat"
+}
+
+@test "a checkout.defaultRemote without the branch does not resolve the ambiguity" {
+  add_remote upstream feat
+  add_remote fork feat
+  git config checkout.defaultRemote origin
+  run "${GIT_WORKTREE_ADD}" --foreground feat
+  assert_failure
+  assert_output --partial "exists on several remotes"
+}
+
+@test "--start-point <remote>/<branch> picks a remote for a remote-only branch" {
+  add_remote upstream feat
+  add_remote fork feat
+  run "${GIT_WORKTREE_ADD}" --foreground --start-point upstream/feat feat
+  assert_success
+  assert_tracks feat feat upstream
+}
+
+@test "a name on no remote creates a new branch and says so" {
+  add_remote upstream other
+  run "${GIT_WORKTREE_ADD}" --foreground brandnew
+  assert_success
+  assert_output --partial "Created new branch 'brandnew' from HEAD"
+  run git -C "${TEST_TMPDIR_PHYS}/brandnew" rev-parse --abbrev-ref '@{upstream}'
+  assert_failure
+}
+
+@test "bare layout resolves a branch on a non-origin remote" {
+  local project="${TEST_TMPDIR_PHYS}/project"
+  add_remote upstream feat
+  git clone -q --bare "${REPO}" "${project}/.bare"
+  printf 'gitdir: ./.bare\n' >"${project}/.git"
+  git -C "${project}" remote add upstream "${TEST_TMPDIR_PHYS}/remote-upstream.git"
+  git -C "${project}" fetch -q upstream
+  git -C "${project}" worktree add -q main main
+  cd "${project}"
+  run "${GIT_WORKTREE_ADD}" --foreground feat
+  assert_success
+  run git -C "${project}/feat" rev-parse --abbrev-ref '@{upstream}'
+  assert_output "upstream/feat"
+}
