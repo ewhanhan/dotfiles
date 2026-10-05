@@ -144,6 +144,7 @@ assert_branch_exists() {
 @test "dirty worktree is refused" {
   make_dirty
   run_remove wt
+  assert_failure
   assert_output --partial "has modified or untracked files"
   assert_dir_exists "${WT}"
   assert_branch_exists wt
@@ -153,6 +154,7 @@ assert_branch_exists() {
   make_dirty
   cd "${TEST_TMPDIR_LINK}/main"
   run_remove wt
+  assert_failure
   assert_output --partial "has modified or untracked files"
   refute_output --partial "not a registered worktree"
   assert_dir_exists "${WT}"
@@ -171,6 +173,7 @@ assert_branch_exists() {
   skip_unless_case_insensitive_fs
   make_dirty
   run_remove WT
+  assert_failure
   assert_output --partial "has modified or untracked files"
   refute_output --partial "not a registered worktree"
   assert_dir_exists "${WT}"
@@ -190,6 +193,7 @@ assert_branch_exists() {
 @test "symlink to a worktree is refused and nothing is removed" {
   ln -s wt "${TEST_TMPDIR_PHYS}/lnk"
   run_remove lnk
+  assert_failure
   assert_output --partial "'lnk' is a symlink"
   assert_link_exists "${TEST_TMPDIR_PHYS}/lnk"
   assert_dir_exists "${WT}"
@@ -218,4 +222,18 @@ assert_branch_exists() {
   run_remove_answering n stray
   assert_output --partial "Skipping 'stray'"
   assert_dir_exists "${TEST_TMPDIR_PHYS}/stray"
+}
+
+# === Tests: exit status ===
+
+@test "exits non-zero when one entry is rejected and still removes the others" {
+  git -C "${REPO}" worktree add -q -b other "${TEST_TMPDIR_PHYS}/other"
+  make_dirty
+  run_remove other wt
+  assert_failure
+  assert_output --partial "has modified or untracked files"
+  assert_output --partial "Queued 1 worktree removal"
+  [[ "$(wait_for_status)" == failed ]]
+  assert_dir_not_exists "${TEST_TMPDIR_PHYS}/other"
+  assert_dir_exists "${WT}"
 }

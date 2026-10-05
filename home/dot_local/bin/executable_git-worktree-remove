@@ -131,6 +131,11 @@ Behavior:
   notification on background failure (osascript on macOS, notify-send
   on Linux; silent otherwise).
 
+Exit status:
+  1 if any entry is rejected in the foreground (uncommitted changes,
+  symlink, failed escape-hatch removal), even when others were queued;
+  otherwise 0. Background failures are reported only in the status file.
+
 Branch name resolution:
   Uses 'git worktree list --porcelain' to resolve the actual branch name.
   This correctly handles custom directory names and branches with underscores.
@@ -857,6 +862,10 @@ _worktree_remove() {
     fi
     trap - EXIT
   fi
+
+  # Non-zero when any entry was rejected in the foreground, even if others
+  # were queued; errexit in _main turns this into the script's exit status.
+  return "${__fg_failures}"
 }
 
 ###############################################################################
