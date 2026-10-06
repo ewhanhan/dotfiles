@@ -588,15 +588,25 @@ assert_tracks() {
   assert_output --partial "exists on several remotes"
 }
 
+# Starting at either of two remotes must not warn. Whichever order git lists
+# them in, one of these two tests passes the other remote before reaching
+# the one it starts at, which must clear the warning it was building.
 @test "--start-point <remote>/<branch> picks a remote for a remote-only branch" {
   add_remote upstream feat
   add_remote fork feat
   run "${GIT_WORKTREE_ADD}" --foreground --start-point upstream/feat feat
   assert_success
-  # fork/feat sorts before upstream/feat: no warning means the remote it
-  # starts at clears the ones already listed.
   refute_output --partial "won't track it"
   assert_tracks feat feat upstream
+}
+
+@test "--start-point at the other of two remotes does not warn either" {
+  add_remote upstream feat
+  add_remote fork feat
+  run "${GIT_WORKTREE_ADD}" --foreground --start-point fork/feat feat
+  assert_success
+  refute_output --partial "won't track it"
+  assert_tracks feat feat fork
 }
 
 @test "a name on no remote creates a new branch and says so" {
