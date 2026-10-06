@@ -56,8 +56,6 @@ _debug() {
 ###############################################################################
 
 # All status output is routed through these helpers, which write to stderr.
-# Stdout is reserved for --print-cd's `cd '<path>'` line so that
-# `eval "$(git worktree-rename --print-cd ...)"` is safe.
 _exit_1() {
   {
     printf '%s%s%s ' "${_COLOR_RED}" "!" "${_COLOR_RESET}"
@@ -108,9 +106,6 @@ Options:
   --debug                Enable debug mode
   -b --branch <name>     Rename the branch to <name>
   --no-branch            Keep the current branch name (skip auto-rename)
-  --print-cd             Emit \`cd '<new-path>'\` to stdout (suitable for
-                         \`eval "\$(${_ME} --print-cd ...)"\`); all other
-                         messages still go to stderr.
 
 Branch auto-rename:
   When the current branch is name-coupled to the source directory — that
@@ -133,9 +128,6 @@ Examples:
   ${_ME} feature_old feature_new --branch feature/new
       # explicit branch rename overrides the auto-derive rule
 
-  eval "\$(${_ME} --print-cd feature_old feature_new)"
-      # rename and cd the calling shell into the new path
-
 Notes:
   - Does not work on the main worktree (git itself refuses; we propagate).
   - Refuses if target already exists or if its parent does not.
@@ -151,7 +143,6 @@ HEREDOC
 
 _PRINT_HELP=0
 _USE_DEBUG=0
-_PRINT_CD=0
 _NO_BRANCH=0
 _BRANCH_OVERRIDE=""
 
@@ -169,9 +160,6 @@ while ((${#})); do
       ;;
     -v | --verbose)
       _USE_DEBUG=1
-      ;;
-    --print-cd)
-      _PRINT_CD=1
       ;;
     --no-branch)
       _NO_BRANCH=1
@@ -224,9 +212,7 @@ fi
 
 # _validate_path_component()
 #
-# Reject path-traversal and control characters; warn on shell metacharacters.
-# Single quotes are rejected outright because --print-cd embeds the target
-# path inside a single-quoted shell string.
+# Reject empty values and control characters; warn on shell metacharacters.
 _validate_path_component() {
   local __name="${1:-}"
   local __value="${2:-}"
@@ -235,8 +221,6 @@ _validate_path_component() {
     || _exit_1 printf "%s required\\n" "${__name}"
   [[ ! "${__value}" =~ [[:cntrl:]] ]] \
     || _exit_1 printf "%s cannot contain control characters\\n" "${__name}"
-  [[ "${__value}" != *\'* ]] \
-    || _exit_1 printf "%s cannot contain single quotes\\n" "${__name}"
   [[ ! "${__value}" =~ [\$\`\;] ]] \
     || _warn printf "%s contains shell metacharacters\\n" "${__name}"
 }
@@ -367,9 +351,8 @@ _branch_exists() {
 # _shell_quote()
 #
 # Single-quote a string for safe inclusion in shell input. Embedded single
-# quotes become '\''. Load-bearing: callers pass values nothing validated
-# for quotes (the target's parent directory, branch names from git or
-# --branch). The quote and its replacement live in variables because bash
+# quotes become '\''. Load-bearing: the copy-paste hints on stderr embed
+# paths and branch names, any of which may contain quotes. The quote and its replacement live in variables because bash
 # 3.2 (/bin/bash on macOS) keeps the escaping backslashes of a literal
 # replacement in ${var//pattern/replacement}, producing unparseable output.
 _shell_quote() {
@@ -379,8 +362,8 @@ _shell_quote() {
 
 # _worktree_rename()
 #
-# Main orchestrator. Validate, resolve, execute, then optionally emit the
-# `cd` line on stdout.
+# Main orchestrator. Validate, resolve, execute, then tell the caller to cd
+# if their shell is still in the old path.
 _worktree_rename() {
   local __source_arg="${1:-}"
   local __target_arg="${2:-}"
@@ -472,9 +455,7 @@ _worktree_rename() {
       "${__old_branch}" "${__new_branch}"
   fi
 
-  if ((_PRINT_CD)); then
-    printf 'cd %s\n' "$(_shell_quote "${__target_path}")"
-  elif [[ "${__caller_pwd}" == "${__source_path}" || "${__caller_pwd}" == "${__source_path}"/* ]]; then
+  if [[ "${__caller_pwd}" == "${__source_path}" || "${__caller_pwd}" == "${__source_path}"/* ]]; then
     _warn printf "Your shell is still in the old path; run: cd %s\\n" \
       "$(_shell_quote "${__target_path}")"
   fi
@@ -488,7 +469,7 @@ _main() {
   if ((_PRINT_HELP)); then
     _print_help
   elif [[ -z "${_SOURCE_ARG}" || -z "${_TARGET_ARG}" ]]; then
-    # stderr: stdout is reserved for --print-cd's cd line.
+    # A usage error: the help goes to stderr with the error message.
     _print_help 1>&2
     printf "\\n" 1>&2
     _exit_1 printf "Error: <source> and <target> are required.\\n"

@@ -250,39 +250,6 @@ teardown() {
   assert_output --partial "main working tree"
 }
 
-# === Tests: --print-cd contract ===
-
-@test "--print-cd: stdout has only the cd line" {
-  git worktree add -q ../foo
-
-  # Capture stdout and stderr separately.
-  local outfile errfile
-  outfile="${TEST_TMPDIR_PHYS}/out"
-  errfile="${TEST_TMPDIR_PHYS}/err"
-  "${GIT_WORKTREE_RENAME}" --print-cd foo bar >"${outfile}" 2>"${errfile}"
-  local cmd_rc=$?
-  [[ ${cmd_rc} -eq 0 ]] || fail "expected success, got rc=${cmd_rc}"
-
-  # Stdout should be exactly one line: cd '<new-path>'
-  local stdout_content
-  stdout_content="$(cat "${outfile}")"
-  [[ "${stdout_content}" == "cd '${TEST_TMPDIR_PHYS}/bar'" ]] \
-    || fail "stdout was: ${stdout_content}"
-
-  # Stderr should contain the human-readable progress.
-  grep -q "Renamed worktree" "${errfile}" \
-    || fail "stderr missing 'Renamed worktree' line: $(cat "${errfile}")"
-}
-
-@test "--print-cd: failure mode does not write to stdout" {
-  local outfile errfile
-  outfile="${TEST_TMPDIR_PHYS}/out"
-  errfile="${TEST_TMPDIR_PHYS}/err"
-  "${GIT_WORKTREE_RENAME}" --print-cd missing target \
-    >"${outfile}" 2>"${errfile}" || true
-  [[ ! -s "${outfile}" ]] || fail "stdout should be empty on failure: $(cat "${outfile}")"
-}
-
 # === Tests: path-vs-name heuristic ===
 
 @test "argument with slash is treated as a path" {
@@ -301,28 +268,36 @@ teardown() {
   [[ -d "${TEST_TMPDIR_PHYS}/bar" ]] || fail "renamed dir missing"
 }
 
-# === Tests: --print-cd stdout and quoting ===
+# === Tests: quotes in names and paths ===
 
-bats_require_minimum_version 1.5.0
-
-@test "--print-cd with a missing argument keeps stdout empty" {
-  run --separate-stderr "${GIT_WORKTREE_RENAME}" --print-cd only-one
-  assert_failure
-  assert_output ""
-  [[ "${stderr}" == *"Usage:"* ]] || fail "help not on stderr: ${stderr}"
+@test "a name containing a quote is renamed" {
+  git worktree add -q -b qb "../it's"
+  run "${GIT_WORKTREE_RENAME}" "it's" "it's-new"
+  assert_success
+  assert_dir_exists "${TEST_TMPDIR_PHYS}/it's-new"
 }
 
-@test "--print-cd output evals to the target when its path contains a quote" {
+@test "the cd hint quotes a path containing a quote so it can be pasted" {
   local parent="${TEST_TMPDIR_PHYS}/o'brien"
   mkdir -p "${parent}"
   mv "${REPO}" "${parent}/main"
   cd "${parent}/main"
   git worktree add -q -b wt ../wt
-  run --separate-stderr "${GIT_WORKTREE_RENAME}" --print-cd wt wt2
+  cd ../wt
+  run "${GIT_WORKTREE_RENAME}" wt wt2
   assert_success
+  local cmd
+  cmd="$(sed -n 's/.*run: \(cd .*\)$/\1/p' <<<"${output}")"
+  [[ -n "${cmd}" ]] || fail "no cd hint in: ${output}"
   local landed
-  landed="$(eval "${output}" && pwd -P)" || fail "eval failed on: ${output}"
+  landed="$(eval "${cmd}" && pwd -P)" || fail "pasting the hint failed: ${cmd}"
   [[ "${landed}" == "${parent}/wt2" ]] || fail "landed in ${landed}"
+}
+
+@test "--print-cd is no longer an option" {
+  run "${GIT_WORKTREE_RENAME}" --print-cd a b
+  assert_failure
+  assert_output --partial "Unexpected option: --print-cd"
 }
 
 @test "_shell_quote round-trips quotes under the script's own bash" {

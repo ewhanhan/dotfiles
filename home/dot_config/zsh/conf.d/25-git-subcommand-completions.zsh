@@ -84,7 +84,7 @@ _git_worktree_rename() {
   esac
   case "$cur" in
     -*)
-      __gitcomp "-h --help -v --verbose --debug -b --branch --no-branch --print-cd"
+      __gitcomp "-h --help -v --verbose --debug -b --branch --no-branch"
       ;;
     */* | . | .. | \~*)
       # Path-like prefix: mirror the script's _is_path_like heuristic and
