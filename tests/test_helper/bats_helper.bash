@@ -15,6 +15,10 @@ bats_load_library bats-support
 bats_load_library bats-assert
 bats_load_library bats-file
 
+# Flags on `run` (e.g. --separate-stderr) need >= 1.5.0; declaring it
+# silences Bats warning BW02.
+bats_require_minimum_version 1.5.0
+
 # === PATH RESOLUTION ===
 
 _helper_dir="${BASH_SOURCE[0]%/*}"
@@ -188,4 +192,20 @@ _, status = os.waitpid(pid, 0)
 sys.stdout.write(out.decode(errors="replace").replace("\r", ""))
 sys.exit(os.waitstatus_to_exitcode(status))
 ' "$@"
+}
+
+# === HOOK ASSERTIONS ===
+
+# Assert a PreToolUse hook printed permissionDecision <decision> and wrote
+# nothing to stderr. The validate-* hooks fail open (allow, error on stderr),
+# so without the stderr check a crashing hook passes every "allows" test.
+# Requires: run --separate-stderr, jq
+# Usage: assert_decision allow|deny
+assert_decision() {
+  refute_stderr || return
+  local decision
+  # shellcheck disable=SC2154 # output is set by bats' run
+  decision="$(jq -r '.hookSpecificOutput.permissionDecision' <<<"${output}" 2>&1)" || true
+  [[ "${decision}" == "$1" ]] \
+    || fail "expected permissionDecision '$1', got '${decision}' from: ${output}"
 }
