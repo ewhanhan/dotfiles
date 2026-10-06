@@ -1,5 +1,5 @@
 # Single source of truth for mise language ecosystem fragments.
-# Consumed by .chezmoi.toml.tmpl, .chezmoiignore.tmpl, and the install hook.
+# Find its consumers with: git grep -n 'mise\.langs'
 [mise]
 default_langs = ["node", "python"]
 

@@ -39,17 +39,15 @@
  *
  * STATIC-ANALYSIS LIMITS (fail-safe):
  * The prompts don't exist yet at PreToolUse time, so the hook approximates each
- * prompt string from source: it follows `${NAME}` interpolation and bare `NAME`
- * concatenation to simple string/template `const`s, transitively (a const may
- * reference another; a cycle guard bounds it). This is best-effort, not sound —
- * resolution is scope-flat (last same-named const wins). A prompt it can't
- * resolve at all (bare variable, `agent(build())`), or one whose dynamic part
- * could hold a block that looks missing, is reported unverifiable and gates the
- * run rather than guessed. The tokenizer tells a regex literal from division
- * by the previous token (the standard expression-position guess, applied the
- * same way everywhere, including inside template `${...}`). If it still hits an
- * unterminated string/template/comment, the script is unreadable: the run is
- * gated like an unverifiable prompt, since a misread could hide later calls.
+ * prompt string from source; "Prompt resolution" below says exactly what it
+ * follows. A prompt it can't resolve at all (bare variable, `agent(build())`),
+ * or one whose dynamic part could hold a required block that looks missing, is
+ * reported unverifiable and gates the run rather than guessed. The tokenizer
+ * tells a regex literal from division by the previous token (the standard
+ * expression-position guess, applied the same way everywhere, including inside
+ * template `${...}`). If it still hits an unterminated string/template/comment,
+ * the script is unreadable: the run is gated like an unverifiable prompt, since
+ * a misread could hide later calls.
  *
  * PIPELINE (read main() at the bottom first):
  *   readScripts         — narrow tool_input to every inspectable script source
@@ -639,12 +637,14 @@ function scanAgentCalls(
 
 // ── Prompt resolution ───────────────────────────────────────────────
 // The prompts don't exist yet at PreToolUse time — the script hasn't run. To
-// judge them we approximate what each first-argument expression evaluates to,
-// following `${NAME}` interpolation and bare `NAME` concatenation to simple
-// string/template `const`s, transitively with a cycle guard. Best-effort, not
-// sound: resolution is scope-flat (last same-named const wins). Anything
-// unresolved is tracked so a possibly-present required block is never
-// reported as confidently missing.
+// judge them we approximate what each first-argument expression evaluates to.
+// At the agent() call site, a bare `NAME` operand or a `${NAME}` interpolation
+// resolves to a simple string/template `const`. Inside a const's initializer,
+// only template `${NAME}` is followed (transitively, with a cycle guard); a
+// bare `NAME` operand there ends collection, and the rest of that const counts
+// as unresolved. Best-effort, not sound: resolution is scope-flat (last
+// same-named const wins). Anything unresolved is tracked so a possibly-present
+// required block is never reported as confidently missing.
 
 // A collected `const` value. A text const holds the leading literal operands
 // of its initializer's `+` chain: a quoted part is used verbatim (its `${...}`

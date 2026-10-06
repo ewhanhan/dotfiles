@@ -9,9 +9,9 @@
  * without a string prompt — is allowed through (fail-open). A genuinely
  * empty prompt string is denied with the full rule list.
  *
- * Rules: the canonical contract text is the <subagent_prompting> block in
- * DENY_HEADER below — <default_prompt_structure> blocks are enforced,
- * <task_specific_blocks> are included as cues.
+ * Rules: RULES below is what gets enforced. The <subagent_prompting> block in
+ * DENY_HEADER is the contract text shown to Claude on a deny; it names more
+ * blocks than RULES checks, and its <task_specific_blocks> are cues only.
  *
  * WHY THIS EXISTS:
  * CLAUDE.md is passive context — Claude reads it but doesn't reliably
@@ -34,18 +34,12 @@
  * — do not re-add them.
  *
  * WHAT THIS VALIDATES vs WHAT IT DOESN'T:
- * Required (gates dispatch), each satisfied by a block with >=10 chars of
- * trimmed content, counted up to that block's own closing tag:
- *   - <task>
- *   - <output_contract> or <structured_output_contract>
- *   - <grounding_rules> or <citation_rules>
- * Recommended (additionalContext on allow, piggybacked on deny):
- *   - <default_follow_through_policy>
- * Does NOT validate:
+ * The blocks listed in RULES, each satisfied by a block with at least
+ * MIN_TAG_CONTENT_LENGTH chars of trimmed content, counted up to that block's
+ * own closing tag. Does NOT validate:
  *   - Content quality (a <task>aaaaaaaaaa</task> passes)
- *   - Task-specific blocks from <task_specific_blocks> in CLAUDE.md
- *     (verification_loop, action_safety, etc. — included as cues in
- *     the deny reason but not structurally validated)
+ *   - The <task_specific_blocks> in DENY_HEADER (verification_loop,
+ *     action_safety, etc.), which the deny reason includes as cues only
  *
  * SOURCE OF TRUTH:
  * This file is managed by chezmoi. Edit the source at:

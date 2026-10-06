@@ -1,5 +1,5 @@
 # Claude Code configuration data
-# Access in templates: .settings, .hooks, .plugins (merged at root level)
+# Access in templates: each top-level table below is a root-level key, e.g. .settings
 #
 # Reference: https://code.claude.com/docs/en/settings
 #
