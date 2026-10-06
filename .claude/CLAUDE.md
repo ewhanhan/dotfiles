@@ -130,18 +130,7 @@ tombi format <toml-file>            # Format TOML
 
 ## Testing Patterns
 
-Tests use Bats with helper utilities in `tests/test_helper/bats_helper.bash`:
-
-- `run_zsh_function <name> [args]` - Execute zsh function and capture output
-- `run_zsh '<code>'` - Run arbitrary zsh code
-- `setup_test_tmpdir` / `cleanup_test_tmpdir` - Isolated temp directories
-- `create_mock_script <name> <body>` - Shadow commands with mocks
-- `create_logging_mock <name> <exit_code> [stdout]` - Mock that logs calls
-- `get_mock_log <name>` - Retrieve mock invocation log
-- `save_path` / `restore_path` - PATH isolation
-- `create_file <path> [content]` - Create file with optional content
-- `touch_file <path>` - Create empty file
-- `create_symlink <target> <link>` - Create symbolic link
+Tests use Bats. Shared helpers live in `tests/test_helper/bats_helper.bash`, each with a `# Usage:` line — list them with `grep -n '# Usage' tests/test_helper/bats_helper.bash` rather than keeping a copy here. Hook tests run the hook under `run --separate-stderr` and check the verdict with `assert_decision`, so a hook that crashes can't pass as a decision.
 
 Custom zsh functions in `home/dot_local/share/zsh/functions/` should have corresponding tests in `tests/zsh/`.
 

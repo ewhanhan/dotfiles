@@ -4,22 +4,12 @@ Unit testing infrastructure for dotfiles using [Bats](https://bats-core.readthed
 
 ## Quick Start
 
+Requirements and every runner option are in the header of `tests/run_tests.bash`.
+
 ```bash
-# Initialize submodules (first time only)
-git submodule update --init --recursive
-
-# Run all tests (recommended - sets BATS_LIB_PATH automatically)
-./tests/run_tests.bash
-
-# Run specific tests via runner
-./tests/run_tests.bash zsh/
-./tests/run_tests.bash zsh/cpwd.bats
-
-# Run bats directly (requires BATS_LIB_PATH)
-export BATS_LIB_PATH="$PWD/tests/test_helper"
-./tests/bats/bin/bats tests/zsh/cpwd.bats
-./tests/bats/bin/bats --filter "builtin" tests/zsh/
-./tests/bats/bin/bats -j 4 tests/zsh/  # Parallel execution
+./tests/run_tests.bash                          # Default unit-test run
+./tests/run_tests.bash zsh/cpwd.bats            # One file or directory, relative to tests/
+./tests/run_tests.bash --filter '<regex>' zsh/  # Other bats flags pass through
 ```
 
 ## Writing Tests
@@ -61,7 +51,7 @@ Zsh functions are tested via `zsh -c` subprocess to preserve Zsh-specific behavi
 @test "zsh function with custom setup" {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
-    source '${ZSH_FUNCTIONS_DIR}/my-function'
+    source '${ZSH_FUNCTIONS_DIR}/my-function.zsh'
     my-function arg1
   "
   assert_success
@@ -70,37 +60,13 @@ Zsh functions are tested via `zsh -c` subprocess to preserve Zsh-specific behavi
 
 ## Helper Functions
 
-### Test Isolation
+`test_helper/bats_helper.bash` holds the shared helpers, grouped under `# === SECTION ===` headers, each with a comment and a `# Usage:` line. This README doesn't copy them, so it can't fall out of date; list them with:
 
-| Function              | Description                           |
-| --------------------- | ------------------------------------- |
-| `setup_test_tmpdir`   | Creates `$TEST_TMPDIR` for test files |
-| `cleanup_test_tmpdir` | Removes `$TEST_TMPDIR`                |
-| `save_path`           | Saves current `$PATH`                 |
-| `restore_path`        | Restores saved `$PATH`                |
+```bash
+grep -n '# Usage' tests/test_helper/bats_helper.bash
+```
 
-### Zsh Execution
-
-| Function                         | Description                     |
-| -------------------------------- | ------------------------------- |
-| `run_zsh_function <name> [args]` | Run zsh function via subprocess |
-| `run_zsh '<code>'`               | Run arbitrary zsh code          |
-
-### Command Mocking
-
-| Function                                     | Description                     |
-| -------------------------------------------- | ------------------------------- |
-| `create_mock_script <name> <body>`           | Creates mock command in `$PATH` |
-| `create_logging_mock <name> <exit> [output]` | Mock that logs calls            |
-| `get_mock_log <name>`                        | Get mock invocation log         |
-
-### File Creation
-
-| Function                         | Description                    |
-| -------------------------------- | ------------------------------ |
-| `create_file <path> <content>`   | Creates file in `$TEST_TMPDIR` |
-| `touch_file <path>`              | Creates empty file             |
-| `create_symlink <target> <link>` | Creates symlink                |
+Hook tests run the hook under `run --separate-stderr` and check the verdict with `assert_decision`, so a hook that crashes can't pass as a decision.
 
 ## Bats Assertions (bats-assert)
 
@@ -138,18 +104,17 @@ assert_symlink_to "/target" "/link"
 
 ```
 tests/
-├── run_tests.bash              # Test runner
-├── README.md                   # This file
-├── bats/                       # Bats test framework (submodule)
-├── test_helper/
-│   ├── bats_helper.bash        # Custom test utilities
-│   ├── bats-support/           # Bats support library (submodule)
-│   ├── bats-assert/            # Bats assertions (submodule)
-│   └── bats-file/              # Bats file assertions (submodule)
-├── zsh/                        # Zsh function tests
-│   └── cpwd.bats
-└── bin/                        # Bin script tests (future)
+├── run_tests.bash   # Test runner
+├── README.md        # This file
+├── test_helper/     # bats_helper.bash (shared helpers), integration_helper.bash
+├── zsh/             # Zsh function tests
+├── bin/             # ~/.local/bin script tests
+├── hooks/           # Claude Code hook tests
+├── scripts/         # chezmoi script tests
+└── integration/     # System-state tests (run with --integration)
 ```
+
+Bats and its libraries (bats-support, bats-assert, bats-file) come from Homebrew; the runner puts them on `BATS_LIB_PATH`.
 
 ## Resources
 

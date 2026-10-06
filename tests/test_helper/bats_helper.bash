@@ -8,6 +8,9 @@
 # Requires: BATS_LIB_PATH to include the test_helper directory
 #   (set by run_tests.bash or manually before running bats)
 #
+# Every helper has a Usage line. The docs list helpers by grepping for those
+# lines instead of copying them, so give new helpers one too.
+#
 
 # === BATS LIBRARY LOADING ===
 
@@ -55,6 +58,7 @@ run_zsh() {
 
 # Create isolated temp directory for test
 # Call in setup() to get a fresh directory per test
+# Usage: setup_test_tmpdir   (sets and exports TEST_TMPDIR)
 setup_test_tmpdir() {
   TEST_TMPDIR="$(mktemp -d)"
   export TEST_TMPDIR
@@ -62,6 +66,7 @@ setup_test_tmpdir() {
 
 # Cleanup temp directory
 # Call in teardown() to clean up after each test
+# Usage: cleanup_test_tmpdir
 cleanup_test_tmpdir() {
   [[ -d "${TEST_TMPDIR:-}" ]] && rm -rf "${TEST_TMPDIR}"
 }
@@ -114,11 +119,13 @@ get_mock_log() {
 # === PATH ISOLATION ===
 
 # Save current PATH for later restoration
+# Usage: save_path   (sets ORIGINAL_PATH)
 save_path() {
   ORIGINAL_PATH="${PATH}"
 }
 
 # Restore PATH to saved value
+# Usage: restore_path   (after save_path)
 restore_path() {
   export PATH="${ORIGINAL_PATH}"
 }
@@ -126,7 +133,7 @@ restore_path() {
 # === FILE UTILITIES ===
 
 # Create a file with content in TEST_TMPDIR
-# Usage: create_file <relative_path> <content>
+# Usage: create_file <relative_path> [content]
 create_file() {
   local path="${TEST_TMPDIR}/$1"
   local content="$2"
@@ -211,10 +218,11 @@ os.execvp(sys.argv[1], sys.argv[1:])
 # === HOOK ASSERTIONS ===
 
 # Assert a PreToolUse hook printed permissionDecision <decision> and wrote
-# nothing to stderr. The validate-* hooks fail open (allow, error on stderr),
-# so without the stderr check a crashing hook passes every "allows" test.
+# nothing to stderr. A hook that catches its own crash can still print a
+# decision; stderr is where the crash shows, so checking the decision alone
+# would let a crash pass.
 # Requires: run --separate-stderr, jq
-# Usage: assert_decision allow|deny
+# Usage: assert_decision <decision>   (e.g. allow, deny)
 assert_decision() {
   refute_stderr || return
   local decision
