@@ -194,6 +194,20 @@ sys.exit(os.waitstatus_to_exitcode(status))
 ' "$@"
 }
 
+# Run a command with SIGINT at its default action. Bats launched in the
+# background inherits SIGINT ignored, and a non-interactive bash can't reset
+# a signal ignored on entry (bash(1), SIGNALS), so a test that interrupts the
+# command would otherwise watch it run to completion.
+# Usage: run_interruptible <cmd> [args...]   (needs python3)
+run_interruptible() {
+  run python3 -c '
+
+import os, signal, sys
+signal.signal(signal.SIGINT, signal.SIG_DFL)
+os.execvp(sys.argv[1], sys.argv[1:])
+' "$@"
+}
+
 # === HOOK ASSERTIONS ===
 
 # Assert a PreToolUse hook printed permissionDecision <decision> and wrote

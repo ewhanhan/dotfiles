@@ -70,6 +70,21 @@ assert_converted() {
   refute_output --partial "Conversion stopped partway"
 }
 
+@test "hidden entries at the root move into the worktree" {
+  clone_repo
+  echo x >"${REPO}/.hidden"
+  echo y >"${REPO}/..dotted"
+  git -C "${REPO}" add .hidden ..dotted
+  git -C "${REPO}" commit -q -m hidden
+  run_bare
+  assert_success
+  assert_converted
+  assert_file_not_exists "${REPO}/.hidden"
+  assert_file_not_exists "${REPO}/..dotted"
+  assert_file_exists "${REPO}/main/.hidden"
+  assert_file_exists "${REPO}/main/..dotted"
+}
+
 @test "a repo with no remotes converts without creating origin" {
   git init -q -b main "${REPO}"
   echo one >"${REPO}/f"
@@ -139,6 +154,17 @@ assert_rollback_restores() {
   assert_rollback_restores
 }
 
+@test "a rollback for a repo whose path has a space restores the clone" {
+  REPO="${REPO%/*}/my repo"
+  clone_repo
+  : >"${REPO}/.git/config.lock"
+  run_bare
+  assert_failure
+  assert_output --partial "Conversion stopped partway"
+  rm -f "${REPO}/.bare/config.lock"
+  assert_rollback_restores
+}
+
 @test "a failed worktree add prints a rollback that restores the clone" {
   clone_repo
   echo taken >"${REPO}/main" # the worktree path is already taken
@@ -150,6 +176,7 @@ assert_rollback_restores() {
 }
 
 @test "an interrupt partway prints the rollback" {
+  command -v python3 >/dev/null || skip "python3 is required to reset SIGINT"
   clone_repo
   local real_git
   real_git="$(command -v git)"
@@ -160,7 +187,9 @@ assert_rollback_restores() {
   printf '#!/bin/bash\nif [[ "$1" == worktree ]]; then kill -INT "$PPID" "$$"; sleep 1; fi\nexec %q "$@"\n' \
     "${real_git}" >"${TEST_TMPDIR}/bin/git"
   chmod +x "${TEST_TMPDIR}/bin/git"
-  PATH="${TEST_TMPDIR}/bin:${PATH}" run_bare
+  cd "${REPO}"
+  PATH="${TEST_TMPDIR}/bin:${PATH}" run_interruptible /bin/bash "${GIT_WORKTREE_BARE}"
+  assert_failure 130 # the script died of SIGINT, not an ordinary error
   assert_output --partial "Conversion stopped partway"
   assert_rollback_restores
 }
