@@ -68,7 +68,7 @@ zstyle ':fzf-tab:complete:*' fzf-preview \
 # context as `:complete:git:argument-rest:` throughout, so we install ONE preview
 # at that context and dispatch on the first non-flag word (the subcommand).
 # fzf-tab dumps the words array into the preview env via typeset -p — see
-# /opt/homebrew/share/zsh/site-functions/fzf-tab/lib/-ftb-fzf.
+# ${ZIM_HOME}/modules/fzf-tab/lib/-ftb-fzf.
 # `delta` is configured in dot_config/git/config.tmpl; the `if -n out / else`
 # fallback below covers cases where delta is missing or the command produced
 # no output (e.g. branch refs to `git diff`, file paths to `git log`).

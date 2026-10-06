@@ -34,8 +34,8 @@ setup() {
   setup_test_tmpdir
   save_path
 
-  # git stores worktree paths canonically (macOS /var -> /private/var); the
-  # script resolves through pwd, so compare against the physical path.
+  # git stores worktree paths canonically (macOS /var -> /private/var), and the
+  # script takes its paths from git, so compare against the physical path.
   TEST_TMPDIR_PHYS="$(cd "${TEST_TMPDIR}" && pwd -P)"
 
   REPO="${TEST_TMPDIR_PHYS}/main"
@@ -83,8 +83,8 @@ assert_no_staging_dirs() {
 }
 
 # Block until the detached tail of the worktree at $1 records a terminal
-# state, then require it to be 'done'. Polls because the tail is disowned,
-# so there is no pid to `wait` on.
+# state, then require it to be 'done'. Polls because the tail is a child of
+# the script, not of this shell, so `wait` can't reap it.
 wait_for_tail() {
   local git_dir status_file state="" timeout=10
   git_dir="$(git_dir_of "$1")"

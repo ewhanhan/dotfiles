@@ -3,8 +3,8 @@
 #
 # Usage: gg [args...]
 #
-# Launches lazygit. When you switch repositories with ')' and exit,
-# the shell will change to that repository's directory.
+# Launches lazygit. When you switch repositories (Enter on the status panel)
+# and exit, the shell will change to that repository's directory.
 #
 # Examples:
 #   gg              # Open lazygit in current directory

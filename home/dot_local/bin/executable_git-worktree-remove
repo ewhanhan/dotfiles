@@ -542,8 +542,8 @@ _setup_async_logging() {
 
   # Cull all but the 20 most recent of each file type. .status is written
   # for every invocation (sync or async); .log is only paired with async
-  # runs. Keying the cull on .log alone (as git-worktree-add does) would leave sync
-  # runs' orphan .status files to accumulate. Process substitution avoids
+  # runs. Keying the cull on .log alone would leave sync runs' orphan .status
+  # files to accumulate. Process substitution avoids
   # pipefail+errexit on empty globs.
   # shellcheck disable=SC2012  # ls -t is intentional here
   while IFS= read -r __old; do

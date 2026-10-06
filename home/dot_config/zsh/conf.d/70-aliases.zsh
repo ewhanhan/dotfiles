@@ -111,7 +111,7 @@ alias cache-size='du -sh ~/Library/Caches'
 
   # Model selection
   alias cco='claude --model opus'   # Use Opus for complex tasks
-  alias ccs='claude --model sonnet' # Use Sonnet (default)
+  alias ccs='claude --model sonnet' # Use Sonnet
   alias cch='claude --model haiku'  # Use Haiku for quick/cheap tasks
 
   # Dangerously skip permissions (yolo mode)
