@@ -7,13 +7,14 @@
 #   ./tests/run_tests.bash --integration # Run integration tests only
 #   ./tests/run_tests.bash --all        # Run unit + integration tests
 #   ./tests/run_tests.bash zsh/         # Run zsh tests only
-#   ./tests/run_tests.bash -j 4         # Run with 4 parallel jobs
+#   ./tests/run_tests.bash -j 4         # Run with 4 parallel jobs (needs GNU parallel)
 #   ./tests/run_tests.bash --help       # Show bats help
 #
 # Requirements:
 #   brew install bats-core
 #   brew tap bats-core/bats-core
 #   brew install bats-support bats-assert bats-file
+#   brew install parallel               # only for -j/--jobs
 #
 
 set -euo pipefail
@@ -31,6 +32,29 @@ if ! command -v bats &>/dev/null; then
   printf '  brew install bats-core\n' >&2
   printf '  brew tap bats-core/bats-core\n' >&2
   printf '  brew install bats-support bats-assert bats-file\n' >&2
+  exit 1
+fi
+
+# bats --jobs hands tests to GNU parallel (or rush, named with
+# --parallel-binary-name) and can't run any without it; check up front so a
+# missing binary fails with an install hint.
+parallel_bin=parallel
+wants_jobs=0
+prev_arg=""
+for arg in "$@"; do
+  case "${arg}" in
+    -j* | --jobs | --jobs=*) wants_jobs=1 ;;
+  esac
+  if [[ "${prev_arg}" == --parallel-binary-name ]]; then
+    parallel_bin="${arg}"
+  fi
+  prev_arg="${arg}"
+done
+if ((wants_jobs)) && ! command -v "${parallel_bin}" &>/dev/null; then
+  printf 'Error: --jobs needs %s, which is not installed.\n' "${parallel_bin}" >&2
+  if [[ "${parallel_bin}" == parallel ]]; then
+    printf 'Install with:\n  brew install parallel\n' >&2
+  fi
   exit 1
 fi
 
