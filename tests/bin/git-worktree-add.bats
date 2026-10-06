@@ -593,6 +593,9 @@ assert_tracks() {
   add_remote fork feat
   run "${GIT_WORKTREE_ADD}" --foreground --start-point upstream/feat feat
   assert_success
+  # fork/feat sorts before upstream/feat: no warning means the remote it
+  # starts at clears the ones already listed.
+  refute_output --partial "won't track it"
   assert_tracks feat feat upstream
 }
 
