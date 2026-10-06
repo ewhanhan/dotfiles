@@ -338,3 +338,15 @@ bats_require_minimum_version 1.5.0
     done' _ "${fn}"
   assert_success
 }
+
+# === Tests: reading the source's branch ===
+
+@test "an unreadable source HEAD stops before moving anything" {
+  git worktree add -q -b wt ../wt
+  echo garbage >"$(git rev-parse --git-common-dir)/worktrees/wt/HEAD"
+  run "${GIT_WORKTREE_RENAME}" wt wt2
+  assert_failure
+  assert_output --partial "Cannot read the branch checked out in"
+  refute_output --partial "git worktree move failed"
+  assert_dir_exists "${TEST_TMPDIR_PHYS}/wt"
+}

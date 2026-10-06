@@ -343,11 +343,16 @@ _is_registered_worktree() {
 
 # _branch_for_worktree()
 #
-# Print the branch checked out at <path>, or empty for detached HEAD. Uses
-# symbolic-ref to distinguish "detached" from "error" without parsing.
+# Print the branch checked out at <path>, or empty for detached HEAD.
+# `symbolic-ref --quiet` exits 1 for a detached HEAD and 128 for an error;
+# an error is returned rather than mistaken for detached.
 _branch_for_worktree() {
-  local __path="${1:-}"
-  git -C "${__path}" symbolic-ref --quiet --short HEAD 2>/dev/null || true
+  local __path="${1:-}" __rc=0
+  git -C "${__path}" symbolic-ref --quiet --short HEAD || __rc=$?
+  if ((__rc == 1)); then
+    return 0
+  fi
+  return "${__rc}"
 }
 
 # _branch_exists()
@@ -411,7 +416,9 @@ _worktree_rename() {
   fi
 
   local __old_branch __new_branch=""
-  __old_branch="$(_branch_for_worktree "${__source_path}")"
+  if ! __old_branch="$(_branch_for_worktree "${__source_path}")"; then
+    _exit_1 printf "Cannot read the branch checked out in %s; nothing renamed\\n" "${__source_path}"
+  fi
   _debug printf "old_branch=%s\\n" "${__old_branch:-(detached)}"
 
   if ((_NO_BRANCH)); then
