@@ -126,95 +126,132 @@ assert_converted() {
   assert_output --partial "Remotes were not fetched; run: git fetch --all"
 }
 
-# === Tests: a run stopped partway prints a working rollback ===
-
-# Run the rollback command the script printed, then check the original
-# clone is back: .git directory, core.bare false, HEAD on main, files intact.
-assert_rollback_restores() {
-  local cmd
-  cmd="$(grep -E '^  cd .* && rm -f \.git && mv \.bare \.git' <<<"${output}")" \
-    || fail "no rollback command in output"
-  (eval "${cmd}") || fail "rollback command failed: ${cmd}"
-  assert_dir_exists "${REPO}/.git"
-  assert_dir_not_exists "${REPO}/.bare"
-  [[ "$(git -C "${REPO}" config core.bare)" == false ]] || fail "core.bare is not false"
-  [[ "$(git -C "${REPO}" symbolic-ref --short HEAD)" == main ]] || fail "HEAD is not main"
-  assert_file_exists "${REPO}/f"
-  [[ "$(git -C "${REPO}" status --porcelain --untracked-files=no)" == "" ]] \
-    || fail "tracked files changed"
-}
-
-@test "a failed config write prints a rollback that restores the clone" {
+@test "staged, unstaged, untracked and ignored files carry over unchanged" {
   clone_repo
-  : >"${REPO}/.git/config.lock"
+  printf '.env\nnode_modules/\n' >"${REPO}/.gitignore"
+  git -C "${REPO}" add .gitignore
+  git -C "${REPO}" commit -q -m ignore
+  echo staged >>"${REPO}/f"
+  git -C "${REPO}" add f
+  echo new >"${REPO}/untracked.txt"
+  printf 'SECRET=1\n' >"${REPO}/.env"
+  mkdir -p "${REPO}/node_modules/dep"
+  echo x >"${REPO}/node_modules/dep/index.js"
+  echo unstaged >>"${REPO}/.gitignore"
+  local before inode
+  before="$(git -C "${REPO}" status --porcelain=v1 --ignored)"
+  inode="$(ls -i "${REPO}/node_modules/dep/index.js" | awk '{print $1}')"
   run_bare
-  assert_failure
-  assert_output --partial "Conversion stopped partway"
-  rm -f "${REPO}/.bare/config.lock"
-  assert_rollback_restores
+  assert_success
+  [[ "$(git -C "${REPO}/main" status --porcelain=v1 --ignored)" == "${before}" ]] \
+    || fail "status changed: $(git -C "${REPO}/main" status --porcelain=v1 --ignored)"
+  [[ "$(ls -i "${REPO}/main/node_modules/dep/index.js" | awk '{print $1}')" == "${inode}" ]] \
+    || fail "node_modules was copied, not moved"
 }
 
-@test "a rollback for a repo whose path has a space restores the clone" {
-  REPO="${REPO%/*}/my repo"
+@test "the bare repo's HEAD stays on the branch, so worktree-add copies from it" {
   clone_repo
-  : >"${REPO}/.git/config.lock"
+  printf '.env\n' >"${REPO}/.gitignore"
+  git -C "${REPO}" add .gitignore
+  git -C "${REPO}" commit -q -m ignore
+  printf 'SECRET=1\n' >"${REPO}/.env"
   run_bare
-  assert_failure
-  assert_output --partial "Conversion stopped partway"
-  rm -f "${REPO}/.bare/config.lock"
-  assert_rollback_restores
+  assert_success
+  [[ "$(git --git-dir="${REPO}/.bare" symbolic-ref HEAD)" == refs/heads/main ]] \
+    || fail "HEAD is $(git --git-dir="${REPO}/.bare" symbolic-ref HEAD)"
+  run "${DOTFILES_DIR}/home/dot_local/bin/executable_git-worktree-add" --foreground feat
+  assert_success
+  assert_file_exists "${REPO}/feat/.env"
 }
 
-@test "a failed worktree add prints a rollback that restores the clone" {
+@test "a root entry named like the worktree ends up inside it" {
   clone_repo
-  echo taken >"${REPO}/main" # the worktree path is already taken
+  mkdir "${REPO}/main"
+  echo inner >"${REPO}/main/inner"
+  run_bare
+  assert_success
+  assert_converted
+  assert_file_exists "${REPO}/main/main/inner"
+}
+
+@test "--force is no longer an option" {
+  clone_repo
   run_bare --force
   assert_failure
-  assert_output --partial "Failed to create worktree"
-  assert_output --partial "Conversion stopped partway"
-  assert_rollback_restores
+  assert_output --partial "Unexpected option: --force"
+  assert_dir_exists "${REPO}/.git"
 }
 
-@test "an interrupt partway prints the rollback" {
+# === Tests: a run stopped partway restores the clone ===
+
+# Record the clone's state; assert_restored then checks it came back exactly.
+record_state() {
+  BEFORE="$(git -C "${REPO}" status --porcelain=v1 --ignored)"
+}
+
+assert_restored() {
+  assert_output --partial "Restored the original clone"
+  assert_dir_exists "${REPO}/.git"
+  assert_dir_not_exists "${REPO}/.bare"
+  [[ "$(git -C "${REPO}" config core.bare)" != true ]] || fail "core.bare is still true"
+  [[ "$(git -C "${REPO}" symbolic-ref --short HEAD)" == main ]] || fail "HEAD is not main"
+  [[ -z "$(find "${REPO}" -maxdepth 1 -name '.git-worktree-bare.*')" ]] \
+    || fail "holding directory left behind"
+  [[ "$(git -C "${REPO}" status --porcelain=v1 --ignored)" == "${BEFORE}" ]] \
+    || fail "status changed: $(git -C "${REPO}" status --porcelain=v1 --ignored)"
+}
+
+@test "a failed config write restores the clone" {
+  clone_repo
+  echo new >"${REPO}/untracked.txt"
+  record_state
+  : >"${REPO}/.git/config.lock"
+  run_bare
+  assert_failure
+  rm -f "${REPO}/.git/config.lock"
+  assert_restored
+}
+
+@test "a restore works for a repo whose path has a space" {
+  REPO="${REPO%/*}/my repo"
+  clone_repo
+  record_state
+  : >"${REPO}/.git/config.lock"
+  run_bare
+  assert_failure
+  rm -f "${REPO}/.git/config.lock"
+  assert_restored
+}
+
+@test "an entry that can't be moved restores the clone" {
+  command -v chflags >/dev/null || skip "needs chflags to make a file immovable"
+  clone_repo
+  echo new >"${REPO}/untracked.txt"
+  touch "${REPO}/zz-locked"
+  chflags uchg "${REPO}/zz-locked"
+  record_state
+  run_bare
+  chflags nouchg "${REPO}/zz-locked"
+  assert_failure
+  assert_restored
+}
+
+@test "an interrupt partway restores the clone" {
   command -v python3 >/dev/null || skip "python3 is required to reset SIGINT"
   clone_repo
+  echo new >"${REPO}/untracked.txt"
+  record_state
   local real_git
   real_git="$(command -v git)"
   mkdir -p "${TEST_TMPDIR}/bin"
   # At `git worktree add`, interrupt both the script and this git, as Ctrl-C
   # does to the whole foreground process group (bash only quits on SIGINT
   # when its child died of it too).
-  printf '#!/bin/bash\nif [[ "$1" == worktree ]]; then kill -INT "$PPID" "$$"; sleep 1; fi\nexec %q "$@"\n' \
+  printf '#!/bin/bash\nfor a; do [[ "$a" == worktree ]] && { kill -INT "$PPID" "$$"; sleep 1; }; done\nexec %q "$@"\n' \
     "${real_git}" >"${TEST_TMPDIR}/bin/git"
   chmod +x "${TEST_TMPDIR}/bin/git"
   cd "${REPO}"
   PATH="${TEST_TMPDIR}/bin:${PATH}" run_interruptible /bin/bash "${GIT_WORKTREE_BARE}"
   assert_failure 130 # the script died of SIGINT, not an ordinary error
-  assert_output --partial "Conversion stopped partway"
-  assert_rollback_restores
-}
-
-# === Tests: the dirty-tree prompt ===
-
-@test "a dirty tree without a terminal stops with the non-interactive message" {
-  command -v python3 >/dev/null || skip "python3 is required to control the tty"
-  clone_repo
-  echo dirt >"${REPO}/untracked"
-  cd "${REPO}"
-  run_no_tty /bin/bash "${GIT_WORKTREE_BARE}"
-  assert_failure
-  assert_output --partial "Non-interactive session with dirty state"
-  refute_output --partial "Device not configured"
-  assert_dir_exists "${REPO}/.git"
-}
-
-@test "a dirty tree converts after answering y at the prompt" {
-  command -v python3 >/dev/null || skip "python3 is required to control the tty"
-  clone_repo
-  echo dirt >"${REPO}/untracked"
-  cd "${REPO}"
-  run_answering y /bin/bash "${GIT_WORKTREE_BARE}"
-  assert_success
-  assert_output --partial "Continue with conversion?"
-  assert_converted
+  assert_restored
 }

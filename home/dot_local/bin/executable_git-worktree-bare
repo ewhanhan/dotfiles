@@ -98,13 +98,17 @@ Options:
   -h --help      Display this help information
   -v --verbose   Enable verbose output
   --debug        Enable debug mode
-  -f --force     Skip dirty-state confirmation prompt
 
 Behavior:
   - Must be run from inside a regular (non-bare) git clone
   - Converts the .git directory into a bare repository (.bare)
-  - Creates a worktree for the currently checked-out branch
+  - Moves your working directory, as it is, into a worktree for the
+    current branch: staged, unstaged, untracked and ignored files all
+    come along, and nothing is deleted
   - Preserves all local branches, stashes, and history
+  - If it fails or is interrupted, it restores the original clone
+  - Close editors, shells and servers using the repo first: every path
+    in it changes. Absolute symlinks pointing into the repo will break.
   - Works offline: remotes and their fetch settings are kept unchanged
     and nothing is fetched (run 'git fetch --all' afterwards to refresh)
 
@@ -122,7 +126,6 @@ HEREDOC
 
 _PRINT_HELP=0
 _USE_DEBUG=0
-_FORCE=0
 
 while ((${#})); do
   __arg="${1:-}"
@@ -136,9 +139,6 @@ while ((${#})); do
       ;;
     -v | --verbose)
       _USE_DEBUG=1
-      ;;
-    -f | --force)
-      _FORCE=1
       ;;
     --endopts)
       shift
@@ -203,45 +203,6 @@ _validate_preconditions() {
   fi
 }
 
-# _check_dirty_state()
-#
-# Usage:
-#   _check_dirty_state
-#
-# Description:
-#   Check for uncommitted changes or untracked files.
-#   Prompts user for confirmation if dirty (unless --force).
-_check_dirty_state() {
-  local __status
-  __status="$(git status --porcelain 2>/dev/null)"
-
-  if [[ -z "${__status}" ]]; then
-    _debug printf "Working tree is clean\\n"
-    return 0
-  fi
-
-  if ((_FORCE)); then
-    _warn printf "Working tree is dirty (--force, continuing)\\n"
-    return 0
-  fi
-
-  _warn printf "Working tree has uncommitted changes:\\n"
-  git status --short 1>&2
-
-  # Probe by opening: the /dev/tty node exists even without a controlling
-  # terminal (macOS), where only open() fails ("Device not configured").
-  if ! { : </dev/tty; } 2>/dev/null; then
-    _exit_1 printf "Non-interactive session with dirty state. Use --force to override.\\n"
-  fi
-
-  local __reply=""
-  printf "\\n"
-  read -r -p "Continue with conversion? [y/N] " __reply </dev/tty
-  if [[ "${__reply}" != [yY] ]]; then
-    _exit_1 printf "Aborted\\n"
-  fi
-}
-
 # _get_current_branch()
 #
 # Usage:
@@ -258,108 +219,72 @@ _get_current_branch() {
   printf "%s" "${__branch}"
 }
 
-# _convert_to_bare()
+# The undo log. Conversion is a sequence of steps; each one, once it has
+# succeeded, records the command that reverses it. If the run stops before
+# the conversion completes (an error or Ctrl-C), _rollback replays the log in
+# reverse, so exactly what was done is undone. Every command uses absolute
+# paths, so it doesn't depend on the cwd.
+_UNDO=()
+
+# _q()
 #
 # Usage:
-#   _convert_to_bare <toplevel>
+#   _q <string>
 #
 # Description:
-#   Convert .git directory to .bare and set up gitfile.
-#   Updates HEAD. Remote and fetch settings move with .git unchanged.
-_convert_to_bare() {
-  local __toplevel="${1:-}"
-
-  _debug printf "Converting .git to .bare\\n"
-
-  # Move .git directory to .bare
-  mv "${__toplevel}/.git" "${__toplevel}/.bare"
-
-  # Create .git gitfile pointing to .bare
-  printf "gitdir: ./.bare\\n" >"${__toplevel}/.git"
-
-  # Configure as bare repository
-  git config core.bare true
-
-  # Point HEAD away from current branch to avoid "already checked out" error
-  # when creating the worktree. Use a symbolic ref to a nonexistent placeholder.
-  git symbolic-ref HEAD refs/heads/_bare_init
+#   Quote <string> for an undo command, which _rollback evals.
+_q() {
+  printf "%q" "${1:-}"
 }
 
-# _create_worktree()
+# _do()
 #
 # Usage:
-#   _create_worktree <toplevel> <branch>
+#   _do <undo-command> <command> [arguments...]
 #
 # Description:
-#   Create worktree for the specified branch.
-_create_worktree() {
-  local __toplevel="${1:-}"
-  local __branch="${2:-}"
-  local __dirname="${__branch//\//_}"
+#   Run one conversion step; on success, push its undo onto the log. A
+#   failing step exits (errexit), and the EXIT trap rolls back.
+_do() {
+  local __undo="${1:-}"
+  shift
+  "$@"
+  _UNDO+=("${__undo}")
+}
 
-  _debug printf "Creating worktree for: %s in %s\\n" "${__branch}" "${__dirname}"
+# _write_gitfile()
+#
+# Usage:
+#   _write_gitfile <path>
+_write_gitfile() {
+  printf "gitdir: ./.bare\\n" >"${1:-}"
+}
 
-  if ! git worktree add "${__toplevel}/${__dirname}" "${__branch}"; then
-    _exit_1 printf "Failed to create worktree for branch: %s\\n" "${__branch}"
+# _rollback()
+#
+# Usage:
+#   trap _rollback EXIT
+#
+# Description:
+#   Undo every completed step, newest first. Runs from the EXIT trap, so it
+#   covers errors and Ctrl-C alike; a completed conversion empties the log
+#   first. If an undo itself fails, print the remaining ones to run by hand.
+_rollback() {
+  local __i=$((${#_UNDO[@]} - 1))
+  if ((__i < 0)); then
+    return 0
   fi
-}
-
-# _print_rollback()
-#
-# Usage:
-#   trap '_print_rollback <toplevel> <branch>' EXIT
-#
-# Description:
-#   EXIT trap for the window between moving .git and creating the worktree.
-#   If the run stops there, by error or Ctrl-C, print the command that
-#   restores the original clone. Decides from the repo's on-disk state, not
-#   $?, which is 0 inside an EXIT trap after SIGINT; the trap is removed once
-#   the worktree exists, so a completed conversion never reaches this.
-_print_rollback() {
-  local __toplevel="${1:-}"
-  local __branch="${2:-}"
-  if [[ ! -d "${__toplevel}/.bare" || -d "${__toplevel}/.git" ]]; then
-    return 0 # .git was never moved: nothing to undo
-  fi
-  _warn printf "Conversion stopped partway. To restore the original clone, run:\\n"
-  printf "  cd %q && rm -f .git && mv .bare .git && git config core.bare false && git symbolic-ref HEAD %q\\n" \
-    "${__toplevel}" "refs/heads/${__branch}" 1>&2
-  _warn printf "If git reported a stale lock file, delete it first.\\n"
-}
-
-# _cleanup_working_tree()
-#
-# Usage:
-#   _cleanup_working_tree <toplevel> <worktree_dirname>
-#
-# Description:
-#   Remove old working tree files from the repo root.
-#   Preserves .bare, .git (gitfile), and the new worktree directory.
-_cleanup_working_tree() {
-  local __toplevel="${1:-}"
-  local __worktree_dirname="${2:-}"
-
-  _debug printf "Cleaning up old working tree files\\n"
-
-  local __entry
-  for __entry in "${__toplevel}"/* "${__toplevel}"/.[!.]* "${__toplevel}"/..?*; do
-    # Skip if glob didn't match
-    [[ -e "${__entry}" ]] || continue
-
-    local __name
-    __name="$(basename "${__entry}")"
-
-    # Preserve .bare, .git, and the worktree directory
-    case "${__name}" in
-      .bare | .git | "${__worktree_dirname}")
-        _debug printf "Keeping: %s\\n" "${__name}"
-        continue
-        ;;
-    esac
-
-    _debug printf "Removing: %s\\n" "${__name}"
-    rm -rf "${__entry}"
+  _warn printf "Conversion stopped partway; restoring the original clone\\n"
+  for (( ; __i >= 0; __i--)); do
+    if ! eval "${_UNDO[__i]}"; then
+      _warn printf "Could not finish restoring. Run these, in order:\\n"
+      for (( ; __i >= 0; __i--)); do
+        printf "  %s\\n" "${_UNDO[__i]}" 1>&2
+      done
+      return 0
+    fi
   done
+  _warn printf "Restored the original clone\\n"
 }
 
 # _worktree_bare()
@@ -368,53 +293,82 @@ _cleanup_working_tree() {
 #   _worktree_bare
 #
 # Description:
-#   Convert current git clone into bare worktree layout.
+#   Convert the current clone into the bare worktree layout by moving, never
+#   recreating or deleting: the working directory is set aside entry by
+#   entry, .git becomes .bare, the branch's worktree is registered empty, and
+#   the set-aside directory is moved into its place with the original index.
+#   Setting entries aside first means a root entry that shares the worktree's
+#   name simply ends up inside the worktree with everything else.
 _worktree_bare() {
   _debug printf ">> _worktree_bare started\\n"
 
-  # Validate preconditions
   _validate_preconditions
 
-  # Check for dirty working tree
-  _check_dirty_state
-
-  # Record current branch
   local __branch
   __branch="$(_get_current_branch)"
   _debug printf "Current branch: %s\\n" "${__branch}"
-
-  # Verify branch exists as a committed ref before starting conversion
   if ! git show-ref --verify --quiet "refs/heads/${__branch}"; then
     _exit_1 printf "Branch '%s' has no commits. Commit first, then retry.\\n" "${__branch}"
   fi
 
-  # Get repo toplevel
-  local __toplevel
+  local __toplevel __dirname
   __toplevel="$(git rev-parse --show-toplevel)"
-  _debug printf "Toplevel: %s\\n" "${__toplevel}"
+  __dirname="${__branch//\//_}"
+  local __git="${__toplevel}/.git"
+  local __bare="${__toplevel}/.bare"
+  local __worktree="${__toplevel}/${__dirname}"
+  _debug printf "Toplevel: %s, worktree: %s\\n" "${__toplevel}" "${__worktree}"
 
-  # From here until the worktree exists, a stopped run leaves a half-converted
-  # repo; the trap prints how to undo it.
-  # shellcheck disable=SC2064  # bake the paths in at install time
-  trap "_print_rollback $(printf '%q %q' "${__toplevel}" "${__branch}")" EXIT
+  trap _rollback EXIT
 
-  # Convert .git to .bare layout
-  _convert_to_bare "${__toplevel}"
+  # 1. Set the working directory aside, entry by entry.
+  local __holding
+  __holding="$(mktemp -d "${__toplevel}/.git-worktree-bare.XXXXXX")"
+  _UNDO+=("rmdir $(_q "${__holding}")")
+  local __entries=() __entry __name
+  shopt -s dotglob nullglob
+  __entries=("${__toplevel}"/*)
+  shopt -u dotglob nullglob
+  for __entry in "${__entries[@]}"; do
+    __name="${__entry##*/}"
+    case "${__name}" in
+      .git | .bare | "${__holding##*/}") continue ;;
+    esac
+    _do "mv $(_q "${__holding}/${__name}") $(_q "${__entry}")" \
+      mv "${__entry}" "${__holding}/${__name}"
+  done
 
-  # Compute worktree directory name (slash → underscore)
-  local __worktree_dirname="${__branch//\//_}"
+  # 2. .git becomes the bare repository, reached through a gitfile.
+  _do "mv $(_q "${__bare}") $(_q "${__git}")" mv "${__git}" "${__bare}"
+  _do "rm -f $(_q "${__git}")" _write_gitfile "${__git}"
+  _do "git --git-dir=$(_q "${__bare}") config core.bare false" \
+    git --git-dir="${__bare}" config core.bare true
 
-  # Create worktree for current branch (before cleanup so files are safe on failure)
-  _create_worktree "${__toplevel}" "${__branch}"
+  # 3. Register the branch's worktree without checking anything out.
+  _do "git --git-dir=$(_q "${__bare}") worktree remove --force $(_q "${__worktree}")" \
+    git --git-dir="${__bare}" worktree add --no-checkout "${__worktree}" "${__branch}"
+
+  # 4. The set-aside directory takes the worktree's place, keeping its .git.
+  _do "mv $(_q "${__holding}/.git") $(_q "${__worktree}/.git")" \
+    mv "${__worktree}/.git" "${__holding}/.git"
+  _do "mkdir $(_q "${__worktree}")" rmdir "${__worktree}"
+  _do "mv $(_q "${__worktree}") $(_q "${__holding}")" mv "${__holding}" "${__worktree}"
+
+  # 5. Carry the staging area over, so staged changes stay staged. Removing
+  #    the worktree (undo of step 3) discards the copy along with it.
+  local __admin
+  __admin="$(git -C "${__worktree}" rev-parse --absolute-git-dir)"
+  if [[ -f "${__bare}/index" ]]; then
+    cp "${__bare}/index" "${__admin}/index"
+  fi
+
+  _UNDO=()
   trap - EXIT
 
-  # Clean up old working tree files
-  _cleanup_working_tree "${__toplevel}" "${__worktree_dirname}"
-
   _success printf "Converted to bare worktree layout\\n"
-  printf "  Bare repo: %s/.bare\\n" "${__toplevel}"
-  printf "  Worktree:  %s/%s\\n" "${__toplevel}" "${__worktree_dirname}"
-  if [[ -n "$(git remote)" ]]; then
+  printf "  Bare repo: %s\\n" "${__bare}"
+  printf "  Worktree:  %s\\n" "${__worktree}"
+  if [[ -n "$(git -C "${__worktree}" remote)" ]]; then
     printf "  Remotes were not fetched; run: git fetch --all\\n"
   fi
 }
