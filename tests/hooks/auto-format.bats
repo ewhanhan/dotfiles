@@ -47,6 +47,8 @@ assert_formatted() {
   [[ "$(<"$1")" == "${FORMATTED}" ]] || fail "expected $1 to be formatted, got: $(<"$1")"
 }
 
+# A prettier failure also leaves the file untouched, but logs an error where
+# a skip prints nothing, so skip tests pair this with refute_output.
 assert_untouched() {
   [[ "$(<"$1")" == "${UNFORMATTED}" ]] || fail "expected $1 untouched, got: $(<"$1")"
 }
@@ -64,7 +66,7 @@ assert_untouched() {
   seed sub/a.js
   run_hook "${PROJ}/sub/a.js"
   assert_success
-  refute_output --partial "Formatted"
+  refute_output
   assert_untouched "${PROJ}/sub/a.js"
 }
 
@@ -72,7 +74,15 @@ assert_untouched() {
   printf 'gen/\n' >"${PROJ}/.gitignore"
   seed gen/a.js
   run_hook "${PROJ}/gen/a.js"
+  refute_output
   assert_untouched "${PROJ}/gen/a.js"
+}
+
+@test "an ignore file above the repository root does not apply" {
+  printf 'proj/a.js\n' >"${TEST_TMPDIR}/.prettierignore"
+  seed a.js
+  run_hook "${PROJ}/a.js"
+  assert_formatted "${PROJ}/a.js"
 }
 
 @test "package .prettierignore pattern resolves relative to the package" {
@@ -81,6 +91,7 @@ assert_untouched() {
   printf 'src/gen/\n' >"${PROJ}/packages/a/.prettierignore"
   seed packages/a/src/gen/deep.js packages/a/src/ok.js
   run_hook "${PROJ}/packages/a/src/gen/deep.js"
+  refute_output
   assert_untouched "${PROJ}/packages/a/src/gen/deep.js"
   run_hook "${PROJ}/packages/a/src/ok.js"
   assert_formatted "${PROJ}/packages/a/src/ok.js"
@@ -92,8 +103,10 @@ assert_untouched() {
   printf 'local.js\n' >"${PROJ}/packages/a/.prettierignore"
   seed packages/a/legacy.js packages/a/local.js
   run_hook "${PROJ}/packages/a/legacy.js"
+  refute_output
   assert_untouched "${PROJ}/packages/a/legacy.js"
   run_hook "${PROJ}/packages/a/local.js"
+  refute_output
   assert_untouched "${PROJ}/packages/a/local.js"
 }
 
@@ -104,6 +117,7 @@ assert_untouched() {
   printf '%s\n' "${UNFORMATTED}" >"${dir}/skip.js"
   printf '%s\n' "${UNFORMATTED}" >"${dir}/keep.js"
   run_hook "${dir}/skip.js"
+  refute_output
   assert_untouched "${dir}/skip.js"
   run_hook "${dir}/keep.js"
   assert_formatted "${dir}/keep.js"
@@ -113,7 +127,7 @@ assert_untouched() {
   printf 'x   =  1\n' >"${PROJ}/a.py"
   run_hook "${PROJ}/a.py"
   assert_success
-  assert_output ""
+  refute_output
   [[ "$(<"${PROJ}/a.py")" == 'x   =  1' ]]
 }
 
@@ -121,12 +135,19 @@ assert_untouched() {
   printf '<script>let   x=1</script>\n' >"${PROJ}/a.svelte"
   run_hook "${PROJ}/a.svelte"
   assert_success
-  assert_output ""
+  refute_output
 }
 
 @test "@noformat pragma keeps a file untouched" {
   printf '/**\n * @noformat\n */\n%s\n' "${UNFORMATTED}" >"${PROJ}/a.js"
   run_hook "${PROJ}/a.js"
-  refute_output --partial "Formatted"
+  refute_output
+  grep -qxF "${UNFORMATTED}" "${PROJ}/a.js"
+}
+
+@test "@noprettier pragma keeps a file untouched" {
+  printf '/**\n * @noprettier\n */\n%s\n' "${UNFORMATTED}" >"${PROJ}/a.js"
+  run_hook "${PROJ}/a.js"
+  refute_output
   grep -qxF "${UNFORMATTED}" "${PROJ}/a.js"
 }
