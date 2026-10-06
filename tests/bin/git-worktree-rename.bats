@@ -300,3 +300,34 @@ teardown() {
   assert_success
   [[ -d "${TEST_TMPDIR_PHYS}/bar" ]] || fail "renamed dir missing"
 }
+
+# === Tests: --print-cd stdout and quoting ===
+
+bats_require_minimum_version 1.5.0
+
+@test "--print-cd output evals to the target when its path contains a quote" {
+  local parent="${TEST_TMPDIR_PHYS}/o'brien"
+  mkdir -p "${parent}"
+  mv "${REPO}" "${parent}/main"
+  cd "${parent}/main"
+  git worktree add -q -b wt ../wt
+  run --separate-stderr "${GIT_WORKTREE_RENAME}" --print-cd wt wt2
+  assert_success
+  local landed
+  landed="$(eval "${output}" && pwd -P)" || fail "eval failed on: ${output}"
+  [[ "${landed}" == "${parent}/wt2" ]] || fail "landed in ${landed}"
+}
+
+@test "_shell_quote round-trips quotes under the script's own bash" {
+  local fn="${TEST_TMPDIR}/shell_quote.bash"
+  sed -n '/^_shell_quote() {/,/^}/p' "${GIT_WORKTREE_RENAME}" >"${fn}"
+  # The shebang is #!/bin/bash: bash 3.2 on macOS, where escapes in a
+  # ${var//pattern/replacement} replacement behave differently than in 5.x.
+  run /bin/bash -c '
+    source "$1"
+    for s in "o'"'"'brien" "a'"'"'b'"'"'c" "'"'"''"'"'" "plain"; do
+      q="$(_shell_quote "$s")"
+      [[ "$(eval "printf %s $q")" == "$s" ]] || { echo "FAIL [$s] -> [$q]"; exit 1; }
+    done' _ "${fn}"
+  assert_success
+}

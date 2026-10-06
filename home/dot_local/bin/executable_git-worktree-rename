@@ -362,12 +362,14 @@ _branch_exists() {
 # _shell_quote()
 #
 # Single-quote a string for safe inclusion in shell input. Embedded single
-# quotes become '\''. We've already rejected control chars and single
-# quotes in _validate_path_component, but this stays correct if validation
-# loosens later.
+# quotes become '\''. Load-bearing: callers pass values nothing validated
+# for quotes (the target's parent directory, branch names from git or
+# --branch). The quote and its replacement live in variables because bash
+# 3.2 (/bin/bash on macOS) keeps the escaping backslashes of a literal
+# replacement in ${var//pattern/replacement}, producing unparseable output.
 _shell_quote() {
-  local __s="${1:-}"
-  printf "'%s'" "${__s//\'/\'\\\'\'}"
+  local __s="${1:-}" __q="'" __r="'\\''"
+  printf "'%s'" "${__s//${__q}/${__r}}"
 }
 
 # _worktree_rename()
