@@ -1,5 +1,6 @@
 # === ZIM MODULE CONFIGURATION ===
-# Must be set before Zim init
+# Must be set before Zim init: termtitle and completion read these zstyles
+# when they load.
 
 # Termtitle: sets terminal/tab title dynamically
 # - precmd:  runs before prompt  → shows last 2 path components (e.g., "nvim/lua")

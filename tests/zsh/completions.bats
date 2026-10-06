@@ -2,8 +2,6 @@
 #
 # completions.bats - Bats tests for completions auto-generation
 #
-# Run: bats tests/zsh/completions.bats
-#
 
 load '../test_helper/bats_helper'
 

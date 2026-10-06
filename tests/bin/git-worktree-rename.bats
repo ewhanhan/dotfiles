@@ -2,8 +2,6 @@
 #
 # git-worktree-rename.bats - Tests for the git-worktree-rename helper
 #
-# Run: bats tests/bin/git-worktree-rename.bats
-#
 
 load '../test_helper/bats_helper'
 

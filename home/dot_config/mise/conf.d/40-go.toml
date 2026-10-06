@@ -1,4 +1,4 @@
-# Go ecosystem — toggled via `langs.go` in chezmoi.toml.
+# Go ecosystem — gated by .chezmoidata/mise.toml.
 
 [tools]
 go = [{ version = "latest" }]

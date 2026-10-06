@@ -1,4 +1,4 @@
-# Python ecosystem — toggled via `langs.python` in chezmoi.toml.
+# Python ecosystem — gated by .chezmoidata/mise.toml.
 # uv lives in 10-tools.toml so it stays available regardless of langs selection.
 
 [tools]

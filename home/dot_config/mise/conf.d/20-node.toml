@@ -1,4 +1,4 @@
-# Node.js ecosystem — toggled via `langs.node` in chezmoi.toml.
+# Node.js ecosystem — gated by .chezmoidata/mise.toml.
 
 [tools]
 node = [{ version = "lts" }]

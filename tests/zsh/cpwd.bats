@@ -2,8 +2,6 @@
 #
 # cpwd.bats - Bats tests for cpwd zsh function
 #
-# Run: bats tests/zsh/cpwd.bats
-#
 
 load '../test_helper/bats_helper'
 

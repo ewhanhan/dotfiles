@@ -1,4 +1,4 @@
-# Rust ecosystem — toggled via `langs.rust` in chezmoi.toml.
+# Rust ecosystem — gated by .chezmoidata/mise.toml.
 
 [tools]
 rust = [{ version = "stable" }]

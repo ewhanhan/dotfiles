@@ -2,8 +2,6 @@
 #
 # t.bats - Bats tests for t zsh function
 #
-# Run: bats tests/zsh/t.bats
-#
 
 load '../test_helper/bats_helper'
 

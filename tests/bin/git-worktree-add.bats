@@ -2,8 +2,6 @@
 #
 # git-worktree-add.bats - Tests for the git-worktree-add helper
 #
-# Run: bats tests/bin/git-worktree-add.bats
-#
 
 load '../test_helper/bats_helper'
 

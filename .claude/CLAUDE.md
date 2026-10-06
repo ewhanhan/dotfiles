@@ -113,13 +113,9 @@ chezmoi diff                  # Preview changes
 chezmoi add <file>            # Add file to chezmoi
 chezmoi re-add <file>         # Re-add modified file
 
-# Testing (default runs zsh/, NOT integration/)
-./tests/run_tests.bash                # Run unit tests
-./tests/run_tests.bash --integration  # Run integration tests only
-./tests/run_tests.bash --all          # Run unit + integration tests
-./tests/run_tests.bash zsh/           # Run specific suite
-./tests/run_tests.bash zsh/cpwd.bats  # Run single test file
-./tests/run_tests.bash -j 4           # Run with parallel jobs
+# Testing: every option and requirement is in the header of tests/run_tests.bash
+./tests/run_tests.bash                # Unit suites; integration/ needs --integration or --all
+./tests/run_tests.bash zsh/cpwd.bats  # One file or directory, relative to tests/
 
 # Linting & Formatting
 shellcheck --shell=bash <script>    # Lint shell scripts

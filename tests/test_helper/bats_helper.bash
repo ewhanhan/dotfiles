@@ -5,8 +5,8 @@
 # Usage: load this file in your .bats test file:
 #   load '../test_helper/bats_helper'
 #
-# Requires: BATS_LIB_PATH to include the test_helper directory
-#   (set by run_tests.bash or manually before running bats)
+# Run tests through ./tests/run_tests.bash, which puts the Homebrew bats
+# libraries (bats-support, bats-assert, bats-file) on BATS_LIB_PATH.
 #
 # Every helper has a Usage line. The docs list helpers by grepping for those
 # lines instead of copying them, so give new helpers one too.

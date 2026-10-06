@@ -11,7 +11,8 @@ fi
 typeset -gU FPATH fpath
 
 # === CONF.D.PRE ===
-# Module configuration (must be set before Zim init)
+# Module configuration, sourced before Zim init. A file that relies on that
+# order says why in its header.
 for conf in "${ZDOTDIR:-${HOME}/.config/zsh}"/conf.d.pre/*.zsh(N-.); source "${conf}"
 
 # === CUSTOM FUNCTIONS ===

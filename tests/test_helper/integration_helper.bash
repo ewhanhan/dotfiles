@@ -7,8 +7,8 @@
 #
 # Usage: load '../test_helper/integration_helper'
 #
-# Requires: BATS_LIB_PATH to include the test_helper directory
-#   (set by run_tests.bash or manually before running bats)
+# Run tests through ./tests/run_tests.bash, which puts the Homebrew bats
+# libraries (bats-support, bats-assert, bats-file) on BATS_LIB_PATH.
 #
 
 # === LOAD BASE HELPER ===

@@ -2,8 +2,6 @@
 #
 # validate-workflow-prompts.bats - Tests for the Workflow PreToolUse hook
 #
-# Run: bats tests/hooks/validate-workflow-prompts.bats
-#
 # Black-box: pipe a PreToolUse envelope to the hook and assert on the JSON
 # decision it prints. Locks the resolvability contract — dynamic ${...}
 # interpolation is allowed as long as the required blocks are statically

@@ -1,6 +1,5 @@
 # === ZSH-VI-MODE ===
 # https://github.com/jeffreytse/zsh-vi-mode
-# Must be set before Zim loads the module
 
 ZVM_CURSOR_STYLE_ENABLED=false
 ZVM_SYSTEM_CLIPBOARD_ENABLED=true
