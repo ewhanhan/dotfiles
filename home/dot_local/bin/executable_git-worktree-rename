@@ -481,8 +481,9 @@ _main() {
   if ((_PRINT_HELP)); then
     _print_help
   elif [[ -z "${_SOURCE_ARG}" || -z "${_TARGET_ARG}" ]]; then
-    _print_help
-    printf "\\n"
+    # stderr: stdout is reserved for --print-cd's cd line.
+    _print_help 1>&2
+    printf "\\n" 1>&2
     _exit_1 printf "Error: <source> and <target> are required.\\n"
   else
     _worktree_rename "${_SOURCE_ARG}" "${_TARGET_ARG}"

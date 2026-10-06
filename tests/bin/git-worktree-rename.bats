@@ -305,6 +305,13 @@ teardown() {
 
 bats_require_minimum_version 1.5.0
 
+@test "--print-cd with a missing argument keeps stdout empty" {
+  run --separate-stderr "${GIT_WORKTREE_RENAME}" --print-cd only-one
+  assert_failure
+  assert_output ""
+  [[ "${stderr}" == *"Usage:"* ]] || fail "help not on stderr: ${stderr}"
+}
+
 @test "--print-cd output evals to the target when its path contains a quote" {
   local parent="${TEST_TMPDIR_PHYS}/o'brien"
   mkdir -p "${parent}"
