@@ -87,10 +87,6 @@ alias _='sudo'
   alias caskz='brew uninstall --cask --zap'
 }
 
-# Cache management
-alias cache-delete='rm -rf ~/Library/Caches/*'
-alias cache-size='du -sh ~/Library/Caches'
-
 # === DEVELOPMENT TOOLS ===
 
 # tmux and plugin management
