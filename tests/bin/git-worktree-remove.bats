@@ -26,7 +26,6 @@ setup_file() {
 }
 
 setup() {
-  command -v python3 >/dev/null || skip "python3 is required to control the tty"
   setup_test_tmpdir
 
   # git records worktree paths physically (macOS /var -> /private/var).
@@ -52,14 +51,7 @@ teardown() {
 # === Helpers ===
 
 run_remove() {
-  run_no_tty "${GIT_WORKTREE_REMOVE}" "$@"
-}
-
-# run_remove_answering <answer> <args...>
-run_remove_answering() {
-  local answer="$1"
-  shift
-  run_answering "${answer}" "${GIT_WORKTREE_REMOVE}" "$@"
+  run "${GIT_WORKTREE_REMOVE}" "$@"
 }
 
 # Block until the invocation's status file leaves 'pending'; echo its first line.
@@ -165,28 +157,22 @@ assert_branch_exists() {
   assert_branch_exists wt
 }
 
-@test "non-worktree directory is removed after answering y" {
+@test "non-worktree directory is refused and its namesake branch kept" {
   mkdir "${TEST_TMPDIR_PHYS}/stray"
-  run_remove_answering y stray
-  assert_output --partial "not a registered worktree"
-  assert_output --partial "Removed stray"
-  assert_dir_not_exists "${TEST_TMPDIR_PHYS}/stray"
-}
-
-@test "non-worktree directory is skipped without a controlling terminal" {
-  mkdir "${TEST_TMPDIR_PHYS}/stray"
+  git -C "${REPO}" branch stray
   run_remove stray
-  assert_success
-  assert_output --partial "Non-interactive session, skipping"
-  refute_output --partial "Device not configured"
+  assert_failure
+  assert_output --partial "'stray' is not a registered worktree, not removed: ${TEST_TMPDIR_PHYS}/stray"
   assert_dir_exists "${TEST_TMPDIR_PHYS}/stray"
+  assert_branch_exists stray
 }
 
-@test "non-worktree directory is kept after answering n" {
-  mkdir "${TEST_TMPDIR_PHYS}/stray"
-  run_remove_answering n stray
-  assert_output --partial "Skipping 'stray'"
-  assert_dir_exists "${TEST_TMPDIR_PHYS}/stray"
+@test "sibling clone is refused even with --force" {
+  git clone -q "${REPO}" "${TEST_TMPDIR_PHYS}/sibling"
+  run_remove --force sibling
+  assert_failure
+  assert_output --partial "'sibling' is not a registered worktree"
+  assert_file_exists "${TEST_TMPDIR_PHYS}/sibling/f"
 }
 
 # === Tests: exit status ===

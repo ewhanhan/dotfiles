@@ -118,9 +118,8 @@ Behavior:
   3. With --remote, 'git push <remote> --delete <branch>'
 
   The foreground returns as soon as validation finishes and the bg tail
-  is launched. Non-registered directories follow an interactive synchronous
-  path: the user is prompted, then 'rm -rf' + legacy branch delete run
-  in the foreground.
+  is launched. A directory that is not a registered worktree is refused
+  and its path printed; delete it yourself if it is a leftover.
 
   Each invocation writes a status file under \$XDG_CACHE_HOME/git-worktree-remove/.
   When something gets queued: line 1 is 'pending' until the bg finishes,
@@ -133,7 +132,7 @@ Behavior:
 
 Exit status:
   1 if any entry is rejected in the foreground (uncommitted changes,
-  symlink, failed escape-hatch removal), even when others were queued;
+  symlink, not a registered worktree), even when others were queued;
   otherwise 0. Background failures are reported only in the status file.
 
 Branch name resolution:
@@ -309,9 +308,8 @@ _validate_worktree_name() {
 #   Compares by file identity (-ef: same device and inode), not by string.
 #   Porcelain prints physical paths, while <path> may be logical (a
 #   symlinked cwd such as /tmp or /var/folders on macOS) or differ in case
-#   on a case-insensitive filesystem. A string mismatch would misroute a
-#   registered worktree into _handle_non_worktree's 'rm -rf', skipping the
-#   dirty-tree check.
+#   on a case-insensitive filesystem. A string mismatch would refuse a
+#   registered worktree as unregistered.
 _is_registered_worktree() {
   local __path="${1:-}"
   local __line
@@ -326,58 +324,6 @@ _is_registered_worktree() {
   done <<<"${_PORCELAIN_CACHE}"
 
   return 1
-}
-
-# _handle_non_worktree()
-#
-# Usage:
-#   _handle_non_worktree <dir-name> <full-path>
-#
-# Description:
-#   Interactive sync escape hatch for directories that exist but aren't
-#   registered worktrees. With --force or without a controlling terminal,
-#   skip with a warning. Otherwise prompt; on 'y', 'rm -rf' the directory and
-#   force-delete the legacy-derived branch in the foreground (this path
-#   is rare and the user just acknowledged the wait).
-_handle_non_worktree() {
-  local __dir_name="${1:-}"
-  local __full_path="${2:-}"
-
-  if ((_FORCE)); then
-    _warn printf "Directory '%s' is not a registered worktree, skipping\\n" "${__dir_name}"
-    return 0
-  fi
-  _warn printf "Directory '%s' is not a registered worktree.\\n" "${__dir_name}"
-  # Probe by opening: the /dev/tty node exists even without a controlling
-  # terminal (macOS), where only open() fails ("Device not configured").
-  if ! { : </dev/tty; } 2>/dev/null; then
-    _warn printf "Non-interactive session, skipping. Use --force to suppress.\\n"
-    return 0
-  fi
-  local __reply=""
-  read -r -p "Remove anyway? [y/N] " __reply </dev/tty
-  if [[ "${__reply}" != [yY] ]]; then
-    _warn printf "Skipping '%s'\\n" "${__dir_name}"
-    return 0
-  fi
-
-  _warn printf "Removing directory %s\\n" "${__dir_name}"
-  if ! rm -rf "${__full_path}"; then
-    _warn printf "Failed to remove directory: %s\\n" "${__full_path}"
-    return 1
-  fi
-
-  local __legacy_branch
-  __legacy_branch="$(_get_branch_name_legacy "${__dir_name}")"
-  if [[ "${__legacy_branch}" != "main" ]] && [[ "${__legacy_branch}" != "master" ]]; then
-    _debug printf "Attempting legacy branch delete: %s\\n" "${__legacy_branch}"
-    if ! git branch -D "${__legacy_branch}" 2>/dev/null; then
-      _warn printf "Could not delete branch '%s' (may not exist)\\n" "${__legacy_branch}"
-    fi
-  fi
-
-  _success printf "Removed %s\\n" "${__dir_name}"
-  return 0
 }
 
 # _validate_and_queue()
@@ -419,9 +365,12 @@ _validate_and_queue() {
     return 0
   fi
 
+  # The parent directory can hold anything (a sibling clone, another
+  # project), and only git's registration says a directory is disposable.
   if ! _is_registered_worktree "${__full_path}"; then
-    _handle_non_worktree "${__dir_name}" "${__full_path}"
-    return $?
+    _warn printf "'%s' is not a registered worktree, not removed: %s\\n" \
+      "${__dir_name}" "$(cd "${__full_path}" && pwd -P)"
+    return 1
   fi
 
   local __branch_name
@@ -788,9 +737,7 @@ _worktree_remove_async_tail() {
 #   'git branch -D' + optional remote delete all run in a detached
 #   background tail that writes the final status under
 #   $XDG_CACHE_HOME/git-worktree-remove/. When nothing gets queued (all skipped),
-#   the foreground writes the terminal status synchronously. The
-#   non-registered-directory escape hatch in _handle_non_worktree
-#   stays foreground because it prompts the user.
+#   the foreground writes the terminal status synchronously.
 _worktree_remove() {
   _debug printf ">> _worktree_remove started\\n"
   _debug printf "Worktrees to remove: %s\\n" "$*"

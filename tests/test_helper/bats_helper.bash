@@ -158,49 +158,6 @@ create_symlink() {
   ln -sf "${target}" "${link_path}"
 }
 
-# Run a command with no controlling terminal (a new session) and stdin from
-# /dev/null, so a /dev/tty prompt can't block on the developer's terminal.
-# Usage: run_no_tty <cmd> [args...]   (needs python3)
-run_no_tty() {
-  run python3 -c '
-
-import os, sys
-os.setsid()
-os.execvp(sys.argv[1], sys.argv[1:])
-' "$@" </dev/null
-}
-
-# Run a command on a pty and answer its first "[y/N]" prompt with <answer>;
-# output is the pty transcript, status the command's.
-# Usage: run_answering <answer> <cmd> [args...]   (needs python3)
-run_answering() {
-  run python3 -c '
-
-import os, pty, select, sys, time
-answer, argv = sys.argv[1], sys.argv[2:]
-pid, fd = pty.fork()
-if pid == 0:
-    os.execvp(argv[0], argv)
-out, sent, deadline = b"", False, time.time() + 20
-while time.time() < deadline:
-    if not select.select([fd], [], [], 0.2)[0]:
-        continue
-    try:
-        chunk = os.read(fd, 4096)
-    except OSError:
-        break
-    if not chunk:
-        break
-    out += chunk
-    if not sent and b"[y/N]" in out:
-        os.write(fd, (answer + "\n").encode())
-        sent = True
-_, status = os.waitpid(pid, 0)
-sys.stdout.write(out.decode(errors="replace").replace("\r", ""))
-sys.exit(os.waitstatus_to_exitcode(status))
-' "$@"
-}
-
 # Run a command with SIGINT at its default action. Bats launched in the
 # background inherits SIGINT ignored, and a non-interactive bash can't reset
 # a signal ignored on entry (bash(1), SIGNALS), so a test that interrupts the
