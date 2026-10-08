@@ -111,12 +111,6 @@ alias _='sudo'
   alias cch='claude --model haiku'  # Use Haiku for quick/cheap tasks
 }
 
-# === NODE.JS & NPM ===
-
-(( $+commands[npm] )) && {
-  alias npmg='npm list -g --depth=0'
-}
-
 # === NETWORK & FILE TRANSFER ===
 
 # Public IP address (IPv4)
