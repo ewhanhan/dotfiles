@@ -114,4 +114,4 @@ alias _='sudo'
 # === NETWORK & FILE TRANSFER ===
 
 # Public IP address (IPv4)
-alias myip='curl -4 -s ifconfig.me; echo'
+alias myip='curl -4 -fsS ifconfig.me && echo'
