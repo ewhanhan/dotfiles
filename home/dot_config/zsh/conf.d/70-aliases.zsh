@@ -109,6 +109,7 @@ alias _='sudo'
   alias cco='claude --model opus'   # Use Opus for complex tasks
   alias ccs='claude --model sonnet' # Use Sonnet
   alias cch='claude --model haiku'  # Use Haiku for quick/cheap tasks
+  alias ccu='claude --effort ultracode'
 }
 
 # === NETWORK & FILE TRANSFER ===
