@@ -14,61 +14,15 @@ Why: `/vet` and `/feature-dev` together drive the audit's heaviest single prompt
 
 ## Project Overview
 
-dotfiles repository using **chezmoi** for configuration management. Source files live in `~/.local/share/chezmoi/home/` and are applied to `$HOME` via `chezmoi apply`. Supports templating, conditional configs, and automated setup scripts.
-
-## Chezmoi Filename Conventions
-
-- `dot_` → `.` in target (`dot_zshrc` → `.zshrc`)
-- `executable_` → sets chmod +x
-- `.tmpl` → Go template processing
-- `run_` → script runs on apply; `run_once_` → first time only; `run_onchange_` → on content change
-- `before_`/`after_` → execution order
-- `modify_` → non-destructive merge (existing target piped to stdin, script outputs merged result)
-
-## Template Variables
-
-Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`):
-
-| Variable     | Type   | Values                                                 | Controls                                                                                     |
-| ------------ | ------ | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `.personal`  | bool   | true/false                                             | Personal vs. work machine distinctions                                                       |
-| `.email`     | string | Git email                                              | Git config identity                                                                          |
-| `.sudoOpRef` | string | 1Password reference, empty to disable                  | macOS: deploys `sudo-askpass` and sets `SUDO_ASKPASS` + `sudo -A` in zsh                     |
-| `.langs`     | list   | `node`, `python`, `go`, `rust` (default: node, python) | Which mise `conf.d/` language fragments deploy and install (map in `.chezmoidata/mise.toml`) |
-
-## Repository Structure
-
-```
-~/.local/share/chezmoi/
-├── .chezmoiroot              # Points to home/ as source root
-├── boilerplate/              # Script boilerplate templates
-├── notes/                    # Style guides and references
-├── tests/                    # Bats test suite
-└── home/                     # Chezmoi source root
-    ├── .chezmoi.toml.tmpl    # Config with prompts (personal, email, sudoOpRef, langs)
-    ├── .chezmoiexternal.toml.tmpl # External repos (nvim, tpm)
-    ├── .chezmoiignore.tmpl   # Conditional ignores by OS and data (sudoOpRef, langs)
-    ├── .chezmoidata/         # Data files (packages.toml, mise.toml, claude.toml)
-    ├── .chezmoiscripts/      # Setup scripts (brew, macos defaults)
-    ├── dot_config/           # XDG configs → ~/.config/
-    ├── dot_local/            # Local files → ~/.local/
-    └── dot_claude/           # Claude Code config → ~/.claude/
-```
+dotfiles repository using **chezmoi** for configuration management. `.chezmoiroot` sets `home/` as the source root — all chezmoi-managed files live under `home/`, not the repo root. Template variables are defined in `home/.chezmoi.toml.tmpl`; find a variable's consumers with `rg '\.<name>' home`.
 
 ## Architecture
 
 **Terminal Stack:** Ghostty → Tmux → Neovim (unified `Ctrl+h/j/k/l` navigation via smart-splits)
 
-**Tmux config**: `home/dot_config/tmux/tmux.conf` — TPM plugin sources at `~/.config/tmux/plugins/<plugin>/` — check actual source before claiming what a plugin does.
+**Tmux plugins:** TPM installs them to `~/.config/tmux/plugins/<plugin>/` — check actual source before claiming what a plugin does.
 
-**Zsh Loading Order** (in `.zshrc`):
-
-1. `conf.d.pre/*.zsh` - Module config before Zim (fzf, history, autosuggestions)
-2. `functions/*.zsh` - Custom shell functions from `~/.local/share/zsh/functions/`
-3. Zim framework init - Plugins from `.zimrc`
-4. `conf.d/*.zsh` - Post-init config (env, completion, interactive settings)
-5. `.p10k.zsh` - Powerlevel10k theme
-6. `.zshrc.local` - Machine-specific overrides (not tracked)
+**Zsh:** config lives in `home/dot_config/zsh/` (`ZDOTDIR`); the `# ===` sections of `dot_zshrc` give the load order.
 
 **Data Pipeline:** Data in `.chezmoidata/*.toml` → consumed by `.tmpl` templates → `chezmoi apply` → `run_onchange_*` scripts react to content changes:
 
@@ -78,41 +32,21 @@ Defined in `home/.chezmoi.toml.tmpl` (prompted during `chezmoi init`):
 
 `run_onchange_` scripts embed `{{ include "file" | sha256sum }}` in a comment — chezmoi hashes the rendered script, so when the data file changes, the hash changes and chezmoi re-runs the script.
 
-**modify\_ Scripts:** For configs that shouldn't be fully replaced, `modify_` prefix pipes existing target content to stdin and outputs the merged result. Example: `btop/modify_btop.conf` uses `chezmoi:modify-template` to set specific keys (theme, vim_keys) without overwriting other user preferences.
-
 **External Repos:** Nvim config (`ewhanhan/nvim.git`) and TPM are managed as separate git repos via `.chezmoiexternal.toml.tmpl` — not stored in this repo.
 
-**Tool Management:** mise handles language runtimes; Homebrew handles CLI tools and system packages. mise settings in `home/dot_config/mise/config.toml`; tools in `home/dot_config/mise/conf.d/*.toml` fragments. `10-tools.toml` always deploys; language fragments deploy per `.langs`, mapped in `.chezmoidata/mise.toml`.
+**Tool Management:** mise handles language runtimes; Homebrew handles CLI tools and system packages.
 
 ## Script Creation
 
-Boilerplate templates live in `boilerplate/bash-boilerplate/`. All new scripts should use the appropriate boilerplate:
-
-| If the script…                          | Use                | Repo example                     |
-| --------------------------------------- | ------------------ | -------------------------------- |
-| Is a simple utility (no option parsing) | `bash-simple`      | `executable_sudo-askpass.tmpl`   |
-| Needs option parsing, debug, or errors  | `bash-simple-plus` | `executable_git-worktree-list`   |
-| Has subcommands                         | `bash-subcommands` | —                                |
-| Is an interactive shell function        | `functions.bash`   | `dot_local/share/zsh/functions/` |
+Boilerplate templates live in `boilerplate/bash-boilerplate/`. New scripts should start from `bash-simple` (simple utility, no option parsing), `bash-simple-plus` (option parsing, debug, or errors; e.g. `executable_git-worktree-list`), or `bash-subcommands`.
 
 **Shebang**: Use `#!/bin/bash` for all scripts (per Google Shell Style Guide). The boilerplate uses `#!/usr/bin/env bash` — change it when copying. This ensures scripts run against the system bash for POSIX compatibility rather than silently depending on Homebrew's bash 5.x.
 
 **Workflow**: Copy the chosen boilerplate file to the target location with the correct name, then adapt it — strip verbose inline comments and ASCII art, keep the structural patterns (strict mode, `_main()`, `###` section headers), and fill in the actual logic.
 
-```bash
-shfmt -i 2 -ci -bn -w <script>
-shellcheck --shell=bash <script>
-```
-
 ## Development Commands
 
 ```bash
-# Chezmoi
-chezmoi apply -v              # Apply with verbose output
-chezmoi diff                  # Preview changes
-chezmoi add <file>            # Add file to chezmoi
-chezmoi re-add <file>         # Re-add modified file
-
 # Testing: every option and requirement is in the header of tests/run_tests.bash
 ./tests/run_tests.bash                # Unit suites; integration/ needs --integration or --all
 ./tests/run_tests.bash zsh/cpwd.bats  # One file or directory, relative to tests/
@@ -138,36 +72,20 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 
 **Shell Style:** Follow Google Shell Style Guide (see `notes/guides/bash-styleguide.md`):
 
-- 2-space indent, no tabs
 - `[[ ]]` over `[ ]` for tests
-- `$(command)` over backticks
 - Declare function-local variables with `local`
 
-**Sync Tags:** Cross-file dependencies use `# SYNC(<id>)` comments. Grep for the tag to find all coupled files (e.g., `grep -r "SYNC(theme)"`). Example: `SYNC(theme)` links these files — all must stay in sync when changing the color scheme:
+**Sync Tags:** Cross-file dependencies use `# SYNC(<id>)` comments. Grep for the tag to find all coupled files (e.g., `grep -r "SYNC(theme)"`). Example: `SYNC(theme)` links every themed config — all must stay in sync when changing the color scheme.
 
-- `ghostty/config` (and `ghostty/themes/<theme>` as the color anchor)
-- `tmux/tmux.conf`
-- `btop/modify_btop.conf` (chezmoi `modify_` script)
-- `lazygit/config.yml`
-- `yazi/theme.toml`
-- `bat/config`
-- `git/config.tmpl` (delta `syntax-theme`)
-
-**Commit Messages:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`)
-
-## References
-
-- [chezmoi Reference Manual](https://www.chezmoi.io/reference/) — key concepts, source state attributes, target types, application order, configuration, special files/directories, commands, templates, functions
-- [chezmoi Command Overview](https://www.chezmoi.io/user-guide/command-overview/) — usage guide for chezmoi commands
+**Commit Messages:** Conventional Commits
 
 ## Notes
 
 - This repo does not use git worktrees — chezmoi manages source-to-target mapping directly
-- `.chezmoiroot` sets `home/` as the source root — all chezmoi-managed files live under `home/`, not the repo root
 - Claude Code skills live in `home/dot_claude/skills/`
 - Hook deps are typecheck-only and float — run `bun i` in `home/dot_claude/hooks/` when
   editing hooks; the lockfile is gitignored. Deployed hooks import only Node builtins and
-  need no `node_modules`, so `package.json`/`tsconfig.json` are withheld from the target and
+  need no `node_modules`, so build files are withheld from the target (see `.chezmoiignore.tmpl`) and
   there is no install script. If a hook ever gains a runtime dependency this inverts:
   restore the lockfile and an install script.
 - Two CLAUDE.md files: `.claude/CLAUDE.md` (this file — project-level guidance about this repo) vs. `home/dot_claude/CLAUDE.md` (deploys to `~/.claude/CLAUDE.md` — global Claude Code agent behavior). Don't confuse them.
