@@ -3,13 +3,13 @@
 <scope_continuations>
 When the user replies with a vague continuation (`yes`, `ok`, `continue`, `option N`, `approved`), restate the next action in one sentence before any tool use — name the specific files, decision, or step you're about to act on, and stop if it doesn't match what they meant. This prevents fanning out across many small investigation turns when one targeted action would do.
 
-Why: vague continuations correlate with the highest-cost prompts in this user's audit — one-word replies that produced 40+ real model turns of expansion (e.g., `"yes"` triggering 40 turns, `"option 4"` triggering 37). The restate-and-confirm checkpoint costs one sentence and prevents the runaway.
+Why: one-word replies are where that fan-out most often starts. The restate-and-confirm checkpoint costs one sentence and prevents the runaway.
 </scope_continuations>
 
 <skill_triage>
 Slash-command skills like `/vet`, `/feature-dev`, `/review-pr` are designed to drive multi-step workflows and produce many real model turns by design. Before invoking on a small change, ask first whether the user wants the full chain or a direct read — a 2-line bug fix doesn't need the same review machinery as a refactor. Reserve full skill chains for changes where the multi-step review is worth the cost.
 
-Why: `/vet` and `/feature-dev` together drive the audit's heaviest single prompts (66 and 14 real model turns respectively). `/vet` alone consumed 9.75% of all tokens across 90 invocations. Sized to scope they're valuable; auto-invoking on every iteration compounds cost without proportional benefit.
+Why: sized to scope they're valuable; auto-invoking on every iteration compounds cost without proportional benefit.
 </skill_triage>
 
 ## Project Overview
@@ -30,7 +30,7 @@ dotfiles repository using **chezmoi** for configuration management. `.chezmoiroo
 - `mise.toml` (language → fragment map) + `dot_config/mise/conf.d/*.toml` → `run_onchange_after_10-install-mise-tools.sh.tmpl` (mise runtimes)
 - `claude.toml` → `run_onchange_after_update-claude-settings.sh.tmpl` (jq merge into `~/.claude/settings.json`)
 
-`run_onchange_` scripts embed `{{ include "file" | sha256sum }}` in a comment — chezmoi hashes the rendered script, so when the data file changes, the hash changes and chezmoi re-runs the script.
+`run_onchange_` scripts re-run when their rendered content changes (chezmoi records a hash of each run). A script that depends on a file without rendering its content embeds `{{ include "file" | sha256sum }}` in a comment, so editing that file changes the script. `run_onchange_before_install-packages.sh.tmpl` renders its package lists directly and needs no hash comment.
 
 **External Repos:** Nvim config (`ewhanhan/nvim.git`) and TPM are managed as separate git repos via `.chezmoiexternal.toml.tmpl` — not stored in this repo.
 
@@ -62,7 +62,7 @@ tombi format <toml-file>            # Format TOML
 
 Tests use Bats. Shared helpers live in `tests/test_helper/bats_helper.bash`, each with a `# Usage:` line — list them with `grep -n '# Usage' tests/test_helper/bats_helper.bash` rather than keeping a copy here. Hook tests run the hook under `run --separate-stderr` and check the verdict with `assert_decision`, so a hook that crashes can't pass as a decision.
 
-Custom zsh functions in `home/dot_local/share/zsh/functions/` should have corresponding tests in `tests/zsh/`.
+When you add a zsh function to `home/dot_local/share/zsh/functions/`, add a test for it in `tests/zsh/`, named after the function (`cpwd.zsh` → `cpwd.bats`). Not every existing function has one.
 
 Integration tests live in `tests/integration/` and use `tests/test_helper/integration_helper.bash`. These test actual system state (installed tools, env vars) rather than isolated function behavior.
 
