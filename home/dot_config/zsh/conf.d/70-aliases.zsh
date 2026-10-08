@@ -105,7 +105,7 @@ alias cache-size='du -sh ~/Library/Caches'
 
 (( $+commands[claude] )) && {
   # Basic shortcuts
-  alias cc='claude --allow-dangerously-skip-permissions'
+  alias cc='claude'
   alias ccc='claude --continue' # Continue last conversation
   alias ccr='claude --resume'   # Resume with session picker
 
@@ -113,12 +113,6 @@ alias cache-size='du -sh ~/Library/Caches'
   alias cco='claude --model opus'   # Use Opus for complex tasks
   alias ccs='claude --model sonnet' # Use Sonnet
   alias cch='claude --model haiku'  # Use Haiku for quick/cheap tasks
-
-  # Dangerously skip permissions (yolo mode)
-  alias ccy='claude --dangerously-skip-permissions'
-  alias ccoy='claude --model opus --dangerously-skip-permissions'
-  alias ccsy='claude --model sonnet --dangerously-skip-permissions'
-  alias cchy='claude --model haiku --dangerously-skip-permissions'
 }
 
 # === NODE.JS & NPM ===
