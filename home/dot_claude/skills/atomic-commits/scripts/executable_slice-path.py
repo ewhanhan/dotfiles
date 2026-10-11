@@ -72,6 +72,7 @@ plan's record, or another run holding the lock).
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable, Container, Generator, Mapping, Sequence, Set
 import contextlib
 import dataclasses
 import enum
@@ -83,9 +84,10 @@ import shlex
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Container, Generator, Mapping, Sequence
-from collections.abc import Set as AbstractSet
-from typing import Any, NewType, NoReturn, Optional, Union, cast
+from typing import TYPE_CHECKING, Any, NewType, NoReturn, cast
+
+if TYPE_CHECKING:
+    from typing import TypeAlias
 
 HUNK_RE = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)")
 NO_NEWLINE = "\\"  # prefix of '\ No newline at end of file' markers
@@ -108,7 +110,7 @@ HISTORY_LOOKBACK = 100  # commits searched for the base of a plan's record
 STALE_LOCK_GRACE = 10.0  # seconds an unreadable lock file is presumed mid-write
 
 RepoPath = NewType("RepoPath", str)  # relative to the repository root, '/'-separated
-LineId = tuple[int, int]  # (hunk index, line index within the hunk)
+_LineId: TypeAlias = tuple[int, int]  # (hunk index, line index within the hunk)
 
 
 # === ERRORS ===
@@ -279,16 +281,16 @@ class Patch:
         """Whether the diff changes the file itself: its mode or its existence."""
         return self.new_mode is not None or self.change is not Change.MODIFIED
 
-    def changes(self) -> list[tuple[LineId, Line]]:
+    def changes(self) -> list[tuple[_LineId, Line]]:
         """Returns every change line with its id, in diff order."""
-        out: list[tuple[LineId, Line]] = []
+        out: list[tuple[_LineId, Line]] = []
         for h, hunk in enumerate(self.hunks):
             for i, line in enumerate(hunk.lines):
                 if line.kind is not Kind.CTX:
                     out.append(((h, i), line))
         return out
 
-    def line(self, lid: LineId) -> Line:
+    def line(self, lid: _LineId) -> Line:
         """Returns the line with id `lid`."""
         return self.hunks[lid[0]].lines[lid[1]]
 
@@ -450,8 +452,8 @@ class AllSel:
     """A selector for every change line and the file-level change."""
 
 
-# Aliases are evaluated at runtime, and Python 3.9 has no X | Y there.
-Selector = Union[AddSel, DelSel, RegexSel, LinesSel, HunkSel, AllSel]  # noqa: UP007
+# A string, since Python 3.9 can't evaluate X | Y at runtime.
+_Selector: TypeAlias = "AddSel | DelSel | RegexSel | LinesSel | HunkSel | AllSel"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -463,7 +465,7 @@ class Rule:
         origin: How the user wrote it, for messages.
     """
 
-    selector: Selector
+    selector: _Selector
     origin: str
 
 
@@ -479,15 +481,15 @@ def _count(value: object, where: str) -> int:
     return value
 
 
-def _build_add(value: object, where: str) -> Selector:
+def _build_add(value: object, where: str) -> _Selector:
     return AddSel(_text(value, where))
 
 
-def _build_del(value: object, where: str) -> Selector:
+def _build_del(value: object, where: str) -> _Selector:
     return DelSel(_text(value, where))
 
 
-def _build_regex(value: object, where: str) -> Selector:
+def _build_regex(value: object, where: str) -> _Selector:
     source = _text(value, where)
     try:
         return RegexSel(re.compile(source))
@@ -497,7 +499,7 @@ def _build_regex(value: object, where: str) -> Selector:
         ) from exc
 
 
-def _build_lines(value: object, where: str) -> Selector:
+def _build_lines(value: object, where: str) -> _Selector:
     """Returns a LinesSel built from a line number or a range such as "10-25".
 
     Raises:
@@ -519,7 +521,7 @@ def _build_lines(value: object, where: str) -> Selector:
     return LinesSel(first, last)
 
 
-def _build_hunk(value: object, where: str) -> Selector:
+def _build_hunk(value: object, where: str) -> _Selector:
     """Returns a HunkSel built from a hunk number, a list of them, or text like "1,3".
 
     Raises:
@@ -541,7 +543,7 @@ def _build_hunk(value: object, where: str) -> Selector:
     return HunkSel(numbers)
 
 
-def _build_all(value: object, where: str) -> Selector:
+def _build_all(value: object, where: str) -> _Selector:
     if value is not True:
         raise Error(Exit.INVALID, f'{where}: "all" takes the value true')
     return AllSel()
@@ -565,7 +567,7 @@ class SelectorKind:
     metavar: str | None
     help: str
     modifiable: bool
-    build: Callable[[object, str], Selector]
+    build: Callable[[object, str], _Selector]
 
 
 SELECTOR_KINDS: tuple[SelectorKind, ...] = (
@@ -631,7 +633,7 @@ def parse_selector(value: object, where: str, origin: str) -> Rule:
     return Rule(selector, origin)
 
 
-def selector_spec(selector: Selector) -> dict[str, object]:
+def selector_spec(selector: _Selector) -> dict[str, object]:
     """Returns the canonical selector object, the inverse of parse_selector."""
     if isinstance(selector, AddSel):
         return {
@@ -666,8 +668,8 @@ def starts_with(text: str, prefix: str) -> bool:
 
 
 def _widen(
-    patch: Patch, hits: AbstractSet[LineId], follow: int, block: bool
-) -> frozenset[LineId]:
+    patch: Patch, hits: Set[_LineId], follow: int, block: bool
+) -> frozenset[_LineId]:
     """Widens a selector's hits by their follow window and, with block, to whole runs.
 
     Args:
@@ -700,7 +702,7 @@ def _widen(
     return frozenset(out)
 
 
-def match_rule(patch: Patch, rule: Rule, label: str) -> frozenset[LineId]:
+def match_rule(patch: Patch, rule: Rule, label: str) -> frozenset[_LineId]:
     """Returns the change lines of a diff that a rule selects.
 
     Args:
@@ -766,7 +768,7 @@ class Selection:
             add/delete.
     """
 
-    lines: frozenset[LineId]
+    lines: frozenset[_LineId]
     file_change: bool
 
 
@@ -787,7 +789,7 @@ def select(
     Raises:
         Error: A rule names a hunk the diff doesn't have.
     """
-    chosen: set[LineId] = set()
+    chosen: set[_LineId] = set()
     unmatched: list[Rule] = []
     whole = False
     for rule in rules:
@@ -800,7 +802,7 @@ def select(
     return Selection(frozenset(chosen), whole), unmatched
 
 
-def implied_lines(patch: Patch, taken: AbstractSet[LineId]) -> frozenset[LineId]:
+def implied_lines(patch: Patch, taken: Set[_LineId]) -> frozenset[_LineId]:
     """Returns the change lines that taking `taken` takes too, though no rule names them.
 
     Only the old last line can lack a newline. If it stays and lines are added
@@ -866,10 +868,10 @@ class Claims:
             None when the diff has none or no commit takes it.
     """
 
-    lines: Mapping[LineId, Claim]
+    lines: Mapping[_LineId, Claim]
     file_change: Claim | None
 
-    def taken(self, commit: int) -> frozenset[LineId]:
+    def taken(self, commit: int) -> frozenset[_LineId]:
         """Returns the change lines that `commit` and the commits before it take."""
         return frozenset(
             lid for lid, claim in self.lines.items() if claim.commit <= commit
@@ -912,7 +914,7 @@ def divide(
         Error: Two commits take the same change line, or the same file-level
             change.
     """
-    lines: dict[LineId, Claim] = {}
+    lines: dict[_LineId, Claim] = {}
     file_change: Claim | None = None
     for commit, selection in picks:
         for lid in sorted(selection.lines):
@@ -976,7 +978,7 @@ def split_text(text: str) -> list[tuple[str, bool]]:
 
 
 def build_content(
-    base: str, patch: Patch, chosen: AbstractSet[LineId], label: str
+    base: str, patch: Patch, chosen: Set[_LineId], label: str
 ) -> str:
     """Applies some change lines of a diff to the content it was made from.
 
@@ -1030,7 +1032,7 @@ def _mismatch(label: str, line_no: int) -> Error:
 # === PATCH OUTPUT (slice) ===
 
 
-def render_slice(patch: Patch, taken: AbstractSet[LineId]) -> tuple[str, int]:
+def render_slice(patch: Patch, taken: Set[_LineId]) -> tuple[str, int]:
     """Cuts a diff down to some of its change lines.
 
     Args:
@@ -1199,7 +1201,8 @@ class Staged:
     blob: str
 
 
-Entry = Optional[Staged]  # noqa: UP045 -- None: the path is absent
+# A string, like _Selector. None: the path is absent.
+_Entry: TypeAlias = "Staged | None"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1215,7 +1218,7 @@ class FileDiff:
 
     path: RepoPath
     patch: Patch
-    base: Entry
+    base: _Entry
     base_text: str
 
 
@@ -1351,13 +1354,13 @@ class Repo:
         ).stdout
         return decode(out).split()
 
-    def index_entries(self, paths: Sequence[RepoPath]) -> dict[RepoPath, Entry]:
+    def index_entries(self, paths: Sequence[RepoPath]) -> dict[RepoPath, _Entry]:
         """Returns each path's index entry; None for a path the index lacks.
 
         Raises:
             Error: A path has unresolved merge conflicts.
         """
-        entries: dict[RepoPath, Entry] = {path: None for path in paths}
+        entries: dict[RepoPath, _Entry] = {path: None for path in paths}
         out = self.git(
             "--literal-pathspecs", "ls-files", "-s", "-z", "--", *paths
         ).stdout
@@ -1376,12 +1379,12 @@ class Repo:
 
     def tree_entries(
         self, commit: str | None, paths: Sequence[RepoPath]
-    ) -> dict[RepoPath, Entry]:
+    ) -> dict[RepoPath, _Entry]:
         """Returns each path's entry in a commit's tree; None for a path it lacks.
 
         A None commit, an unborn branch's HEAD, has no paths.
         """
-        entries: dict[RepoPath, Entry] = {path: None for path in paths}
+        entries: dict[RepoPath, _Entry] = {path: None for path in paths}
         if commit is None:
             return entries
         out = self.git(
@@ -1412,7 +1415,7 @@ class Repo:
         ).stdout
         return decode(out).strip()
 
-    def install(self, entries: Mapping[RepoPath, Entry]) -> None:
+    def install(self, entries: Mapping[RepoPath, _Entry]) -> None:
         """Sets index entries to exactly these, in one update; repeating it changes nothing.
 
         A None entry removes its path from the index.
@@ -1482,7 +1485,7 @@ class Repo:
             path, patch, base, "" if base is None else self.read_blob(base.blob)
         )
 
-    def show_change(self, path: RepoPath, before: Entry, after: Entry) -> str:
+    def show_change(self, path: RepoPath, before: _Entry, after: _Entry) -> str:
         """Returns a diff between two entries of one path, labelled with the path."""
         empty = self.write_blob("")
         old, new = (before.blob if before else empty), (after.blob if after else empty)
@@ -1507,8 +1510,8 @@ class Repo:
 
 
 def entry_after(
-    repo: Repo, diff: FileDiff, chosen: AbstractSet[LineId], file_taken: bool
-) -> Entry:
+    repo: Repo, diff: FileDiff, chosen: Set[_LineId], file_taken: bool
+) -> _Entry:
     """Returns a file's index entry once some of its changes are applied.
 
     Args:
@@ -1613,7 +1616,7 @@ class PlannedCommit:
     """
 
     message: str
-    entries: dict[RepoPath, Entry]
+    entries: dict[RepoPath, _Entry]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1627,7 +1630,7 @@ class Record:
     """
 
     base: str | None
-    start: dict[RepoPath, Entry]
+    start: dict[RepoPath, _Entry]
     commits: tuple[PlannedCommit, ...]
 
     @property
@@ -1635,13 +1638,13 @@ class Record:
         """The plan's paths."""
         return list(self.start)
 
-    def state(self, done: int) -> dict[RepoPath, Entry]:
+    def state(self, done: int) -> dict[RepoPath, _Entry]:
         """Returns every plan path's entry once the first `done` commits have landed."""
         return self.start if done == 0 else self.commits[done - 1].entries
 
 
 def _object(
-    value: object, where: str, required: AbstractSet[str], optional: AbstractSet[str]
+    value: object, where: str, required: Set[str], optional: Set[str]
 ) -> dict[str, object]:
     """Returns `value` as a JSON object that has the required keys and no unknown ones.
 
@@ -1666,11 +1669,11 @@ def _array(value: object, where: str) -> list[object]:
     return cast(list[object], value)
 
 
-def _entry_json(entry: Entry) -> dict[str, str] | None:
+def _entry_json(entry: _Entry) -> dict[str, str] | None:
     return None if entry is None else {"mode": entry.mode, "blob": entry.blob}
 
 
-def _entries_from_json(value: object, where: str) -> dict[RepoPath, Entry]:
+def _entries_from_json(value: object, where: str) -> dict[RepoPath, _Entry]:
     """Returns the entries a record stores as {path: {"mode", "blob"} or null}.
 
     Raises:
@@ -1678,7 +1681,7 @@ def _entries_from_json(value: object, where: str) -> dict[RepoPath, Entry]:
     """
     if not isinstance(value, dict):
         raise Error(Exit.INVALID, f"{where}: expected an object")
-    entries: dict[RepoPath, Entry] = {}
+    entries: dict[RepoPath, _Entry] = {}
     for path, raw in cast(dict[str, object], value).items():
         if raw is None:
             entries[RepoPath(path)] = None
