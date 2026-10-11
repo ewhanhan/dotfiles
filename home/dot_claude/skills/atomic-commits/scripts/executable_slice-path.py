@@ -516,9 +516,7 @@ def _build_regex(value: object, where: str) -> _Selector:
     try:
         return RegexSelector(re.compile(source))
     except re.error as exc:
-        raise Error(
-            Exit.INVALID, f"{where}: invalid regex {source!r}: {exc}"
-        ) from exc
+        raise Error(Exit.INVALID, f"{where}: invalid regex {source!r}: {exc}") from exc
 
 
 def _build_lines(value: object, where: str) -> _Selector:
@@ -637,7 +635,9 @@ def parse_selector(value: object, where: str, origin: str) -> Rule:
         )
     unknown = sorted(set(obj) - set(KINDS_BY_KEY) - set(MODIFIERS) - {"note"})
     if unknown:
-        raise Error(Exit.INVALID, f"{where}: unknown key(s): {', '.join(map(repr, unknown))}")
+        raise Error(
+            Exit.INVALID, f"{where}: unknown key(s): {', '.join(map(repr, unknown))}"
+        )
     kind = KINDS_BY_KEY[present[0]]
     selector = kind.build(obj[kind.key], f"{where}.{kind.key}")
     if any(key in obj for key in MODIFIERS):
@@ -689,7 +689,10 @@ def starts_with(text: str, prefix: str) -> bool:
 
 
 def _widen(
-    patch: Patch, hits: Set[_LineId], follow: int, block: bool
+    patch: Patch,
+    hits: Set[_LineId],
+    follow: int,
+    block: bool,
 ) -> frozenset[_LineId]:
     """Widens a selector's hits by their follow window and, with block, to whole runs.
 
@@ -762,7 +765,9 @@ def match_rule(patch: Patch, rule: Rule, label: str) -> frozenset[_LineId]:
         return _widen(patch, hits, selector.follow, selector.block)
     if isinstance(selector, LinesSelector):
         return frozenset(
-            line_id for line_id, line in changes if selector.first <= line.pos <= selector.last
+            line_id
+            for line_id, line in changes
+            if selector.first <= line.pos <= selector.last
         )
     if isinstance(selector, HunkSelector):
         missing = [n for n in selector.numbers if n > len(patch.hunks)]
@@ -794,7 +799,9 @@ class Selection:
 
 
 def select(
-    patch: Patch, rules: Sequence[Rule], label: str
+    patch: Patch,
+    rules: Sequence[Rule],
+    label: str,
 ) -> tuple[Selection, list[Rule]]:
     """Applies rules to a diff.
 
@@ -914,9 +921,7 @@ FILE_CHANGE_NAMES = {
 }
 
 
-def divide(
-    label: str, patch: Patch, picks: Sequence[tuple[int, Selection]]
-) -> Claims:
+def divide(label: str, patch: Patch, picks: Sequence[tuple[int, Selection]]) -> Claims:
     """Divides a file's changes among the commits that select from it.
 
     Each commit takes the change lines its selection names, the newline fix
@@ -998,9 +1003,7 @@ def split_text(text: str) -> list[tuple[str, bool]]:
     return [(part, True) for part in parts[:-1]] + [(parts[-1], False)]
 
 
-def build_content(
-    base: str, patch: Patch, chosen: Set[_LineId], label: str
-) -> str:
+def build_content(base: str, patch: Patch, chosen: Set[_LineId], label: str) -> str:
     """Applies some change lines of a diff to the content it was made from.
 
     Args:
@@ -1095,7 +1098,9 @@ def render_slice(patch: Patch, taken: Set[_LineId]) -> tuple[str, int]:
         new_count = sum(1 for sign, _, _ in body if sign != "-")
         old_start = hunk.first_old - (0 if old_count else 1)
         new_start = hunk.first_old + delta - (0 if new_count else 1)
-        out.append(f"@@ -{old_start},{old_count} +{new_start},{new_count} @@{hunk.section}")
+        out.append(
+            f"@@ -{old_start},{old_count} +{new_start},{new_count} @@{hunk.section}"
+        )
         for sign, text, eol in body:
             out.append(sign + text)
             if not eol:
@@ -1115,8 +1120,17 @@ def _newline_before_more(
     """
     for index, (sign, text, eol) in enumerate(body):
         following = index + 1
-        if sign == " " and not eol and any(later != "-" for later, _, _ in body[following:]):
-            return [*body[:index], ("-", text, False), ("+", text, True), *body[following:]]
+        if (
+            sign == " "
+            and not eol
+            and any(later != "-" for later, _, _ in body[following:])
+        ):
+            return [
+                *body[:index],
+                ("-", text, False),
+                ("+", text, True),
+                *body[following:],
+            ]
     return list(body)
 
 
@@ -1160,7 +1174,10 @@ def encode(text: str) -> bytes:
 
 
 def run_git(
-    args: Sequence[str], *, cwd: str | None = None, stdin: bytes | None = None
+    args: Sequence[str],
+    *,
+    cwd: str | None = None,
+    stdin: bytes | None = None,
 ) -> subprocess.CompletedProcess[bytes]:
     """Runs git and captures its output.
 
@@ -1318,7 +1335,10 @@ class Repo:
         )
 
     def git(
-        self, *args: str, stdin: bytes | None = None, ok: Container[int] = (0,)
+        self,
+        *args: str,
+        stdin: bytes | None = None,
+        ok: Container[int] = (0,),
     ) -> subprocess.CompletedProcess[bytes]:
         """Runs git at the top of the work tree.
 
@@ -1398,7 +1418,9 @@ class Repo:
         return entries
 
     def tree_entries(
-        self, commit: str | None, paths: Sequence[RepoPath]
+        self,
+        commit: str | None,
+        paths: Sequence[RepoPath],
     ) -> dict[RepoPath, _Entry]:
         """Returns each path's entry in a commit's tree; None for a path it lacks.
 
@@ -1532,7 +1554,10 @@ class Repo:
 
 
 def entry_after(
-    repo: Repo, diff: FileDiff, chosen: Set[_LineId], file_taken: bool
+    repo: Repo,
+    diff: FileDiff,
+    chosen: Set[_LineId],
+    file_taken: bool,
 ) -> _Entry:
     """Returns a file's index entry once some of its changes are applied.
 
@@ -1666,7 +1691,10 @@ class Record:
 
 
 def _object(
-    value: object, where: str, required: Set[str], optional: Set[str]
+    value: object,
+    where: str,
+    required: Set[str],
+    optional: Set[str],
 ) -> dict[str, object]:
     """Returns `value` as a JSON object that has the required keys and no unknown ones.
 
@@ -1681,7 +1709,9 @@ def _object(
         raise Error(Exit.INVALID, f"{where}: missing key(s): {', '.join(missing)}")
     unknown = sorted(set(obj) - set(required) - set(optional))
     if unknown:
-        raise Error(Exit.INVALID, f"{where}: unknown key(s): {', '.join(map(repr, unknown))}")
+        raise Error(
+            Exit.INVALID, f"{where}: unknown key(s): {', '.join(map(repr, unknown))}"
+        )
     return obj
 
 
@@ -1720,11 +1750,16 @@ def save_record(path: str, record: Record) -> None:
     data = {
         "version": 1,
         "base": record.base,
-        "start": {file_path: _entry_json(entry) for file_path, entry in record.start.items()},
+        "start": {
+            file_path: _entry_json(entry) for file_path, entry in record.start.items()
+        },
         "commits": [
             {
                 "message": commit.message,
-                "entries": {file_path: _entry_json(entry) for file_path, entry in commit.entries.items()},
+                "entries": {
+                    file_path: _entry_json(entry)
+                    for file_path, entry in commit.entries.items()
+                },
             }
             for commit in record.commits
         ],
@@ -2007,7 +2042,10 @@ def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]
         for step in commit.steps:
             path = step.path
             entries[path] = entry_after(
-                repo, diffs[path], claims[path].taken(index), claims[path].file_taken(index)
+                repo,
+                diffs[path],
+                claims[path].taken(index),
+                claims[path].file_taken(index),
             )
         # Every commit claims a change no earlier commit has, so it changes
         # something; nothing below depends on this.
@@ -2138,7 +2176,10 @@ def execute(repo: Repo, record: Record, done: int) -> None:
 
 
 def preview(
-    repo: Repo, record: Record, first: int, left: Mapping[RepoPath, int]
+    repo: Repo,
+    record: Record,
+    first: int,
+    left: Mapping[RepoPath, int],
 ) -> None:
     """Prints each commit's diff from commit `first` on, and what no commit takes.
 
@@ -2179,7 +2220,12 @@ def require_clean_index(repo: Repo, advice: str) -> None:
 
 
 def run_plan(
-    repo: Repo, plan: Plan, *, dry_run: bool, abandon: bool, advice: str
+    repo: Repo,
+    plan: Plan,
+    *,
+    dry_run: bool,
+    abandon: bool,
+    advice: str,
 ) -> None:
     """Runs, previews or abandons a plan, resuming where its record says it stopped.
 
@@ -2226,7 +2272,9 @@ def run_plan(
             record, done = found
         execute(repo, record, done)
         leftovers = [
-            f"{path!r} ({count} change line(s))" for path, count in left.items() if count
+            f"{path!r} ({count} change line(s))"
+            for path, count in left.items()
+            if count
         ]
         if leftovers:
             say(f"left unstaged: {', '.join(leftovers)}")
@@ -2293,9 +2341,7 @@ def cmd_show(repo: Repo, path: RepoPath) -> None:
     ]
     new_mode, base = patch.new_mode, diff.base
     if new_mode is not None and base is not None and new_mode != base.mode:
-        out.append(
-            f"mode {base.mode} -> {new_mode} (goes with the first slice)"
-        )
+        out.append(f"mode {base.mode} -> {new_mode} (goes with the first slice)")
     for n, hunk in enumerate(patch.hunks, 1):
         positions = [line.pos for line in hunk.lines]
         out.append(
@@ -2343,9 +2389,7 @@ def cmd_stage(
         _stage(repo, path, rules, dry_run=False)
 
 
-def _stage(
-    repo: Repo, path: RepoPath, rules: Sequence[Rule], *, dry_run: bool
-) -> None:
+def _stage(repo: Repo, path: RepoPath, rules: Sequence[Rule], *, dry_run: bool) -> None:
     """Stages the selected change lines of a file on top of what is staged.
 
     Raises:
@@ -2606,7 +2650,9 @@ def build_parser() -> argparse.ArgumentParser:
         "stage", help="stage (or commit) selected lines of a file", allow_abbrev=False
     )
     stage.add_argument("path", help="file whose unstaged changes to slice")
-    stage.add_argument("-m", "--message", help="also commit the slice with this message")
+    stage.add_argument(
+        "-m", "--message", help="also commit the slice with this message"
+    )
     stage.add_argument(
         "--dry-run", action="store_true", help="print the change instead of staging it"
     )
@@ -2635,7 +2681,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def cli_rules(
-    parser: argparse.ArgumentParser, namespace: argparse.Namespace
+    parser: argparse.ArgumentParser,
+    namespace: argparse.Namespace,
 ) -> tuple[Rule, ...]:
     """Returns the rules that the command line's selector flags describe.
 
