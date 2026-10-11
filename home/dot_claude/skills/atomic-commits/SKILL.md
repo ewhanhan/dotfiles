@@ -34,6 +34,8 @@ git diff <file>           # Full unstaged hunks for one file
 git diff HEAD             # Combined view of all tracked changes
 ```
 
+For a file that may be split across commits, `python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py show <file>` prints its unstaged diff with hunk numbers and working-file line numbers -- the numbers the `--hunk` and `--lines` selectors take in Phase 4.
+
 ### Detect the Starting State
 
 The working tree can be in any combination of these states. Detect which applies and adapt accordingly:
@@ -108,7 +110,7 @@ Commit plan (N commits):
 
 2. <type>(<scope>): <brief description>
    Files: file3.py
-   Partial: file1.py (lines 10-25 only -- the remaining changes go in commit 1)
+   Partial: file1.py (lines 10-25 per `show` -- the remaining changes go in commit 1)
 
 3. ...
 ```
@@ -117,7 +119,7 @@ Include:
 
 - The **order** commits will be created (dependencies first)
 - Which files go in each commit
-- When intra-file splits are needed, which line ranges go where
+- When intra-file splits are needed, which hunks or line ranges (as `show` numbers them) go where
 - A brief description of each commit's purpose (this is a preview, not the final message)
 
 If the user's current staging mixes concerns, include restaging steps in the plan:
@@ -133,7 +135,7 @@ Wait for user approval before proceeding. If the user requests changes, revise a
 
 After the user approves the plan, execute all commits sequentially without pausing between them.
 
-For large splits where the approved plan already fixes every commit message and file slice, `python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py plan <split.json>` can stage and commit the whole sequence from one JSON file (`--dry-run` to preview; each entry is all-or-nothing -- a failure rolls back the index and stops, keeping already-landed commits). Write the messages first (Step B) so the JSON carries final text. Otherwise follow the per-commit loop below.
+For large splits where the approved plan already fixes every commit message and file slice, `python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py plan <split.json>` can stage and commit the whole sequence from one JSON file (format in `slice-path.py --help`; `--dry-run` prints every commit's exact diff). It needs a clean index, and it resolves every selector against the diff as it stands when the plan starts, so `show` numbers hold for every commit and a line two commits both claim is an error. If a hook fails (exit 5), the index goes back to how it was and the commits so far stay: report the error to the user, and once the cause is fixed, rerun the same command to carry on from where it stopped (rerunning a finished plan does nothing). To re-plan what's left instead, run it with `--abandon` first. Write the messages first (Step B) so the JSON carries final text. Otherwise follow the per-commit loop below.
 
 ### Sequencing
 
@@ -167,26 +169,33 @@ git add file1.py file2.py        # Stage what belongs in this commit
 
 **Intra-file partial staging** (when a file must be split across commits):
 
-Do not use `git add -p` and do not hand-write selective patches. Use the `stage` subcommand of `scripts/slice-path.py` (bundled with this skill) in accumulate mode, run from inside the repo:
+Do not use `git add -p` and do not hand-write selective patches. Use the `stage` subcommand of `scripts/slice-path.py` (bundled with this skill), run from inside the repo. Each call stages on top of whatever is already staged:
 
 ```bash
-# 1. Preview what would be staged, touching nothing
-python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py stage <file> --dry-run -s '^\+def helper' 50
+# 1. Number the hunks and working-file lines
+python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py show <file>
 
-# 2. Stage the slice (no -m -- the commit happens in Step C)
-python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py stage <file> -s '^\+def helper' 50
+# 2. Preview what would be staged, touching nothing
+python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py stage <file> --dry-run --lines 40-58
 
-# 3. Verify exactly the right changes are staged
+# 3. Stage the slice (no -m -- the commit happens in Step C)
+python3 ${CLAUDE_SKILL_DIR}/scripts/slice-path.py stage <file> --lines 40-58
+
+# 4. Verify exactly the right changes are staged
 git diff --cached <file>
 ```
 
-Each `-s <regex> <follow>` selects the matching diff lines plus up to `<follow>` same-sign lines after each match; repeat `-s` to take several slices in one call. Selector crib:
+Selectors (repeat them to take several slices in one call; the full list is in `slice-path.py --help`):
 
-- The `+`/`-` sign is part of the matched text: `-s '^\+' 0` is every added line; `-s '^-old_call' 0` is only the deletion of `old_call` (pair it with a `'^\+new_call'` selector for a rename rather than a removal)
-- `<follow>` is capped by the run of same-sign lines, so overshoot freely: `-s '^\+def parse' 100` grabs exactly the added function
-- "kept 0 of N hunks" almost always means the pattern forgot to account for the `+`/`-` prefix
+- `--lines A-B` takes the change lines at working-file lines A..B as `show` numbers them, and is the most precise choice for a whole function. A deleted line carries the number of the line it sat above, so a range over a replaced line takes both sides.
+- `--hunk N` takes a whole hunk.
+- `--add TEXT` / `--del TEXT` take added / deleted lines starting with TEXT, indentation ignored. The flag supplies the sign: `--del old_call`, not `--del '-old_call'`. Add `--block` to take both sides of a replaced line (`--add new_call --block` for a rename), or `--follow N` for the next N lines of the same sign -- but `--follow` runs on into any code added right after, so prefer `--lines` for a function.
+- `--regex RE` matches the line with its `+`/`-` sign; `--all` takes every change, mode changes included.
+- A value that starts with `-` needs the `=` form: `--del=-x`.
 
-The tool diffs the file's unstaged changes, validates the slice against the index, and stages it -- the working tree stays untouched, so later commits just rerun `stage` to peel off the next piece. After staging, verify with `git diff --cached` that the staged content matches the plan.
+A selector that matches nothing fails with exit 3 and stages nothing; compare its text with `show`. Adding lines after a final line that has no newline also stages that line's newline fix, which `stage` reports as implied; in a plan, a later commit can't take that fix again. Untracked files slice the same way, with no `git add -N`. Binary files, submodules and ignored files are refused with exit 4 -- stage those with `git add`.
+
+The working tree stays untouched, so later commits just rerun `stage` to peel off the next piece. After staging, verify with `git diff --cached` that the staged content matches the plan.
 
 If the bundled script is missing or broken, fall back to hand-slicing: export `git diff <file>` to a temp patch, keep only the header and the desired `@@` hunks, apply with `git apply --cached`, and delete the temp files.
 

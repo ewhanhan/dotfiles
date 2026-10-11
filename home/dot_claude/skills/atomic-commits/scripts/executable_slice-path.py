@@ -1,609 +1,1938 @@
 #!/usr/bin/env python3
-"""Slice a single-file git diff, keeping only chosen +/- change lines.
+# pyright: strict
+r"""Stage or commit chosen lines of a file's unstaged changes.
 
 Commands:
-  slice IN OUT   read a patch file ('-' = stdin), write the sliced patch
-                 ('-' = stdout); validated with 'git apply --check' against
-                 the working tree unless --no-check is given
-  stage PATH     diff PATH's unstaged changes, slice them, validate against
-                 the index, and 'git apply --cached' the result; -m commits
-  plan FILE      execute a JSON commit plan: per commit entry, slice and
-                 stage every listed file (all-or-nothing), then commit
+  show PATH            print PATH's unstaged diff with hunk numbers and
+                       working-file line numbers, for --hunk and --lines
+  stage PATH SEL...    stage the selected change lines of PATH on top of
+                       whatever is staged already; -m MSG also commits them
+                       (the index must hold no other staged changes);
+                       --dry-run prints the change instead
+  plan FILE            run a JSON commit plan (format below); --dry-run
+                       prints every commit's exact diff; --abandon discards
+                       the plan's progress record
+  slice IN OUT SEL...  cut a patch file down to the selected change lines
+                       ('-' = stdin/stdout), then check the result with
+                       'git apply --check' against the index (the default),
+                       the working tree, or not at all:
+                       --check index|worktree|none
 
-Plan file format (JSON):
-  {"commits": [{"message": "extract helper", "files": [
-      {"path": "src/api.py",
-       "select": [{"prefix": "+def helper", "follow": 50}]}]}]}
-A selector needs exactly one of "prefix" (literal text matched at the start
-of the change line, +/- sign included, escaped internally) or "regex"
-(re.search, same semantics as -s). "follow" defaults to 0; "note" keys are
-allowed anywhere for documentation.
+Selectors (SEL, repeatable; a change line is taken when any selector takes it):
+  --add TEXT    added lines that start with TEXT, either at the very start of
+                the line or right after its indentation
+  --del TEXT    deleted lines that start with TEXT, the same way
+  --regex RE    change lines matching RE (re.search over the line with its
+                +/- sign, so '^\+' means any added line)
+  --lines A-B   change lines at working-file lines A..B as numbered by 'show';
+                a deleted line has the number of the line it sat above, so a
+                range over a replaced line takes its - and + lines together
+  --hunk N      every change line in hunk N (or N,M,...) as numbered by 'show'
+  --all         every change line, plus mode changes and empty-file adds or
+                deletes
+  --follow N    after each line the selector before it matched, also take the
+                next N change lines of the same sign (after --add/--del/--regex)
+  --block       widen the selector before it to whole runs of adjacent change
+                lines, e.g. both sides of a replaced line (after
+                --add/--del/--regex)
+A value that starts with '-' needs the '=' form: --del=-x, --regex=-x.
+A selector that matches nothing is an error.
 
-A +/- change line is selected when any selector matches it (against the full
-line including its +/- prefix; anchor regexes with ^ to pin them to the
-prefix). The next "follow" consecutive same-sign change lines are selected
-with it; a matching line always opens its own follow window, even when it
-was already selected as a follower of an earlier match.
+Deleted lines left unselected stay in the staged file and added lines left
+unselected stay out of it, so taking only the + side of a replaced line
+stages the new line below the old one. Adding lines after a last line that
+has no newline gives that line one, so when the diff holds that fix as a -/+
+pair, the selection takes the pair too and reports it as implied.
 
-Unselected '-' lines become context; unselected '+' lines are dropped; hunks
-left with no selected changes are dropped entirely. Kept '+' lines stay in
-hunk order, so a kept addition is emitted after unselected '-' lines of the
-same change block and lands below the lines it originally replaced.
+Plan file (JSON):
+  {"commits": [{"message": "refactor: extract helper", "files": [
+      {"path": "src/api.py", "select": [{"add": "def helper", "follow": 50}]}]}]}
+A selector object has exactly one of "add", "del", "regex", "lines" ("A-B"),
+"hunk" (N or [N, ...]) or "all" (true); "follow" and "block" go with add, del
+and regex; "note" keys are allowed anywhere. Paths are relative to the current
+directory. Every selector is resolved against the diff as it stands when the
+plan starts, so 'show' numbers hold for every commit; a change line (implied
+ones included) or a file's mode change taken by two commits is an error. The
+index must hold no staged changes. A file's mode change goes with the first
+commit that takes any of its lines.
+
+Recovery: before committing anything, a plan run records what each commit
+should contain (under .git/slice-path/). If a hook fails, the index goes back
+to how it was and the commits so far stay. Rerunning the same plan works out
+from history where it stopped and carries on; rerunning it right after it
+finished does nothing, and once other commits follow, it is planned afresh.
+--abandon discards the record, e.g. to re-plan what's left.
+
+Exit codes: 0 done (or nothing left to do), 2 usage, 3 nothing selected,
+4 invalid input or a file that can't be sliced, 5 git or hook failure,
+6 state conflict (staged changes in the way, history that no longer matches a
+plan's record, or another run holding the lock).
 """
 
 from __future__ import annotations
 
 import argparse
+import contextlib
+import enum
+import hashlib
 import json
+import os
 import re
+import shlex
 import subprocess
 import sys
-from dataclasses import dataclass, field
+import time
+from collections.abc import Callable, Container, Generator, Mapping, Sequence
+from collections.abc import Set as AbstractSet
+from dataclasses import dataclass, replace
+from typing import Any, NewType, NoReturn, Optional, Union, cast
 
 HUNK_RE = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)")
 NO_NEWLINE = "\\"  # prefix of '\ No newline at end of file' markers
+NO_NEWLINE_MARKER = "\\ No newline at end of file"
+# Pin every diff setting a user's config could change, so parsing and 'show'
+# numbering never depend on it.
+DIFF_FLAGS = (
+    "--no-color",
+    "--no-ext-diff",
+    "--no-textconv",
+    "--no-relative",
+    "--no-renames",
+    "--src-prefix=a/",
+    "--dst-prefix=b/",
+    "-U3",
+    "--inter-hunk-context=0",
+)
+RECORD_MAX_AGE = 14 * 24 * 60 * 60  # seconds; git's default prune age for loose objects
+HISTORY_LOOKBACK = 100  # commits searched for the base of a plan's record
+STALE_LOCK_GRACE = 10.0  # seconds an unreadable lock file is presumed mid-write
+
+RepoPath = NewType("RepoPath", str)  # relative to the repository root, '/'-separated
+LineId = tuple[int, int]  # (hunk index, line index within the hunk)
 
 
-class PatchError(Exception):
-    """The input diff cannot be parsed or sliced as requested."""
+# === ERRORS ===
 
 
-class PlanError(Exception):
-    """The plan file is malformed or fails validation."""
+def assert_never(value: NoReturn) -> NoReturn:
+    raise AssertionError(f"unhandled case: {value!r}")
 
 
-@dataclass
-class Spec:
-    """One selection rule: pattern plus how many following same-sign lines to keep."""
+class Exit(enum.IntEnum):
+    """Process exit codes; the module docstring lists them for callers."""
 
-    pattern: re.Pattern[str]
-    follow: int
+    OK = 0
+    USAGE = 2
+    NOTHING_SELECTED = 3
+    INVALID = 4
+    GIT = 5
+    CONFLICT = 6
 
 
-@dataclass
+class Failure(Exception):
+    """An expected failure: main prints the message and exits with the code."""
+
+    def __init__(self, code: Exit, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+
+
+# === DIFF MODEL ===
+
+
+class Kind(enum.Enum):
+    CTX = " "
+    ADD = "+"
+    DEL = "-"
+
+
+@dataclass(frozen=True)
+class Line:
+    kind: Kind
+    text: str  # without the sign or newline; CRLF files keep their "\r"
+    eol: bool  # False when a "\ No newline at end of file" marker follows
+    pos: int  # working-file line number; a deleted line gets the one it sat above
+
+
+@dataclass(frozen=True)
 class Hunk:
     old_start: int
-    old_count: int
-    new_start: int
-    new_count: int
-    trail: str
-    lines: list[str] = field(default_factory=list)
+    section: str  # whatever follows the closing "@@"
+    lines: tuple[Line, ...]
+
+    @property
+    def old_count(self) -> int:
+        return sum(1 for line in self.lines if line.kind is not Kind.ADD)
+
+    @property
+    def first_old(self) -> int:
+        """Old-side line the hunk starts at; for a pure insertion, the line after it."""
+        return self.old_start if self.old_count else self.old_start + 1
 
 
-@dataclass
-class RebuiltHunk:
-    header: str
-    lines: list[str]
-    delta: int  # net line-count change this hunk applies to the file
+class Change(enum.Enum):
+    MODIFIED = "modified"
+    ADDED = "added"
+    DELETED = "deleted"
 
 
-@dataclass
-class SliceResult:
-    text: str  # complete output patch ('' when the input had no header or hunks)
-    kept: int
-    total: int
+@dataclass(frozen=True)
+class Patch:
+    """One file's unified diff."""
+
+    header: tuple[str, ...]
+    hunks: tuple[Hunk, ...]
+
+    @property
+    def change(self) -> Change:
+        for line in self.header:
+            if line.startswith("new file mode ") or line == "--- /dev/null":
+                return Change.ADDED
+            if line.startswith("deleted file mode ") or line == "+++ /dev/null":
+                return Change.DELETED
+        return Change.MODIFIED
+
+    @property
+    def new_mode(self) -> str | None:
+        for line in self.header:
+            for prefix in ("new mode ", "new file mode "):
+                if line.startswith(prefix):
+                    return line[len(prefix) :].strip()
+        return None
+
+    @property
+    def binary(self) -> bool:
+        return any(
+            line.startswith("Binary files ") or line == "GIT binary patch"
+            for line in self.header
+        )
+
+    @property
+    def file_level(self) -> bool:
+        """Whether the diff changes the file itself: its mode or its existence."""
+        return self.new_mode is not None or self.change is not Change.MODIFIED
+
+    def changes(self) -> list[tuple[LineId, Line]]:
+        return [
+            ((h, i), line)
+            for h, hunk in enumerate(self.hunks)
+            for i, line in enumerate(hunk.lines)
+            if line.kind is not Kind.CTX
+        ]
+
+    def line(self, lid: LineId) -> Line:
+        return self.hunks[lid[0]].lines[lid[1]]
 
 
-@dataclass
-class PlanFile:
-    path: str
-    specs: list[Spec]
-
-
-@dataclass
-class PlanCommit:
-    message: str
-    files: list[PlanFile]
-
-
-@dataclass
-class Plan:
-    commits: list[PlanCommit]
-
-
-def parse_patch(text: str) -> tuple[list[str], list[Hunk]]:
-    """Split a single-file unified diff into header lines and validated hunks."""
-    src = text.splitlines()
-    header: list[str] = []
+def parse_patch(text: str) -> Patch:
+    """Parse a single-file unified diff. Only '\n' ends a line."""
+    src = text.split("\n")
+    if src and src[-1] == "":
+        src.pop()
     pos = 0
     while pos < len(src) and not src[pos].startswith("@@"):
-        header.append(src[pos])
         pos += 1
-
+    header = tuple(src[:pos])
+    if sum(1 for line in header if line.startswith("diff --git ")) > 1:
+        raise Failure(Exit.INVALID, "multi-file patch: give one file at a time")
     hunks: list[Hunk] = []
     while pos < len(src):
         m = HUNK_RE.match(src[pos])
         if not m:
-            raise PatchError(f"unsupported hunk header (combined diff?): {src[pos]!r}")
-        hunk = Hunk(
-            old_start=int(m.group(1)),
-            old_count=int(m.group(2) or "1"),
-            new_start=int(m.group(3)),
-            new_count=int(m.group(4) or "1"),
-            trail=m.group(5),
-        )
+            raise Failure(
+                Exit.INVALID, f"unsupported hunk header (combined diff?): {src[pos]!r}"
+            )
+        old_left, new_left = int(m.group(2) or "1"), int(m.group(4) or "1")
+        new_start = int(m.group(3))
+        next_pos = new_start if new_left else new_start + 1
         pos += 1
-        old_left, new_left = hunk.old_count, hunk.new_count
+        lines: list[Line] = []
         while pos < len(src) and (
             old_left > 0 or new_left > 0 or src[pos].startswith(NO_NEWLINE)
         ):
-            line = src[pos]
-            if line.startswith("+"):
-                new_left -= 1
-            elif line.startswith("-"):
-                old_left -= 1
-            elif not line.startswith(NO_NEWLINE):  # context; '' tolerated
-                old_left -= 1
-                new_left -= 1
-            if old_left < 0 or new_left < 0:
-                raise PatchError(f"hunk body exceeds its declared counts at: {line!r}")
-            hunk.lines.append(line)
+            raw = src[pos]
             pos += 1
-        if old_left > 0 or new_left > 0:
-            raise PatchError("truncated hunk body (patch cut short?)")
-        hunks.append(hunk)
-        if pos < len(src) and not src[pos].startswith("@@"):
-            raise PatchError(
-                f"unexpected content after hunk (multi-file patch?): {src[pos]!r}"
-            )
-    return header, hunks
-
-
-def select_changes(lines: list[str], specs: list[Spec]) -> list[bool]:
-    """Mark +/- lines matching any spec, plus each match's follow window."""
-    selected = [False] * len(lines)
-    for idx, line in enumerate(lines):
-        if not line or line[0] not in "+-":
-            continue
-        for spec in specs:
-            if spec.pattern.search(line):
-                selected[idx] = True
-                sign = line[0]
-                pos, left = idx + 1, spec.follow
-                while left > 0 and pos < len(lines) and lines[pos].startswith(sign):
-                    selected[pos] = True
-                    pos += 1
-                    left -= 1
-                break
-    return selected
-
-
-def rebuild_hunk(hunk: Hunk, selected: list[bool], delta: int) -> RebuiltHunk | None:
-    """Rebuild one hunk keeping only selected changes; None when nothing is kept.
-
-    delta is the net line-count change applied by earlier kept hunks; it
-    positions this hunk on the new-file side.
-    """
-    out: list[str] = []
-    old_cnt = new_cnt = kept_add = kept_del = 0
-    old_ends_without_newline = False  # a dropped EOF '-' became no-newline context
-    idx = 0
-    while idx < len(hunk.lines):
-        line = hunk.lines[idx]
-        if line.startswith(NO_NEWLINE):
-            raise PatchError(f'"\\ No newline" marker with no owning line: {line!r}')
-        has_marker = idx + 1 < len(hunk.lines) and hunk.lines[idx + 1].startswith(
-            NO_NEWLINE
-        )
-        if line.startswith("+"):
-            if selected[idx]:
-                if old_ends_without_newline:
-                    raise PatchError(
-                        "cannot keep an addition after dropping the change "
-                        "to a final line that has no trailing newline"
+            if raw.startswith(NO_NEWLINE):
+                if not lines:
+                    raise Failure(
+                        Exit.INVALID,
+                        f'"\\ No newline" marker with no line before it: {raw!r}',
                     )
-                out.append(line)
-                new_cnt += 1
-                kept_add += 1
-                if has_marker:
-                    out.append(hunk.lines[idx + 1])
-            # a dropped '+' takes its marker with it
-        elif line.startswith("-"):
-            old_cnt += 1
-            if selected[idx]:
-                out.append(line)
-                kept_del += 1
+                lines[-1] = replace(lines[-1], eol=False)
+                continue
+            sign, body = raw[:1], raw[1:]
+            if sign == "+":
+                kind, line_pos = Kind.ADD, next_pos
+                new_left -= 1
+                next_pos += 1
+            elif sign == "-":
+                kind, line_pos = Kind.DEL, next_pos
+                old_left -= 1
+            elif sign in (" ", ""):  # '' is a blank line under diff.suppressBlankEmpty
+                kind, line_pos = Kind.CTX, next_pos
+                old_left -= 1
+                new_left -= 1
+                next_pos += 1
             else:
-                out.append(" " + line[1:])
-                new_cnt += 1
-                if has_marker:
-                    old_ends_without_newline = True
-            if has_marker:
-                out.append(hunk.lines[idx + 1])
-        else:  # context line
-            out.append(line)
-            old_cnt += 1
-            new_cnt += 1
-            if has_marker:
-                out.append(hunk.lines[idx + 1])
-        idx += 2 if has_marker else 1
-    if kept_add == 0 and kept_del == 0:
-        return None
-    new_start = hunk.old_start + delta
-    if old_cnt == 0:  # pure insertion: the old start names the line before it
-        new_start += 1
-    elif new_cnt == 0:  # pure deletion: the new start names the line before it
-        new_start -= 1
-    header = f"@@ -{hunk.old_start},{old_cnt} +{new_start},{new_cnt} @@{hunk.trail}"
-    return RebuiltHunk(header, out, new_cnt - old_cnt)
-
-
-def slice_text(text: str, specs: list[Spec]) -> SliceResult:
-    """Pure core: full patch text in, sliced patch text out."""
-    header, hunks = parse_patch(text)
-    kept: list[RebuiltHunk] = []
-    delta = 0
-    for hunk in hunks:
-        rebuilt = rebuild_hunk(hunk, select_changes(hunk.lines, specs), delta)
-        if rebuilt is not None:
-            kept.append(rebuilt)
-            delta += rebuilt.delta
-    parts: list[str] = []
-    if header:
-        parts.append("\n".join(header))
-    for rebuilt in kept:
-        parts.append(rebuilt.header)
-        parts.append("\n".join(rebuilt.lines))
-    return SliceResult("\n".join(parts) + "\n" if parts else "", len(kept), len(hunks))
-
-
-def _require_object(
-    value: object, where: str, required: set[str], optional: set[str]
-) -> dict[str, object]:
-    if not isinstance(value, dict):
-        raise PlanError(f"{where}: expected an object")
-    missing = required - value.keys()
-    if missing:
-        raise PlanError(f"{where}: missing key(s): {', '.join(sorted(missing))}")
-    unknown = value.keys() - required - optional
-    if unknown:
-        raise PlanError(f"{where}: unknown key(s): {', '.join(sorted(unknown))}")
-    return value
-
-
-def _require_list(value: object, where: str) -> list[object]:
-    if not isinstance(value, list) or not value:
-        raise PlanError(f"{where}: expected a non-empty array")
-    return value
-
-
-def _require_str(value: object, where: str) -> str:
-    if not isinstance(value, str) or not value:
-        raise PlanError(f"{where}: expected a non-empty string")
-    return value
-
-
-def _require_follow(value: object, where: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise PlanError(f'{where}: "follow" must be a non-negative integer')
-    return value
-
-
-def _load_selector(value: object, where: str) -> Spec:
-    sel = _require_object(
-        value, where, required=set(), optional={"prefix", "regex", "follow", "note"}
-    )
-    if ("prefix" in sel) == ("regex" in sel):
-        raise PlanError(f'{where}: exactly one of "prefix" or "regex" is required')
-    follow = _require_follow(sel.get("follow", 0), where)
-    if "prefix" in sel:
-        prefix = _require_str(sel["prefix"], f"{where}.prefix")
-        return Spec(re.compile("^" + re.escape(prefix)), follow)
-    regex = _require_str(sel["regex"], f"{where}.regex")
-    try:
-        return Spec(re.compile(regex), follow)
-    except re.error as exc:
-        raise PlanError(f"{where}.regex: invalid regex: {exc}") from exc
-
-
-def load_plan(path: str) -> Plan:
-    """Parse and validate a JSON commit plan into a typed Plan."""
-    try:
-        data: object = json.loads(read_text(path))
-    except json.JSONDecodeError as exc:
-        raise PlanError(f"{path}: invalid JSON: {exc}") from exc
-    top = _require_object(data, path, required={"commits"}, optional={"note"})
-    commits: list[PlanCommit] = []
-    for ci, cval in enumerate(_require_list(top["commits"], f'{path}: "commits"')):
-        cwhere = f"commits[{ci}]"
-        cobj = _require_object(
-            cval, cwhere, required={"message", "files"}, optional={"note"}
-        )
-        message = _require_str(cobj["message"], f"{cwhere}.message")
-        files: list[PlanFile] = []
-        seen: set[str] = set()
-        for fi, fval in enumerate(_require_list(cobj["files"], f"{cwhere}.files")):
-            fwhere = f"{cwhere}.files[{fi}]"
-            fobj = _require_object(
-                fval, fwhere, required={"path", "select"}, optional={"note"}
+                raise Failure(Exit.INVALID, f"malformed hunk line: {raw!r}")
+            if old_left < 0 or new_left < 0:
+                raise Failure(
+                    Exit.INVALID, f"hunk body exceeds its declared counts at: {raw!r}"
+                )
+            lines.append(Line(kind, body, True, line_pos))
+        if old_left > 0 or new_left > 0:
+            raise Failure(Exit.INVALID, "truncated hunk body (patch cut short?)")
+        hunks.append(Hunk(int(m.group(1)), m.group(5), tuple(lines)))
+        if pos < len(src) and not src[pos].startswith("@@"):
+            raise Failure(
+                Exit.INVALID,
+                f"unexpected content after hunk (multi-file patch?): {src[pos]!r}",
             )
-            fpath = _require_str(fobj["path"], f"{fwhere}.path")
-            if fpath in seen:
-                raise PlanError(
-                    f"{fwhere}.path: duplicate path {fpath!r} within one commit"
-                )
-            seen.add(fpath)
-            specs = [
-                _load_selector(s, f"{fwhere}.select[{si}]")
-                for si, s in enumerate(
-                    _require_list(fobj["select"], f"{fwhere}.select")
-                )
-            ]
-            files.append(PlanFile(fpath, specs))
-        commits.append(PlanCommit(message, files))
-    return Plan(commits)
+    return Patch(header, tuple(hunks))
 
 
-def read_text(path: str) -> str:
-    if path == "-":
-        return sys.stdin.buffer.read().decode("utf-8", "surrogateescape")
+# === SELECTORS ===
+
+
+@dataclass(frozen=True)
+class AddSel:
+    text: str
+    follow: int = 0
+    block: bool = False
+
+
+@dataclass(frozen=True)
+class DelSel:
+    text: str
+    follow: int = 0
+    block: bool = False
+
+
+@dataclass(frozen=True)
+class RegexSel:
+    pattern: re.Pattern[str]
+    follow: int = 0
+    block: bool = False
+
+
+@dataclass(frozen=True)
+class LinesSel:
+    first: int
+    last: int
+
+
+@dataclass(frozen=True)
+class HunkSel:
+    numbers: tuple[int, ...]  # 1-based, as 'show' prints them
+
+
+@dataclass(frozen=True)
+class AllSel:
+    pass
+
+
+# Aliases are evaluated at runtime, and Python 3.9 has no X | Y there.
+Selector = Union[AddSel, DelSel, RegexSel, LinesSel, HunkSel, AllSel]  # noqa: UP007
+
+
+@dataclass(frozen=True)
+class Rule:
+    selector: Selector
+    origin: str  # how the user wrote it, for messages
+
+
+def _text(value: object, where: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise Failure(Exit.INVALID, f"{where}: expected non-empty text")
+    return value
+
+
+def _count(value: object, where: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise Failure(Exit.INVALID, f"{where}: expected a non-negative integer")
+    return value
+
+
+def _build_add(value: object, where: str) -> Selector:
+    return AddSel(_text(value, where))
+
+
+def _build_del(value: object, where: str) -> Selector:
+    return DelSel(_text(value, where))
+
+
+def _build_regex(value: object, where: str) -> Selector:
+    source = _text(value, where)
     try:
-        with open(path, encoding="utf-8", errors="surrogateescape") as f:
-            return f.read()
-    except OSError as exc:
-        sys.exit(f"cannot read {path}: {exc}")
+        return RegexSel(re.compile(source))
+    except re.error as exc:
+        raise Failure(
+            Exit.INVALID, f"{where}: invalid regex {source!r}: {exc}"
+        ) from exc
 
 
-def write_text(path: str, text: str) -> None:
-    if path == "-":
-        sys.stdout.buffer.write(text.encode("utf-8", "surrogateescape"))
-        sys.stdout.buffer.flush()
-        return
-    try:
-        with open(path, "w", encoding="utf-8", errors="surrogateescape") as f:
-            f.write(text)
-    except OSError as exc:
-        sys.exit(f"cannot write {path}: {exc}")
+def _build_lines(value: object, where: str) -> Selector:
+    m = (
+        re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", value)
+        if isinstance(value, str)
+        else None
+    )
+    if isinstance(value, int) and not isinstance(value, bool):
+        first = last = value
+    elif m:
+        first, last = int(m.group(1)), int(m.group(2) or m.group(1))
+    else:
+        raise Failure(Exit.INVALID, f'{where}: expected a line range like "10-25"')
+    if first < 1 or last < first:
+        raise Failure(Exit.INVALID, f"{where}: a line range needs 1 <= A <= B")
+    return LinesSel(first, last)
+
+
+def _build_hunk(value: object, where: str) -> Selector:
+    if isinstance(value, list):
+        items = cast(list[object], value)
+    elif isinstance(value, str):
+        items = [
+            int(part) if part.strip().isdigit() else part for part in value.split(",")
+        ]
+    else:
+        items = [value]
+    numbers = tuple(_count(item, where) for item in items)
+    if not numbers or 0 in numbers:
+        raise Failure(Exit.INVALID, f"{where}: hunk numbers start at 1")
+    return HunkSel(numbers)
+
+
+def _build_all(value: object, where: str) -> Selector:
+    if value is not True:
+        raise Failure(Exit.INVALID, f'{where}: "all" takes the value true')
+    return AllSel()
+
+
+@dataclass(frozen=True)
+class SelectorKind:
+    """One selector kind: its JSON key and CLI flag, and how to build it."""
+
+    key: str
+    metavar: str | None  # None: a CLI flag that takes no value
+    help: str
+    modifiable: bool  # takes follow and block
+    build: Callable[[object, str], Selector]
+
+
+SELECTOR_KINDS: tuple[SelectorKind, ...] = (
+    SelectorKind("add", "TEXT", "added lines starting with TEXT", True, _build_add),
+    SelectorKind("del", "TEXT", "deleted lines starting with TEXT", True, _build_del),
+    SelectorKind(
+        "regex",
+        "RE",
+        "change lines matching RE (+/- sign included)",
+        True,
+        _build_regex,
+    ),
+    SelectorKind(
+        "lines", "A-B", "change lines at working-file lines A..B", False, _build_lines
+    ),
+    SelectorKind(
+        "hunk", "N", "every change line in hunk N (or N,M)", False, _build_hunk
+    ),
+    SelectorKind("all", None, "every change, mode changes included", False, _build_all),
+)
+KINDS_BY_KEY = {kind.key: kind for kind in SELECTOR_KINDS}
+MODIFIERS = ("follow", "block")
+
+
+def parse_selector(value: object, where: str, origin: str) -> Rule:
+    """Build a rule from a selector object, the shape plan files and the CLI share."""
+    if not isinstance(value, dict):
+        raise Failure(Exit.INVALID, f"{where}: expected a selector object")
+    obj = cast(dict[str, object], value)
+    present = [key for key in KINDS_BY_KEY if key in obj]
+    if len(present) != 1:
+        raise Failure(
+            Exit.INVALID, f"{where}: needs exactly one of {', '.join(KINDS_BY_KEY)}"
+        )
+    unknown = sorted(set(obj) - set(KINDS_BY_KEY) - set(MODIFIERS) - {"note"})
+    if unknown:
+        raise Failure(Exit.INVALID, f"{where}: unknown key(s): {', '.join(unknown)}")
+    kind = KINDS_BY_KEY[present[0]]
+    selector = kind.build(obj[kind.key], f"{where}.{kind.key}")
+    if any(key in obj for key in MODIFIERS):
+        if not isinstance(selector, (AddSel, DelSel, RegexSel)):
+            raise Failure(
+                Exit.INVALID,
+                f"{where}: follow and block only go with add, del or regex",
+            )
+        block = obj.get("block", False)
+        if not isinstance(block, bool):
+            raise Failure(Exit.INVALID, f"{where}.block: expected true or false")
+        follow = _count(obj.get("follow", 0), f"{where}.follow")
+        selector = replace(selector, follow=follow, block=block)
+    return Rule(selector, origin)
+
+
+def selector_spec(selector: Selector) -> dict[str, object]:
+    """The canonical selector object, the inverse of parse_selector."""
+    if isinstance(selector, AddSel):
+        return {
+            "add": selector.text,
+            "follow": selector.follow,
+            "block": selector.block,
+        }
+    if isinstance(selector, DelSel):
+        return {
+            "del": selector.text,
+            "follow": selector.follow,
+            "block": selector.block,
+        }
+    if isinstance(selector, RegexSel):
+        return {
+            "regex": selector.pattern.pattern,
+            "follow": selector.follow,
+            "block": selector.block,
+        }
+    if isinstance(selector, LinesSel):
+        return {"lines": f"{selector.first}-{selector.last}"}
+    if isinstance(selector, HunkSel):
+        return {"hunk": list(selector.numbers)}
+    if isinstance(selector, AllSel):  # pyright: ignore[reportUnnecessaryIsInstance]
+        return {"all": True}
+    assert_never(selector)
+
+
+def starts_with(text: str, prefix: str) -> bool:
+    return text.startswith(prefix) or text.lstrip(" \t").startswith(prefix)
+
+
+def _widen(
+    patch: Patch, hits: AbstractSet[LineId], follow: int, block: bool
+) -> frozenset[LineId]:
+    """Add each hit's follow window, then (with block) its whole run of change lines."""
+    out = set(hits)
+    for h, i in hits:
+        lines = patch.hunks[h].lines
+        j, left = i + 1, follow
+        while left > 0 and j < len(lines) and lines[j].kind is lines[i].kind:
+            out.add((h, j))
+            j += 1
+            left -= 1
+    if block:
+        for h, i in list(out):
+            lines = patch.hunks[h].lines
+            lo, hi = i, i
+            while lo > 0 and lines[lo - 1].kind is not Kind.CTX:
+                lo -= 1
+            while hi + 1 < len(lines) and lines[hi + 1].kind is not Kind.CTX:
+                hi += 1
+            out.update((h, j) for j in range(lo, hi + 1))
+    return frozenset(out)
+
+
+def match_rule(patch: Patch, rule: Rule, label: str) -> frozenset[LineId]:
+    sel = rule.selector
+    changes = patch.changes()
+    if isinstance(sel, AddSel):
+        hits = {
+            lid
+            for lid, line in changes
+            if line.kind is Kind.ADD and starts_with(line.text, sel.text)
+        }
+        return _widen(patch, hits, sel.follow, sel.block)
+    if isinstance(sel, DelSel):
+        hits = {
+            lid
+            for lid, line in changes
+            if line.kind is Kind.DEL and starts_with(line.text, sel.text)
+        }
+        return _widen(patch, hits, sel.follow, sel.block)
+    if isinstance(sel, RegexSel):
+        hits = {
+            lid
+            for lid, line in changes
+            if sel.pattern.search(line.kind.value + line.text)
+        }
+        return _widen(patch, hits, sel.follow, sel.block)
+    if isinstance(sel, LinesSel):
+        return frozenset(
+            lid for lid, line in changes if sel.first <= line.pos <= sel.last
+        )
+    if isinstance(sel, HunkSel):
+        missing = [n for n in sel.numbers if n > len(patch.hunks)]
+        if missing:
+            raise Failure(
+                Exit.INVALID,
+                f"{rule.origin}: {label} has {len(patch.hunks)} hunk(s), "
+                f"so there is no hunk {missing[0]}",
+            )
+        wanted = {n - 1 for n in sel.numbers}
+        return frozenset(lid for lid, _ in changes if lid[0] in wanted)
+    if isinstance(sel, AllSel):  # pyright: ignore[reportUnnecessaryIsInstance]
+        return frozenset(lid for lid, _ in changes)
+    assert_never(sel)
+
+
+@dataclass(frozen=True)
+class Selection:
+    lines: frozenset[LineId]  # the change lines the rules named
+    file_change: bool  # an --all took the diff's mode change or file add/delete
+
+
+def select(
+    patch: Patch, rules: Sequence[Rule], label: str
+) -> tuple[Selection, list[Rule]]:
+    """Resolve rules against a diff; also return the rules that matched nothing."""
+    chosen: set[LineId] = set()
+    unmatched: list[Rule] = []
+    whole = False
+    for rule in rules:
+        hits = match_rule(patch, rule, label)
+        takes_file = isinstance(rule.selector, AllSel) and patch.file_level
+        if not hits and not takes_file:
+            unmatched.append(rule)
+        chosen |= hits
+        whole = whole or takes_file
+    return Selection(frozenset(chosen), whole), unmatched
+
+
+def implied_lines(patch: Patch, taken: AbstractSet[LineId]) -> frozenset[LineId]:
+    """Change lines that taking `taken` takes too, though no rule named them.
+
+    Only the old last line can lack a newline. If it stays and lines are added
+    after it, it has to gain one; when the diff holds exactly that as a -x/+x
+    pair, the pair goes with the lines that need it, so every change a commit
+    makes is one of its claimed lines."""
+    for h, hunk in enumerate(patch.hunks):
+        for i, line in enumerate(hunk.lines):
+            if line.kind is not Kind.DEL or line.eol or (h, i) in taken:
+                continue
+            after = [(h, j) for j in range(i + 1, len(hunk.lines))]  # all additions
+            if not any(lid in taken for lid in after):
+                return frozenset()
+            fix = next(
+                (
+                    lid
+                    for lid in after
+                    if patch.line(lid).eol and patch.line(lid).text == line.text
+                ),
+                None,
+            )
+            return frozenset() if fix is None else frozenset({(h, i), fix}) - taken
+    return frozenset()
+
+
+def implied_note(count: int) -> str:
+    return f" ({count} implied: the old last line needs a newline)" if count else ""
+
+
+def unmatched_message(label: str, rules: Sequence[Rule]) -> str:
+    return "\n".join(f"{rule.origin} matched nothing in {label}" for rule in rules)
+
+
+# === CONTENT ===
+
+
+def split_text(text: str) -> list[tuple[str, bool]]:
+    """File content as (line, ends-with-newline) pairs."""
+    if not text:
+        return []
+    parts = text.split("\n")
+    if parts[-1] == "":
+        return [(part, True) for part in parts[:-1]]
+    return [(part, True) for part in parts[:-1]] + [(parts[-1], False)]
+
+
+def build_content(
+    base: str, patch: Patch, chosen: AbstractSet[LineId], label: str
+) -> str:
+    """Apply the chosen change lines of patch to base, the content it was made from."""
+    old = split_text(base)
+    out: list[tuple[str, bool]] = []
+    at = 0
+    for h, hunk in enumerate(patch.hunks):
+        start = hunk.first_old - 1
+        if start < at or start > len(old):
+            raise _mismatch(label, start + 1)
+        out.extend(old[at:start])
+        at = start
+        for i, line in enumerate(hunk.lines):
+            if line.kind is Kind.ADD:
+                if (h, i) in chosen:
+                    out.append((line.text, line.eol))
+                continue
+            if at >= len(old) or old[at] != (line.text, line.eol):
+                raise _mismatch(label, at + 1)
+            if not (line.kind is Kind.DEL and (h, i) in chosen):
+                out.append(old[at])
+            at += 1
+    out.extend(old[at:])
+    last = len(out) - 1
+    # A line that lost its place at the end of the file gets its newline back.
+    return "".join(
+        text + ("\n" if eol or n < last else "") for n, (text, eol) in enumerate(out)
+    )
+
+
+def _mismatch(label: str, line_no: int) -> Failure:
+    return Failure(
+        Exit.CONFLICT,
+        f"the diff of {label} doesn't match its staged content at line {line_no}; "
+        "did the index change while this ran?",
+    )
+
+
+# === PATCH OUTPUT (slice) ===
+
+
+def render_slice(patch: Patch, taken: AbstractSet[LineId]) -> tuple[str, int]:
+    """The patch cut down to the taken change lines, and how many hunks it kept."""
+    header = patch.header
+    if patch.change is Change.DELETED and not all(
+        lid in taken for lid, line in patch.changes() if line.kind is Kind.DEL
+    ):
+        header = _modification_header(header)
+    out = list(header)
+    delta = kept = 0
+    for h, hunk in enumerate(patch.hunks):
+        body: list[tuple[str, str, bool]] = []
+        changed = False
+        for i, line in enumerate(hunk.lines):
+            picked = (h, i) in taken
+            if line.kind is Kind.CTX:
+                body.append((" ", line.text, line.eol))
+            elif line.kind is Kind.DEL:
+                body.append(("-" if picked else " ", line.text, line.eol))
+                changed = changed or picked
+            elif picked:
+                body.append(("+", line.text, line.eol))
+                changed = True
+        if not changed:
+            continue
+        body = _newline_before_more(body)
+        old_cnt = sum(1 for sign, _, _ in body if sign != "+")
+        new_cnt = sum(1 for sign, _, _ in body if sign != "-")
+        old_start = hunk.first_old - (0 if old_cnt else 1)
+        new_start = hunk.first_old + delta - (0 if new_cnt else 1)
+        out.append(f"@@ -{old_start},{old_cnt} +{new_start},{new_cnt} @@{hunk.section}")
+        for sign, text, eol in body:
+            out.append(sign + text)
+            if not eol:
+                out.append(NO_NEWLINE_MARKER)
+        delta += new_cnt - old_cnt
+        kept += 1
+    return "\n".join(out) + "\n", kept
+
+
+def _newline_before_more(
+    body: list[tuple[str, str, bool]],
+) -> list[tuple[str, str, bool]]:
+    """An unselected deletion of the final, newline-less line becomes context; if
+    added lines follow it, it needs a newline, which takes a -/+ pair to say."""
+    for idx, (sign, text, eol) in enumerate(body):
+        if sign == " " and not eol and any(s != "-" for s, _, _ in body[idx + 1 :]):
+            return (
+                body[:idx] + [("-", text, False), ("+", text, True)] + body[idx + 1 :]
+            )
+    return body
+
+
+def _modification_header(header: tuple[str, ...]) -> tuple[str, ...]:
+    """Turn a file deletion's header into a modification's, for a partial slice."""
+    old = next((line[4:] for line in header if line.startswith("--- ")), None)
+    git_line = next((line for line in header if line.startswith("diff --git ")), None)
+    new: str | None = None
+    if old is not None and git_line is not None:
+        rest = git_line[len("diff --git ") :]
+        if rest.startswith(old + " "):
+            new = rest[len(old) + 1 :]
+    if old is not None and new is None and not old.startswith('"') and "/" in old:
+        new = "b/" + old.split("/", 1)[1]
+    if new is None:
+        raise Failure(
+            Exit.INVALID,
+            "can't keep part of this file deletion: its header has no usable paths",
+        )
+    kept = [
+        line for line in header if not line.startswith(("deleted file mode ", "index "))
+    ]
+    return tuple(f"+++ {new}" if line == "+++ /dev/null" else line for line in kept)
+
+
+# === GIT BOUNDARY ===
+
+
+def decode(data: bytes) -> str:
+    return data.decode("utf-8", "surrogateescape")
+
+
+def encode(text: str) -> bytes:
+    return text.encode("utf-8", "surrogateescape")
 
 
 def run_git(
-    args: list[str], input_text: str | None = None
-) -> subprocess.CompletedProcess[str]:
+    args: Sequence[str], *, cwd: str | None = None, stdin: bytes | None = None
+) -> subprocess.CompletedProcess[bytes]:
     try:
         return subprocess.run(
-            ["git", *args],
-            input=input_text,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="surrogateescape",
+            ["git", *args], cwd=cwd, input=stdin, capture_output=True, check=False
         )
     except OSError as exc:
-        sys.exit(f"cannot run 'git {args[0]}': {exc}")
+        raise Failure(Exit.GIT, f"cannot run git: {exc}") from exc
 
 
-def validate_patch(text: str, against_index: bool, label: str = "the slice") -> None:
-    """Exit loudly if git rejects the sliced patch."""
-    args = ["apply", "--check", "--unidiff-zero", "-"]
-    if against_index:
-        args.insert(1, "--cached")
-    result = run_git(args, input_text=text)
-    if result.returncode != 0:
-        target = "index" if against_index else "working tree"
-        sys.exit(
-            f"git apply --check rejected {label} against the {target}:\n"
-            + result.stderr.strip()
+def _git_label(args: Sequence[str]) -> str:
+    skip = False
+    for arg in args:
+        if skip:
+            skip = False
+        elif arg == "-c":
+            skip = True
+        elif not arg.startswith("-"):
+            return arg
+    return "git"
+
+
+class BaseSource(enum.Enum):
+    INDEX = "index"  # stage: slices pile up on whatever is staged already
+    HEAD = "HEAD"  # plans: each commit is computed from the last commit
+
+
+@dataclass(frozen=True)
+class Staged:
+    mode: str
+    blob: str
+
+
+Entry = Optional[Staged]  # noqa: UP045 -- None: the path is absent
+
+
+@dataclass(frozen=True)
+class FileDiff:
+    path: RepoPath
+    patch: Patch
+    base: Entry  # the entry the diff starts from
+    base_text: str
+
+
+class Refusal(enum.Enum):
+    """A path that can't be sliced: (exit code, message template)."""
+
+    CLEAN = (Exit.NOTHING_SELECTED, "no unstaged changes in {path}")
+    MISSING = (Exit.INVALID, "{path} is in neither the working tree nor the index")
+    NOT_A_FILE = (Exit.INVALID, "{path} is a directory; name a single file")
+    IGNORED = (
+        Exit.INVALID,
+        "{path} is ignored; 'git add -f' it first if it belongs in the repo",
+    )
+    BINARY = (Exit.INVALID, "{path} is a binary file; stage it whole with 'git add'")
+    SUBMODULE = (Exit.INVALID, "{path} is a submodule; stage it with 'git add'")
+    UNMERGED = (Exit.CONFLICT, "{path} has unresolved merge conflicts")
+
+    def fail(self, path: str) -> Failure:
+        code, template = self.value
+        return Failure(code, template.format(path=path))
+
+
+@dataclass(frozen=True)
+class Repo:
+    top: str
+    prefix: str  # the current directory relative to top: "" or "dir/"
+    state_dir: str
+    zero_oid: str
+
+    @staticmethod
+    def discover() -> Repo:
+        result = run_git(
+            [
+                "rev-parse",
+                "--show-toplevel",
+                "--show-prefix",
+                "--git-path",
+                "slice-path",
+                "--show-object-format",
+            ]
         )
-
-
-def diff_file(path: str, context: str) -> str:
-    """Unstaged diff of one file; exits on git failure."""
-    diff = run_git(["diff", "--", path])
-    if diff.returncode != 0:
-        sys.exit(f"{context}: git diff failed for {path}:\n{diff.stderr.strip()}")
-    return diff.stdout
-
-
-def cmd_slice(args: argparse.Namespace, specs: list[Spec]) -> None:
-    result = slice_text(read_text(args.in_patch), specs)
-    check = result.kept > 0 and not args.no_check
-    if check and args.out_patch == "-":
-        validate_patch(result.text, against_index=False)  # before a pipe consumes it
-    write_text(args.out_patch, result.text)
-    if check and args.out_patch != "-":
-        validate_patch(result.text, against_index=False)  # file kept for debugging
-    print(f"kept {result.kept} of {result.total} hunks", file=sys.stderr)
-
-
-def cmd_stage(args: argparse.Namespace, specs: list[Spec]) -> None:
-    diff = diff_file(args.path, "stage")
-    if not diff:
-        sys.exit(f"no unstaged changes in {args.path}")
-    result = slice_text(diff, specs)
-    if args.dry_run:
-        write_text("-", result.text)
-        print(
-            f"would stage {result.kept} of {result.total} hunks from {args.path}",
-            file=sys.stderr,
-        )
-        return
-    if not result.kept:
-        sys.exit(f"no change lines in {args.path} matched; nothing staged")
-    if args.message is not None:
-        staged = run_git(["diff", "--cached", "--quiet"])
-        if staged.returncode != 0:
-            sys.exit(
-                "the index already has staged changes; commit or unstage them "
-                "first, or omit -m and commit yourself"
+        if result.returncode != 0:
+            raise Failure(
+                Exit.GIT, f"not in a git work tree:\n{decode(result.stderr).strip()}"
             )
-    validate_patch(result.text, against_index=True)
-    applied = run_git(
-        ["apply", "--cached", "--unidiff-zero", "-"], input_text=result.text
-    )
-    if applied.returncode != 0:
-        sys.exit(f"git apply --cached failed:\n{applied.stderr.strip()}")
-    print(
-        f"staged {result.kept} of {result.total} hunks from {args.path}",
-        file=sys.stderr,
-    )
-    if args.message is not None:
-        committed = run_git(["commit", "-m", args.message])
-        if committed.returncode != 0:
-            sys.exit(f"git commit failed:\n{committed.stderr.strip()}")
-        print(committed.stdout.strip(), file=sys.stderr)
+        top, prefix, state, object_format = decode(result.stdout).split("\n")[:4]
+        return Repo(
+            top=top,
+            prefix=prefix,
+            state_dir=os.path.abspath(state),
+            zero_oid="0" * (64 if object_format == "sha256" else 40),
+        )
+
+    def git(
+        self, *args: str, stdin: bytes | None = None, ok: Container[int] = (0,)
+    ) -> subprocess.CompletedProcess[bytes]:
+        result = run_git(args, cwd=self.top, stdin=stdin)
+        if result.returncode not in ok:
+            raise Failure(
+                Exit.GIT,
+                f"git {_git_label(args)} failed:\n{decode(result.stderr).strip()}",
+            )
+        return result
+
+    def repo_path(self, user: str) -> RepoPath:
+        """A user-given path (relative to the current directory) as a RepoPath."""
+        if os.path.isabs(user):
+            user = os.path.normpath(user)
+            parent = os.path.realpath(os.path.dirname(user))
+            full = os.path.join(parent, os.path.basename(user))
+            rel = os.path.relpath(full, os.path.realpath(self.top))
+        else:
+            rel = os.path.normpath(os.path.join(self.prefix, user))
+        rel = rel.replace(os.sep, "/")
+        if rel in (".", "..") or rel.startswith("../"):
+            raise Failure(Exit.INVALID, f"{user} is not a file inside the repository")
+        return RepoPath(rel)
+
+    def head(self) -> str | None:
+        result = self.git("rev-parse", "--verify", "-q", "HEAD^{commit}", ok=(0, 1))
+        return decode(result.stdout).strip() or None
+
+    def first_parents(self, limit: int) -> list[str]:
+        head = self.head()
+        if head is None:
+            return []
+        out = self.git(
+            "rev-list", "--first-parent", f"--max-count={limit}", head
+        ).stdout
+        return decode(out).split()
+
+    def index_entries(self, paths: Sequence[RepoPath]) -> dict[RepoPath, Entry]:
+        entries: dict[RepoPath, Entry] = {path: None for path in paths}
+        out = self.git(
+            "--literal-pathspecs", "ls-files", "-s", "-z", "--", *paths
+        ).stdout
+        for record in decode(out).split("\0"):
+            if not record:
+                continue
+            meta, name = record.split("\t", 1)
+            mode, blob, stage = meta.split(" ")
+            path = RepoPath(name)
+            if path not in entries:
+                continue
+            if stage != "0":
+                raise Refusal.UNMERGED.fail(path)
+            entries[path] = Staged(mode, blob)
+        return entries
+
+    def tree_entries(
+        self, commit: str | None, paths: Sequence[RepoPath]
+    ) -> dict[RepoPath, Entry]:
+        entries: dict[RepoPath, Entry] = {path: None for path in paths}
+        if commit is None:
+            return entries
+        out = self.git(
+            "--literal-pathspecs", "ls-tree", "-r", "-z", commit, "--", *paths
+        ).stdout
+        for record in decode(out).split("\0"):
+            if not record:
+                continue
+            meta, name = record.split("\t", 1)
+            mode, _, blob = meta.split(" ")
+            if RepoPath(name) in entries:
+                entries[RepoPath(name)] = Staged(mode, blob)
+        return entries
+
+    def staged_paths(self) -> list[RepoPath]:
+        """Paths whose index entry differs from HEAD (intent-to-add entries don't count)."""
+        out = self.git("diff", "--cached", "--name-only", "--no-renames", "-z").stdout
+        return [RepoPath(name) for name in decode(out).split("\0") if name]
+
+    def read_blob(self, blob: str) -> str:
+        return decode(self.git("cat-file", "blob", blob).stdout)
+
+    def write_blob(self, text: str) -> str:
+        out = self.git(
+            "hash-object", "-w", "--no-filters", "--stdin", stdin=encode(text)
+        ).stdout
+        return decode(out).strip()
+
+    def install(self, entries: Mapping[RepoPath, Entry]) -> None:
+        """Set index entries to exactly these, in one update; repeating it changes nothing."""
+        records = [
+            f"0 {self.zero_oid}\t{path}\0"
+            if entry is None
+            else f"{entry.mode} {entry.blob}\t{path}\0"
+            for path, entry in entries.items()
+        ]
+        self.git("update-index", "-z", "--index-info", stdin=encode("".join(records)))
+
+    def commit(self, message: str) -> subprocess.CompletedProcess[bytes]:
+        return self.git("commit", "-m", message, ok=range(256))
+
+    def read_diff(self, path: RepoPath, source: BaseSource) -> FileDiff:
+        """PATH's unstaged diff and the content it starts from, or a Refusal."""
+        index = self.index_entries([path])[path]
+        full = os.path.join(self.top, path)
+        if index is not None and index.mode == "160000":
+            raise Refusal.SUBMODULE.fail(path)
+        if os.path.isdir(full) and not os.path.islink(full):
+            raise Refusal.NOT_A_FILE.fail(path)
+        pinned = ("-c", "diff.suppressBlankEmpty=false")
+        if index is None:
+            if not os.path.lexists(full):
+                raise Refusal.MISSING.fail(path)
+            if self.git("check-ignore", "-q", "--", path, ok=(0, 1)).returncode == 0:
+                raise Refusal.IGNORED.fail(path)
+            raw = self.git(
+                *pinned,
+                "diff",
+                "--no-index",
+                *DIFF_FLAGS,
+                "--",
+                "/dev/null",
+                path,
+                ok=(0, 1),
+            ).stdout
+        else:
+            raw = self.git(
+                *pinned, "--literal-pathspecs", "diff", *DIFF_FLAGS, "--", path
+            ).stdout
+        if not raw:
+            raise Refusal.CLEAN.fail(path)
+        patch = parse_patch(decode(raw))
+        if patch.binary:
+            raise Refusal.BINARY.fail(path)
+        if source is BaseSource.INDEX:
+            base = index
+        else:
+            base = self.tree_entries(self.head(), [path])[path]
+        return FileDiff(
+            path, patch, base, "" if base is None else self.read_blob(base.blob)
+        )
+
+    def show_change(self, path: RepoPath, before: Entry, after: Entry) -> str:
+        """A diff between two entries of one path, labelled with the path."""
+        empty = self.write_blob("")
+        old, new = (before.blob if before else empty), (after.blob if after else empty)
+        out = decode(
+            self.git(
+                "diff", "--no-color", "--no-ext-diff", "--no-textconv", "-U3", old, new
+            ).stdout
+        )
+        lines = [f"diff --git a/{path} b/{path}"]
+        if before and after and before.mode != after.mode:
+            lines += [f"old mode {before.mode}", f"new mode {after.mode}"]
+        elif after and not before:
+            lines.append(f"new file mode {after.mode}")
+        elif before and not after:
+            lines.append(f"deleted file mode {before.mode}")
+        lines += [
+            f"--- a/{path}" if before else "--- /dev/null",
+            f"+++ b/{path}" if after else "+++ /dev/null",
+        ]
+        cut = out.find("\n@@")
+        return "\n".join(lines) + "\n" + (out[cut + 1 :] if cut >= 0 else "")
 
 
-def cmd_plan(args: argparse.Namespace) -> None:
-    plan = load_plan(args.plan_file)
+def entry_after(
+    repo: Repo, diff: FileDiff, chosen: AbstractSet[LineId], file_taken: bool
+) -> Entry:
+    """The index entry for diff.path once the chosen change lines are applied.
+    file_taken: the diff's mode change or file add/delete is applied too."""
+    if not chosen and not file_taken:
+        return diff.base
+    patch = diff.patch
+    if patch.change is Change.DELETED and all(
+        lid in chosen for lid, line in patch.changes() if line.kind is Kind.DEL
+    ):
+        return None
+    content = build_content(diff.base_text, patch, chosen, diff.path)
+    mode = patch.new_mode or (diff.base.mode if diff.base else "100644")
+    return Staged(mode, repo.write_blob(content))
+
+
+# === LOCK AND RECORDS ===
+
+
+@contextlib.contextmanager
+def repo_lock(repo: Repo) -> Generator[None, None, None]:
+    """One slice-path run at a time per repository; a dead owner's lock is taken over."""
+    path = os.path.join(repo.state_dir, "lock")
+    os.makedirs(repo.state_dir, exist_ok=True)
+    for _ in range(3):
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+        except FileExistsError:
+            owner = _live_lock_owner(path)
+            if owner is not None:
+                raise Failure(
+                    Exit.CONFLICT,
+                    f"another slice-path run ({owner}) is working in this repository; "
+                    f"wait for it, or delete {path} if it is gone",
+                ) from None
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(path)
+            continue
+        with os.fdopen(fd, "w") as handle:
+            handle.write(str(os.getpid()))
+        try:
+            yield
+        finally:
+            with contextlib.suppress(FileNotFoundError):
+                os.unlink(path)
+        return
+    raise Failure(Exit.CONFLICT, f"could not take the lock {path}")
+
+
+def _live_lock_owner(path: str) -> str | None:
+    try:
+        with open(path) as handle:
+            content = handle.read().strip()
+        age = time.time() - os.path.getmtime(path)
+    except OSError:
+        return None  # gone already: try again
+    if not content.isdigit():
+        return "starting up" if age < STALE_LOCK_GRACE else None
+    try:
+        os.kill(int(content), 0)
+    except ProcessLookupError:
+        return None
+    except PermissionError:
+        pass
+    return f"pid {content}"
+
+
+@dataclass(frozen=True)
+class PlannedCommit:
+    message: str
+    entries: dict[RepoPath, Entry]  # every plan path's entry after this commit
+
+
+@dataclass(frozen=True)
+class Record:
+    """What a plan's commits should contain, fixed when the plan starts."""
+
+    base: str | None  # HEAD when the plan started; None on an unborn branch
+    start: dict[RepoPath, Entry]  # every plan path's entry at base
+    commits: tuple[PlannedCommit, ...]
+
+    @property
+    def paths(self) -> list[RepoPath]:
+        return list(self.start)
+
+    def state(self, done: int) -> dict[RepoPath, Entry]:
+        """Every plan path's entry once the first `done` commits have landed."""
+        return self.start if done == 0 else self.commits[done - 1].entries
+
+
+def _object(
+    value: object, where: str, required: AbstractSet[str], optional: AbstractSet[str]
+) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise Failure(Exit.INVALID, f"{where}: expected an object")
+    obj = cast(dict[str, object], value)
+    missing = sorted(set(required) - set(obj))
+    if missing:
+        raise Failure(Exit.INVALID, f"{where}: missing key(s): {', '.join(missing)}")
+    unknown = sorted(set(obj) - set(required) - set(optional))
+    if unknown:
+        raise Failure(Exit.INVALID, f"{where}: unknown key(s): {', '.join(unknown)}")
+    return obj
+
+
+def _array(value: object, where: str) -> list[object]:
+    if not isinstance(value, list) or not value:
+        raise Failure(Exit.INVALID, f"{where}: expected a non-empty array")
+    return cast(list[object], value)
+
+
+def _entry_json(entry: Entry) -> dict[str, str] | None:
+    return None if entry is None else {"mode": entry.mode, "blob": entry.blob}
+
+
+def _entries_from_json(value: object, where: str) -> dict[RepoPath, Entry]:
+    if not isinstance(value, dict):
+        raise Failure(Exit.INVALID, f"{where}: expected an object")
+    entries: dict[RepoPath, Entry] = {}
+    for path, raw in cast(dict[str, object], value).items():
+        if raw is None:
+            entries[RepoPath(path)] = None
+        else:
+            obj = _object(raw, f"{where}.{path}", {"mode", "blob"}, set())
+            entries[RepoPath(path)] = Staged(
+                _text(obj["mode"], where), _text(obj["blob"], where)
+            )
+    return entries
+
+
+def save_record(path: str, record: Record) -> None:
+    data = {
+        "version": 1,
+        "base": record.base,
+        "start": {p: _entry_json(e) for p, e in record.start.items()},
+        "commits": [
+            {
+                "message": c.message,
+                "entries": {p: _entry_json(e) for p, e in c.entries.items()},
+            }
+            for c in record.commits
+        ],
+    }
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    with open(tmp, "w", encoding="ascii") as handle:
+        json.dump(data, handle, indent=1)
+    os.replace(tmp, path)
+
+
+def load_record(path: str) -> Record | None:
+    try:
+        with open(path, encoding="ascii") as handle:
+            data: object = json.load(handle)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        raise _bad_record(path, str(exc)) from exc
+    try:
+        top = _object(data, "record", {"version", "base", "start", "commits"}, set())
+        base = top["base"]
+        if top["version"] != 1 or not (base is None or isinstance(base, str)):
+            raise Failure(Exit.INVALID, "unsupported version or base")
+        commits: list[PlannedCommit] = []
+        for n, raw in enumerate(_array(top["commits"], "commits")):
+            obj = _object(raw, f"commits[{n}]", {"message", "entries"}, set())
+            commits.append(
+                PlannedCommit(
+                    _text(obj["message"], "message"),
+                    _entries_from_json(obj["entries"], f"commits[{n}]"),
+                )
+            )
+        start = _entries_from_json(top["start"], "start")
+        # execute and preview look up every path of start in every commit.
+        for n, commit in enumerate(commits):
+            if commit.entries.keys() != start.keys():
+                raise Failure(
+                    Exit.INVALID, f"commits[{n}] doesn't list the same paths as start"
+                )
+        return Record(base, start, tuple(commits))
+    except Failure as exc:
+        raise _bad_record(path, exc.message) from exc
+
+
+def _bad_record(path: str, why: str) -> Failure:
+    return Failure(
+        Exit.CONFLICT,
+        f"can't read the plan record {path} ({why}); rerun with --abandon",
+    )
+
+
+def prune_records(state_dir: str) -> None:
+    try:
+        names = os.listdir(state_dir)
+    except FileNotFoundError:
+        return
+    cutoff = time.time() - RECORD_MAX_AGE
+    for name in names:
+        full = os.path.join(state_dir, name)
+        try:
+            if name.endswith(".json") and os.path.getmtime(full) < cutoff:
+                os.unlink(full)
+        except OSError:
+            pass
+
+
+# === PLANS ===
+
+
+@dataclass(frozen=True)
+class FileStep:
+    path: RepoPath
+    rules: tuple[Rule, ...]
+
+
+@dataclass(frozen=True)
+class CommitSpec:
+    message: str
+    steps: tuple[FileStep, ...]
+
+
+@dataclass(frozen=True)
+class Plan:
+    commits: tuple[CommitSpec, ...]
+
+    def key(self) -> str:
+        """Identifies the plan's content, ignoring notes, formatting and selector order."""
+        canonical = [
+            {
+                "message": commit.message,
+                "files": [
+                    {
+                        "path": step.path,
+                        "select": [selector_spec(r.selector) for r in step.rules],
+                    }
+                    for step in commit.steps
+                ],
+            }
+            for commit in self.commits
+        ]
+        text = json.dumps(canonical, sort_keys=True)
+        return hashlib.sha256(text.encode("ascii")).hexdigest()
+
+
+def load_plan(repo: Repo, source: str) -> Plan:
+    try:
+        data: object = json.loads(read_input(source))
+    except ValueError as exc:
+        raise Failure(Exit.INVALID, f"{source}: invalid JSON: {exc}") from exc
+    top = _object(data, source, {"commits"}, {"note"})
+    commits: list[CommitSpec] = []
+    for ci, cval in enumerate(_array(top["commits"], f'{source}: "commits"')):
+        where = f"commits[{ci}]"
+        cobj = _object(cval, where, {"message", "files"}, {"note"})
+        message = _text(cobj["message"], f"{where}.message")
+        steps: list[FileStep] = []
+        seen: set[RepoPath] = set()
+        for fi, fval in enumerate(_array(cobj["files"], f"{where}.files")):
+            fwhere = f"{where}.files[{fi}]"
+            fobj = _object(fval, fwhere, {"path", "select"}, {"note"})
+            path = repo.repo_path(_text(fobj["path"], f"{fwhere}.path"))
+            if path in seen:
+                raise Failure(
+                    Exit.INVALID,
+                    f"{fwhere}.path: {path} is listed twice in this commit",
+                )
+            seen.add(path)
+            rules: list[Rule] = []
+            for si, sval in enumerate(_array(fobj["select"], f"{fwhere}.select")):
+                swhere = f"{fwhere}.select[{si}]"
+                rules.append(
+                    parse_selector(sval, swhere, f"{swhere} {json.dumps(sval)}")
+                )
+            steps.append(FileStep(path, tuple(rules)))
+        commits.append(CommitSpec(message, tuple(steps)))
+    return Plan(tuple(commits))
+
+
+def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]:
+    """Resolve every selector against the diffs as they stand now and work out each
+    commit's entries; also count the change lines no commit takes, per path."""
+    paths = list(
+        dict.fromkeys(step.path for commit in plan.commits for step in commit.steps)
+    )
+    diffs = {path: repo.read_diff(path, BaseSource.HEAD) for path in paths}
+    # Which commit takes each change line, and each file's mode change or
+    # add/delete; something taken twice would leave the later commit without it.
+    owner: dict[RepoPath, dict[LineId, int]] = {path: {} for path in paths}
+    implied: dict[RepoPath, set[LineId]] = {path: set() for path in paths}
+    file_owner: dict[RepoPath, int] = {}
     total = len(plan.commits)
-    if args.dry_run:
-        for num, commit in enumerate(plan.commits, 1):
-            print(f"# commit {num}/{total}: {commit.message}", file=sys.stderr)
-            for pf in commit.files:
-                diff = diff_file(pf.path, f"plan commit {num}/{total}")
-                if not diff:
-                    print(f"#   {pf.path}: no unstaged changes", file=sys.stderr)
-                    continue
-                try:
-                    result = slice_text(diff, pf.specs)
-                except PatchError as exc:
-                    raise PatchError(f"{pf.path}: {exc}") from exc
-                write_text("-", result.text)
-                print(
-                    f"#   {pf.path}: would keep {result.kept} of {result.total} hunks",
-                    file=sys.stderr,
+    for j, commit in enumerate(plan.commits):
+        for step in commit.steps:
+            patch = diffs[step.path].patch
+            claims = owner[step.path]
+            selection, unmatched = select(patch, step.rules, step.path)
+            if unmatched:
+                raise Failure(
+                    Exit.NOTHING_SELECTED,
+                    f"commit {j + 1}/{total} ({commit.message!r}): "
+                    + unmatched_message(step.path, unmatched),
                 )
-        if total > 1:
-            print(
-                "# note: previews beyond the first commit use the current worktree "
-                "state; the real diffs shrink as earlier commits land",
-                file=sys.stderr,
+            for lid in sorted(selection.lines):
+                earlier = claims.setdefault(lid, j)
+                if earlier != j:
+                    raise _taken_twice(
+                        step.path,
+                        patch.line(lid),
+                        earlier,
+                        j,
+                        lid in implied[step.path],
+                    )
+            taken = {lid for lid, c in claims.items() if c <= j}
+            for lid in implied_lines(patch, taken):
+                claims[lid] = j
+                implied[step.path].add(lid)
+            if selection.file_change or selection.lines:
+                first = file_owner.setdefault(step.path, j)
+                if selection.file_change and first != j:
+                    raise Failure(
+                        Exit.INVALID,
+                        f"{step.path}: its {FILE_CHANGE_NAMES[patch.change]} is taken "
+                        f"by commit {first + 1} and commit {j + 1}",
+                    )
+    commits: list[PlannedCommit] = []
+    entries = {path: diffs[path].base for path in paths}
+    for j, commit in enumerate(plan.commits):
+        before, entries = entries, dict(entries)
+        for path in {step.path for step in commit.steps}:
+            chosen = {lid for lid, c in owner[path].items() if c <= j}
+            taken = file_owner.get(path, total) <= j
+            entries[path] = entry_after(repo, diffs[path], chosen, taken)
+        if entries == before:
+            # Unreachable while every change a commit makes is one it claims.
+            raise Failure(
+                Exit.INVALID,
+                f"commit {j + 1}/{total} ({commit.message!r}) would change nothing; "
+                "everything it selects is already in earlier commits",
             )
+        commits.append(PlannedCommit(commit.message, entries))
+    left = {path: len(diffs[path].patch.changes()) - len(owner[path]) for path in paths}
+    start = {path: diffs[path].base for path in paths}
+    return Record(repo.head(), start, tuple(commits)), left
+
+
+FILE_CHANGE_NAMES = {
+    Change.MODIFIED: "mode change",
+    Change.ADDED: "creation",
+    Change.DELETED: "deletion",
+}
+
+
+def _taken_twice(
+    path: RepoPath, line: Line, first: int, second: int, implied: bool
+) -> Failure:
+    why = (
+        f"; commit {first + 1} takes it implicitly, because the lines it adds after "
+        "the file's old last line need that line to end with a newline"
+        if implied
+        else ""
+    )
+    return Failure(
+        Exit.INVALID,
+        f"{path} line {line.pos} ({line.kind.value}{line.text}) is taken by commit "
+        f"{first + 1} and commit {second + 1}{why}",
+    )
+
+
+def commits_landed(repo: Repo, record: Record) -> int | None:
+    """How many of the record's commits sit directly under HEAD, read from history
+    itself so a crash between steps can't leave stale bookkeeping behind.
+
+    None means the record is stale: its plan finished and other commits followed,
+    or its base left recent history. The caller then plans afresh, so the same
+    command run later in a new situation does new work instead of nothing."""
+    total = len(record.commits)
+    limit = total + 1 + HISTORY_LOOKBACK
+    chain = repo.first_parents(limit)  # HEAD first
+    if record.base is None:
+        below = len(chain) if len(chain) < limit else -1  # just under the root commit
+    else:
+        below = chain.index(record.base) if record.base in chain else -1
+    if below < 0:
+        return None
+    done = 0
+    while (
+        done < total
+        and below - done - 1 >= 0
+        and repo.tree_entries(chain[below - done - 1], record.paths)
+        == record.state(done + 1)
+    ):
+        done += 1
+    if done == below:
+        return done
+    if done == total:
+        return None
+    raise Failure(
+        Exit.CONFLICT,
+        f"history no longer matches this plan's record: {done} of its {total} commit(s) "
+        "landed and then HEAD moved or commits were rewritten; rerun with --abandon "
+        "to discard the record and re-plan",
+    )
+
+
+def current_record(repo: Repo, path: str) -> tuple[Record, int] | None:
+    """The plan's record and how many of its commits landed, unless there's none or
+    it's stale (a stale record is deleted)."""
+    record = load_record(path)
+    if record is None:
+        return None
+    done = commits_landed(repo, record)
+    if done is None:
+        os.unlink(path)
+        say("note: discarded an old record of this plan; history has moved on since")
+        return None
+    return record, done
+
+
+def execute(repo: Repo, record: Record, done: int) -> None:
+    total = len(record.commits)
+    if done == total:
+        say(f"plan already complete: {total} commit(s)")
         return
-    for num, commit in enumerate(plan.commits, 1):
-        where = f"plan commit {num}/{total} ({commit.message!r})"
-        if run_git(["diff", "--cached", "--quiet"]).returncode != 0:
-            sys.exit(
-                f"{where}: the index already has staged changes; "
-                "commit or unstage them first"
+    if done:
+        say(f"resuming at commit {done + 1}/{total}")
+    for j in range(done, total):
+        message = record.commits[j].message
+        where = f"commit {j + 1}/{total} ({message!r})"
+        before, after = record.state(j), record.state(j + 1)
+        changed = {
+            path: after[path] for path in record.paths if before[path] != after[path]
+        }
+        staged = set(repo.staged_paths())
+        if not staged:
+            repo.install(changed)
+        elif staged != set(changed) or repo.index_entries(list(changed)) != changed:
+            raise Failure(
+                Exit.CONFLICT,
+                f"{where}: the index holds staged changes that aren't this commit's "
+                f"({', '.join(sorted(staged))}); commit or unstage them, then rerun",
             )
-        slices: list[tuple[str, SliceResult]] = []
-        for pf in commit.files:
-            diff = diff_file(pf.path, where)
-            if not diff:
-                sys.exit(f"{where}: no unstaged changes in {pf.path}")
-            try:
-                result = slice_text(diff, pf.specs)
-            except PatchError as exc:
-                raise PatchError(f"{where}: {pf.path}: {exc}") from exc
-            if not result.kept:
-                sys.exit(f"{where}: no change lines in {pf.path} matched")
-            validate_patch(
-                result.text, against_index=True, label=f"the slice of {pf.path}"
+        result = repo.commit(message)
+        if result.returncode != 0:
+            repo.install({path: before[path] for path in changed})
+            raise Failure(
+                Exit.GIT,
+                f"{where} failed, so the index is back as it was; {j} of {total} commit(s) "
+                f"landed:\n{decode(result.stderr).strip() or decode(result.stdout).strip()}\n"
+                "Fix the cause and rerun to retry, or rerun with --abandon to re-plan.",
             )
-            slices.append((pf.path, result))
-        for path, result in slices:
-            applied = run_git(
-                ["apply", "--cached", "--unidiff-zero", "-"], input_text=result.text
+        if repo.tree_entries(repo.head(), list(changed)) != changed:
+            raise Failure(
+                Exit.CONFLICT,
+                f"{where} landed with content the plan didn't expect (did a hook change "
+                "files?); rerun with --abandon and re-plan what's left",
             )
-            if applied.returncode != 0:
-                run_git(["reset", "-q"])
-                sys.exit(
-                    f"{where}: git apply --cached failed for {path}; "
-                    f"index rolled back:\n{applied.stderr.strip()}"
-                )
-        committed = run_git(["commit", "-m", commit.message])
-        if committed.returncode != 0:
-            run_git(["reset", "-q"])
-            sys.exit(
-                f"{where}: git commit failed; index rolled back:\n"
-                + committed.stderr.strip()
-            )
-        summary = committed.stdout.strip().splitlines()
-        print(
-            f"[{num}/{total}] {summary[0] if summary else commit.message}",
-            file=sys.stderr,
+        summary = decode(result.stdout).strip().splitlines()
+        say(f"[{j + 1}/{total}] {summary[0] if summary else message}")
+    say(f"plan complete: {total} commit(s)")
+
+
+def preview(
+    repo: Repo, record: Record, first: int, left: Mapping[RepoPath, int]
+) -> None:
+    total = len(record.commits)
+    parts: list[str] = []
+    for j in range(first, total):
+        before, after = record.state(j), record.state(j + 1)
+        parts.append(f"# commit {j + 1}/{total}: {record.commits[j].message}\n")
+        for path in record.paths:
+            if before[path] != after[path]:
+                parts.append(repo.show_change(path, before[path], after[path]))
+    leftovers = [
+        f"{path} ({count} change line(s))" for path, count in left.items() if count
+    ]
+    if leftovers:
+        parts.append(f"# left unstaged: {', '.join(leftovers)}\n")
+    emit("".join(parts))
+
+
+def require_clean_index(repo: Repo, advice: str) -> None:
+    staged = repo.staged_paths()
+    if staged:
+        raise Failure(
+            Exit.CONFLICT,
+            f"the index already has staged changes ({', '.join(staged)}); {advice}",
         )
-    print(f"plan complete: {total} commit(s)", file=sys.stderr)
+
+
+def run_plan(
+    repo: Repo, plan: Plan, *, dry_run: bool, abandon: bool, advice: str
+) -> None:
+    record_path = os.path.join(repo.state_dir, f"{plan.key()}.json")
+    if abandon:
+        with repo_lock(repo):
+            try:
+                os.unlink(record_path)
+                say("discarded this plan's record")
+            except FileNotFoundError:
+                say("this plan has no record")
+        return
+    if dry_run:
+        found = current_record(repo, record_path)
+        if found is None:
+            require_clean_index(repo, advice)
+            record, left = compute_record(repo, plan)
+            preview(repo, record, 0, left)
+        else:
+            record, done = found
+            say(f"# {done} of {len(record.commits)} commit(s) already landed")
+            preview(repo, record, done, {})
+        return
+    with repo_lock(repo):
+        prune_records(repo.state_dir)
+        found = current_record(repo, record_path)
+        left: dict[RepoPath, int] = {}
+        if found is None:
+            require_clean_index(repo, advice)
+            record, left = compute_record(repo, plan)
+            save_record(record_path, record)
+            done = 0
+        else:
+            record, done = found
+        execute(repo, record, done)
+        leftovers = [
+            f"{path} ({count} change line(s))" for path, count in left.items() if count
+        ]
+        if leftovers:
+            say(f"left unstaged: {', '.join(leftovers)}")
+
+
+# === COMMANDS ===
+
+
+def say(message: str) -> None:
+    print(message, file=sys.stderr)
+
+
+def emit(text: str) -> None:
+    sys.stdout.buffer.write(encode(text))
+    sys.stdout.buffer.flush()
+
+
+def read_input(path: str) -> str:
+    if path == "-":
+        return decode(sys.stdin.buffer.read())
+    try:
+        with open(path, "rb") as handle:
+            return decode(handle.read())
+    except OSError as exc:
+        raise Failure(Exit.INVALID, f"cannot read {path}: {exc}") from exc
+
+
+def write_output(path: str, text: str) -> None:
+    if path == "-":
+        emit(text)
+        return
+    try:
+        with open(path, "wb") as handle:
+            handle.write(encode(text))
+    except OSError as exc:
+        raise Failure(Exit.INVALID, f"cannot write {path}: {exc}") from exc
+
+
+def cmd_show(repo: Repo, path: RepoPath) -> None:
+    diff = repo.read_diff(path, BaseSource.INDEX)
+    patch = diff.patch
+    out = [
+        (
+            f"{path}: {patch.change.value}, {len(patch.hunks)} hunk(s), "
+            f"{len(patch.changes())} change line(s)"
+        )
+    ]
+    if patch.new_mode and diff.base and patch.new_mode != diff.base.mode:
+        out.append(
+            f"mode {diff.base.mode} -> {patch.new_mode} (goes with the first slice)"
+        )
+    for n, hunk in enumerate(patch.hunks, 1):
+        positions = [line.pos for line in hunk.lines]
+        out.append(
+            f"[hunk {n}] lines {min(positions)}-{max(positions)} @@{hunk.section}"
+        )
+        for line in hunk.lines:
+            note = "" if line.eol else "  (no newline at end of file)"
+            out.append(
+                f"{line.pos:>6} {line.kind.value} {line.text.replace(chr(13), '^M')}{note}"
+            )
+    emit("\n".join(out) + "\n")
+
+
+def cmd_stage(
+    repo: Repo,
+    path: RepoPath,
+    rules: tuple[Rule, ...],
+    message: str | None,
+    dry_run: bool,
+) -> None:
+    if message is not None:
+        plan = Plan((CommitSpec(message, (FileStep(path, rules),)),))
+        advice = "commit or unstage them first, or stage without -m"
+        run_plan(repo, plan, dry_run=dry_run, abandon=False, advice=advice)
+        return
+    if dry_run:
+        _stage(repo, path, rules, dry_run=True)
+        return
+    with repo_lock(repo):
+        _stage(repo, path, rules, dry_run=False)
+
+
+def _stage(
+    repo: Repo, path: RepoPath, rules: tuple[Rule, ...], *, dry_run: bool
+) -> None:
+    diff = repo.read_diff(path, BaseSource.INDEX)
+    selection, unmatched = select(diff.patch, rules, path)
+    if unmatched:
+        raise Failure(Exit.NOTHING_SELECTED, _unmatched_in_stage(repo, path, unmatched))
+    implied = implied_lines(diff.patch, selection.lines)
+    taken = selection.lines | implied
+    entry = entry_after(repo, diff, taken, selection.file_change or bool(taken))
+    total = len(diff.patch.changes())
+    counts = f"{len(taken)} of {total} change line(s) from {path}" + implied_note(
+        len(implied)
+    )
+    if dry_run:
+        emit(repo.show_change(path, diff.base, entry))
+        say(f"would stage {counts}")
+        return
+    if repo.index_entries([path])[path] != diff.base:
+        raise Failure(
+            Exit.CONFLICT, f"the index entry for {path} changed while this ran; rerun"
+        )
+    repo.install({path: entry})
+    say(f"staged {counts}")
+
+
+def _unmatched_in_stage(repo: Repo, path: RepoPath, rules: Sequence[Rule]) -> str:
+    message = unmatched_message(path, rules)
+    staged = repo.git(
+        "--literal-pathspecs", "diff", "--cached", *DIFF_FLAGS, "--", path
+    ).stdout
+    if staged:
+        try:
+            patch = parse_patch(decode(staged))
+            if any(match_rule(patch, rule, path) for rule in rules):
+                message += f"\n(lines it matches are already staged; see: git diff --cached -- {path})"
+        except Failure:
+            pass
+    return message
+
+
+def cmd_slice(source: str, target: str, check: str, rules: tuple[Rule, ...]) -> None:
+    patch = parse_patch(read_input(source))
+    label = "the patch" if source == "-" else source
+    if patch.binary:
+        raise Failure(Exit.INVALID, f"{label} is a binary patch, which can't be sliced")
+    selection, unmatched = select(patch, rules, label)
+    if unmatched:
+        raise Failure(Exit.NOTHING_SELECTED, unmatched_message(label, unmatched))
+    implied = implied_lines(patch, selection.lines)
+    taken = selection.lines | implied
+    text, kept = render_slice(patch, taken)
+    zero = zero_context(patch)
+    if check != "none" and target == "-":
+        validate_slice(text, check, zero)  # before a pipe consumes it
+    write_output(target, text)
+    if check != "none" and target != "-":
+        validate_slice(text, check, zero)  # the file stays for debugging
+    say(
+        f"kept {len(taken)} of {len(patch.changes())} change line(s) "
+        f"({kept} of {len(patch.hunks)} hunk(s))" + implied_note(len(implied))
+    )
+
+
+def zero_context(patch: Patch) -> bool:
+    """Whether to check the slice as a diff made without context lines (git diff
+    -U0). A -U0 diff has none, so a diff without a single context line counts,
+    even one whose only hunk starts at line 1. Made with context, such a diff is
+    a whole-file rewrite, and checking it as -U0 only stops git requiring its
+    hunk to start and end the file. A diff with some context counts when a hunk
+    lacks it where a diff made with context can't: at the hunk's start past line
+    1, or at its end in any hunk but the last."""
+    if not any(line.kind is Kind.CTX for hunk in patch.hunks for line in hunk.lines):
+        return True
+    last = len(patch.hunks) - 1
+    for n, hunk in enumerate(patch.hunks):
+        if hunk.lines and hunk.lines[0].kind is not Kind.CTX and hunk.first_old > 1:
+            return True
+        if hunk.lines and hunk.lines[-1].kind is not Kind.CTX and n < last:
+            return True
+    return False
+
+
+def validate_slice(text: str, target: str, zero_context: bool) -> None:
+    """Exit loudly unless git would apply the slice. Runs from the repository root,
+    because 'git apply' skips paths outside the current directory and still
+    succeeds. --unidiff-zero, which also stops git requiring a hunk without
+    trailing context to match at the end of the file, is only for -U0 diffs."""
+    args = ["apply", "--check", "--whitespace=nowarn", "-"]
+    if zero_context:
+        args.insert(2, "--unidiff-zero")
+    if target == "index":
+        args.insert(2, "--cached")
+    top = run_git(["rev-parse", "--show-toplevel"])
+    cwd = decode(top.stdout).strip() if top.returncode == 0 else None
+    result = run_git(args, cwd=cwd, stdin=encode(text))
+    if result.returncode != 0:
+        where = "index" if target == "index" else "working tree"
+        raise Failure(
+            Exit.GIT,
+            f"git apply --check rejected the slice against the {where}:\n"
+            + decode(result.stderr).strip(),
+        )
+
+
+# === COMMAND LINE ===
+
+
+class RawSelector:
+    """A selector as typed on the command line, before parse_selector checks it."""
+
+    def __init__(self, key: str, value: object, origin: str) -> None:
+        self.spec: dict[str, object] = {key: value}
+        self.origin = origin
+
+
+def _raw_selectors(namespace: argparse.Namespace) -> list[RawSelector]:
+    found = getattr(namespace, "selectors", None)
+    return cast(list[RawSelector], found) if found is not None else []
+
+
+class SelectorAction(argparse.Action):
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | None = None,
+    ) -> None:
+        raws = _raw_selectors(namespace)
+        key = cast(str, self.const)
+        flag = option_string or f"--{key}"
+        if isinstance(values, str):
+            raws.append(RawSelector(key, values, f"{flag} {shlex.quote(values)}"))
+        else:
+            raws.append(RawSelector(key, True, flag))
+        namespace.selectors = raws
+
+
+class ModifierAction(argparse.Action):
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | None = None,
+    ) -> None:
+        raws = _raw_selectors(namespace)
+        flag = option_string or ""
+        if not raws:
+            parser.error(f"{flag} must come after the selector it modifies")
+        last = raws[-1]
+        if self.nargs == 0:
+            last.spec[self.dest] = True
+            last.origin += f" {flag}"
+        else:
+            last.spec[self.dest] = values
+            last.origin += f" {flag} {values}"
+
+
+def add_selector_options(parser: argparse.ArgumentParser) -> None:
+    group = parser.add_argument_group(
+        "selectors (repeatable; see the description above)"
+    )
+    for kind in SELECTOR_KINDS:
+        if kind.metavar is None:
+            group.add_argument(
+                f"--{kind.key}",
+                action=SelectorAction,
+                const=kind.key,
+                nargs=0,
+                dest="selectors",
+                default=argparse.SUPPRESS,
+                help=kind.help,
+            )
+        else:
+            group.add_argument(
+                f"--{kind.key}",
+                action=SelectorAction,
+                const=kind.key,
+                metavar=kind.metavar,
+                dest="selectors",
+                default=argparse.SUPPRESS,
+                help=kind.help,
+            )
+    group.add_argument(
+        "--follow",
+        action=ModifierAction,
+        dest="follow",
+        type=int,
+        metavar="N",
+        default=argparse.SUPPRESS,
+        help="also take the next N same-sign change lines",
+    )
+    group.add_argument(
+        "--block",
+        action=ModifierAction,
+        dest="block",
+        nargs=0,
+        default=argparse.SUPPRESS,
+        help="widen to whole runs of adjacent change lines",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
-    common = argparse.ArgumentParser(add_help=False)
-    common.add_argument(
-        "-s",
-        "--select",
-        nargs=2,
-        action="append",
-        default=[],
-        metavar=("REGEX", "COUNT"),
-        help="keep change lines matching REGEX plus the next COUNT consecutive "
-        "same-sign change lines; repeatable",
-    )
     parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        allow_abbrev=False,
     )
     sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
     p = sub.add_parser(
-        "slice", parents=[common], help="slice a patch file into a new patch file"
+        "show",
+        help="print a file's diff with hunk and line numbers",
+        allow_abbrev=False,
+    )
+    p.add_argument("path", help="file whose unstaged changes to show")
+    p = sub.add_parser(
+        "stage", help="stage (or commit) selected lines of a file", allow_abbrev=False
+    )
+    p.add_argument("path", help="file whose unstaged changes to slice")
+    p.add_argument("-m", "--message", help="also commit the slice with this message")
+    p.add_argument(
+        "--dry-run", action="store_true", help="print the change instead of staging it"
+    )
+    add_selector_options(p)
+    p = sub.add_parser("plan", help="run a JSON commit plan", allow_abbrev=False)
+    p.add_argument("plan_file", help="JSON plan file, '-' for stdin")
+    p.add_argument(
+        "--dry-run", action="store_true", help="print every commit's diff instead"
+    )
+    p.add_argument(
+        "--abandon", action="store_true", help="discard the plan's progress record"
+    )
+    p = sub.add_parser(
+        "slice", help="cut a patch file down to selected lines", allow_abbrev=False
     )
     p.add_argument("in_patch", help="input patch, '-' for stdin")
     p.add_argument("out_patch", help="output patch, '-' for stdout")
     p.add_argument(
-        "--no-check",
-        action="store_true",
-        help="skip validating the output with 'git apply --check'",
+        "--check",
+        choices=("index", "worktree", "none"),
+        default="index",
+        help="what 'git apply --check' validates the slice against (default: index)",
     )
-    p = sub.add_parser(
-        "stage",
-        parents=[common],
-        help="stage a slice of a file's unstaged changes into the index",
-    )
-    p.add_argument("path", help="file whose unstaged changes to slice")
-    p.add_argument(
-        "-m",
-        "--message",
-        help="commit the staged slice with this message (requires a clean index)",
-    )
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="print the sliced patch instead of staging it",
-    )
-    p = sub.add_parser(
-        "plan", help="execute a JSON commit plan (format in module docstring)"
-    )
-    p.add_argument("plan_file", help="JSON plan file, '-' for stdin")
-    p.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="print the sliced patches instead of staging and committing",
-    )
+    add_selector_options(p)
     return parser
 
 
-def compile_specs(
-    parser: argparse.ArgumentParser, pairs: list[list[str]]
-) -> list[Spec]:
-    specs: list[Spec] = []
-    for regex, count in pairs:
-        try:
-            pattern = re.compile(regex)
-        except re.error as exc:
-            parser.error(f"invalid REGEX {regex!r}: {exc}")
-        try:
-            follow = int(count)
-        except ValueError:
-            parser.error(f"COUNT must be an integer, got {count!r}")
-        if follow < 0:
-            parser.error(f"COUNT must be >= 0, got {follow}")
-        specs.append(Spec(pattern, follow))
-    return specs
+def cli_rules(
+    parser: argparse.ArgumentParser, namespace: argparse.Namespace
+) -> tuple[Rule, ...]:
+    raws = _raw_selectors(namespace)
+    if not raws:
+        parser.error(
+            "give at least one selector: --add, --del, --regex, --lines, --hunk or --all"
+        )
+    try:
+        return tuple(parse_selector(raw.spec, raw.origin, raw.origin) for raw in raws)
+    except Failure as exc:
+        parser.error(exc.message)
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: Sequence[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
+    command = cast(str, args.command)
     try:
-        if args.command == "plan":
-            cmd_plan(args)
+        if command == "slice":
+            cmd_slice(
+                args.in_patch, args.out_patch, args.check, cli_rules(parser, args)
+            )
+            return
+        rules = cli_rules(parser, args) if command == "stage" else ()
+        repo = Repo.discover()
+        if command == "show":
+            cmd_show(repo, repo.repo_path(args.path))
+        elif command == "stage":
+            cmd_stage(
+                repo, repo.repo_path(args.path), rules, args.message, args.dry_run
+            )
         else:
-            specs = compile_specs(parser, args.select)
-            if args.command == "slice":
-                cmd_slice(args, specs)
-            else:
-                cmd_stage(args, specs)
-    except (PatchError, PlanError) as exc:
-        sys.exit(str(exc))
+            advice = "commit or unstage them before running a plan"
+            run_plan(
+                repo,
+                load_plan(repo, args.plan_file),
+                dry_run=args.dry_run,
+                abandon=args.abandon,
+                advice=advice,
+            )
+    except Failure as exc:
+        say(exc.message)
+        sys.exit(int(exc.code))
 
 
 if __name__ == "__main__":
