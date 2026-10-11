@@ -2431,8 +2431,8 @@ class RawSelector:
 
 def _raw_selectors(namespace: argparse.Namespace) -> list[RawSelector]:
     """Returns the selectors argparse has collected so far, in command-line order."""
-    found = getattr(namespace, "selectors", None)
-    return cast(list[RawSelector], found) if found is not None else []
+    found: list[RawSelector] | None = namespace.selectors
+    return [] if found is None else found
 
 
 class SelectorAction(argparse.Action):
@@ -2449,7 +2449,7 @@ class SelectorAction(argparse.Action):
         del parser  # Unused.
         raws = _raw_selectors(namespace)
         key = cast(str, self.const)
-        flag = option_string or f"--{key}"
+        flag = f"--{key}" if option_string is None else option_string
         if isinstance(values, str):
             raws.append(RawSelector(key, values, f"{flag} {shlex.quote(values)}"))
         else:
@@ -2469,7 +2469,7 @@ class ModifierAction(argparse.Action):
     ) -> None:
         """Adds the modifier to the last selector; with none before it, a usage error."""
         raws = _raw_selectors(namespace)
-        flag = option_string or ""
+        flag = f"--{self.dest}" if option_string is None else option_string
         if not raws:
             parser.error(f"{flag} must come after the selector it modifies")
         last = raws[-1]
@@ -2487,26 +2487,17 @@ def add_selector_options(parser: argparse.ArgumentParser) -> None:
         "selectors (repeatable; see the description above)"
     )
     for kind in SELECTOR_KINDS:
-        if kind.metavar is None:
-            group.add_argument(
-                f"--{kind.key}",
-                action=SelectorAction,
-                const=kind.key,
-                nargs=0,
-                dest="selectors",
-                default=argparse.SUPPRESS,
-                help=kind.help,
-            )
-        else:
-            group.add_argument(
-                f"--{kind.key}",
-                action=SelectorAction,
-                const=kind.key,
-                metavar=kind.metavar,
-                dest="selectors",
-                default=argparse.SUPPRESS,
-                help=kind.help,
-            )
+        takes_value: dict[str, Any] = (
+            {"nargs": 0} if kind.metavar is None else {"metavar": kind.metavar}
+        )
+        group.add_argument(
+            f"--{kind.key}",
+            action=SelectorAction,
+            const=kind.key,
+            dest="selectors",
+            help=kind.help,
+            **takes_value,
+        )
     group.add_argument(
         "--follow",
         action=ModifierAction,
