@@ -89,7 +89,10 @@ from typing import TYPE_CHECKING, Any, NewType, NoReturn, cast
 if TYPE_CHECKING:
     from typing import TypeAlias
 
-HUNK_RE = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)")
+HUNK_RE = re.compile(
+    r"@@ -(?P<old_start>\d+)(?:,(?P<old_count>\d+))?"
+    r" \+(?P<new_start>\d+)(?:,(?P<new_count>\d+))? @@(?P<section>.*)"
+)
 NO_NEWLINE = "\\"  # prefix of '\ No newline at end of file' markers
 NO_NEWLINE_MARKER = "\\ No newline at end of file"
 # Pin every diff setting a user's config could change, so parsing and 'show'
@@ -321,58 +324,77 @@ def parse_patch(text: str) -> Patch:
         raise Error(Exit.INVALID, "multi-file patch: give one file at a time")
     hunks: list[Hunk] = []
     while pos < len(src):
-        m = HUNK_RE.match(src[pos])
-        if not m:
-            raise Error(
-                Exit.INVALID, f"unsupported hunk header (combined diff?): {src[pos]!r}"
-            )
-        old_left, new_left = int(m.group(2) or "1"), int(m.group(4) or "1")
-        new_start = int(m.group(3))
-        next_pos = new_start if new_left else new_start + 1
-        pos += 1
-        lines: list[Line] = []
-        while pos < len(src) and (
-            old_left > 0 or new_left > 0 or src[pos].startswith(NO_NEWLINE)
-        ):
-            raw = src[pos]
-            pos += 1
-            if raw.startswith(NO_NEWLINE):
-                if not lines:
-                    raise Error(
-                        Exit.INVALID,
-                        f'"\\ No newline" marker with no line before it: {raw!r}',
-                    )
-                lines[-1] = dataclasses.replace(lines[-1], eol=False)
-                continue
-            sign, body = raw[:1], raw[1:]
-            if sign == "+":
-                kind, line_pos = Kind.ADD, next_pos
-                new_left -= 1
-                next_pos += 1
-            elif sign == "-":
-                kind, line_pos = Kind.DEL, next_pos
-                old_left -= 1
-            elif sign in (" ", ""):  # '' is a blank line under diff.suppressBlankEmpty
-                kind, line_pos = Kind.CTX, next_pos
-                old_left -= 1
-                new_left -= 1
-                next_pos += 1
-            else:
-                raise Error(Exit.INVALID, f"malformed hunk line: {raw!r}")
-            if old_left < 0 or new_left < 0:
-                raise Error(
-                    Exit.INVALID, f"hunk body exceeds its declared counts at: {raw!r}"
-                )
-            lines.append(Line(kind, body, True, line_pos))
-        if old_left > 0 or new_left > 0:
-            raise Error(Exit.INVALID, "truncated hunk body (patch cut short?)")
-        hunks.append(Hunk(int(m.group(1)), m.group(5), tuple(lines)))
+        hunk, pos = _parse_hunk(src, pos)
+        hunks.append(hunk)
         if pos < len(src) and not src[pos].startswith("@@"):
             raise Error(
                 Exit.INVALID,
                 f"unexpected content after hunk (multi-file patch?): {src[pos]!r}",
             )
     return Patch(header, tuple(hunks))
+
+
+def _parse_hunk(src: Sequence[str], pos: int) -> tuple[Hunk, int]:
+    """Parses the hunk whose header line is src[pos].
+
+    Args:
+        src: The diff's lines.
+        pos: The index of the hunk's header line.
+
+    Returns:
+        A tuple (hunk, end): the hunk, and the index of the line after it.
+
+    Raises:
+        Error: The header or a body line is malformed, or the body is cut short.
+    """
+    fields = HUNK_RE.match(src[pos])
+    if fields is None:
+        raise Error(
+            Exit.INVALID, f"unsupported hunk header (combined diff?): {src[pos]!r}"
+        )
+    counts = fields.groupdict(default="1")  # a unified diff omits a count of 1
+    old_left, new_left = int(counts["old_count"]), int(counts["new_count"])
+    new_start = int(fields.group("new_start"))
+    next_pos = new_start if new_left else new_start + 1
+    pos += 1
+    lines: list[Line] = []
+    while pos < len(src) and (
+        old_left > 0 or new_left > 0 or src[pos].startswith(NO_NEWLINE)
+    ):
+        raw = src[pos]
+        pos += 1
+        if raw.startswith(NO_NEWLINE):
+            if not lines:
+                raise Error(
+                    Exit.INVALID,
+                    f'"\\ No newline" marker with no line before it: {raw!r}',
+                )
+            lines[-1] = dataclasses.replace(lines[-1], eol=False)
+            continue
+        sign, body = raw[:1], raw[1:]
+        if sign == "+":
+            kind, line_pos = Kind.ADD, next_pos
+            new_left -= 1
+            next_pos += 1
+        elif sign == "-":
+            kind, line_pos = Kind.DEL, next_pos
+            old_left -= 1
+        elif sign in (" ", ""):  # '' is a blank line under diff.suppressBlankEmpty
+            kind, line_pos = Kind.CTX, next_pos
+            old_left -= 1
+            new_left -= 1
+            next_pos += 1
+        else:
+            raise Error(Exit.INVALID, f"malformed hunk line: {raw!r}")
+        if old_left < 0 or new_left < 0:
+            raise Error(
+                Exit.INVALID, f"hunk body exceeds its declared counts at: {raw!r}"
+            )
+        lines.append(Line(kind, body, True, line_pos))
+    if old_left > 0 or new_left > 0:
+        raise Error(Exit.INVALID, "truncated hunk body (patch cut short?)")
+    hunk = Hunk(int(fields.group("old_start")), fields.group("section"), tuple(lines))
+    return hunk, pos
 
 
 # === SELECTORS ===
@@ -505,15 +527,14 @@ def _build_lines(value: object, where: str) -> _Selector:
     Raises:
         Error: The value is neither, or the range is empty or starts below 1.
     """
-    m = (
-        re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", value)
-        if isinstance(value, str)
-        else None
-    )
+    bounds = None
+    if isinstance(value, str):
+        bounds = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+)\s*)?", value)
     if isinstance(value, int) and not isinstance(value, bool):
         first = last = value
-    elif m:
-        first, last = int(m.group(1)), int(m.group(2) or m.group(1))
+    elif bounds is not None:
+        first = int(bounds.group(1))
+        last = first if bounds.group(2) is None else int(bounds.group(2))
     else:
         raise Error(Exit.INVALID, f'{where}: expected a line range like "10-25"')
     if first < 1 or last < first:
