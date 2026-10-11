@@ -129,8 +129,13 @@ class Exit(enum.IntEnum):
     CONFLICT = 6
 
 
-class Failure(Exception):
-    """An expected failure: main prints the message and exits with the code."""
+class Error(Exception):
+    """A failure the user can act on, as opposed to a bug in this script.
+
+    Attributes:
+        code: The exit code that reports it.
+        message: What went wrong, as the user sees it.
+    """
 
     def __init__(self, code: Exit, message: str) -> None:
         super().__init__(message)
@@ -235,12 +240,12 @@ def parse_patch(text: str) -> Patch:
         pos += 1
     header = tuple(src[:pos])
     if sum(1 for line in header if line.startswith("diff --git ")) > 1:
-        raise Failure(Exit.INVALID, "multi-file patch: give one file at a time")
+        raise Error(Exit.INVALID, "multi-file patch: give one file at a time")
     hunks: list[Hunk] = []
     while pos < len(src):
         m = HUNK_RE.match(src[pos])
         if not m:
-            raise Failure(
+            raise Error(
                 Exit.INVALID, f"unsupported hunk header (combined diff?): {src[pos]!r}"
             )
         old_left, new_left = int(m.group(2) or "1"), int(m.group(4) or "1")
@@ -255,7 +260,7 @@ def parse_patch(text: str) -> Patch:
             pos += 1
             if raw.startswith(NO_NEWLINE):
                 if not lines:
-                    raise Failure(
+                    raise Error(
                         Exit.INVALID,
                         f'"\\ No newline" marker with no line before it: {raw!r}',
                     )
@@ -275,17 +280,17 @@ def parse_patch(text: str) -> Patch:
                 new_left -= 1
                 next_pos += 1
             else:
-                raise Failure(Exit.INVALID, f"malformed hunk line: {raw!r}")
+                raise Error(Exit.INVALID, f"malformed hunk line: {raw!r}")
             if old_left < 0 or new_left < 0:
-                raise Failure(
+                raise Error(
                     Exit.INVALID, f"hunk body exceeds its declared counts at: {raw!r}"
                 )
             lines.append(Line(kind, body, True, line_pos))
         if old_left > 0 or new_left > 0:
-            raise Failure(Exit.INVALID, "truncated hunk body (patch cut short?)")
+            raise Error(Exit.INVALID, "truncated hunk body (patch cut short?)")
         hunks.append(Hunk(int(m.group(1)), m.group(5), tuple(lines)))
         if pos < len(src) and not src[pos].startswith("@@"):
-            raise Failure(
+            raise Error(
                 Exit.INVALID,
                 f"unexpected content after hunk (multi-file patch?): {src[pos]!r}",
             )
@@ -344,13 +349,13 @@ class Rule:
 
 def _text(value: object, where: str) -> str:
     if not isinstance(value, str) or not value:
-        raise Failure(Exit.INVALID, f"{where}: expected non-empty text")
+        raise Error(Exit.INVALID, f"{where}: expected non-empty text")
     return value
 
 
 def _count(value: object, where: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise Failure(Exit.INVALID, f"{where}: expected a non-negative integer")
+        raise Error(Exit.INVALID, f"{where}: expected a non-negative integer")
     return value
 
 
@@ -367,7 +372,7 @@ def _build_regex(value: object, where: str) -> Selector:
     try:
         return RegexSel(re.compile(source))
     except re.error as exc:
-        raise Failure(
+        raise Error(
             Exit.INVALID, f"{where}: invalid regex {source!r}: {exc}"
         ) from exc
 
@@ -383,9 +388,9 @@ def _build_lines(value: object, where: str) -> Selector:
     elif m:
         first, last = int(m.group(1)), int(m.group(2) or m.group(1))
     else:
-        raise Failure(Exit.INVALID, f'{where}: expected a line range like "10-25"')
+        raise Error(Exit.INVALID, f'{where}: expected a line range like "10-25"')
     if first < 1 or last < first:
-        raise Failure(Exit.INVALID, f"{where}: a line range needs 1 <= A <= B")
+        raise Error(Exit.INVALID, f"{where}: a line range needs 1 <= A <= B")
     return LinesSel(first, last)
 
 
@@ -400,13 +405,13 @@ def _build_hunk(value: object, where: str) -> Selector:
         items = [value]
     numbers = tuple(_count(item, where) for item in items)
     if not numbers or 0 in numbers:
-        raise Failure(Exit.INVALID, f"{where}: hunk numbers start at 1")
+        raise Error(Exit.INVALID, f"{where}: hunk numbers start at 1")
     return HunkSel(numbers)
 
 
 def _build_all(value: object, where: str) -> Selector:
     if value is not True:
-        raise Failure(Exit.INVALID, f'{where}: "all" takes the value true')
+        raise Error(Exit.INVALID, f'{where}: "all" takes the value true')
     return AllSel()
 
 
@@ -446,27 +451,27 @@ MODIFIERS = ("follow", "block")
 def parse_selector(value: object, where: str, origin: str) -> Rule:
     """Build a rule from a selector object, the shape plan files and the CLI share."""
     if not isinstance(value, dict):
-        raise Failure(Exit.INVALID, f"{where}: expected a selector object")
+        raise Error(Exit.INVALID, f"{where}: expected a selector object")
     obj = cast(dict[str, object], value)
     present = [key for key in KINDS_BY_KEY if key in obj]
     if len(present) != 1:
-        raise Failure(
+        raise Error(
             Exit.INVALID, f"{where}: needs exactly one of {', '.join(KINDS_BY_KEY)}"
         )
     unknown = sorted(set(obj) - set(KINDS_BY_KEY) - set(MODIFIERS) - {"note"})
     if unknown:
-        raise Failure(Exit.INVALID, f"{where}: unknown key(s): {', '.join(unknown)}")
+        raise Error(Exit.INVALID, f"{where}: unknown key(s): {', '.join(unknown)}")
     kind = KINDS_BY_KEY[present[0]]
     selector = kind.build(obj[kind.key], f"{where}.{kind.key}")
     if any(key in obj for key in MODIFIERS):
         if not isinstance(selector, (AddSel, DelSel, RegexSel)):
-            raise Failure(
+            raise Error(
                 Exit.INVALID,
                 f"{where}: follow and block only go with add, del or regex",
             )
         block = obj.get("block", False)
         if not isinstance(block, bool):
-            raise Failure(Exit.INVALID, f"{where}.block: expected true or false")
+            raise Error(Exit.INVALID, f"{where}.block: expected true or false")
         follow = _count(obj.get("follow", 0), f"{where}.follow")
         selector = replace(selector, follow=follow, block=block)
     return Rule(selector, origin)
@@ -560,7 +565,7 @@ def match_rule(patch: Patch, rule: Rule, label: str) -> frozenset[LineId]:
     if isinstance(sel, HunkSel):
         missing = [n for n in sel.numbers if n > len(patch.hunks)]
         if missing:
-            raise Failure(
+            raise Error(
                 Exit.INVALID,
                 f"{rule.origin}: {label} has {len(patch.hunks)} hunk(s), "
                 f"so there is no hunk {missing[0]}",
@@ -673,8 +678,8 @@ def build_content(
     )
 
 
-def _mismatch(label: str, line_no: int) -> Failure:
-    return Failure(
+def _mismatch(label: str, line_no: int) -> Error:
+    return Error(
         Exit.CONFLICT,
         f"the diff of {label} doesn't match its staged content at line {line_no}; "
         "did the index change while this ran?",
@@ -748,7 +753,7 @@ def _modification_header(header: tuple[str, ...]) -> tuple[str, ...]:
     if old is not None and new is None and not old.startswith('"') and "/" in old:
         new = "b/" + old.split("/", 1)[1]
     if new is None:
-        raise Failure(
+        raise Error(
             Exit.INVALID,
             "can't keep part of this file deletion: its header has no usable paths",
         )
@@ -777,7 +782,7 @@ def run_git(
             ["git", *args], cwd=cwd, input=stdin, capture_output=True, check=False
         )
     except OSError as exc:
-        raise Failure(Exit.GIT, f"cannot run git: {exc}") from exc
+        raise Error(Exit.GIT, f"cannot run git: {exc}") from exc
 
 
 def _git_label(args: Sequence[str]) -> str:
@@ -828,9 +833,9 @@ class Refusal(enum.Enum):
     SUBMODULE = (Exit.INVALID, "{path} is a submodule; stage it with 'git add'")
     UNMERGED = (Exit.CONFLICT, "{path} has unresolved merge conflicts")
 
-    def fail(self, path: str) -> Failure:
+    def fail(self, path: str) -> Error:
         code, template = self.value
-        return Failure(code, template.format(path=path))
+        return Error(code, template.format(path=path))
 
 
 @dataclass(frozen=True)
@@ -853,7 +858,7 @@ class Repo:
             ]
         )
         if result.returncode != 0:
-            raise Failure(
+            raise Error(
                 Exit.GIT, f"not in a git work tree:\n{decode(result.stderr).strip()}"
             )
         top, prefix, state, object_format = decode(result.stdout).split("\n")[:4]
@@ -869,7 +874,7 @@ class Repo:
     ) -> subprocess.CompletedProcess[bytes]:
         result = run_git(args, cwd=self.top, stdin=stdin)
         if result.returncode not in ok:
-            raise Failure(
+            raise Error(
                 Exit.GIT,
                 f"git {_git_label(args)} failed:\n{decode(result.stderr).strip()}",
             )
@@ -886,7 +891,7 @@ class Repo:
             rel = os.path.normpath(os.path.join(self.prefix, user))
         rel = rel.replace(os.sep, "/")
         if rel in (".", "..") or rel.startswith("../"):
-            raise Failure(Exit.INVALID, f"{user} is not a file inside the repository")
+            raise Error(Exit.INVALID, f"{user} is not a file inside the repository")
         return RepoPath(rel)
 
     def head(self) -> str | None:
@@ -1061,7 +1066,7 @@ def repo_lock(repo: Repo) -> Generator[None, None, None]:
         except FileExistsError:
             owner = _live_lock_owner(path)
             if owner is not None:
-                raise Failure(
+                raise Error(
                     Exit.CONFLICT,
                     f"another slice-path run ({owner}) is working in this repository; "
                     f"wait for it, or delete {path} if it is gone",
@@ -1077,7 +1082,7 @@ def repo_lock(repo: Repo) -> Generator[None, None, None]:
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(path)
         return
-    raise Failure(Exit.CONFLICT, f"could not take the lock {path}")
+    raise Error(Exit.CONFLICT, f"could not take the lock {path}")
 
 
 def _live_lock_owner(path: str) -> str | None:
@@ -1125,20 +1130,20 @@ def _object(
     value: object, where: str, required: AbstractSet[str], optional: AbstractSet[str]
 ) -> dict[str, object]:
     if not isinstance(value, dict):
-        raise Failure(Exit.INVALID, f"{where}: expected an object")
+        raise Error(Exit.INVALID, f"{where}: expected an object")
     obj = cast(dict[str, object], value)
     missing = sorted(set(required) - set(obj))
     if missing:
-        raise Failure(Exit.INVALID, f"{where}: missing key(s): {', '.join(missing)}")
+        raise Error(Exit.INVALID, f"{where}: missing key(s): {', '.join(missing)}")
     unknown = sorted(set(obj) - set(required) - set(optional))
     if unknown:
-        raise Failure(Exit.INVALID, f"{where}: unknown key(s): {', '.join(unknown)}")
+        raise Error(Exit.INVALID, f"{where}: unknown key(s): {', '.join(unknown)}")
     return obj
 
 
 def _array(value: object, where: str) -> list[object]:
     if not isinstance(value, list) or not value:
-        raise Failure(Exit.INVALID, f"{where}: expected a non-empty array")
+        raise Error(Exit.INVALID, f"{where}: expected a non-empty array")
     return cast(list[object], value)
 
 
@@ -1148,7 +1153,7 @@ def _entry_json(entry: Entry) -> dict[str, str] | None:
 
 def _entries_from_json(value: object, where: str) -> dict[RepoPath, Entry]:
     if not isinstance(value, dict):
-        raise Failure(Exit.INVALID, f"{where}: expected an object")
+        raise Error(Exit.INVALID, f"{where}: expected an object")
     entries: dict[RepoPath, Entry] = {}
     for path, raw in cast(dict[str, object], value).items():
         if raw is None:
@@ -1193,7 +1198,7 @@ def load_record(path: str) -> Record | None:
         top = _object(data, "record", {"version", "base", "start", "commits"}, set())
         base = top["base"]
         if top["version"] != 1 or not (base is None or isinstance(base, str)):
-            raise Failure(Exit.INVALID, "unsupported version or base")
+            raise Error(Exit.INVALID, "unsupported version or base")
         commits: list[PlannedCommit] = []
         for n, raw in enumerate(_array(top["commits"], "commits")):
             obj = _object(raw, f"commits[{n}]", {"message", "entries"}, set())
@@ -1207,16 +1212,16 @@ def load_record(path: str) -> Record | None:
         # execute and preview look up every path of start in every commit.
         for n, commit in enumerate(commits):
             if commit.entries.keys() != start.keys():
-                raise Failure(
+                raise Error(
                     Exit.INVALID, f"commits[{n}] doesn't list the same paths as start"
                 )
         return Record(base, start, tuple(commits))
-    except Failure as exc:
+    except Error as exc:
         raise _bad_record(path, exc.message) from exc
 
 
-def _bad_record(path: str, why: str) -> Failure:
-    return Failure(
+def _bad_record(path: str, why: str) -> Error:
+    return Error(
         Exit.CONFLICT,
         f"can't read the plan record {path} ({why}); rerun with --abandon",
     )
@@ -1279,7 +1284,7 @@ def load_plan(repo: Repo, source: str) -> Plan:
     try:
         data: object = json.loads(read_input(source))
     except ValueError as exc:
-        raise Failure(Exit.INVALID, f"{source}: invalid JSON: {exc}") from exc
+        raise Error(Exit.INVALID, f"{source}: invalid JSON: {exc}") from exc
     top = _object(data, source, {"commits"}, {"note"})
     commits: list[CommitSpec] = []
     for ci, cval in enumerate(_array(top["commits"], f'{source}: "commits"')):
@@ -1293,7 +1298,7 @@ def load_plan(repo: Repo, source: str) -> Plan:
             fobj = _object(fval, fwhere, {"path", "select"}, {"note"})
             path = repo.repo_path(_text(fobj["path"], f"{fwhere}.path"))
             if path in seen:
-                raise Failure(
+                raise Error(
                     Exit.INVALID,
                     f"{fwhere}.path: {path} is listed twice in this commit",
                 )
@@ -1328,7 +1333,7 @@ def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]
             claims = owner[step.path]
             selection, unmatched = select(patch, step.rules, step.path)
             if unmatched:
-                raise Failure(
+                raise Error(
                     Exit.NOTHING_SELECTED,
                     f"commit {j + 1}/{total} ({commit.message!r}): "
                     + unmatched_message(step.path, unmatched),
@@ -1350,7 +1355,7 @@ def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]
             if selection.file_change or selection.lines:
                 first = file_owner.setdefault(step.path, j)
                 if selection.file_change and first != j:
-                    raise Failure(
+                    raise Error(
                         Exit.INVALID,
                         f"{step.path}: its {FILE_CHANGE_NAMES[patch.change]} is taken "
                         f"by commit {first + 1} and commit {j + 1}",
@@ -1365,7 +1370,7 @@ def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]
             entries[path] = entry_after(repo, diffs[path], chosen, taken)
         if entries == before:
             # Unreachable while every change a commit makes is one it claims.
-            raise Failure(
+            raise Error(
                 Exit.INVALID,
                 f"commit {j + 1}/{total} ({commit.message!r}) would change nothing; "
                 "everything it selects is already in earlier commits",
@@ -1385,14 +1390,14 @@ FILE_CHANGE_NAMES = {
 
 def _taken_twice(
     path: RepoPath, line: Line, first: int, second: int, implied: bool
-) -> Failure:
+) -> Error:
     why = (
         f"; commit {first + 1} takes it implicitly, because the lines it adds after "
         "the file's old last line need that line to end with a newline"
         if implied
         else ""
     )
-    return Failure(
+    return Error(
         Exit.INVALID,
         f"{path} line {line.pos} ({line.kind.value}{line.text}) is taken by commit "
         f"{first + 1} and commit {second + 1}{why}",
@@ -1427,7 +1432,7 @@ def commits_landed(repo: Repo, record: Record) -> int | None:
         return done
     if done == total:
         return None
-    raise Failure(
+    raise Error(
         Exit.CONFLICT,
         f"history no longer matches this plan's record: {done} of its {total} commit(s) "
         "landed and then HEAD moved or commits were rewritten; rerun with --abandon "
@@ -1467,7 +1472,7 @@ def execute(repo: Repo, record: Record, done: int) -> None:
         if not staged:
             repo.install(changed)
         elif staged != set(changed) or repo.index_entries(list(changed)) != changed:
-            raise Failure(
+            raise Error(
                 Exit.CONFLICT,
                 f"{where}: the index holds staged changes that aren't this commit's "
                 f"({', '.join(sorted(staged))}); commit or unstage them, then rerun",
@@ -1475,14 +1480,14 @@ def execute(repo: Repo, record: Record, done: int) -> None:
         result = repo.commit(message)
         if result.returncode != 0:
             repo.install({path: before[path] for path in changed})
-            raise Failure(
+            raise Error(
                 Exit.GIT,
                 f"{where} failed, so the index is back as it was; {j} of {total} commit(s) "
                 f"landed:\n{decode(result.stderr).strip() or decode(result.stdout).strip()}\n"
                 "Fix the cause and rerun to retry, or rerun with --abandon to re-plan.",
             )
         if repo.tree_entries(repo.head(), list(changed)) != changed:
-            raise Failure(
+            raise Error(
                 Exit.CONFLICT,
                 f"{where} landed with content the plan didn't expect (did a hook change "
                 "files?); rerun with --abandon and re-plan what's left",
@@ -1514,7 +1519,7 @@ def preview(
 def require_clean_index(repo: Repo, advice: str) -> None:
     staged = repo.staged_paths()
     if staged:
-        raise Failure(
+        raise Error(
             Exit.CONFLICT,
             f"the index already has staged changes ({', '.join(staged)}); {advice}",
         )
@@ -1581,7 +1586,7 @@ def read_input(path: str) -> str:
         with open(path, "rb") as handle:
             return decode(handle.read())
     except OSError as exc:
-        raise Failure(Exit.INVALID, f"cannot read {path}: {exc}") from exc
+        raise Error(Exit.INVALID, f"cannot read {path}: {exc}") from exc
 
 
 def write_output(path: str, text: str) -> None:
@@ -1592,7 +1597,7 @@ def write_output(path: str, text: str) -> None:
         with open(path, "wb") as handle:
             handle.write(encode(text))
     except OSError as exc:
-        raise Failure(Exit.INVALID, f"cannot write {path}: {exc}") from exc
+        raise Error(Exit.INVALID, f"cannot write {path}: {exc}") from exc
 
 
 def cmd_show(repo: Repo, path: RepoPath) -> None:
@@ -1646,7 +1651,7 @@ def _stage(
     diff = repo.read_diff(path, BaseSource.INDEX)
     selection, unmatched = select(diff.patch, rules, path)
     if unmatched:
-        raise Failure(Exit.NOTHING_SELECTED, _unmatched_in_stage(repo, path, unmatched))
+        raise Error(Exit.NOTHING_SELECTED, _unmatched_in_stage(repo, path, unmatched))
     implied = implied_lines(diff.patch, selection.lines)
     taken = selection.lines | implied
     entry = entry_after(repo, diff, taken, selection.file_change or bool(taken))
@@ -1659,7 +1664,7 @@ def _stage(
         say(f"would stage {counts}")
         return
     if repo.index_entries([path])[path] != diff.base:
-        raise Failure(
+        raise Error(
             Exit.CONFLICT, f"the index entry for {path} changed while this ran; rerun"
         )
     repo.install({path: entry})
@@ -1676,7 +1681,7 @@ def _unmatched_in_stage(repo: Repo, path: RepoPath, rules: Sequence[Rule]) -> st
             patch = parse_patch(decode(staged))
             if any(match_rule(patch, rule, path) for rule in rules):
                 message += f"\n(lines it matches are already staged; see: git diff --cached -- {path})"
-        except Failure:
+        except Error:
             pass
     return message
 
@@ -1685,10 +1690,10 @@ def cmd_slice(source: str, target: str, check: str, rules: tuple[Rule, ...]) -> 
     patch = parse_patch(read_input(source))
     label = "the patch" if source == "-" else source
     if patch.binary:
-        raise Failure(Exit.INVALID, f"{label} is a binary patch, which can't be sliced")
+        raise Error(Exit.INVALID, f"{label} is a binary patch, which can't be sliced")
     selection, unmatched = select(patch, rules, label)
     if unmatched:
-        raise Failure(Exit.NOTHING_SELECTED, unmatched_message(label, unmatched))
+        raise Error(Exit.NOTHING_SELECTED, unmatched_message(label, unmatched))
     implied = implied_lines(patch, selection.lines)
     taken = selection.lines | implied
     text, kept = render_slice(patch, taken)
@@ -1738,7 +1743,7 @@ def validate_slice(text: str, target: str, zero_context: bool) -> None:
     result = run_git(args, cwd=cwd, stdin=encode(text))
     if result.returncode != 0:
         where = "index" if target == "index" else "working tree"
-        raise Failure(
+        raise Error(
             Exit.GIT,
             f"git apply --check rejected the slice against the {where}:\n"
             + decode(result.stderr).strip(),
@@ -1899,7 +1904,7 @@ def cli_rules(
         )
     try:
         return tuple(parse_selector(raw.spec, raw.origin, raw.origin) for raw in raws)
-    except Failure as exc:
+    except Error as exc:
         parser.error(exc.message)
 
 
@@ -1930,7 +1935,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                 abandon=args.abandon,
                 advice=advice,
             )
-    except Failure as exc:
+    except Error as exc:
         say(exc.message)
         sys.exit(int(exc.code))
 
