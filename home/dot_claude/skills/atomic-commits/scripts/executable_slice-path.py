@@ -1370,13 +1370,9 @@ def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]
             chosen = {lid for lid, c in owner[path].items() if c <= j}
             taken = file_owner.get(path, total) <= j
             entries[path] = entry_after(repo, diffs[path], chosen, taken)
-        if entries == before:
-            # Unreachable while every change a commit makes is one it claims.
-            raise Error(
-                Exit.INVALID,
-                f"commit {j + 1}/{total} ({commit.message!r}) would change nothing; "
-                "everything it selects is already in earlier commits",
-            )
+        # Every commit claims a change no earlier commit has, so it changes
+        # something; nothing below depends on this.
+        assert entries != before, f"commit {j + 1}/{total} would change nothing"
         commits.append(PlannedCommit(commit.message, entries))
     left = {path: len(diffs[path].patch.changes()) - len(owner[path]) for path in paths}
     start = {path: diffs[path].base for path in paths}
