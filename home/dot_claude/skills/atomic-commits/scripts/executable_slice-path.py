@@ -534,7 +534,9 @@ def _build_hunk(value: object, where: str) -> Selector:
     else:
         items = [value]
     numbers = tuple(_count(item, where) for item in items)
-    if not numbers or 0 in numbers:
+    if not numbers:
+        raise Error(Exit.INVALID, f"{where}: expected at least one hunk number")
+    if 0 in numbers:
         raise Error(Exit.INVALID, f"{where}: hunk numbers start at 1")
     return HunkSel(numbers)
 
@@ -1020,8 +1022,8 @@ def build_content(
 def _mismatch(label: str, line_no: int) -> Error:
     return Error(
         Exit.CONFLICT,
-        f"the diff of {label} doesn't match its staged content at line {line_no}; "
-        "did the index change while this ran?",
+        f"the diff of {label} disagrees with the content it applies to at line "
+        f"{line_no}; if the index or HEAD changed while this ran, rerun",
     )
 
 
@@ -1728,9 +1730,13 @@ def load_record(path: str) -> Record | None:
         raise _bad_record(path, str(exc)) from exc
     try:
         top = _object(data, "record", {"version", "base", "start", "commits"}, set())
-        base = top["base"]
-        if top["version"] != 1 or not (base is None or isinstance(base, str)):
-            raise Error(Exit.INVALID, "unsupported version or base")
+        version, base = top["version"], top["base"]
+        if version != 1:
+            raise Error(Exit.INVALID, f"version: expected 1, got {version!r}")
+        if not (base is None or isinstance(base, str)):
+            raise Error(
+                Exit.INVALID, f"base: expected a commit id or null, got {base!r}"
+            )
         commits: list[PlannedCommit] = []
         for n, raw in enumerate(_array(top["commits"], "commits")):
             obj = _object(raw, f"commits[{n}]", {"message", "entries"}, set())
@@ -2437,6 +2443,7 @@ class SelectorAction(argparse.Action):
         option_string: str | None = None,
     ) -> None:
         """Adds the flag's selector to the namespace's list of selectors."""
+        del parser  # Unused.
         raws = _raw_selectors(namespace)
         key = cast(str, self.const)
         flag = option_string or f"--{key}"
