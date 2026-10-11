@@ -222,7 +222,10 @@ class Hunk:
 
     @property
     def first_old(self) -> int:
-        """Old-side line the hunk starts at; for a pure insertion, the line after it."""
+        """Old-side line the hunk starts at.
+
+        For a pure insertion, the line after it.
+        """
         return self.old_start if self.old_count else self.old_start + 1
 
 
@@ -281,7 +284,7 @@ class Patch:
 
     @property
     def file_level(self) -> bool:
-        """Whether the diff changes the file itself: its mode or its existence."""
+        """Whether the diff changes the file's mode or existence."""
         return self.new_mode is not None or self.change is not Change.MODIFIED
 
     def changes(self) -> list[tuple[_LineId, Line]]:
@@ -520,7 +523,11 @@ def _build_regex(value: object, where: str) -> _Selector:
 
 
 def _build_lines(value: object, where: str) -> _Selector:
-    """Returns a LinesSelector built from a line number or a range such as "10-25".
+    """Returns a LinesSelector for a line number or a range like "10-25".
+
+    Args:
+        value: A line number, or text such as "10-25" or "10".
+        where: Where the value came from, for messages.
 
     Raises:
         Error: The value is neither, or the range is empty or starts below 1.
@@ -541,10 +548,14 @@ def _build_lines(value: object, where: str) -> _Selector:
 
 
 def _build_hunk(value: object, where: str) -> _Selector:
-    """Returns a HunkSelector built from hunk numbers, or text like "1,3".
+    """Returns a HunkSelector for hunk numbers, or text like "1,3".
+
+    Args:
+        value: A hunk number, a list of them, or text such as "1,3".
+        where: Where the value came from, for messages.
 
     Raises:
-        Error: A hunk number is missing, not a positive integer, or 0.
+        Error: There is no hunk number, or one isn't a positive integer.
     """
     if isinstance(value, list):
         items = cast(list[object], value)
@@ -678,13 +689,14 @@ def selector_spec(selector: _Selector) -> dict[str, object]:
         return {"lines": f"{selector.first}-{selector.last}"}
     if isinstance(selector, HunkSelector):
         return {"hunk": list(selector.numbers)}
+    # Kept so assert_never below fails type checking when a selector is added.
     if isinstance(selector, AllSelector):  # pyright: ignore[reportUnnecessaryIsInstance]
         return {"all": True}
     assert_never(selector)
 
 
 def starts_with(text: str, prefix: str) -> bool:
-    """Returns whether `text` starts with `prefix`, before or after its indentation."""
+    """Returns whether `text` starts with `prefix`, indentation aside."""
     return text.startswith(prefix) or text.lstrip(" \t").startswith(prefix)
 
 
@@ -694,7 +706,7 @@ def _widen(
     follow: int,
     block: bool,
 ) -> frozenset[_LineId]:
-    """Widens a selector's hits by their follow window and, with block, to whole runs.
+    """Adds each hit's follow window and, with block, its run of change lines.
 
     Args:
         patch: The diff the hits are in.
@@ -779,6 +791,7 @@ def match_rule(patch: Patch, rule: Rule, label: str) -> frozenset[_LineId]:
             )
         wanted = {n - 1 for n in selector.numbers}
         return frozenset(line_id for line_id, _ in changes if line_id[0] in wanted)
+    # Kept so assert_never below fails type checking when a selector is added.
     if isinstance(selector, AllSelector):  # pyright: ignore[reportUnnecessaryIsInstance]
         return frozenset(line_id for line_id, _ in changes)
     assert_never(selector)
@@ -831,12 +844,16 @@ def select(
 
 
 def implied_lines(patch: Patch, taken: Set[_LineId]) -> frozenset[_LineId]:
-    """Returns the change lines that taking `taken` takes too, though no rule names them.
+    """Returns the change lines that taking `taken` also takes.
 
-    Only the old last line can lack a newline. If it stays and lines are added
-    after it, it has to gain one; when the diff holds exactly that as a -x/+x
-    pair, the pair goes with the lines that need it, so every change a commit
-    makes is one of its claimed lines.
+    No rule names these. Only the old last line can lack a newline. If it
+    stays and lines are added after it, it has to gain one; when the diff
+    holds exactly that as a -x/+x pair, the pair goes with the lines that
+    need it, so every change a commit makes is one of its claimed lines.
+
+    Args:
+        patch: The diff.
+        taken: The change lines taken so far.
     """
     for h, hunk in enumerate(patch.hunks):
         for i, line in enumerate(hunk.lines):
@@ -900,17 +917,17 @@ class Claims:
     file_change: Claim | None
 
     def taken(self, commit: int) -> frozenset[_LineId]:
-        """Returns the change lines that `commit` and the commits before it take."""
+        """Returns the change lines `commit` and earlier commits take."""
         return frozenset(
             line_id for line_id, claim in self.lines.items() if claim.commit <= commit
         )
 
     def file_taken(self, commit: int) -> bool:
-        """Returns whether `commit` or one before it takes the file-level change."""
+        """Returns whether `commit` or an earlier one takes the file change."""
         return self.file_change is not None and self.file_change.commit <= commit
 
     def implied(self) -> int:
-        """Returns how many change lines are taken because other lines need them."""
+        """Returns how many change lines are taken because others need them."""
         return sum(1 for claim in self.lines.values() if claim.why is Why.IMPLIED)
 
 
@@ -1113,10 +1130,13 @@ def render_slice(patch: Patch, taken: Set[_LineId]) -> tuple[str, int]:
 def _newline_before_more(
     body: Sequence[tuple[str, str, bool]],
 ) -> list[tuple[str, str, bool]]:
-    """Returns a hunk body with a -/+ pair where a kept last line needs a newline.
+    """Returns `body` with a -/+ pair where a kept last line needs a newline.
 
     An unselected deletion of the final, newline-less line becomes context; if
     added lines follow it, it needs a newline, which takes a -/+ pair to say.
+
+    Args:
+        body: A hunk body as (sign, text, ends-with-newline) triples.
     """
     for index, (sign, text, eol) in enumerate(body):
         following = index + 1
@@ -1135,7 +1155,12 @@ def _newline_before_more(
 
 
 def _modification_header(header: Sequence[str]) -> tuple[str, ...]:
-    """Returns a file deletion's header as a modification's, for a partial slice.
+    """Returns a file deletion's header as a modification's header.
+
+    A slice that keeps part of a deleted file modifies the file instead.
+
+    Args:
+        header: The deletion's header lines.
 
     Raises:
         Error: The header names no usable path for the file.
@@ -1164,7 +1189,7 @@ def _modification_header(header: Sequence[str]) -> tuple[str, ...]:
 
 
 def decode(data: bytes) -> str:
-    """Decodes bytes as UTF-8, keeping undecodable bytes so encode restores them."""
+    """Decodes bytes as UTF-8, keeping undecodable bytes for encode."""
     return data.decode("utf-8", "surrogateescape")
 
 
@@ -1201,7 +1226,7 @@ def run_git(
 
 
 def _git_label(args: Sequence[str]) -> str:
-    """Returns the git subcommand in `args`, skipping -c options, for messages."""
+    """Returns the git subcommand in `args`, skipping -c options."""
     skip = False
     for arg in args:
         if skip:
@@ -1260,7 +1285,9 @@ class FileDiff:
 
 
 class Refusal(enum.Enum):
-    """A reason a path can't be sliced; the value is (exit code, message template).
+    """A reason a path can't be sliced.
+
+    Each value is (exit code, message template).
 
     Attributes:
         CLEAN: The file has no unstaged changes.
@@ -1362,7 +1389,11 @@ class Repo:
         return result
 
     def repo_path(self, user: str) -> RepoPath:
-        """Returns a path the user gave, relative to the current directory, as a RepoPath.
+        """Returns a path the user gave as a RepoPath.
+
+        Args:
+            user: The path as given: absolute, or relative to the current
+                directory.
 
         Raises:
             Error: The path is outside the repository.
@@ -1385,7 +1416,7 @@ class Repo:
         return decode(result.stdout).strip() or None
 
     def first_parents(self, limit: int) -> list[str]:
-        """Returns up to `limit` commits along HEAD's first-parent chain, HEAD first."""
+        """Returns up to `limit` first-parent commits from HEAD, HEAD first."""
         head = self.head()
         if head is None:
             return []
@@ -1396,6 +1427,9 @@ class Repo:
 
     def index_entries(self, paths: Sequence[RepoPath]) -> dict[RepoPath, _Entry]:
         """Returns each path's index entry; None for a path the index lacks.
+
+        Args:
+            paths: The paths to look up.
 
         Raises:
             Error: A path has unresolved merge conflicts.
@@ -1422,9 +1456,12 @@ class Repo:
         commit: str | None,
         paths: Sequence[RepoPath],
     ) -> dict[RepoPath, _Entry]:
-        """Returns each path's entry in a commit's tree; None for a path it lacks.
+        """Returns each path's entry in a commit's tree; None if it lacks one.
 
-        A None commit, an unborn branch's HEAD, has no paths.
+        Args:
+            commit: The commit, or None for an unborn branch's HEAD, which has
+                no paths.
+            paths: The paths to look up.
         """
         entries: dict[RepoPath, _Entry] = {path: None for path in paths}
         if commit is None:
@@ -1442,7 +1479,10 @@ class Repo:
         return entries
 
     def staged_paths(self) -> list[RepoPath]:
-        """Returns the paths whose index entry differs from HEAD's, apart from intent-to-add."""
+        """Returns the paths whose index entry differs from HEAD's.
+
+        Intent-to-add entries don't count.
+        """
         out = self.git("diff", "--cached", "--name-only", "--no-renames", "-z").stdout
         return [RepoPath(name) for name in decode(out).split("\0") if name]
 
@@ -1458,9 +1498,13 @@ class Repo:
         return decode(out).strip()
 
     def install(self, entries: Mapping[RepoPath, _Entry]) -> None:
-        """Sets index entries to exactly these, in one update; repeating it changes nothing.
+        """Sets index entries to exactly these, in one update.
 
-        A None entry removes its path from the index.
+        Repeating it changes nothing.
+
+        Args:
+            entries: Each path's new entry; None removes the path from the
+                index.
         """
         records = [
             f"0 {self.zero_oid}\t{path}\0"
@@ -1471,11 +1515,11 @@ class Repo:
         self.git("update-index", "-z", "--index-info", stdin=encode("".join(records)))
 
     def commit(self, message: str) -> subprocess.CompletedProcess[bytes]:
-        """Commits the index and returns git's process; the caller checks its exit code."""
+        """Commits the index and returns git's process, failed or not."""
         return self.git("commit", "-m", message, ok=range(256))
 
     def read_diff(self, path: RepoPath, source: BaseSource) -> FileDiff:
-        """Returns a file's unstaged diff and the entry and content it starts from.
+        """Returns a file's unstaged diff and the content it starts from.
 
         The diff always runs from the index to the working tree; an untracked
         file diffs against nothing, so it slices without 'git add -N'.
@@ -1528,7 +1572,7 @@ class Repo:
         )
 
     def show_change(self, path: RepoPath, before: _Entry, after: _Entry) -> str:
-        """Returns a diff between two entries of one path, labelled with the path."""
+        """Returns a diff between two entries of one path, labelled with it."""
         empty = self.write_blob("")
         old = empty if before is None else before.blob
         new = empty if after is None else after.blob
@@ -1600,6 +1644,12 @@ def repo_lock(repo: Repo) -> Generator[None, None, None]:
 
     One run at a time per repository; a lock whose owner died is taken over.
 
+    Args:
+        repo: The repository to lock.
+
+    Returns:
+        A context manager that holds the lock for its block.
+
     Raises:
         Error: Another live run holds the lock.
     """
@@ -1635,6 +1685,9 @@ def _live_lock_owner(path: str) -> str | None:
 
     A lock that holds no pid yet counts as held for STALE_LOCK_GRACE seconds,
     since its owner may be writing it.
+
+    Args:
+        path: The lock file.
     """
     try:
         with open(path) as handle:
@@ -1686,7 +1739,7 @@ class Record:
         return list(self.start)
 
     def state(self, done: int) -> dict[RepoPath, _Entry]:
-        """Returns every plan path's entry once the first `done` commits have landed."""
+        """Returns every plan path's entry after the first `done` commits."""
         return self.start if done == 0 else self.commits[done - 1].entries
 
 
@@ -1696,10 +1749,16 @@ def _object(
     required: Set[str],
     optional: Set[str],
 ) -> dict[str, object]:
-    """Returns `value` as a JSON object that has the required keys and no unknown ones.
+    """Returns `value` as a JSON object, checked against its allowed keys.
+
+    Args:
+        value: The decoded JSON value.
+        where: Where the value came from, for messages.
+        required: The keys it must have.
+        optional: The other keys it may have.
 
     Raises:
-        Error: It isn't one.
+        Error: It isn't an object, lacks a required key, or has another key.
     """
     if not isinstance(value, dict):
         raise Error(Exit.INVALID, f"{where}: expected an object")
@@ -1727,6 +1786,10 @@ def _entry_json(entry: _Entry) -> dict[str, str] | None:
 
 def _entries_from_json(value: object, where: str) -> dict[RepoPath, _Entry]:
     """Returns the entries a record stores as {path: {"mode", "blob"} or null}.
+
+    Args:
+        value: The decoded JSON value.
+        where: Where the value came from, for messages.
 
     Raises:
         Error: The value isn't in that shape.
@@ -1773,6 +1836,9 @@ def save_record(path: str, record: Record) -> None:
 
 def load_record(path: str) -> Record | None:
     """Reads the plan record at `path`.
+
+    Args:
+        path: The record file.
 
     Returns:
         The record, or None if there is none.
@@ -1839,7 +1905,13 @@ def _bad_record(path: str, why: str) -> Error:
 
 
 def prune_records(state_dir: str) -> None:
-    """Deletes plan records older than RECORD_MAX_AGE, when git may prune their blobs."""
+    """Deletes plan records older than RECORD_MAX_AGE.
+
+    By then git may have pruned the blobs they name.
+
+    Args:
+        state_dir: The directory that holds the records.
+    """
     try:
         names = os.listdir(state_dir)
     except FileNotFoundError:
@@ -1894,7 +1966,7 @@ class Plan:
     commits: tuple[CommitSpec, ...]
 
     def key(self) -> str:
-        """Returns an id for the plan's content, ignoring notes and JSON formatting.
+        """Returns an id for the plan's content, ignoring notes and formatting.
 
         Selectors count by meaning, not spelling: {"add": "x"} and
         {"add": "x", "follow": 0} give the same id. Their order still counts.
@@ -2068,6 +2140,10 @@ def commits_landed(repo: Repo, record: Record) -> int | None:
     plans afresh, so the same command run later in a new situation does new
     work instead of nothing.
 
+    Args:
+        repo: The repository.
+        record: The plan's record.
+
     Raises:
         Error: Some of the record's commits landed, and then HEAD moved or
             they were rewritten.
@@ -2107,6 +2183,10 @@ def current_record(repo: Repo, path: str) -> tuple[Record, int] | None:
     Returns None when there is no record or it's stale; a stale record is
     deleted.
 
+    Args:
+        repo: The repository.
+        path: The record file.
+
     Raises:
         Error: The record can't be read, or history no longer matches it.
     """
@@ -2128,6 +2208,11 @@ def execute(repo: Repo, record: Record, done: int) -> None:
     commit fails, the index goes back to how it was. An index that holds
     exactly a commit's entries already, as a run killed before committing
     leaves it, is committed as it is.
+
+    Args:
+        repo: The repository.
+        record: The plan's record.
+        done: How many of its commits have landed already.
 
     Raises:
         Error: The index holds other staged changes, a commit fails, or a hook
@@ -2181,7 +2266,7 @@ def preview(
     first: int,
     left: Mapping[RepoPath, int],
 ) -> None:
-    """Prints each commit's diff from commit `first` on, and what no commit takes.
+    """Prints each commit's diff from commit `first` on, then the leftovers.
 
     Args:
         repo: The repository.
@@ -2208,6 +2293,10 @@ def preview(
 def require_clean_index(repo: Repo, advice: str) -> None:
     """Fails unless the index matches HEAD.
 
+    Args:
+        repo: The repository.
+        advice: What to tell the user when the index holds staged changes.
+
     Raises:
         Error: The index holds staged changes; the message ends with `advice`.
     """
@@ -2227,7 +2316,7 @@ def run_plan(
     abandon: bool,
     advice: str,
 ) -> None:
-    """Runs, previews or abandons a plan, resuming where its record says it stopped.
+    """Runs, previews or abandons a plan, resuming where its record stopped.
 
     Args:
         repo: The repository.
@@ -2297,6 +2386,9 @@ def emit(text: str) -> None:
 def read_input(path: str) -> str:
     """Returns the content of a file, or of standard input for "-".
 
+    Args:
+        path: The file, or "-" for standard input.
+
     Raises:
         Error: The file can't be read.
     """
@@ -2311,6 +2403,10 @@ def read_input(path: str) -> str:
 
 def write_output(path: str, text: str) -> None:
     """Writes text to a file, or to standard output for "-".
+
+    Args:
+        path: The file, or "-" for standard output.
+        text: What to write.
 
     Raises:
         Error: The file can't be written.
@@ -2327,6 +2423,10 @@ def write_output(path: str, text: str) -> None:
 
 def cmd_show(repo: Repo, path: RepoPath) -> None:
     """Prints a file's unstaged diff with hunk and working-file line numbers.
+
+    Args:
+        repo: The repository.
+        path: The file.
 
     Raises:
         Error: The file can't be sliced.
@@ -2362,7 +2462,7 @@ def cmd_stage(
     message: str | None,
     dry_run: bool,
 ) -> None:
-    """Stages the selected change lines of a file, and commits them given a message.
+    """Stages a file's selected change lines, and commits them given a message.
 
     With a message, it runs as a one-commit plan, so a failed commit resumes.
 
@@ -2392,6 +2492,12 @@ def cmd_stage(
 def _stage(repo: Repo, path: RepoPath, rules: Sequence[Rule], *, dry_run: bool) -> None:
     """Stages the selected change lines of a file on top of what is staged.
 
+    Args:
+        repo: The repository.
+        path: The file.
+        rules: The selectors.
+        dry_run: Whether to print the change instead.
+
     Raises:
         Error: The file can't be sliced, a selector matches nothing, or the
             index entry changed while this ran.
@@ -2420,7 +2526,7 @@ def _stage(repo: Repo, path: RepoPath, rules: Sequence[Rule], *, dry_run: bool) 
 
 
 def _unmatched_in_stage(repo: Repo, path: RepoPath, rules: Sequence[Rule]) -> str:
-    """Returns the message for rules that matched nothing, noting staged matches."""
+    """Returns the unmatched-rule message, noting matches already staged."""
     message = unmatched_message(path, rules)
     staged = repo.git(
         "--literal-pathspecs", "diff", "--cached", *DIFF_FLAGS, "--", path
@@ -2475,11 +2581,14 @@ def zero_context(patch: Patch) -> bool:
     """Returns whether to check a slice of `patch` as a diff made with -U0.
 
     A -U0 diff has no context lines, so a diff without a single one counts,
-    even one whose only hunk starts at line 1. Made with context, such a diff is
-    a whole-file rewrite, and checking it as -U0 only stops git requiring its
-    hunk to start and end the file. A diff with some context counts when a hunk
-    lacks it where a diff made with context can't: at the hunk's start past
-    line 1, or at its end in any hunk but the last.
+    even one whose only hunk starts at line 1. Made with context, such a diff
+    is a whole-file rewrite, and checking it as -U0 only stops git requiring
+    its hunk to start and end the file. A diff with some context counts when a
+    hunk lacks it where a diff made with context can't: at the hunk's start
+    past line 1, or at its end in any hunk but the last.
+
+    Args:
+        patch: The diff the slice comes from.
     """
     has_context = any(
         any(line.kind is Kind.CTX for line in hunk.lines) for hunk in patch.hunks
@@ -2545,7 +2654,7 @@ class RawSelector:
 
 
 def _raw_selectors(namespace: argparse.Namespace) -> list[RawSelector]:
-    """Returns the selectors argparse has collected so far, in command-line order."""
+    """Returns the selectors argparse has collected so far, in order."""
     found: list[RawSelector] | None = namespace.selectors
     return [] if found is None else found
 
@@ -2573,7 +2682,10 @@ class SelectorAction(argparse.Action):
 
 
 class ModifierAction(argparse.Action):
-    """An argparse action for --follow and --block, which modify the selector before them."""
+    """An argparse action for the --follow and --block modifiers.
+
+    Each one modifies the selector flag before it.
+    """
 
     def __call__(
         self,
@@ -2582,7 +2694,7 @@ class ModifierAction(argparse.Action):
         values: str | Sequence[Any] | None,
         option_string: str | None = None,
     ) -> None:
-        """Adds the modifier to the last selector; with none before it, a usage error."""
+        """Adds the modifier to the last selector; with none, a usage error."""
         raws = _raw_selectors(namespace)
         flag = f"--{self.dest}" if option_string is None else option_string
         if not raws:
@@ -2688,6 +2800,10 @@ def cli_rules(
 
     A missing or invalid selector is a usage error, which exits through
     parser.error.
+
+    Args:
+        parser: The command-line parser, for usage errors.
+        namespace: The parsed command line.
     """
     raws = _raw_selectors(namespace)
     if not raws:
@@ -2732,7 +2848,7 @@ def _dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    """Runs the command line; a failure the user can fix exits with its Exit code.
+    """Runs the command line; a failure the user can fix exits with its code.
 
     Args:
         argv: The arguments; sys.argv[1:] if None.
