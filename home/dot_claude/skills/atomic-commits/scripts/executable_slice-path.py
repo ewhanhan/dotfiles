@@ -73,6 +73,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import enum
 import hashlib
 import json
@@ -84,7 +85,6 @@ import sys
 import time
 from collections.abc import Callable, Container, Generator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
-from dataclasses import dataclass, replace
 from typing import Any, NewType, NoReturn, Optional, Union, cast
 
 HUNK_RE = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)")
@@ -152,7 +152,7 @@ class Kind(enum.Enum):
     DEL = "-"
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Line:
     kind: Kind
     text: str  # without the sign or newline; CRLF files keep their "\r"
@@ -160,7 +160,7 @@ class Line:
     pos: int  # working-file line number; a deleted line gets the one it sat above
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Hunk:
     old_start: int
     section: str  # whatever follows the closing "@@"
@@ -182,7 +182,7 @@ class Change(enum.Enum):
     DELETED = "deleted"
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Patch:
     """One file's unified diff."""
 
@@ -264,7 +264,7 @@ def parse_patch(text: str) -> Patch:
                         Exit.INVALID,
                         f'"\\ No newline" marker with no line before it: {raw!r}',
                     )
-                lines[-1] = replace(lines[-1], eol=False)
+                lines[-1] = dataclasses.replace(lines[-1], eol=False)
                 continue
             sign, body = raw[:1], raw[1:]
             if sign == "+":
@@ -300,39 +300,39 @@ def parse_patch(text: str) -> Patch:
 # === SELECTORS ===
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class AddSel:
     text: str
     follow: int = 0
     block: bool = False
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class DelSel:
     text: str
     follow: int = 0
     block: bool = False
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class RegexSel:
     pattern: re.Pattern[str]
     follow: int = 0
     block: bool = False
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class LinesSel:
     first: int
     last: int
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class HunkSel:
     numbers: tuple[int, ...]  # 1-based, as 'show' prints them
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class AllSel:
     pass
 
@@ -341,7 +341,7 @@ class AllSel:
 Selector = Union[AddSel, DelSel, RegexSel, LinesSel, HunkSel, AllSel]  # noqa: UP007
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Rule:
     selector: Selector
     origin: str  # how the user wrote it, for messages
@@ -415,7 +415,7 @@ def _build_all(value: object, where: str) -> Selector:
     return AllSel()
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class SelectorKind:
     """One selector kind: its JSON key and CLI flag, and how to build it."""
 
@@ -473,7 +473,7 @@ def parse_selector(value: object, where: str, origin: str) -> Rule:
         if not isinstance(block, bool):
             raise Error(Exit.INVALID, f"{where}.block: expected true or false")
         follow = _count(obj.get("follow", 0), f"{where}.follow")
-        selector = replace(selector, follow=follow, block=block)
+        selector = dataclasses.replace(selector, follow=follow, block=block)
     return Rule(selector, origin)
 
 
@@ -577,7 +577,7 @@ def match_rule(patch: Patch, rule: Rule, label: str) -> frozenset[LineId]:
     assert_never(sel)
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Selection:
     lines: frozenset[LineId]  # the change lines the rules named
     file_change: bool  # an --all took the diff's mode change or file add/delete
@@ -802,7 +802,7 @@ class BaseSource(enum.Enum):
     HEAD = "HEAD"  # plans: each commit is computed from the last commit
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Staged:
     mode: str
     blob: str
@@ -811,7 +811,7 @@ class Staged:
 Entry = Optional[Staged]  # noqa: UP045 -- None: the path is absent
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class FileDiff:
     path: RepoPath
     patch: Patch
@@ -838,7 +838,7 @@ class Refusal(enum.Enum):
         return Error(code, template.format(path=path))
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Repo:
     top: str
     prefix: str  # the current directory relative to top: "" or "dir/"
@@ -1103,13 +1103,13 @@ def _live_lock_owner(path: str) -> str | None:
     return f"pid {content}"
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class PlannedCommit:
     message: str
     entries: dict[RepoPath, Entry]  # every plan path's entry after this commit
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Record:
     """What a plan's commits should contain, fixed when the plan starts."""
 
@@ -1245,19 +1245,19 @@ def prune_records(state_dir: str) -> None:
 # === PLANS ===
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class FileStep:
     path: RepoPath
     rules: tuple[Rule, ...]
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class CommitSpec:
     message: str
     steps: tuple[FileStep, ...]
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Plan:
     commits: tuple[CommitSpec, ...]
 
