@@ -845,8 +845,8 @@ class Repo:
     state_dir: str
     zero_oid: str
 
-    @staticmethod
-    def discover() -> Repo:
+    @classmethod
+    def discover(cls) -> Repo:
         result = run_git(
             [
                 "rev-parse",
@@ -862,7 +862,7 @@ class Repo:
                 Exit.GIT, f"not in a git work tree:\n{decode(result.stderr).strip()}"
             )
         top, prefix, state, object_format = decode(result.stdout).split("\n")[:4]
-        return Repo(
+        return cls(
             top=top,
             prefix=prefix,
             state_dir=os.path.abspath(state),
