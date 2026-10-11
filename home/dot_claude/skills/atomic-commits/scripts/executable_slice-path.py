@@ -268,7 +268,7 @@ class Patch:
         for line in self.header:
             for prefix in ("new mode ", "new file mode "):
                 if line.startswith(prefix):
-                    return line[len(prefix) :].strip()
+                    return line.removeprefix(prefix).strip()
         return None
 
     @property
@@ -1106,22 +1106,21 @@ def render_slice(patch: Patch, taken: Set[_LineId]) -> tuple[str, int]:
 
 
 def _newline_before_more(
-    body: list[tuple[str, str, bool]],
+    body: Sequence[tuple[str, str, bool]],
 ) -> list[tuple[str, str, bool]]:
     """Returns a hunk body with a -/+ pair where a kept last line needs a newline.
 
     An unselected deletion of the final, newline-less line becomes context; if
     added lines follow it, it needs a newline, which takes a -/+ pair to say.
     """
-    for idx, (sign, text, eol) in enumerate(body):
-        if sign == " " and not eol and any(s != "-" for s, _, _ in body[idx + 1 :]):
-            return (
-                body[:idx] + [("-", text, False), ("+", text, True)] + body[idx + 1 :]
-            )
-    return body
+    for index, (sign, text, eol) in enumerate(body):
+        following = index + 1
+        if sign == " " and not eol and any(s != "-" for s, _, _ in body[following:]):
+            return [*body[:index], ("-", text, False), ("+", text, True), *body[following:]]
+    return list(body)
 
 
-def _modification_header(header: tuple[str, ...]) -> tuple[str, ...]:
+def _modification_header(header: Sequence[str]) -> tuple[str, ...]:
     """Returns a file deletion's header as a modification's, for a partial slice.
 
     Raises:
@@ -1131,9 +1130,9 @@ def _modification_header(header: tuple[str, ...]) -> tuple[str, ...]:
     git_line = next((line for line in header if line.startswith("diff --git ")), None)
     new: str | None = None
     if old is not None and git_line is not None:
-        rest = git_line[len("diff --git ") :]
+        rest = git_line.removeprefix("diff --git ")
         if rest.startswith(old + " "):
-            new = rest[len(old) + 1 :]
+            new = rest.removeprefix(old + " ")
     if old is not None and new is None and not old.startswith('"') and "/" in old:
         new = "b/" + old.split("/", 1)[1]
     if new is None:
@@ -1509,25 +1508,27 @@ class Repo:
     def show_change(self, path: RepoPath, before: _Entry, after: _Entry) -> str:
         """Returns a diff between two entries of one path, labelled with the path."""
         empty = self.write_blob("")
-        old, new = (before.blob if before else empty), (after.blob if after else empty)
+        old = empty if before is None else before.blob
+        new = empty if after is None else after.blob
         out = decode(
             self.git(
                 "diff", "--no-color", "--no-ext-diff", "--no-textconv", "-U3", old, new
             ).stdout
         )
         lines = [f"diff --git a/{path} b/{path}"]
-        if before and after and before.mode != after.mode:
+        if before is not None and after is not None and before.mode != after.mode:
             lines += [f"old mode {before.mode}", f"new mode {after.mode}"]
-        elif after and not before:
+        elif before is None and after is not None:
             lines.append(f"new file mode {after.mode}")
-        elif before and not after:
+        elif before is not None and after is None:
             lines.append(f"deleted file mode {before.mode}")
         lines += [
-            f"--- a/{path}" if before else "--- /dev/null",
-            f"+++ b/{path}" if after else "+++ /dev/null",
+            "--- /dev/null" if before is None else f"--- a/{path}",
+            "+++ /dev/null" if after is None else f"+++ b/{path}",
         ]
-        cut = out.find("\n@@")
-        return "\n".join(lines) + "\n" + (out[cut + 1 :] if cut >= 0 else "")
+        start = out.find("\n@@") + 1  # 0 when the diff has no hunks
+        hunks = out[start:] if start > 0 else ""
+        return "\n".join([*lines, hunks])
 
 
 def entry_after(
@@ -1556,9 +1557,9 @@ def entry_after(
     ):
         return None
     content = build_content(diff.base_text, patch, chosen, diff.path)
-    if file_taken and patch.new_mode:
+    if file_taken and patch.new_mode is not None:
         mode = patch.new_mode
-    elif diff.base:
+    elif diff.base is not None:
         mode = diff.base.mode
     else:
         mode = "100644"
@@ -2242,9 +2243,10 @@ def cmd_show(repo: Repo, path: RepoPath) -> None:
             f"{len(patch.changes())} change line(s)"
         )
     ]
-    if patch.new_mode and diff.base and patch.new_mode != diff.base.mode:
+    new_mode, base = patch.new_mode, diff.base
+    if new_mode is not None and base is not None and new_mode != base.mode:
         out.append(
-            f"mode {diff.base.mode} -> {patch.new_mode} (goes with the first slice)"
+            f"mode {base.mode} -> {new_mode} (goes with the first slice)"
         )
     for n, hunk in enumerate(patch.hunks, 1):
         positions = [line.pos for line in hunk.lines]
