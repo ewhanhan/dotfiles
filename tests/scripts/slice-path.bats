@@ -116,7 +116,7 @@ EOF
   write_file f.txt '1\nTWO\n3\n4\n5\n6\n7\n8\n9\n10\nELEVEN\n12\n'
   sp stage f.txt --add ELEVEN --block
   assert_success
-  assert_stderr --partial 'staged 2 of 4 change line(s) from f.txt'
+  assert_stderr --partial "staged 2 of 4 change line(s) from 'f.txt'"
   assert_staged f.txt '1\n2\n3\n4\n5\n6\n7\n8\n9\n10\nELEVEN\n12\n'
 }
 
@@ -165,7 +165,7 @@ EOF
   git add b.txt
   sp stage a.txt --all -m 'change a'
   assert_failure 6
-  assert_stderr --partial 'already has staged changes (b.txt)'
+  assert_stderr --partial "already has staged changes ('b.txt')"
   git reset -q
   sp stage a.txt --all -m 'change a'
   assert_success
@@ -215,7 +215,7 @@ EOF
   write_file f.txt 'A\nB\n'
   sp stage f.txt --add A --add TYPO
   assert_failure 3
-  assert_stderr --partial '--add TYPO matched nothing in f.txt'
+  assert_stderr --partial "--add TYPO matched nothing in 'f.txt'"
   assert_index_clean
 }
 
@@ -545,10 +545,10 @@ EOF
 EOF
   sp plan plan.json --dry-run
   assert_success
-  assert_output --partial '# left unstaged: n.txt (4 change line(s))'
+  assert_output --partial "# left unstaged: 'n.txt' (4 change line(s))"
   sp plan plan.json
   assert_success
-  assert_stderr --partial 'left unstaged: n.txt (4 change line(s))'
+  assert_stderr --partial "left unstaged: 'n.txt' (4 change line(s))"
 }
 
 @test "a change line taken by two commits is an error" {
@@ -574,7 +574,7 @@ EOF
   git add other.txt
   sp plan plan.json
   assert_failure 6
-  assert_stderr --partial 'already has staged changes (other.txt)'
+  assert_stderr --partial "already has staged changes ('other.txt')"
 }
 
 @test "a plan lists a file once per commit, however its path is written" {
@@ -587,7 +587,7 @@ EOF
 EOF
   sp plan plan.json
   assert_failure 4
-  assert_stderr --partial 'n.txt is listed twice'
+  assert_stderr --partial "'n.txt' is listed twice"
 }
 
 @test "a failing hook restores the index; rerunning resumes and then does nothing" {
@@ -768,7 +768,7 @@ EOF
   assert_stderr --partial 'kept 3 of 3 change line(s)'
   sp stage m.py --add 'def b'
   assert_success
-  assert_stderr --partial 'staged 3 of 3 change line(s) from m.py (2 implied'
+  assert_stderr --partial "staged 3 of 3 change line(s) from 'm.py' (2 implied"
 }
 
 @test "taking the + side of a line that only gains a newline doesn't double it" {

@@ -637,7 +637,7 @@ def parse_selector(value: object, where: str, origin: str) -> Rule:
         )
     unknown = sorted(set(obj) - set(KINDS_BY_KEY) - set(MODIFIERS) - {"note"})
     if unknown:
-        raise Error(Exit.INVALID, f"{where}: unknown key(s): {', '.join(unknown)}")
+        raise Error(Exit.INVALID, f"{where}: unknown key(s): {', '.join(map(repr, unknown))}")
     kind = KINDS_BY_KEY[present[0]]
     selector = kind.build(obj[kind.key], f"{where}.{kind.key}")
     if any(key in obj for key in MODIFIERS):
@@ -769,7 +769,7 @@ def match_rule(patch: Patch, rule: Rule, label: str) -> frozenset[_LineId]:
         if missing:
             raise Error(
                 Exit.INVALID,
-                f"{rule.origin}: {label} has {len(patch.hunks)} hunk(s), "
+                f"{rule.origin}: {label!r} has {len(patch.hunks)} hunk(s), "
                 f"so there is no hunk {missing[0]}",
             )
         wanted = {n - 1 for n in sel.numbers}
@@ -951,7 +951,7 @@ def divide(
             if file_change is not None and file_change.commit != commit:
                 raise Error(
                     Exit.INVALID,
-                    f"{label}: its {FILE_CHANGE_NAMES[patch.change]} is taken by "
+                    f"{label!r}: its {FILE_CHANGE_NAMES[patch.change]} is taken by "
                     f"commit {file_change.commit + 1} and commit {commit + 1}",
                 )
             file_change = Claim(commit, Why.NAMED)
@@ -970,7 +970,7 @@ def _taken_twice(label: str, line: Line, earlier: Claim, commit: int) -> Error:
         )
     return Error(
         Exit.INVALID,
-        f"{label} line {line.pos} ({line.kind.value}{line.text}) is taken by commit "
+        f"{label!r} line {line.pos} ({line.kind.value + line.text!r}) is taken by commit "
         f"{earlier.commit + 1} and commit {commit + 1}{why}",
     )
 
@@ -982,7 +982,7 @@ def implied_note(count: int) -> str:
 
 def unmatched_message(label: str, rules: Sequence[Rule]) -> str:
     """Returns a message naming each rule that matched nothing in `label`."""
-    return "\n".join(f"{rule.origin} matched nothing in {label}" for rule in rules)
+    return "\n".join(f"{rule.origin} matched nothing in {label!r}" for rule in rules)
 
 
 # === CONTENT ===
@@ -1045,7 +1045,7 @@ def build_content(
 def _mismatch(label: str, line_no: int) -> Error:
     return Error(
         Exit.CONFLICT,
-        f"the diff of {label} disagrees with the content it applies to at line "
+        f"the diff of {label!r} disagrees with the content it applies to at line "
         f"{line_no}; if the index or HEAD changed while this ran, rerun",
     )
 
@@ -1255,16 +1255,16 @@ class Refusal(enum.Enum):
         UNMERGED: The file has unresolved merge conflicts.
     """
 
-    CLEAN = (Exit.NOTHING_SELECTED, "no unstaged changes in {path}")
-    MISSING = (Exit.INVALID, "{path} is in neither the working tree nor the index")
-    NOT_A_FILE = (Exit.INVALID, "{path} is a directory; name a single file")
+    CLEAN = (Exit.NOTHING_SELECTED, "no unstaged changes in {path!r}")
+    MISSING = (Exit.INVALID, "{path!r} is in neither the working tree nor the index")
+    NOT_A_FILE = (Exit.INVALID, "{path!r} is a directory; name a single file")
     IGNORED = (
         Exit.INVALID,
-        "{path} is ignored; 'git add -f' it first if it belongs in the repo",
+        "{path!r} is ignored; 'git add -f' it first if it belongs in the repo",
     )
-    BINARY = (Exit.INVALID, "{path} is a binary file; stage it whole with 'git add'")
-    SUBMODULE = (Exit.INVALID, "{path} is a submodule; stage it with 'git add'")
-    UNMERGED = (Exit.CONFLICT, "{path} has unresolved merge conflicts")
+    BINARY = (Exit.INVALID, "{path!r} is a binary file; stage it whole with 'git add'")
+    SUBMODULE = (Exit.INVALID, "{path!r} is a submodule; stage it with 'git add'")
+    UNMERGED = (Exit.CONFLICT, "{path!r} has unresolved merge conflicts")
 
     def fail(self, path: str) -> Error:
         """Returns the error that reports this refusal for `path`."""
@@ -1293,7 +1293,7 @@ class Repo:
         """Returns the repository the current directory is in.
 
         Raises:
-            Error: The current directory is not in a git work tree.
+            Error: git rev-parse fails, as it does outside a git work tree.
         """
         result = run_git(
             [
@@ -1307,7 +1307,7 @@ class Repo:
         )
         if result.returncode != 0:
             raise Error(
-                Exit.GIT, f"not in a git work tree:\n{decode(result.stderr).strip()}"
+                Exit.GIT, f"git rev-parse failed:\n{decode(result.stderr).strip()}"
             )
         top, prefix, state, object_format = decode(result.stdout).split("\n")[:4]
         return cls(
@@ -1356,7 +1356,7 @@ class Repo:
             rel = os.path.normpath(os.path.join(self.prefix, user))
         rel = rel.replace(os.sep, "/")
         if rel in (".", "..") or rel.startswith("../"):
-            raise Error(Exit.INVALID, f"{user} is not a file inside the repository")
+            raise Error(Exit.INVALID, f"{user!r} is not a file inside the repository")
         return RepoPath(rel)
 
     def head(self) -> str | None:
@@ -1589,7 +1589,7 @@ def repo_lock(repo: Repo) -> Generator[None, None, None]:
                 raise Error(
                     Exit.CONFLICT,
                     f"another slice-path run ({owner}) is working in this repository; "
-                    f"wait for it, or delete {path} if it is gone",
+                    f"wait for it, or delete {path!r} if it is gone",
                 ) from None
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(path)
@@ -1602,7 +1602,7 @@ def repo_lock(repo: Repo) -> Generator[None, None, None]:
             with contextlib.suppress(FileNotFoundError):
                 os.unlink(path)
         return
-    raise Error(Exit.CONFLICT, f"could not take the lock {path}")
+    raise Error(Exit.CONFLICT, f"could not take the lock {path!r}")
 
 
 def _live_lock_owner(path: str) -> str | None:
@@ -1681,7 +1681,7 @@ def _object(
         raise Error(Exit.INVALID, f"{where}: missing key(s): {', '.join(missing)}")
     unknown = sorted(set(obj) - set(required) - set(optional))
     if unknown:
-        raise Error(Exit.INVALID, f"{where}: unknown key(s): {', '.join(unknown)}")
+        raise Error(Exit.INVALID, f"{where}: unknown key(s): {', '.join(map(repr, unknown))}")
     return obj
 
 
@@ -1799,7 +1799,7 @@ def _parse_record(data: object) -> Record:
 def _bad_record(path: str, why: str) -> Error:
     return Error(
         Exit.CONFLICT,
-        f"can't read the plan record {path} ({why}); rerun with --abandon",
+        f"can't read the plan record {path!r} ({why}); rerun with --abandon",
     )
 
 
@@ -1897,10 +1897,10 @@ def load_plan(repo: Repo, source: str) -> Plan:
     try:
         data: object = json.loads(read_input(source))
     except ValueError as exc:
-        raise Error(Exit.INVALID, f"{source}: invalid JSON: {exc}") from exc
-    top = _object(data, source, {"commits"}, {"note"})
+        raise Error(Exit.INVALID, f"{source!r}: invalid JSON: {exc}") from exc
+    top = _object(data, repr(source), {"commits"}, {"note"})
     commits: list[CommitSpec] = []
-    for ci, cval in enumerate(_array(top["commits"], f'{source}: "commits"')):
+    for ci, cval in enumerate(_array(top["commits"], f'{source!r}: "commits"')):
         where = f"commits[{ci}]"
         cobj = _object(cval, where, {"message", "files"}, {"note"})
         message = _text(cobj["message"], f"{where}.message")
@@ -1913,7 +1913,7 @@ def load_plan(repo: Repo, source: str) -> Plan:
             if path in seen:
                 raise Error(
                     Exit.INVALID,
-                    f"{fwhere}.path: {path} is listed twice in this commit",
+                    f"{fwhere}.path: {path!r} is listed twice in this commit",
                 )
             seen.add(path)
             rules: list[Rule] = []
@@ -2080,7 +2080,7 @@ def execute(repo: Repo, record: Record, done: int) -> None:
             raise Error(
                 Exit.CONFLICT,
                 f"{where}: the index holds staged changes that aren't this commit's "
-                f"({', '.join(sorted(staged))}); commit or unstage them, then rerun",
+                f"({', '.join(map(repr, sorted(staged)))}); commit or unstage them, then rerun",
             )
         result = repo.commit(message)
         if result.returncode != 0:
@@ -2122,7 +2122,7 @@ def preview(
             if before[path] != after[path]:
                 parts.append(repo.show_change(path, before[path], after[path]))
     leftovers = [
-        f"{path} ({count} change line(s))" for path, count in left.items() if count
+        f"{path!r} ({count} change line(s))" for path, count in left.items() if count
     ]
     if leftovers:
         parts.append(f"# left unstaged: {', '.join(leftovers)}\n")
@@ -2139,7 +2139,7 @@ def require_clean_index(repo: Repo, advice: str) -> None:
     if staged:
         raise Error(
             Exit.CONFLICT,
-            f"the index already has staged changes ({', '.join(staged)}); {advice}",
+            f"the index already has staged changes ({', '.join(map(repr, staged))}); {advice}",
         )
 
 
@@ -2191,7 +2191,7 @@ def run_plan(
             record, done = found
         execute(repo, record, done)
         leftovers = [
-            f"{path} ({count} change line(s))" for path, count in left.items() if count
+            f"{path!r} ({count} change line(s))" for path, count in left.items() if count
         ]
         if leftovers:
             say(f"left unstaged: {', '.join(leftovers)}")
@@ -2223,7 +2223,7 @@ def read_input(path: str) -> str:
         with open(path, "rb") as handle:
             return decode(handle.read())
     except OSError as exc:
-        raise Error(Exit.INVALID, f"cannot read {path}: {exc}") from exc
+        raise Error(Exit.INVALID, f"cannot read {path!r}: {exc}") from exc
 
 
 def write_output(path: str, text: str) -> None:
@@ -2239,7 +2239,7 @@ def write_output(path: str, text: str) -> None:
         with open(path, "wb") as handle:
             handle.write(encode(text))
     except OSError as exc:
-        raise Error(Exit.INVALID, f"cannot write {path}: {exc}") from exc
+        raise Error(Exit.INVALID, f"cannot write {path!r}: {exc}") from exc
 
 
 def cmd_show(repo: Repo, path: RepoPath) -> None:
@@ -2325,7 +2325,7 @@ def _stage(
     taken = claims.taken(0)
     entry = entry_after(repo, diff, taken, claims.file_taken(0))
     total = len(diff.patch.changes())
-    counts = f"{len(taken)} of {total} change line(s) from {path}" + implied_note(
+    counts = f"{len(taken)} of {total} change line(s) from {path!r}" + implied_note(
         claims.implied()
     )
     if dry_run:
@@ -2334,7 +2334,7 @@ def _stage(
         return
     if repo.index_entries([path])[path] != diff.base:
         raise Error(
-            Exit.CONFLICT, f"the index entry for {path} changed while this ran; rerun"
+            Exit.CONFLICT, f"the index entry for {path!r} changed while this ran; rerun"
         )
     repo.install({path: entry})
     say(f"staged {counts}")
@@ -2350,7 +2350,7 @@ def _unmatched_in_stage(repo: Repo, path: RepoPath, rules: Sequence[Rule]) -> st
         try:
             patch = parse_patch(decode(staged))
             if any(match_rule(patch, rule, path) for rule in rules):
-                message += f"\n(lines it matches are already staged; see: git diff --cached -- {path})"
+                message += f"\n(lines it matches are already staged; see: git diff --cached -- {shlex.quote(path)})"
         except Error:
             pass
     return message
@@ -2371,9 +2371,9 @@ def cmd_slice(source: str, target: str, check: str, rules: tuple[Rule, ...]) -> 
             rejects the result.
     """
     patch = parse_patch(read_input(source))
-    label = "the patch" if source == "-" else source
+    label = "<stdin>" if source == "-" else source
     if patch.binary:
-        raise Error(Exit.INVALID, f"{label} is a binary patch, which can't be sliced")
+        raise Error(Exit.INVALID, f"{label!r} is a binary patch, which can't be sliced")
     selection, unmatched = select(patch, rules, label)
     if unmatched:
         raise Error(Exit.NOTHING_SELECTED, unmatched_message(label, unmatched))
