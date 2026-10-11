@@ -626,6 +626,131 @@ def implied_lines(patch: Patch, taken: AbstractSet[LineId]) -> frozenset[LineId]
     return frozenset()
 
 
+class Why(enum.Enum):
+    """Why a commit takes a change.
+
+    Attributes:
+        NAMED: One of the commit's selectors matched it.
+        IMPLIED: Lines the commit adds after the file's old last line need that
+            line's newline fix.
+        CARRIED: The file's mode change or add/delete, which goes with the first
+            commit that takes any of the file's lines.
+    """
+
+    NAMED = "named"
+    IMPLIED = "implied"
+    CARRIED = "carried"
+
+
+@dataclasses.dataclass(frozen=True)
+class Claim:
+    """One commit's hold on one change in a file's diff.
+
+    Attributes:
+        commit: The commit's index in its plan, from 0.
+        why: Why the commit takes the change.
+    """
+
+    commit: int
+    why: Why
+
+
+@dataclasses.dataclass(frozen=True)
+class Claims:
+    """A file's changes divided among commits, each change taken at most once.
+
+    Attributes:
+        lines: The claim on each change line that some commit takes.
+        file_change: The claim on the diff's mode change or file add/delete, or
+            None when the diff has none or no commit takes it.
+    """
+
+    lines: Mapping[LineId, Claim]
+    file_change: Claim | None
+
+    def taken(self, commit: int) -> frozenset[LineId]:
+        """Returns the change lines that `commit` and the commits before it take."""
+        return frozenset(
+            lid for lid, claim in self.lines.items() if claim.commit <= commit
+        )
+
+    def file_taken(self, commit: int) -> bool:
+        """Returns whether `commit` or one before it takes the file-level change."""
+        return self.file_change is not None and self.file_change.commit <= commit
+
+    def implied(self) -> int:
+        """Returns how many change lines are taken because other lines need them."""
+        return sum(1 for claim in self.lines.values() if claim.why is Why.IMPLIED)
+
+
+FILE_CHANGE_NAMES = {
+    Change.MODIFIED: "mode change",
+    Change.ADDED: "creation",
+    Change.DELETED: "deletion",
+}
+
+
+def divide(
+    label: str, patch: Patch, picks: Sequence[tuple[int, Selection]]
+) -> Claims:
+    """Divides a file's changes among the commits that select from it.
+
+    Each commit takes the change lines its selection names, the newline fix
+    those imply, and, if no earlier commit took anything, the file-level change.
+
+    Args:
+        label: The file's name, for messages.
+        patch: The file's diff.
+        picks: Each commit's selection from the diff, as (commit index,
+            selection) pairs in commit order.
+
+    Returns:
+        Which commit takes each change, and why.
+
+    Raises:
+        Error: Two commits take the same change line, or the same file-level
+            change.
+    """
+    lines: dict[LineId, Claim] = {}
+    file_change: Claim | None = None
+    for commit, selection in picks:
+        for lid in sorted(selection.lines):
+            earlier = lines.get(lid)
+            if earlier is not None:
+                raise _taken_twice(label, patch.line(lid), earlier, commit)
+            lines[lid] = Claim(commit, Why.NAMED)
+        for lid in implied_lines(patch, frozenset(lines)):
+            lines[lid] = Claim(commit, Why.IMPLIED)
+        if not patch.file_level:
+            continue
+        if selection.file_change:
+            if file_change is not None and file_change.commit != commit:
+                raise Error(
+                    Exit.INVALID,
+                    f"{label}: its {FILE_CHANGE_NAMES[patch.change]} is taken by "
+                    f"commit {file_change.commit + 1} and commit {commit + 1}",
+                )
+            file_change = Claim(commit, Why.NAMED)
+        elif selection.lines and file_change is None:
+            file_change = Claim(commit, Why.CARRIED)
+    return Claims(lines, file_change)
+
+
+def _taken_twice(label: str, line: Line, earlier: Claim, commit: int) -> Error:
+    """Returns the error for a change line that two commits take."""
+    why = (
+        f"; commit {earlier.commit + 1} takes it implicitly, because the lines it "
+        "adds after the file's old last line need that line to end with a newline"
+        if earlier.why is Why.IMPLIED
+        else ""
+    )
+    return Error(
+        Exit.INVALID,
+        f"{label} line {line.pos} ({line.kind.value}{line.text}) is taken by commit "
+        f"{earlier.commit + 1} and commit {commit + 1}{why}",
+    )
+
+
 def implied_note(count: int) -> str:
     return f" ({count} implied: the old last line needs a newline)" if count else ""
 
@@ -1048,7 +1173,12 @@ def entry_after(
     ):
         return None
     content = build_content(diff.base_text, patch, chosen, diff.path)
-    mode = patch.new_mode or (diff.base.mode if diff.base else "100644")
+    if file_taken and patch.new_mode:
+        mode = patch.new_mode
+    elif diff.base:
+        mode = diff.base.mode
+    else:
+        mode = "100644"
     return Staged(mode, repo.write_blob(content))
 
 
@@ -1323,16 +1453,11 @@ def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]
             if step.path not in paths:
                 paths.append(step.path)
     diffs = {path: repo.read_diff(path, BaseSource.HEAD) for path in paths}
-    # Which commit takes each change line, and each file's mode change or
-    # add/delete; something taken twice would leave the later commit without it.
-    owner: dict[RepoPath, dict[LineId, int]] = {path: {} for path in paths}
-    implied: dict[RepoPath, set[LineId]] = {path: set() for path in paths}
-    file_owner: dict[RepoPath, int] = {}
+    picks: dict[RepoPath, list[tuple[int, Selection]]] = {path: [] for path in paths}
     total = len(plan.commits)
     for j, commit in enumerate(plan.commits):
         for step in commit.steps:
             patch = diffs[step.path].patch
-            claims = owner[step.path]
             selection, unmatched = select(patch, step.rules, step.path)
             if unmatched:
                 raise Error(
@@ -1340,66 +1465,27 @@ def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]
                     f"commit {j + 1}/{total} ({commit.message!r}): "
                     + unmatched_message(step.path, unmatched),
                 )
-            for lid in sorted(selection.lines):
-                earlier = claims.setdefault(lid, j)
-                if earlier != j:
-                    raise _taken_twice(
-                        step.path,
-                        patch.line(lid),
-                        earlier,
-                        j,
-                        lid in implied[step.path],
-                    )
-            taken = {lid for lid, c in claims.items() if c <= j}
-            for lid in implied_lines(patch, taken):
-                claims[lid] = j
-                implied[step.path].add(lid)
-            if selection.file_change or selection.lines:
-                first = file_owner.setdefault(step.path, j)
-                if selection.file_change and first != j:
-                    raise Error(
-                        Exit.INVALID,
-                        f"{step.path}: its {FILE_CHANGE_NAMES[patch.change]} is taken "
-                        f"by commit {first + 1} and commit {j + 1}",
-                    )
+            picks[step.path].append((j, selection))
+    claims = {path: divide(path, diffs[path].patch, picks[path]) for path in paths}
     commits: list[PlannedCommit] = []
     entries = {path: diffs[path].base for path in paths}
     for j, commit in enumerate(plan.commits):
         before, entries = entries, dict(entries)
-        for path in {step.path for step in commit.steps}:
-            chosen = {lid for lid, c in owner[path].items() if c <= j}
-            taken = file_owner.get(path, total) <= j
-            entries[path] = entry_after(repo, diffs[path], chosen, taken)
+        for step in commit.steps:
+            path = step.path
+            entries[path] = entry_after(
+                repo, diffs[path], claims[path].taken(j), claims[path].file_taken(j)
+            )
         # Every commit claims a change no earlier commit has, so it changes
         # something; nothing below depends on this.
         assert entries != before, f"commit {j + 1}/{total} would change nothing"
         commits.append(PlannedCommit(commit.message, entries))
-    left = {path: len(diffs[path].patch.changes()) - len(owner[path]) for path in paths}
+    left = {
+        path: len(diffs[path].patch.changes()) - len(claims[path].lines)
+        for path in paths
+    }
     start = {path: diffs[path].base for path in paths}
     return Record(repo.head(), start, tuple(commits)), left
-
-
-FILE_CHANGE_NAMES = {
-    Change.MODIFIED: "mode change",
-    Change.ADDED: "creation",
-    Change.DELETED: "deletion",
-}
-
-
-def _taken_twice(
-    path: RepoPath, line: Line, first: int, second: int, implied: bool
-) -> Error:
-    why = (
-        f"; commit {first + 1} takes it implicitly, because the lines it adds after "
-        "the file's old last line need that line to end with a newline"
-        if implied
-        else ""
-    )
-    return Error(
-        Exit.INVALID,
-        f"{path} line {line.pos} ({line.kind.value}{line.text}) is taken by commit "
-        f"{first + 1} and commit {second + 1}{why}",
-    )
 
 
 def commits_landed(repo: Repo, record: Record) -> int | None:
@@ -1650,12 +1736,12 @@ def _stage(
     selection, unmatched = select(diff.patch, rules, path)
     if unmatched:
         raise Error(Exit.NOTHING_SELECTED, _unmatched_in_stage(repo, path, unmatched))
-    implied = implied_lines(diff.patch, selection.lines)
-    taken = selection.lines | implied
-    entry = entry_after(repo, diff, taken, selection.file_change or bool(taken))
+    claims = divide(path, diff.patch, [(0, selection)])
+    taken = claims.taken(0)
+    entry = entry_after(repo, diff, taken, claims.file_taken(0))
     total = len(diff.patch.changes())
     counts = f"{len(taken)} of {total} change line(s) from {path}" + implied_note(
-        len(implied)
+        claims.implied()
     )
     if dry_run:
         emit(repo.show_change(path, diff.base, entry))
@@ -1692,8 +1778,8 @@ def cmd_slice(source: str, target: str, check: str, rules: tuple[Rule, ...]) -> 
     selection, unmatched = select(patch, rules, label)
     if unmatched:
         raise Error(Exit.NOTHING_SELECTED, unmatched_message(label, unmatched))
-    implied = implied_lines(patch, selection.lines)
-    taken = selection.lines | implied
+    claims = divide(label, patch, [(0, selection)])
+    taken = claims.taken(0)
     text, kept = render_slice(patch, taken)
     zero = zero_context(patch)
     if check != "none" and target == "-":
@@ -1703,7 +1789,7 @@ def cmd_slice(source: str, target: str, check: str, rules: tuple[Rule, ...]) -> 
         validate_slice(text, check, zero)  # the file stays for debugging
     say(
         f"kept {len(taken)} of {len(patch.changes())} change line(s) "
-        f"({kept} of {len(patch.hunks)} hunk(s))" + implied_note(len(implied))
+        f"({kept} of {len(patch.hunks)} hunk(s))" + implied_note(claims.implied())
     )
 
 
