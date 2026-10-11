@@ -219,12 +219,12 @@ class Patch:
         return self.new_mode is not None or self.change is not Change.MODIFIED
 
     def changes(self) -> list[tuple[LineId, Line]]:
-        return [
-            ((h, i), line)
-            for h, hunk in enumerate(self.hunks)
-            for i, line in enumerate(hunk.lines)
-            if line.kind is not Kind.CTX
-        ]
+        out: list[tuple[LineId, Line]] = []
+        for h, hunk in enumerate(self.hunks):
+            for i, line in enumerate(hunk.lines):
+                if line.kind is not Kind.CTX:
+                    out.append(((h, i), line))
+        return out
 
     def line(self, lid: LineId) -> Line:
         return self.hunks[lid[0]].lines[lid[1]]
@@ -1317,9 +1317,11 @@ def load_plan(repo: Repo, source: str) -> Plan:
 def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]:
     """Resolve every selector against the diffs as they stand now and work out each
     commit's entries; also count the change lines no commit takes, per path."""
-    paths = list(
-        dict.fromkeys(step.path for commit in plan.commits for step in commit.steps)
-    )
+    paths: list[RepoPath] = []
+    for commit in plan.commits:
+        for step in commit.steps:
+            if step.path not in paths:
+                paths.append(step.path)
     diffs = {path: repo.read_diff(path, BaseSource.HEAD) for path in paths}
     # Which commit takes each change line, and each file's mode change or
     # add/delete; something taken twice would leave the later commit without it.
@@ -1717,7 +1719,10 @@ def zero_context(patch: Patch) -> bool:
     hunk to start and end the file. A diff with some context counts when a hunk
     lacks it where a diff made with context can't: at the hunk's start past line
     1, or at its end in any hunk but the last."""
-    if not any(line.kind is Kind.CTX for hunk in patch.hunks for line in hunk.lines):
+    has_context = any(
+        any(line.kind is Kind.CTX for line in hunk.lines) for hunk in patch.hunks
+    )
+    if not has_context:
         return True
     last = len(patch.hunks) - 1
     for n, hunk in enumerate(patch.hunks):
