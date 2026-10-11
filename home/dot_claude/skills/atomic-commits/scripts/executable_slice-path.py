@@ -962,12 +962,12 @@ def divide(
 
 def _taken_twice(label: str, line: Line, earlier: Claim, commit: int) -> Error:
     """Returns the error for a change line that two commits take."""
-    why = (
-        f"; commit {earlier.commit + 1} takes it implicitly, because the lines it "
-        "adds after the file's old last line need that line to end with a newline"
-        if earlier.why is Why.IMPLIED
-        else ""
-    )
+    why = ""
+    if earlier.why is Why.IMPLIED:
+        why = (
+            f"; commit {earlier.commit + 1} takes it implicitly, because the lines it "
+            "adds after the file's old last line need that line to end with a newline"
+        )
     return Error(
         Exit.INVALID,
         f"{label} line {line.pos} ({line.kind.value}{line.text}) is taken by commit "
@@ -1754,33 +1754,46 @@ def load_record(path: str) -> Record | None:
     except (OSError, ValueError) as exc:
         raise _bad_record(path, str(exc)) from exc
     try:
-        top = _object(data, "record", {"version", "base", "start", "commits"}, set())
-        version, base = top["version"], top["base"]
-        if version != 1:
-            raise Error(Exit.INVALID, f"version: expected 1, got {version!r}")
-        if not (base is None or isinstance(base, str)):
-            raise Error(
-                Exit.INVALID, f"base: expected a commit id or null, got {base!r}"
-            )
-        commits: list[PlannedCommit] = []
-        for n, raw in enumerate(_array(top["commits"], "commits")):
-            obj = _object(raw, f"commits[{n}]", {"message", "entries"}, set())
-            commits.append(
-                PlannedCommit(
-                    _text(obj["message"], "message"),
-                    _entries_from_json(obj["entries"], f"commits[{n}]"),
-                )
-            )
-        start = _entries_from_json(top["start"], "start")
-        # execute and preview look up every path of start in every commit.
-        for n, commit in enumerate(commits):
-            if commit.entries.keys() != start.keys():
-                raise Error(
-                    Exit.INVALID, f"commits[{n}] doesn't list the same paths as start"
-                )
-        return Record(base, start, tuple(commits))
+        return _parse_record(data)
     except Error as exc:
         raise _bad_record(path, exc.message) from exc
+
+
+def _parse_record(data: object) -> Record:
+    """Parses a plan record from its decoded JSON.
+
+    Args:
+        data: The record file's content, decoded from JSON.
+
+    Returns:
+        The record.
+
+    Raises:
+        Error: The content is not a well-formed record.
+    """
+    top = _object(data, "record", {"version", "base", "start", "commits"}, set())
+    version, base = top["version"], top["base"]
+    if version != 1:
+        raise Error(Exit.INVALID, f"version: expected 1, got {version!r}")
+    if not (base is None or isinstance(base, str)):
+        raise Error(Exit.INVALID, f"base: expected a commit id or null, got {base!r}")
+    commits: list[PlannedCommit] = []
+    for n, raw in enumerate(_array(top["commits"], "commits")):
+        obj = _object(raw, f"commits[{n}]", {"message", "entries"}, set())
+        commits.append(
+            PlannedCommit(
+                _text(obj["message"], "message"),
+                _entries_from_json(obj["entries"], f"commits[{n}]"),
+            )
+        )
+    start = _entries_from_json(top["start"], "start")
+    # Every commit must list start's paths: execute and preview look each one up.
+    for n, commit in enumerate(commits):
+        if commit.entries.keys() != start.keys():
+            raise Error(
+                Exit.INVALID, f"commits[{n}] doesn't list the same paths as start"
+            )
+    return Record(base, start, tuple(commits))
 
 
 def _bad_record(path: str, why: str) -> Error:
@@ -2605,6 +2618,37 @@ def cli_rules(
         parser.error(exc.message)
 
 
+def _dispatch(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
+    """Runs the command that `args` names.
+
+    Args:
+        parser: The parser that produced `args`, for usage errors.
+        args: The parsed command line.
+
+    Raises:
+        Error: The command fails in a way the user can fix.
+    """
+    command = cast(str, args.command)
+    if command == "slice":
+        cmd_slice(args.in_patch, args.out_patch, args.check, cli_rules(parser, args))
+        return
+    rules = cli_rules(parser, args) if command == "stage" else ()
+    repo = Repo.discover()
+    if command == "show":
+        cmd_show(repo, repo.repo_path(args.path))
+    elif command == "stage":
+        cmd_stage(repo, repo.repo_path(args.path), rules, args.message, args.dry_run)
+    else:
+        advice = "commit or unstage them before running a plan"
+        run_plan(
+            repo,
+            load_plan(repo, args.plan_file),
+            dry_run=args.dry_run,
+            abandon=args.abandon,
+            advice=advice,
+        )
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """Runs the command line; a failure the user can fix exits with its Exit code.
 
@@ -2613,30 +2657,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     """
     parser = build_parser()
     args = parser.parse_args(argv)
-    command = cast(str, args.command)
     try:
-        if command == "slice":
-            cmd_slice(
-                args.in_patch, args.out_patch, args.check, cli_rules(parser, args)
-            )
-            return
-        rules = cli_rules(parser, args) if command == "stage" else ()
-        repo = Repo.discover()
-        if command == "show":
-            cmd_show(repo, repo.repo_path(args.path))
-        elif command == "stage":
-            cmd_stage(
-                repo, repo.repo_path(args.path), rules, args.message, args.dry_run
-            )
-        else:
-            advice = "commit or unstage them before running a plan"
-            run_plan(
-                repo,
-                load_plan(repo, args.plan_file),
-                dry_run=args.dry_run,
-                abandon=args.abandon,
-                advice=advice,
-            )
+        _dispatch(parser, args)
     except Error as exc:
         say(exc.message)
         sys.exit(int(exc.code))
