@@ -2312,7 +2312,7 @@ def cmd_show(repo: Repo, path: RepoPath) -> None:
 def cmd_stage(
     repo: Repo,
     path: RepoPath,
-    rules: tuple[Rule, ...],
+    rules: Sequence[Rule],
     message: str | None,
     dry_run: bool,
 ) -> None:
@@ -2332,7 +2332,7 @@ def cmd_stage(
             index or the commit is in the way.
     """
     if message is not None:
-        plan = Plan((CommitSpec(message, (FileStep(path, rules),)),))
+        plan = Plan((CommitSpec(message, (FileStep(path, tuple(rules)),)),))
         advice = "commit or unstage them first, or stage without -m"
         run_plan(repo, plan, dry_run=dry_run, abandon=False, advice=advice)
         return
@@ -2344,7 +2344,7 @@ def cmd_stage(
 
 
 def _stage(
-    repo: Repo, path: RepoPath, rules: tuple[Rule, ...], *, dry_run: bool
+    repo: Repo, path: RepoPath, rules: Sequence[Rule], *, dry_run: bool
 ) -> None:
     """Stages the selected change lines of a file on top of what is staged.
 
@@ -2391,7 +2391,7 @@ def _unmatched_in_stage(repo: Repo, path: RepoPath, rules: Sequence[Rule]) -> st
     return message
 
 
-def cmd_slice(source: str, target: str, check: str, rules: tuple[Rule, ...]) -> None:
+def cmd_slice(source: str, target: str, check: str, rules: Sequence[Rule]) -> None:
     """Cuts a patch file down to the selected change lines.
 
     Args:
