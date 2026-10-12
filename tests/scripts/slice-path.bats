@@ -322,6 +322,32 @@ EOF
   assert_stderr --partial 'there is no hunk 4'
 }
 
+@test "a misspelled selector key in a plan is named as unknown" {
+  three_hunks
+  cat >plan.json <<'EOF'
+{"commits": [{"message": "x", "files": [{"path": "n.txt", "select": [{"ad": "two"}]}]}]}
+EOF
+  sp plan plan.json
+  assert_failure 4
+  assert_stderr "commits[0].files[0].select[0]: unknown key(s): 'ad'"
+}
+
+@test "a plan names several hunks as a list, not as text" {
+  three_hunks
+  cat >plan.json <<'EOF'
+{"commits": [{"message": "x", "files": [{"path": "n.txt", "select": [{"hunk": [1, 3]}]}]}]}
+EOF
+  sp plan plan.json --dry-run
+  assert_success
+  assert_output --partial '+eighteen'
+  cat >plan.json <<'EOF'
+{"commits": [{"message": "x", "files": [{"path": "n.txt", "select": [{"hunk": "1,3"}]}]}]}
+EOF
+  sp plan plan.json --dry-run
+  assert_failure 4
+  assert_stderr "commits[0].files[0].select[0].hunk: expected a non-negative integer"
+}
+
 @test "selector usage errors exit 2" {
   commit_file f.txt 'a\n'
   write_file f.txt 'b\n'
@@ -339,19 +365,30 @@ EOF
 
 # === FILES AND CONFIG ===
 
-@test "diff config (color, prefixes, external diff, textconv) changes nothing" {
-  commit_file f.txt 'a\nb\n'
-  write_file f.txt 'a\nB\n'
+@test "diff config (color, prefixes, external diff, textconv, blank lines) changes nothing" {
+  commit_file f.txt 'a\n\nb\n\nc\n'
+  write_file f.txt 'a\n\nB\n\nc\n'
   printf '*.txt diff=upper\n' >.gitattributes
-  GIT_CONFIG_COUNT=5 \
+  GIT_CONFIG_COUNT=6 \
     GIT_CONFIG_KEY_0=color.diff GIT_CONFIG_VALUE_0=always \
     GIT_CONFIG_KEY_1=diff.noprefix GIT_CONFIG_VALUE_1=true \
     GIT_CONFIG_KEY_2=diff.external GIT_CONFIG_VALUE_2=false \
     GIT_CONFIG_KEY_3=diff.upper.textconv GIT_CONFIG_VALUE_3='cat -n' \
     GIT_CONFIG_KEY_4=diff.mnemonicPrefix GIT_CONFIG_VALUE_4=true \
+    GIT_CONFIG_KEY_5=diff.suppressBlankEmpty GIT_CONFIG_VALUE_5=true \
     sp stage f.txt --del b --block
   assert_success
-  assert_staged f.txt 'a\nB\n'
+  assert_staged f.txt 'a\n\nB\n\nc\n'
+}
+
+@test "diff.interHunkContext doesn't merge the hunks of a dry-run preview" {
+  three_hunks
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.interHunkContext GIT_CONFIG_VALUE_0=5 \
+    sp stage n.txt --dry-run --all
+  assert_success
+  assert_output --partial '@@ -1,5 +1,5 @@'
+  assert_output --partial '@@ -7,7 +7,7 @@'
+  assert_output --partial '@@ -15,6 +15,6 @@'
 }
 
 @test "apply.whitespace=fix doesn't strip trailing whitespace" {
@@ -518,6 +555,32 @@ EOF
   assert_success
   git apply --cached out.patch
   assert_staged h.txt 'a\nc\nnew\n'
+}
+
+@test "slice takes several hunks as --hunk N,M" {
+  three_hunks
+  git diff n.txt >p.patch
+  sp slice p.patch out.patch --hunk 1,3
+  assert_success
+  git apply --cached out.patch
+  run bash -c 'git cat-file blob :n.txt | sed -n "2p;10p;18p"'
+  assert_output "$(printf 'two\n10\neighteen')"
+}
+
+@test "slice turns part of a deleted file into a modification; all of it deletes the file" {
+  commit_file d.txt 'a\nb\nc\n'
+  rm d.txt
+  git diff -- d.txt >p.patch
+  sp slice p.patch part.patch --del a
+  assert_success
+  sp slice p.patch all.patch --all
+  assert_success
+  git apply --cached part.patch
+  assert_staged d.txt 'b\nc\n'
+  git reset -q
+  git apply --cached all.patch
+  run git ls-files -- d.txt
+  assert_output ''
 }
 
 @test "slice works outside a repository with --check none" {
