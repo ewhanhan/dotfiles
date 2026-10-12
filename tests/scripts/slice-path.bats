@@ -406,6 +406,17 @@ EOF
   assert_output --partial '100755'
 }
 
+@test "stage reports the mode change its first slice carries" {
+  three_hunks
+  chmod +x n.txt
+  sp stage n.txt --lines 10
+  assert_success
+  assert_stderr --partial "staged 2 of 6 change line(s) from 'n.txt' (and its mode, 100644 -> 100755)"
+  sp stage n.txt --lines 2
+  assert_success
+  refute_stderr --partial 'mode'
+}
+
 @test "paths that can't be sliced are refused with a reason" {
   commit_file .gitignore 'ign.txt\n'
   write_file ign.txt 'x\n'

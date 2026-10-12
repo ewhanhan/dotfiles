@@ -2701,6 +2701,10 @@ def _stage(repo: Repo, path: RepoPath, rules: Sequence[Rule], *, dry_run: bool) 
     counts = f"{len(taken)} of {total} change line(s) from {path!r}" + implied_note(
         claims.implied()
     )
+    base = diff.base
+    if base is not None and entry is not None and base.mode != entry.mode:
+        # The first slice carries the mode change, which no line selector names.
+        counts += f" (and its mode, {base.mode} -> {entry.mode})"
     if dry_run:
         emit(repo.show_change(path, diff.base, entry))
         say(f"would stage {counts}")
