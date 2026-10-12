@@ -442,6 +442,19 @@ EOF
   assert_stderr --partial 'no unstaged changes'
 }
 
+@test "a plan that names a binary file says how to commit it instead" {
+  printf '\0\1\2' >bin.dat
+  git add bin.dat
+  git commit -q -m bin
+  printf '\0\1\3' >bin.dat
+  cat >plan.json <<'EOF'
+{"commits": [{"message": "x", "files": [{"path": "bin.dat", "select": [{"all": true}]}]}]}
+EOF
+  sp plan plan.json
+  assert_failure 4
+  assert_stderr --partial "with 'stage' (no -m) and 'git commit'"
+}
+
 @test "a file name with glob characters is taken literally" {
   commit_file a1.txt 'a\n'
   commit_file 'a[1].txt' 'a\n'

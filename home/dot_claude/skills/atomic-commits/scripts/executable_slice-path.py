@@ -1322,8 +1322,18 @@ class Refusal(enum.Enum):
         Exit.INVALID,
         "{path!r} is ignored; 'git add -f' it first if it belongs in the repo",
     )
-    BINARY = (Exit.INVALID, "{path!r} is a binary file; stage it whole with 'git add'")
-    SUBMODULE = (Exit.INVALID, "{path!r} is a submodule; stage it with 'git add'")
+    BINARY = (
+        Exit.INVALID,
+        "{path!r} is a binary file; stage it whole with 'git add', then make its "
+        "commit with 'stage' (no -m) and 'git commit': a plan or -m needs nothing "
+        "else staged",
+    )
+    SUBMODULE = (
+        Exit.INVALID,
+        "{path!r} is a submodule; stage it with 'git add', then make its commit "
+        "with 'stage' (no -m) and 'git commit': a plan or -m needs nothing else "
+        "staged",
+    )
     UNMERGED = (Exit.CONFLICT, "{path!r} has unresolved merge conflicts")
 
     def fail(self, path: str) -> Error:
