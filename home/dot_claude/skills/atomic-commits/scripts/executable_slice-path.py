@@ -3,8 +3,8 @@
 r"""Stage or commit chosen lines of a file's unstaged changes.
 
 Commands:
-  show PATH            print PATH's unstaged diff with hunk numbers and
-                       working-file line numbers, for --hunk and --lines
+  show PATH            print PATH's unstaged diff with hunk numbers (for a
+                       plan's "hunk") and working-file line numbers (--lines)
   stage PATH SEL...    stage the selected change lines of PATH on top of
                        whatever is staged already; -m MSG also commits them
                        (the index must hold no other staged changes);
@@ -27,7 +27,9 @@ Selectors (SEL, repeatable; a change line is taken when any selector takes it):
   --lines A-B   change lines at working-file lines A..B as numbered by 'show';
                 a deleted line has the number of the line it sat above, so a
                 range over a replaced line takes its - and + lines together
-  --hunk N      every change line in hunk N (or N,M,...) as numbered by 'show'
+  --hunk N      every change line in hunk N (or N,M,...) as numbered by 'show';
+                plan and slice only, since each stage renumbers the hunks left
+                (give stage the range in the hunk's 'show' header as --lines)
   --all         every change line, plus mode changes and empty-file adds or
                 deletes
   --follow N    after each line the selector before it matched, also take the
@@ -591,6 +593,9 @@ class SelectorKind:
         modifiable: Whether follow and block go with it.
         build: Builds the selector from its value; the second argument names
             the value in error messages.
+        needs_snapshot: Whether it names lines by their place in one diff,
+            which holds only where every selector reads that same diff: a
+            plan, or a patch file. Each stage renumbers the hunks left.
     """
 
     key: str
@@ -598,6 +603,7 @@ class SelectorKind:
     help: str
     modifiable: bool
     build: Callable[[object, str], _Selector]
+    needs_snapshot: bool = False
 
 
 SELECTOR_KINDS: tuple[SelectorKind, ...] = (
@@ -614,7 +620,12 @@ SELECTOR_KINDS: tuple[SelectorKind, ...] = (
         "lines", "A-B", "change lines at working-file lines A..B", False, _build_lines
     ),
     SelectorKind(
-        "hunk", "N", "every change line in hunk N (or N,M)", False, _build_hunk
+        "hunk",
+        "N",
+        "every change line in hunk N (or N,M)",
+        False,
+        _build_hunk,
+        needs_snapshot=True,
     ),
     SelectorKind("all", None, "every change, mode changes included", False, _build_all),
 )
@@ -2708,8 +2719,35 @@ class ModifierAction(argparse.Action):
             last.origin += f" {flag} {values}"
 
 
-def add_selector_options(parser: argparse.ArgumentParser) -> None:
-    """Adds the selector flags and their modifiers to a subcommand's parser."""
+class SnapshotOnlyAction(argparse.Action):
+    """An argparse action that refuses a selector which needs one fixed diff."""
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | None = None,
+    ) -> None:
+        """Fails with a usage error that names what to give instead."""
+        del namespace, values  # Unused.
+        parser.error(
+            f"{option_string} counts the hunks of one diff, and each stage "
+            "renumbers the hunks left; give the range in show's hunk header "
+            "to --lines, or use a plan"
+        )
+
+
+def add_selector_options(parser: argparse.ArgumentParser, *, snapshot: bool) -> None:
+    """Adds the selector flags and their modifiers to a subcommand's parser.
+
+    Args:
+        parser: The subcommand's parser.
+        snapshot: Whether the subcommand reads every selector against one diff
+            that doesn't change, as slice does. Without one, a selector that
+            needs it is a usage error.
+    """
+    parser.set_defaults(snapshot=snapshot)
     group = parser.add_argument_group(
         "selectors (repeatable; see the description above)"
     )
@@ -2717,6 +2755,14 @@ def add_selector_options(parser: argparse.ArgumentParser) -> None:
         takes_value: dict[str, Any] = (
             {"nargs": 0} if kind.metavar is None else {"metavar": kind.metavar}
         )
+        if kind.needs_snapshot and not snapshot:
+            group.add_argument(
+                f"--{kind.key}",
+                action=SnapshotOnlyAction,
+                help=argparse.SUPPRESS,
+                **takes_value,
+            )
+            continue
         group.add_argument(
             f"--{kind.key}",
             action=SelectorAction,
@@ -2768,7 +2814,7 @@ def build_parser() -> argparse.ArgumentParser:
     stage.add_argument(
         "--dry-run", action="store_true", help="print the change instead of staging it"
     )
-    add_selector_options(stage)
+    add_selector_options(stage, snapshot=False)
     plan = sub.add_parser("plan", help="run a JSON commit plan", allow_abbrev=False)
     plan.add_argument("plan_file", help="JSON plan file, '-' for stdin")
     plan.add_argument(
@@ -2788,7 +2834,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="index",
         help="what 'git apply --check' validates the slice against (default: index)",
     )
-    add_selector_options(slice_)
+    add_selector_options(slice_, snapshot=True)
     return parser
 
 
@@ -2807,8 +2853,14 @@ def cli_rules(
     """
     raws = _raw_selectors(namespace)
     if not raws:
+        snapshot: bool = namespace.snapshot
+        flags = [
+            f"--{kind.key}"
+            for kind in SELECTOR_KINDS
+            if snapshot or not kind.needs_snapshot
+        ]
         parser.error(
-            "give at least one selector: --add, --del, --regex, --lines, --hunk or --all"
+            f"give at least one selector: {', '.join(flags[:-1])} or {flags[-1]}"
         )
     try:
         return tuple(parse_selector(raw.spec, raw.origin, raw.origin) for raw in raws)

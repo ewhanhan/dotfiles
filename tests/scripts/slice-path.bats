@@ -261,22 +261,37 @@ EOF
   assert_staged list.md '- one\n'
 }
 
-@test "--hunk takes the hunks show numbers" {
+@test "the range in a show hunk header takes that hunk" {
   three_hunks
   sp show n.txt
   assert_success
   assert_output --partial '[hunk 2] lines 7-13'
   assert_output --partial '    10 - 10'
   assert_output --partial '    10 + ten'
-  sp stage n.txt --hunk 2
+  sp stage n.txt --lines 7-13
   assert_success
   run bash -c 'git cat-file blob :n.txt | sed -n "2p;10p;18p"'
   assert_output "$(printf '2\nten\n18')"
 }
 
+@test "stage refuses --hunk, since staging renumbers the hunks left" {
+  three_hunks
+  sp stage n.txt --hunk 1
+  assert_failure 2
+  assert_stderr --partial '--lines'
+  sp stage n.txt --hunk 1 -m one
+  assert_failure 2
+  assert_index_clean
+  run git rev-list --count HEAD
+  assert_output 1
+}
+
 @test "a hunk number past the end is an error" {
   three_hunks
-  sp stage n.txt --hunk 4
+  cat >plan.json <<'EOF'
+{"commits": [{"message": "x", "files": [{"path": "n.txt", "select": [{"hunk": 4}]}]}]}
+EOF
+  sp plan plan.json
   assert_failure 4
   assert_stderr --partial 'there is no hunk 4'
 }
