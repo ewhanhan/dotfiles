@@ -2737,7 +2737,9 @@ def _unmatched_in_stage(repo: Repo, path: RepoPath, rules: Sequence[Rule]) -> st
         try:
             patch = parse_patch(decode(staged))
             if any(match_rule(patch, rule, path) for rule in rules):
-                message += f"\n(lines it matches are already staged; see: git diff --cached -- {shlex.quote(path)})"
+                # ':/' makes the path relative to the top, so it works from any
+                # directory the user runs it in.
+                message += f"\n(lines it matches are already staged; see: git diff --cached -- {shlex.quote(':/' + path)})"
         except Error:
             pass
     return message

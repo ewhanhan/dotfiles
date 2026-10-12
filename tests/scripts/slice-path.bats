@@ -242,6 +242,19 @@ EOF
   assert_stderr --partial 'already staged'
 }
 
+@test "the already-staged hint runs from a subdirectory" {
+  commit_file sub/s.txt '1\n2\n'
+  write_file sub/s.txt '1\nTWO\n3\n'
+  cd sub
+  sp stage s.txt --add 3
+  assert_success
+  sp stage s.txt --add 3
+  assert_failure 3
+  assert_stderr --partial 'see: git diff --cached -- :/sub/s.txt'
+  run git diff --cached -- :/sub/s.txt
+  assert_output --partial '+3'
+}
+
 @test "--lines takes exactly a range, not the new function after it" {
   commit_file m.py 'import os\n'
   write_file m.py 'import os\n\ndef parse():\n    return 1\n\ndef render():\n    return 2\n'
