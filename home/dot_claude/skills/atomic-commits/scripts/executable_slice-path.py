@@ -59,16 +59,19 @@ index must hold no staged changes. A file's mode change goes with the first
 commit that takes any of its lines.
 
 Recovery: before committing anything, a plan run records what each commit
-should contain (under .git/slice-path/). If a hook fails, the index goes back
-to how it was and the commits so far stay. Rerunning the same plan works out
-from history where it stopped and carries on; rerunning it right after it
-finished does nothing, and once other commits follow, it is planned afresh.
---abandon discards the record, e.g. to re-plan what's left.
+should contain, and the files it worked that out from (under .git/slice-path/).
+If a hook fails, the index goes back to how it was and the commits so far
+stay. Rerunning the same plan works out from history where it stopped and
+carries on; rerunning it right after it finished does nothing. It is planned
+afresh instead once other commits follow, or once its files change before any
+of its commits land or after all of them have; files that change in between
+are an error. --abandon discards the record, e.g. to re-plan what's left, and
+unstages what a killed run left staged.
 
 Exit codes: 0 done (or nothing left to do), 2 usage, 3 nothing selected,
 4 invalid input or a file that can't be sliced, 5 git or hook failure,
-6 state conflict (staged changes in the way, history that no longer matches a
-plan's record, or another run holding the lock).
+6 state conflict (staged changes in the way, history or files that no longer
+match a plan's record, or another run holding the lock).
 """
 
 from __future__ import annotations
@@ -83,6 +86,7 @@ import json
 import os
 import re
 import shlex
+import stat
 import subprocess
 import sys
 import time
@@ -110,6 +114,7 @@ DIFF_FLAGS = (
     "-U3",
     "--inter-hunk-context=0",
 )
+RECORD_VERSION = 2
 RECORD_MAX_AGE = 14 * 24 * 60 * 60  # seconds; git's default prune age for loose objects
 HISTORY_LOOKBACK = 100  # commits searched for the base of a plan's record
 STALE_LOCK_GRACE = 10.0  # seconds an unreadable lock file is presumed mid-write
@@ -142,8 +147,8 @@ class Exit(enum.IntEnum):
         NOTHING_SELECTED: A selector matched nothing, or a file has no changes.
         INVALID: Invalid input, or a file that can't be sliced.
         GIT: Git or a hook failed.
-        CONFLICT: State is in the way: staged changes, history that no longer
-            matches a plan's record, or another run holding the lock.
+        CONFLICT: State is in the way: staged changes, history or files that
+            no longer match a plan's record, or another run holding the lock.
     """
 
     OK = 0
@@ -1737,11 +1742,15 @@ class Record:
     Attributes:
         base: HEAD when the plan started; None on an unborn branch.
         start: Every plan path's entry at `base`.
+        worktree: Every plan path's working-tree fingerprint when the plan
+            started (see worktree_fingerprints); the commits were worked out
+            from that content, so the record holds only while it matches.
         commits: The plan's commits, in order.
     """
 
     base: str | None
     start: dict[RepoPath, _Entry]
+    worktree: dict[RepoPath, str | None]
     commits: tuple[PlannedCommit, ...]
 
     @property
@@ -1752,6 +1761,47 @@ class Record:
     def state(self, done: int) -> dict[RepoPath, _Entry]:
         """Returns every plan path's entry after the first `done` commits."""
         return self.start if done == 0 else self.commits[done - 1].entries
+
+
+def worktree_fingerprints(
+    repo: Repo,
+    paths: Sequence[RepoPath],
+) -> dict[RepoPath, str | None]:
+    """Returns a fingerprint of each path's working-tree content and kind.
+
+    It hashes the raw bytes, so even a change that git's filters would undo
+    counts as one; a plan then starts over, which is the safe side.
+
+    Args:
+        repo: The repository.
+        paths: The paths.
+
+    Returns:
+        Each path's fingerprint; None for a path that doesn't exist.
+
+    Raises:
+        Error: A file can't be read.
+    """
+    prints: dict[RepoPath, str | None] = {}
+    for path in paths:
+        full = os.path.join(repo.top, path)
+        try:
+            info = os.lstat(full)
+            if stat.S_ISLNK(info.st_mode):
+                data = b"link " + os.fsencode(os.readlink(full))
+            elif stat.S_ISREG(info.st_mode):
+                with open(full, "rb") as handle:
+                    executable = info.st_mode & stat.S_IXUSR
+                    data = (b"exec " if executable else b"file ") + handle.read()
+            else:
+                data = b"other"  # a directory, say, which no plan slices
+        except (FileNotFoundError, NotADirectoryError):
+            prints[path] = None
+            continue
+        except OSError as exc:
+            raise Error(Exit.INVALID, f"cannot read {path!r}: {exc}") from exc
+        prints[path] = hashlib.sha256(data).hexdigest()
+    return prints
 
 
 def _object(
@@ -1822,11 +1872,12 @@ def _entries_from_json(value: object, where: str) -> dict[RepoPath, _Entry]:
 def save_record(path: str, record: Record) -> None:
     """Writes a plan record to `path` atomically, replacing any earlier one."""
     data = {
-        "version": 1,
+        "version": RECORD_VERSION,
         "base": record.base,
         "start": {
             file_path: _entry_json(entry) for file_path, entry in record.start.items()
         },
+        "worktree": dict(record.worktree),
         "commits": [
             {
                 "message": commit.message,
@@ -1883,10 +1934,17 @@ def _parse_record(data: object) -> Record:
     Raises:
         Error: The content is not a well-formed record.
     """
-    top = _object(data, "record", {"version", "base", "start", "commits"}, set())
-    version, base = top["version"], top["base"]
-    if version != 1:
-        raise Error(Exit.INVALID, f"version: expected 1, got {version!r}")
+    if not isinstance(data, dict):
+        raise Error(Exit.INVALID, "record: expected an object")
+    fields = cast(dict[str, object], data)
+    version = fields.get("version")
+    if version != RECORD_VERSION:  # before the keys, which another version changes
+        raise Error(
+            Exit.INVALID, f"version: expected {RECORD_VERSION}, got {version!r}"
+        )
+    keys = {"version", "base", "start", "worktree", "commits"}
+    top = _object(fields, "record", keys, set())
+    base = top["base"]
     if not (base is None or isinstance(base, str)):
         raise Error(Exit.INVALID, f"base: expected a commit id or null, got {base!r}")
     commits: list[PlannedCommit] = []
@@ -1899,13 +1957,35 @@ def _parse_record(data: object) -> Record:
             )
         )
     start = _entries_from_json(top["start"], "start")
-    # Every commit must list start's paths: execute and preview look each one up.
+    worktree = _fingerprints_from_json(top["worktree"], "worktree")
+    # Each part must list start's paths: reconcile, execute and preview look
+    # each one up.
+    if worktree.keys() != start.keys():
+        raise Error(Exit.INVALID, "worktree doesn't list the same paths as start")
     for n, commit in enumerate(commits):
         if commit.entries.keys() != start.keys():
             raise Error(
                 Exit.INVALID, f"commits[{n}] doesn't list the same paths as start"
             )
-    return Record(base, start, tuple(commits))
+    return Record(base, start, worktree, tuple(commits))
+
+
+def _fingerprints_from_json(value: object, where: str) -> dict[RepoPath, str | None]:
+    """Returns the fingerprints a record stores as {path: text or null}.
+
+    Args:
+        value: The decoded JSON value.
+        where: Where the value came from, for messages.
+
+    Raises:
+        Error: The value isn't in that shape.
+    """
+    if not isinstance(value, dict):
+        raise Error(Exit.INVALID, f"{where}: expected an object")
+    return {
+        RepoPath(path): None if raw is None else _text(raw, f"{where}.{path}")
+        for path, raw in cast(dict[str, object], value).items()
+    }
 
 
 def _bad_record(path: str, why: str) -> Error:
@@ -1981,6 +2061,8 @@ class Plan:
 
         Selectors count by meaning, not spelling: {"add": "x"} and
         {"add": "x", "follow": 0} give the same id. Their order still counts.
+        The record format's version counts too, so a record an older version
+        wrote is never looked up; pruning deletes it.
         """
         canonical = [
             {
@@ -1995,7 +2077,9 @@ class Plan:
             }
             for commit in self.commits
         ]
-        text = json.dumps(canonical, sort_keys=True)
+        text = json.dumps(
+            {"version": RECORD_VERSION, "commits": canonical}, sort_keys=True
+        )
         return hashlib.sha256(text.encode("ascii")).hexdigest()
 
 
@@ -2103,6 +2187,9 @@ def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]
         for step in commit.steps:
             if step.path not in paths:
                 paths.append(step.path)
+    # Before the diffs: a file that changes in between then leaves a record that
+    # looks stale, not one that looks current.
+    worktree = worktree_fingerprints(repo, paths)
     diffs = {path: repo.read_diff(path, BaseSource.HEAD) for path in paths}
     picks: dict[RepoPath, list[tuple[int, Selection]]] = {path: [] for path in paths}
     total = len(plan.commits)
@@ -2139,7 +2226,7 @@ def compute_record(repo: Repo, plan: Plan) -> tuple[Record, dict[RepoPath, int]]
         for path in paths
     }
     start = {path: diffs[path].base for path in paths}
-    return Record(repo.head(), start, tuple(commits)), left
+    return Record(repo.head(), start, worktree, tuple(commits)), left
 
 
 def commits_landed(repo: Repo, record: Record) -> int | None:
@@ -2188,28 +2275,109 @@ def commits_landed(repo: Repo, record: Record) -> int | None:
     )
 
 
-def current_record(repo: Repo, path: str) -> tuple[Record, int] | None:
-    """Returns the plan's record and how many of its commits landed.
+@dataclasses.dataclass(frozen=True)
+class Resume:
+    """A plan's record still holds: carry on after the commits that landed.
 
-    Returns None when there is no record or it's stale; a stale record is
-    deleted.
+    Attributes:
+        record: The record.
+        done: How many of its commits have landed.
+    """
+
+    record: Record
+    done: int
+
+
+@dataclasses.dataclass(frozen=True)
+class Stale:
+    """A plan's record no longer holds: discard it and plan afresh.
+
+    Attributes:
+        record: The record.
+        why: Why it no longer holds, for the note that reports it.
+    """
+
+    record: Record
+    why: str
+
+
+def reconcile(repo: Repo, path: str) -> Resume | Stale | None:
+    """Returns where a plan stands, judging its record by history and files.
+
+    A record holds while HEAD sits on its base or on some of its commits, and
+    the working tree is the one it was planned from. A tree that changed
+    before any commit landed, or after all of them did, makes the record stale,
+    so a fixed file is planned afresh and a finished plan's command does new
+    work. Between those, landed commits already used some of the plan's
+    selectors, so it isn't clear what the rest should now take.
 
     Args:
         repo: The repository.
         path: The record file.
 
+    Returns:
+        Resume to carry on, Stale to plan afresh, or None when there is no
+        record.
+
     Raises:
-        Error: The record can't be read, or history no longer matches it.
+        Error: The record can't be read, history no longer matches it, or the
+            working tree changed after some but not all of its commits landed.
     """
     record = load_record(path)
     if record is None:
         return None
     done = commits_landed(repo, record)
     if done is None:
+        return Stale(record, "history has moved on since")
+    if worktree_fingerprints(repo, record.paths) == record.worktree:
+        return Resume(record, done)
+    total = len(record.commits)
+    if done in (0, total):
+        return Stale(record, "the working tree has changed since")
+    raise Error(
+        Exit.CONFLICT,
+        f"the working tree changed after {done} of this plan's {total} commit(s) "
+        "landed, so its record no longer fits; rerun with --abandon and plan "
+        "what's left afresh",
+    )
+
+
+def left_staged(repo: Repo, record: Record) -> list[RepoPath]:
+    """Returns the paths a killed run of a plan left staged, if any.
+
+    A run killed between staging a commit and committing it leaves that
+    commit's entries in the index. They count only when the index holds
+    exactly one of the record's states, so changes staged by hand don't.
+
+    Args:
+        repo: The repository.
+        record: The plan's record.
+    """
+    staged = repo.staged_paths()
+    if not staged or not set(staged) <= set(record.paths):
+        return []
+    index = repo.index_entries(record.paths)
+    commits = range(1, len(record.commits) + 1)
+    return staged if any(index == record.state(n) for n in commits) else []
+
+
+def retire(repo: Repo, path: str, record: Record | None) -> None:
+    """Deletes a plan's record, first unstaging what a killed run left staged.
+
+    Args:
+        repo: The repository.
+        path: The record file.
+        record: The record, or None when it can't be read.
+    """
+    leftover = [] if record is None else left_staged(repo, record)
+    if leftover:
+        repo.install(repo.tree_entries(repo.head(), leftover))
+        say(
+            f"note: unstaged {', '.join(map(repr, leftover))}, which an "
+            "interrupted run left staged"
+        )
+    with contextlib.suppress(FileNotFoundError):
         os.unlink(path)
-        say("note: discarded an old record of this plan; history has moved on since")
-        return None
-    return record, done
 
 
 def execute(repo: Repo, record: Record, done: int) -> None:
@@ -2258,7 +2426,9 @@ def execute(repo: Repo, record: Record, done: int) -> None:
                 Exit.GIT,
                 f"{where} failed, so the index is back as it was; {index} of {total} commit(s) "
                 f"landed:\n{decode(result.stderr).strip() or decode(result.stdout).strip()}\n"
-                "Fix the cause and rerun to retry, or rerun with --abandon to re-plan.",
+                "Fix the cause and rerun to retry. If the fix edits the plan's files, "
+                "the rerun plans afresh, or once commits have landed, asks you to "
+                "--abandon and re-plan the rest.",
             )
         if repo.tree_entries(repo.head(), list(changed)) != changed:
             raise Error(
@@ -2342,34 +2512,41 @@ def run_plan(
     record_path = os.path.join(repo.state_dir, f"{plan.key()}.json")
     if abandon:
         with repo_lock(repo):
-            try:
-                os.unlink(record_path)
-                say("discarded this plan's record")
-            except FileNotFoundError:
+            if not os.path.exists(record_path):
                 say("this plan has no record")
+                return
+            try:
+                readable = load_record(record_path)
+            except Error:
+                readable = None  # nothing to unstage by; just delete it
+            retire(repo, record_path, readable)
+            say("discarded this plan's record")
         return
     if dry_run:
-        found = current_record(repo, record_path)
-        if found is None:
+        outcome = reconcile(repo, record_path)
+        if isinstance(outcome, Resume):
+            done = outcome.done
+            say(f"# {done} of {len(outcome.record.commits)} commit(s) already landed")
+            preview(repo, outcome.record, done, {})
+        else:
             require_clean_index(repo, advice)
             record, left = compute_record(repo, plan)
             preview(repo, record, 0, left)
-        else:
-            record, done = found
-            say(f"# {done} of {len(record.commits)} commit(s) already landed")
-            preview(repo, record, done, {})
         return
     with repo_lock(repo):
         prune_records(repo.state_dir)
-        found = current_record(repo, record_path)
+        outcome = reconcile(repo, record_path)
         left: dict[RepoPath, int] = {}
-        if found is None:
+        if isinstance(outcome, Resume):
+            record, done = outcome.record, outcome.done
+        else:
+            if outcome is not None:
+                retire(repo, record_path, outcome.record)
+                say(f"note: discarded an old record of this plan; {outcome.why}")
             require_clean_index(repo, advice)
             record, left = compute_record(repo, plan)
             save_record(record_path, record)
             done = 0
-        else:
-            record, done = found
         execute(repo, record, done)
         leftovers = [
             f"{path!r} ({count} change line(s))"

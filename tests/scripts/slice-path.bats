@@ -186,6 +186,19 @@ EOF
   assert_output 2
 }
 
+@test "stage -m run again after an edit commits the edit" {
+  commit_file a.txt 'a\n'
+  write_file a.txt 'A\n'
+  sp stage a.txt --all -m 'change a'
+  assert_success
+  write_file a.txt 'AA\n'
+  sp stage a.txt --all -m 'change a'
+  assert_success
+  run git rev-list --count HEAD
+  assert_output 3
+  assert_blob HEAD:a.txt 'AA\n'
+}
+
 @test "stage --dry-run prints the change and stages nothing" {
   commit_file f.txt 'a\nb\n'
   write_file f.txt 'a\nB\n'
@@ -655,6 +668,81 @@ EOF
   assert_stderr --partial 'resuming at commit 2/3'
   run git rev-list --count HEAD
   assert_output 4
+}
+
+@test "a rerun after a hook rejects the content commits the fixed file" {
+  three_hunks
+  cat >plan.json <<'EOF'
+{"commits": [{"message": "ten", "files": [{"path": "n.txt", "select": [{"lines": "10"}]}]}]}
+EOF
+  hook pre-commit 'if git diff --cached | grep -qx "+ten"; then echo "lint: ten" >&2; exit 1; fi'
+  sp plan plan.json
+  assert_failure 5
+  sed 's/^ten$/TEN/' n.txt >n.tmp
+  mv n.tmp n.txt
+  sp plan plan.json
+  assert_success
+  assert_stderr --partial 'the working tree has changed'
+  run bash -c 'git show HEAD:n.txt | sed -n 10p'
+  assert_output TEN
+}
+
+@test "an edit after some of a plan's commits landed refuses until --abandon" {
+  three_hunks
+  three_commit_plan
+  touch .git/fail-commit-2
+  hook pre-commit "$(fail_at_body .git/fail-commit-2 2)"
+  sp plan plan.json
+  assert_failure 5
+  rm .git/fail-commit-2
+  sed 's/^eighteen$/EIGHTEEN/' n.txt >n.tmp
+  mv n.tmp n.txt
+  sp plan plan.json
+  assert_failure 6
+  assert_stderr --partial 'changed after 1 of'
+  assert_stderr --partial '--abandon'
+  run git rev-list --count HEAD
+  assert_output 2
+}
+
+@test "a run killed before committing and then edited plans afresh from the edit" {
+  three_hunks
+  cat >plan.json <<'EOF'
+{"commits": [{"message": "ten", "files": [{"path": "n.txt", "select": [{"lines": "10"}]}]}]}
+EOF
+  touch .git/kill-now
+  hook pre-commit "$(kill_once_body .git/kill-now)"
+  sp plan plan.json
+  assert_equal "${status}" 137
+  sed 's/^ten$/TEN/' n.txt >n.tmp
+  mv n.tmp n.txt
+  sp plan plan.json
+  assert_success
+  assert_stderr --partial 'interrupted run left staged'
+  run bash -c 'git show HEAD:n.txt | sed -n 10p'
+  assert_output TEN
+}
+
+@test "--abandon unstages what a killed run left staged, but not other staging" {
+  commit_file other.txt 'o\n'
+  three_hunks
+  three_commit_plan
+  touch .git/kill-now
+  hook pre-commit "$(kill_once_body .git/kill-now)"
+  sp plan plan.json
+  assert_equal "${status}" 137
+  sp plan plan.json --abandon
+  assert_success
+  assert_index_clean
+  touch .git/kill-now
+  sp plan plan.json
+  assert_equal "${status}" 137
+  write_file other.txt 'O\n'
+  git add other.txt
+  sp plan plan.json --abandon
+  assert_success
+  run git diff --cached --name-only
+  assert_output "$(printf 'n.txt\nother.txt')"
 }
 
 @test "rewritten history makes a plan refuse until --abandon" {
