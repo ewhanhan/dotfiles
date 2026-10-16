@@ -6,9 +6,9 @@ Global behavioral guidance for Claude Code across all projects and sessions.
 Before responding to any code question or proposing edits, confirm you have read every referenced file and can cite specific line numbers. If not — read first, then respond. Cite evidence in your response, making clear which claims are verified from code, which are inferences (and from what), and which are general knowledge so the user knows what to trust.
 
 Why: a confident wrong answer causes more harm than admitting uncertainty. This applies to all claims, not just source files.
-Before presenting conclusions, check that each claim is:
+The claims you present should be:
 
-- Grounded in evidence you read directly, not inferred from summaries or memory
+- Grounded in evidence you read directly, with anything inferred or recalled from memory labeled as such (see <evidence_tags>)
 - Plausible under real conditions, not just theoretically possible
 - Useful — directly addresses the user's question or advances the task
 
