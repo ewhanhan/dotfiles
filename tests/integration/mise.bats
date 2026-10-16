@@ -121,6 +121,45 @@ setup_file() {
   assert_output --regexp '^[0-9]+'
 }
 
+# === PYPI TOOL VENVS ===
+
+# bats test_tags=integration
+@test "global PyPI tool venvs use the global Python minor" {
+  skip_unless_mise_lang "python"
+  if ! command -v jq &>/dev/null; then
+    skip "jq not installed"
+  fi
+  local python want tools tool install_path cfg have
+  local checked=0
+  python="$(mise -C "${HOME}" which python)"
+  want="$("${python}" -c 'import sys; print("%d.%d" % sys.version_info[:2])')"
+  tools="$(mise -C "${HOME}" ls --global --json | jq -r 'to_entries[]
+    | select(.key | test("^(pipx|pypi):")) | .key as $t
+    | .value[] | select(.installed) | [$t, .install_path] | @tsv')"
+
+  while IFS=$'\t' read -r tool install_path; do
+    if [[ -z "${tool}" ]]; then
+      continue
+    fi
+    for cfg in "${install_path}"/*/pyvenv.cfg "${install_path}"/venvs/*/pyvenv.cfg; do
+      if [[ ! -f "${cfg}" ]]; then
+        continue
+      fi
+      # uv writes `version_info`; the stdlib `venv` module writes `version`.
+      have="$(awk -F' = ' '$1 == "version_info" || $1 == "version" { split($2, v, "."); print v[1] "." v[2]; exit }' "${cfg}")"
+      if [[ "${have}" != "${want}" ]]; then
+        fail "${tool}: venv Python ${have:-unknown} (${cfg}), global Python ${want}"
+      fi
+      checked=$((checked + 1))
+      break
+    done
+  done <<<"${tools}"
+
+  if ((checked == 0)); then
+    skip "no global PyPI tools installed"
+  fi
+}
+
 # === SHELL ENV ===
 
 # bats test_tags=integration
