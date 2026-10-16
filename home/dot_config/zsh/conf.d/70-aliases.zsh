@@ -110,6 +110,8 @@ alias _='sudo'
   alias ccs='claude --model sonnet' # Use Sonnet
   alias cch='claude --model haiku'  # Use Haiku for quick/cheap tasks
   alias ccu='claude --effort ultracode'
+  # Not --effort: settings.json's CLAUDE_CODE_EFFORT_LEVEL outranks it; --settings env outranks that
+  alias ccm=$'claude --settings \'{"env":{"CLAUDE_CODE_EFFORT_LEVEL":"medium"}}\''
 }
 
 # === NETWORK & FILE TRANSFER ===
