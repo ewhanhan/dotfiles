@@ -2,7 +2,11 @@
 # uv lives in 10-tools.toml so it stays available regardless of langs selection.
 
 [tools]
-python = [{ version = "latest" }]
+# A minor version, not `latest`: pipx tool virtual environments (venvs) point
+# to a minor version link such as `python/3.14`, but `latest` points to the
+# highest Python that any config or command installed. If you change this
+# value, `run_onchange_after_10-install-mise-tools.sh.tmpl` rebuilds the venvs.
+python = [{ version = "3.14" }]
 ruff = [{ version = "latest" }]
 
 "pipx:pyright" = [{ version = "latest" }]
