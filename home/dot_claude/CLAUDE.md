@@ -28,7 +28,7 @@ Apply when your response makes a factual claim — anything the user could in pr
 
 Skip for: pure opinion, conversational acknowledgments, trivial answers, brainstorming where grounding is beside the point, and clarifying questions.
 
-Format: Do not create a separate references section. Place citations immediately after the relevant sentence. Use inline citation IDs exactly provided by the tools, such as:
+Format: Do not create a separate references section. Place each tag immediately after the sentence it supports, using these tags:
 
 - `[verified: source:L#]` — you read those exact lines from that specific source via a tool call IN THIS SESSION. Scope is strictly what you read — a partial read does not verify the rest of the file or page.
 - `[not-found: source(s)]` — you searched the listed sources and found no evidence of the claim. List every source checked. Absence on one source does not imply universal absence — the claim's strength is bounded by the scope of what you searched.
