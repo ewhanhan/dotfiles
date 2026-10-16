@@ -10,6 +10,72 @@
 # langs: {{- $langs := keys .mise.langs }}{{ if hasKey . "langs" }}{{ $langs = .langs }}{{ end }} {{ $langs | toToml }}
 set -euo pipefail
 
+# Prints the major.minor Python version that a virtual environment (venv) was
+# built with, read from its `pyvenv.cfg`. uv writes the `version_info` key and
+# the stdlib `venv` module writes `version`. Returns 1 if neither key is set.
+venv_python_minor() {
+  local minor
+  minor="$(awk -F' = ' '$1 == "version_info" || $1 == "version" { split($2, v, "."); print v[1] "." v[2]; exit }' "$1")"
+  if [[ ! "${minor}" =~ ^[0-9]+\.[0-9]+$ ]]; then
+    return 1
+  fi
+  printf '%s\n' "${minor}"
+}
+
+# Rebuilds each global PyPI tool whose venv uses a different Python minor
+# version than the global Python. mise does this itself only during
+# `mise upgrade`, so a minor version change from `mise install` leaves the
+# venvs on the old Python. Returns 1 if any rebuild fails.
+rebuild_stale_pypi_tools() {
+  local python want tools tool version install_path cfg have
+  local -a failed=()
+  if ! python="$(mise -C "$HOME" which python 2>/dev/null)"; then
+    return 0
+  fi
+  if ! command -v jq &>/dev/null; then
+    printf 'ERROR: jq not found; cannot check PyPI tools\n' >&2
+    return 1
+  fi
+  if ! want="$("${python}" -c 'import sys; print("%d.%d" % sys.version_info[:2])')" \
+    || [[ ! "${want}" =~ ^[0-9]+\.[0-9]+$ ]]; then
+    printf 'ERROR: could not read the Python version of %s\n' "${python}" >&2
+    return 1
+  fi
+  if ! tools="$(mise -C "$HOME" ls --global --json | jq -r 'to_entries[]
+    | select(.key | test("^(pipx|pypi):")) | .key as $t
+    | .value[] | select(.installed) | [$t, .version, .install_path] | @tsv')"; then
+    printf 'ERROR: could not list global mise tools\n' >&2
+    return 1
+  fi
+  # Read the list from file descriptor 3 so that `mise install` can't consume
+  # it from standard input.
+  while IFS=$'\t' read -r -u 3 tool version install_path; do
+    if [[ -z "${tool}" ]]; then
+      continue
+    fi
+    for cfg in "${install_path}"/*/pyvenv.cfg "${install_path}"/venvs/*/pyvenv.cfg; do
+      if [[ ! -f "${cfg}" ]]; then
+        continue
+      fi
+      if ! have="$(venv_python_minor "${cfg}")"; then
+        printf 'WARNING: skipping %s@%s: no Python version in %s\n' "${tool}" "${version}" "${cfg}" >&2
+        break
+      fi
+      if [[ "${have}" != "${want}" ]]; then
+        printf 'Rebuilding %s@%s: venv Python %s, global Python %s\n' "${tool}" "${version}" "${have}" "${want}"
+        if ! mise -C "$HOME" install --force --yes "${tool}@${version}"; then
+          failed+=("${tool}@${version}")
+        fi
+      fi
+      break
+    done
+  done 3<<<"${tools}"
+  if ((${#failed[@]} > 0)); then
+    printf 'ERROR: could not rebuild: %s\n' "${failed[*]}" >&2
+    return 1
+  fi
+}
+
 main() {
   if ! command -v mise &>/dev/null; then
     echo "ERROR: mise not found. Install via Homebrew (macOS) or https://mise.run (Linux)" >&2
@@ -17,7 +83,17 @@ main() {
   fi
 
   echo "Installing mise tools..."
-  mise install --yes
+  # If a tool fails to install, still run the rebuild so that PyPI tools don't
+  # stay on an old Python.
+  local install_status=0
+  if ! mise install --yes; then
+    install_status=1
+  fi
+  rebuild_stale_pypi_tools
+  if ((install_status != 0)); then
+    echo "ERROR: mise install failed; see its output above" >&2
+    return 1
+  fi
 
   echo "mise tools installed."
 }
