@@ -217,10 +217,18 @@ hooks = [
 ]
 
 # === STATUS LINE ===
+# Upgrade ccstatusline: `npm view ccstatusline version`, bump the pin below, `chezmoi apply`.
+# A release that migrates its settings rewrites ~/.config/ccstatusline/settings.json and
+# shows an update message for 12 renders; `chezmoi re-add` that file once the message is gone.
+# Don't use ccstatusline's "Install to Claude Code": it replaces this command.
+# SYNC(statusline): health.ts sizes line 2 for this version's flexMode "full" truncation.
 
 [statusLine]
 type = "command"
-command = "bunx -y ccstatusline@latest"
+# ccstatusline ignores COLUMNS and its own width probe can fail; --bun because the
+# package's bin is a node script, and bun renders in about half the time.
+command = 'CCSTATUSLINE_WIDTH=$COLUMNS bunx --bun -y ccstatusline@2.2.32'
+refreshInterval = 10
 
 # === PLUGINS ===
 

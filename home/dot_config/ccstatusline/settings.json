@@ -3,166 +3,92 @@
   "lines": [
     [
       {
-        "id": "606989b9-f0b3-4ccd-912d-18c4906ab1cb",
-        "type": "model",
-        "color": "brightBlack",
-        "rawValue": true
-      },
-      {
-        "id": "c603b0a9-439c-4a4a-bb59-70137272b053",
-        "type": "thinking-effort",
+        "id": "repo",
+        "type": "git-origin-repo",
+        "color": "white",
+        "bold": true,
         "rawValue": true,
-        "color": "brightBlack"
-      },
-      {
-        "id": "195b9319-8c35-41f5-8870-a7ff165b46c5",
-        "type": "version",
-        "color": "brightBlack"
-      }
-    ],
-    [
-      {
-        "id": "f3125335-b89a-4d2e-adf3-3d62791b2489",
-        "type": "current-working-dir",
-        "color": "brightBlack",
         "metadata": {
-          "abbreviateHome": "true",
-          "fishStyle": "true"
-        },
-        "rawValue": true
-      },
-      {
-        "id": "69c1ad2c-0eb0-427c-9478-7a062f9d25fb",
-        "type": "git-branch",
-        "color": "brightBlack",
-        "metadata": {
-          "linkToGitHub": "true",
-          "hide": "no-git"
+          "hide": "no-git,no-remote"
         }
-      }
-    ],
-    [
+      },
       {
-        "id": "5161727b-31cb-4ffa-add7-b4ffbf744faf",
+        "id": "branch",
+        "type": "git-branch",
+        "color": "white",
+        "metadata": {
+          "hide": "no-git"
+        },
+        "character": ""
+      },
+      {
+        "id": "sep1",
+        "type": "separator",
+        "character": " ·",
+        "color": "brightBlack"
+      },
+      {
+        "id": "ins",
+        "type": "git-insertions",
+        "color": "brightBlack",
+        "metadata": {
+          "hide": "no-git,zero"
+        }
+      },
+      {
+        "id": "del",
+        "type": "git-deletions",
+        "color": "brightBlack",
+        "metadata": {
+          "hide": "no-git,zero"
+        }
+      },
+      {
+        "id": "sep2",
+        "type": "separator",
+        "character": " ·",
+        "color": "brightBlack"
+      },
+      {
+        "id": "model",
         "type": "custom-command",
         "color": "brightBlack",
-        "commandPath": "LO=20;HI=50;CDIM='\\033[38;2;85;87;83m';CWARN='\\033[33m';CALERT='\\033[31m';CRESET='\\033[0m';p=$(jq -r '.transcript_path // empty');if [ -n \"${p}\" ];then jq -r 'if .isCompactSummary==true then \"C\" elif .type==\"user\" and (.message.content|type)==\"string\" and (.isSidechain//false)==false and (.isMeta//false)==false then \"U\" else empty end' \"${p}\" | awk -v lo=\"${LO}\" -v hi=\"${HI}\" -v cdim=\"${CDIM}\" -v cwarn=\"${CWARN}\" -v calert=\"${CALERT}\" -v cr=\"${CRESET}\" '/^C$/{n=0;next} /^U$/{n++} END{if(n){c=(n>hi)?calert:(n>lo)?cwarn:cdim;printf \"%s󰍪 %d%s\",c,n,cr}}';fi",
+        "timeout": 250,
+        "preserveColors": false,
+        "commandPath": "jq -rj '[(.model.display_name // empty | sub(\" ?\\\\(1M context\\\\)$\"; \"\")), (.effort.level // empty), (select(.fast_mode == true) | \"fast\")] | join(\" \")'"
+      },
+      {
+        "id": "sep3",
+        "type": "separator",
+        "character": " ·",
+        "color": "brightBlack"
+      },
+      {
+        "id": "title",
+        "type": "custom-command",
+        "color": "brightBlack",
+        "timeout": 250,
+        "preserveColors": false,
+        "commandPath": "jq -rj '.session_name // empty'"
+      }
+    ],
+    [
+      {
+        "id": "health",
+        "type": "custom-command",
+        "color": "brightBlack",
+        "timeout": 500,
         "preserveColors": true,
-        "timeout": 250
-      },
-      {
-        "id": "81ff7530-7f28-42b6-b3b9-34b07e1bd97c",
-        "type": "custom-symbol",
-        "customSymbol": "󰡍 ",
-        "color": "brightBlack",
-        "merge": "no-padding",
-        "metadata": {
-          "hide": "merge-target-hidden"
-        }
-      },
-      {
-        "id": "e85c9565-c7dd-4911-9e8f-3f0fcf4d7466",
-        "type": "compaction-counter",
-        "color": "brightBlack",
-        "metadata": {
-          "format": "number",
-          "hide": "zero"
-        }
-      },
-      {
-        "id": "7d49a215-a9a8-4a64-aa2f-e094d2d72999",
-        "type": "cache-timer",
-        "color": "brightBlack",
-        "metadata": {
-          "ttlSeconds": "3600"
-        },
-        "rawValue": true
-      }
-    ],
-    [
-      {
-        "id": "15da7548-a772-46b8-80b3-ec8b5388ef16",
-        "type": "context-bar",
-        "color": "yellow",
-        "rawValue": false,
-        "metadata": {
-          "inverse": "true",
-          "display": "progress-short",
-          "label": "Ctx "
-        }
-      }
-    ],
-    [
-      {
-        "id": "6f51e436-f487-417a-8657-22ff736c2c03",
-        "type": "custom-text",
-        "customText": "5h  ",
-        "color": "brightBlack",
-        "merge": "no-padding"
-      },
-      {
-        "id": "91cc7926-e0b3-40ec-86de-d3890593ac77",
-        "type": "session-usage",
-        "color": "yellow",
-        "rawValue": true,
-        "metadata": {
-          "display": "progress-short",
-          "cursor": "true"
-        },
-        "numberFormat": {
-          "style": "whole"
-        }
-      },
-      {
-        "id": "79b0a055-8c61-4b24-9090-44d09de602f9",
-        "type": "reset-timer",
-        "color": "brightBlack",
-        "rawValue": false,
-        "metadata": {
-          "display": "time",
-          "compact": "true",
-          "label": "↻ "
-        }
-      }
-    ],
-    [
-      {
-        "id": "bd258821-c78b-43c1-9d71-48b722271096",
-        "type": "custom-text",
-        "customText": "7d  ",
-        "color": "brightBlack",
-        "merge": "no-padding"
-      },
-      {
-        "id": "6bde7789-b478-43a5-b0be-905d2685bc2b",
-        "type": "weekly-usage",
-        "color": "yellow",
-        "rawValue": true,
-        "numberFormat": {
-          "style": "whole"
-        },
-        "metadata": {
-          "display": "progress-short",
-          "cursor": "true"
-        }
-      },
-      {
-        "id": "5fae0d00-5a7a-4949-8f93-206b7d45ea5f",
-        "type": "weekly-reset-timer",
-        "color": "brightBlack",
-        "metadata": {
-          "compact": "true",
-          "label": "↻ "
-        }
+        "commandPath": "bun \"$HOME/.config/ccstatusline/health.ts\""
       }
     ]
   ],
-  "flexMode": "full-until-compact",
+  "flexMode": "full",
   "compactThreshold": 60,
-  "colorLevel": 3,
-  "defaultSeparator": "·",
+  "colorLevel": 1,
+  "defaultSeparator": "",
   "defaultPadding": " ",
-  "defaultPaddingSide": "both",
+  "defaultPaddingSide": "left",
   "inheritSeparatorColors": false,
   "globalBold": false,
   "gitCacheTtlSeconds": 5,
@@ -171,10 +97,18 @@
   "minimalistMode": false,
   "powerline": {
     "enabled": false,
-    "separators": [""],
-    "separatorInvertBackground": [false],
-    "startCaps": [""],
-    "endCaps": [""],
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [
+      ""
+    ],
+    "endCaps": [
+      ""
+    ],
     "theme": "gruvbox",
     "autoAlign": true,
     "continueThemeAcrossLines": false
