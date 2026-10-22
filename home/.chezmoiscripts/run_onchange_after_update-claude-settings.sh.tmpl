@@ -65,7 +65,8 @@ merge3($managed; $last)
 read_json_object() {
   local content
   content=$(cat "$1") || return 1
-  if [[ -z "${content//[[:space:]]/}" ]]; then
+  # A regex, not ${content//[[:space:]]/}: under /bin/bash (3.2) that takes minutes on a 15 KB file.
+  if [[ ! "${content}" =~ [^[:space:]] ]]; then
     printf '{}\n'
     return 0
   fi

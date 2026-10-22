@@ -147,6 +147,29 @@ seed_previous_run() {
   assert_json "${SETTINGS}" '.env.FIXTURE_QUOTED == "it'"'"'s managed"'
 }
 
+@test "merges a settings.json the size of a real one within seconds" {
+  jq -n '{permissions: {allow: [range(600) | "Bash(fixture-\(.) *)"]}}' >"${SETTINGS}"
+  (($(wc -c <"${SETTINGS}") > 15000)) || fail "fixture too small to catch a slowdown"
+
+  # A slow merge must not outlive the test. set -m gives the script its own
+  # process group, so the kill also reaches its command substitutions; SIGKILL
+  # because the script's EXIT trap defers SIGTERM until a builtin returns; and
+  # 3>&- stops bats from waiting on the stragglers.
+  set -m
+  "${SCRIPT}" >/dev/null 2>&1 3>&- &
+  local pid=$! deadline=$((SECONDS + 10))
+  set +m
+  while kill -0 "${pid}" 2>/dev/null; do
+    if ((SECONDS >= deadline)); then
+      kill -KILL -- "-${pid}"
+      fail "merge did not finish within 10s"
+    fi
+    sleep 0.1
+  done
+  wait "${pid}" || fail "merge failed"
+  assert_json "${SETTINGS}" '.permissions.allow | index("Bash(fixture-599 *)") != null'
+}
+
 @test "rejects a settings.json that is not a single JSON object" {
   local content
   for content in '[]' '{} {}' 'not json'; do
