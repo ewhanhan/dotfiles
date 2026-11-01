@@ -89,7 +89,7 @@ Copying source sentences produces a document that feels complete and teaches lit
 - **Give a concrete example for anything abstract**: take it from the source where possible, otherwise mark it as your own.
 - **Strip padding, then supply what is missing**: cut verbatim bloat and repetition, but treat the pass as additive rather than a compression. More text is not better, and missing connective tissue is the usual problem, so add the relationships and do not mistake brevity for quality.
 
-Hold the text to these prose rules, shared with the writing-guidelines skill and adapted where the note’s retrieval design requires:
+Hold the text to these prose rules, adapted where the note’s retrieval design requires:
 
 - **Second-read test**: read each sentence once at speech pace; if you re-read to parse it, name the subject, the action, and the consequence (kill metaphor verbs and pronouns reaching back several sentences)
 - **Spec-sheet voice**: rewrite sentences that read like a system reading a datasheet (`provides`, `is configurable`, `is explicitly labeled`)
