@@ -7,7 +7,12 @@
 # Installs markitdown; bootstraps its own Python.
 uv = [{ version = "latest" }]
 
-"pipx:markitdown" = [{ version = "latest" }]
+# --python 3.14: markitdown → magika → onnxruntime, which has no cp315 wheels
+# yet; drop once it does. --managed-python: bind to uv's own 3.14, not
+# Homebrew's python@3.14, which a `brew upgrade` can remove.
+"pipx:markitdown" = [
+  { version = "latest", uvx_args = "--python 3.14 --managed-python" },
+]
 
 # Interpreter for ~/.claude/hooks/*.ts, deployed regardless of langs.
 bun = [{ version = "latest" }]
