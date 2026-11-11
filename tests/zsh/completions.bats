@@ -26,12 +26,20 @@ teardown() {
 }
 
 # Helper: source init.zsh in a zsh subprocess with mocked tools
+# Usage: run_completions_init [zsh_before] [zsh_after]
 run_completions_init() {
   run zsh -c "
     export PATH='${MOCK_BIN}:/usr/bin:/bin:/usr/sbin:/sbin'
     export XDG_CACHE_HOME='${TEST_TMPDIR}/cache'
+    ${1:-}
     source '${COMPLETIONS_INIT}'
+    ${2:-}
   "
+}
+
+# Helper: a mock tool known only through the machine-local `tools` zstyle
+create_local_tool() {
+  create_mock_script "localtool" 'if [ "$1" = "completion" ] && [ "$2" = "zsh" ]; then echo "#compdef localtool"; fi'
 }
 
 @test "completions: generates uv completion file" {
@@ -91,4 +99,32 @@ run_completions_init() {
   run_completions_init
   assert_success
   [[ "${compfile}" -nt "${TEST_TMPDIR}/marker" ]] || fail "_uv was not regenerated"
+}
+
+@test "completions: generates a tool added through the tools zstyle" {
+  create_local_tool
+  run_completions_init "zstyle ':user:completions' tools localtool 'localtool completion zsh'"
+  assert_success
+  assert_file_exists "${TEST_TMPDIR}/cache/zsh/completions/_localtool"
+  run cat "${TEST_TMPDIR}/cache/zsh/completions/_localtool"
+  assert_output --partial "#compdef localtool"
+}
+
+@test "completions: comp-regen covers a tool added through the tools zstyle" {
+  create_local_tool
+  run_completions_init \
+    "zstyle ':user:completions' tools localtool 'localtool completion zsh'" \
+    'print -l -- ${__compgen_tools}'
+  assert_success
+  assert_line "localtool"
+  assert_line "uv"
+}
+
+@test "completions: ignores a malformed tools zstyle and keeps the built-in tools" {
+  create_local_tool
+  # A name with no command: an odd number of strings is not a set of pairs.
+  run_completions_init "zstyle ':user:completions' tools localtool"
+  assert_success
+  assert_file_not_exists "${TEST_TMPDIR}/cache/zsh/completions/_localtool"
+  assert_file_exists "${TEST_TMPDIR}/cache/zsh/completions/_uv"
 }

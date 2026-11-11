@@ -8,6 +8,10 @@
 # installs _gh, _yq, _mise, _op into site-functions and refreshes them on
 # upgrade; generating them here would shadow those with a second copy.
 #
+# Machine-local tools: set the `tools` style to name/command pairs before Zim
+# init, in an unmanaged conf.d.pre/local.zsh:
+#   zstyle ':user:completions' tools mytool 'mytool completion zsh'
+#
 # Usage:
 #   comp-regen          - Force regenerate all completions
 #   comp-regen <tool>   - Force regenerate specific tool (e.g., comp-regen pnpm)
@@ -34,6 +38,12 @@ function comp-regen {
     [uv]='uv generate-shell-completion zsh'
     [uvx]='uvx --generate-shell-completion zsh'
   )
+
+  # Machine-local additions. A value that is not name/command pairs is ignored:
+  # assigning it to `tools` would abort this function and skip every tool.
+  local -a extra
+  zstyle -a ':user:completions' tools extra && (( ${#extra} % 2 == 0 )) && tools+=("${extra[@]}")
+
   typeset -g -a __compgen_tools=(${(k)tools})
 
   local tool cmd compfile command
