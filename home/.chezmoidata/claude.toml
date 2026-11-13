@@ -200,10 +200,6 @@ allow = [
 
 # === HOOKS ===
 
-[[hooks.PostToolUse]]
-matcher = "Write|Edit|MultiEdit"
-hooks = [{ type = "command", command = "bun ~/.claude/hooks/auto-format.ts" }]
-
 [[hooks.PreToolUse]]
 matcher = "Agent"
 hooks = [
