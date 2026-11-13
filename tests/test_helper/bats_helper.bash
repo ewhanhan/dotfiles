@@ -29,6 +29,9 @@ TESTS_DIR="${_helper_dir}/.."
 DOTFILES_DIR="${TESTS_DIR}/.."
 ZSH_FUNCTIONS_DIR="${DOTFILES_DIR}/home/dot_local/share/zsh/functions"
 
+# Absolute, so a test that changes directory still finds it
+PTY_ANSWER_PY="$(cd "${_helper_dir}" && pwd)/pty_answer.py"
+
 export TESTS_DIR DOTFILES_DIR ZSH_FUNCTIONS_DIR
 
 # === ZSH EXECUTION WRAPPERS ===
@@ -67,8 +70,12 @@ setup_test_tmpdir() {
 # Cleanup temp directory
 # Call in teardown() to clean up after each test
 # Usage: cleanup_test_tmpdir
+# Always returns 0: teardown fails the test when its last command fails, and
+# setup() may skip before setup_test_tmpdir ran, leaving nothing to remove.
 cleanup_test_tmpdir() {
-  [[ -d "${TEST_TMPDIR:-}" ]] && rm -rf "${TEST_TMPDIR}"
+  if [[ -d "${TEST_TMPDIR:-}" ]]; then
+    rm -rf "${TEST_TMPDIR}"
+  fi
 }
 
 # === MOCKING UTILITIES ===
@@ -170,6 +177,15 @@ import os, signal, sys
 signal.signal(signal.SIGINT, signal.SIG_DFL)
 os.execvp(sys.argv[1], sys.argv[1:])
 ' "$@"
+}
+
+# Run a command on a pseudo-terminal and answer its prompts in order. Bats
+# gives `run` no terminal, so a script that checks `[[ -t 0 ]]` otherwise never
+# reaches its prompts. Options, exit codes and the output format are
+# documented in pty_answer.py.
+# Usage: run_with_tty [--answer <text>]... [--prompt <regex>] [--timeout <s>] -- <cmd> [args...]   (needs python3)
+run_with_tty() {
+  run python3 -I "${PTY_ANSWER_PY}" "$@"
 }
 
 # === HOOK ASSERTIONS ===

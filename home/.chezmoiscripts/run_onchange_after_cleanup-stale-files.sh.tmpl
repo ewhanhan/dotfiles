@@ -1,30 +1,48 @@
 #!/bin/bash
 #
-# Remove stale files from chezmoi-managed directories.
-# Compares `chezmoi managed` against actual target files and prompts to
-# remove anything that exists on disk but is no longer tracked by chezmoi.
+# Move stale files out of chezmoi-managed directories into a recoverable trash.
+#
+# Asks `chezmoi unmanaged` what is untracked in MANAGED_DIRS. Each result is a
+# "stale root": a directory chezmoi does not manage at all, or a file or dead
+# symlink inside a directory it does. A root is asked about once however many
+# files it holds, and "y" moves it to
+#   ${XDG_DATA_HOME:-~/.local/share}/chezmoi-stale-trash/<run>/<path relative to ~>
+# Nothing is deleted.
+#
+# Usage: cleanup-stale-files.sh [--dry-run]
+#   --dry-run  print what would be moved and change nothing
+#
+# Answers: y moves the root, N (default) skips it, a moves this root and every
+# later one without asking. A root holding a .git directory is never moved by
+# y or a; it takes only the full word "yes".
 #
 # === DEV NOTES ===
+#
+# Ignoring paths: put app-generated or machine-local paths in .chezmoiignore.
+# `chezmoi unmanaged` leaves ignored paths out, so no list is kept here.
+#
+# Symlinks: live symlinks (the target exists) are counted and left alone. Only
+# a dead symlink is offered, and the link itself is moved, never its target.
 #
 # Trigger: The hash covers file paths under home/ (not content), so the script
 # re-runs when source files are added or removed, not on content edits.
 #
-# Adding a directory: Only add directories where every file comes from chezmoi.
-# Dirs with app-generated files will produce false-positive stale reports.
-# To suppress specific filename patterns, add them to EXCLUDE_NAMES.
-# To suppress entire directory trees, add them to EXCLUDE_DIRS.
-# Files in removed directories are left in place — this script only acts on
-# listed directories.
+# Adding a directory: Only add directories where every file comes from chezmoi
+# or is listed in .chezmoiignore, or each run offers the rest as stale.
 #
-# Testing: `chezmoi execute-template < this-file | bash` renders and runs the
-# script without triggering the onchange mechanism.
+# Bash 3.2: this runs under macOS /bin/bash, so no mapfile, associative
+# arrays or ${var,,}. Under set -u, expand an array only after checking its length.
+#
+# Testing: tests/scripts/cleanup-stale-files.bats. To run by hand without the
+# onchange mechanism:
+#   chezmoi execute-template < this-file | bash -s -- --dry-run
 
 # source: {{ output "sh" "-c" (printf "find %q/home -type f -not -path '*/.git/*' | sort | sha256sum" .chezmoi.workingTree) }}
 
 set -euo pipefail
 
-# Directories that are fully managed by chezmoi.
-# Files in these directories that aren't in `chezmoi managed` are stale.
+# Directories that are fully managed by chezmoi (or have their exceptions in
+# .chezmoiignore). Anything else in them is stale.
 readonly MANAGED_DIRS=(
   "${HOME}/.claude/commands"
   "${HOME}/.claude/skills"
@@ -35,66 +53,306 @@ readonly MANAGED_DIRS=(
   "${HOME}/.local/share/zsh/completions"
 )
 
-# Filename patterns to ignore when scanning for stale files.
-# Add one entry per pattern; each becomes a -not -name arg to find.
-readonly EXCLUDE_NAMES=(
-  '.DS_Store'
-  '*.zwc'
-)
+readonly TRASH_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/chezmoi-stale-trash"
 
-# Directory names to skip entirely when scanning for stale files.
-readonly EXCLUDE_DIRS=(
-  'node_modules'
-)
+DRY_RUN=0
+ROOTS=()
+KINDS=() # dir | file | deadlink, parallel to ROOTS
+LIVE_LINKS=0
+BATCH_DIR="" # this run's folder in the trash, made when the first root moves
+LIST_FILE=""
+MANAGED_FILE="" # NUL-separated managed paths, made when the first root needs checking
 
-main() {
-  if ! command -v chezmoi &>/dev/null; then
+_cleanup() {
+  if [[ -n "${LIST_FILE}" ]]; then
+    rm -f "${LIST_FILE}"
+  fi
+  if [[ -n "${MANAGED_FILE}" ]]; then
+    rm -f "${MANAGED_FILE}"
+  fi
+}
+
+# Write the managed paths to MANAGED_FILE once. Call it as a plain statement:
+# bash ignores set -e inside a function used as an `if` condition, which would
+# hide a chezmoi failure here.
+_load_managed() {
+  local dir
+
+  if [[ -n "${MANAGED_FILE}" ]]; then
     return 0
   fi
 
-  # Consistent C locale for sort/comm — the shell's default locale
-  # (e.g. UTF-8) collates differently and causes comm false positives.
-  export LC_ALL=C
-
-  local all_managed dir file
-  local stale=()
-
-  # Build find exclusion args from EXCLUDE_NAMES.
-  local exclude_args=()
-  for name in "${EXCLUDE_NAMES[@]}"; do
-    exclude_args+=(-not -name "${name}")
+  MANAGED_FILE=$(mktemp)
+  for dir in "${MANAGED_DIRS[@]}"; do
+    if [[ -d "${dir}" ]]; then
+      chezmoi managed --include=dirs,files,symlinks --nul-path-separator \
+        --path-style=absolute "${dir}" >>"${MANAGED_FILE}"
+    fi
   done
-  for dname in "${EXCLUDE_DIRS[@]}"; do
-    exclude_args+=(-not -path "*/${dname}/*")
-  done
+}
 
-  # Single call — chezmoi managed reads the entire source state each time.
-  # Failure here is intentional: set -e aborts the script if chezmoi is
-  # broken, preventing an empty managed list from flagging every file as stale.
-  all_managed=$(chezmoi managed --include=files --path-style=absolute)
+# True when $1 is the same file as a managed path under another name. On a
+# case-insensitive filesystem `chezmoi unmanaged` reports a managed Case.ts
+# stored as case.ts, because chezmoi compares names case-sensitively; -ef
+# compares the files themselves, so it needs no filesystem detection.
+_is_managed_alias() {
+  local path="$1" managed
+
+  while IFS= read -r -d '' managed; do
+    if [[ "${managed}" -ef "${path}" ]]; then
+      return 0
+    fi
+  done <"${MANAGED_FILE}"
+  return 1
+}
+
+_usage() {
+  printf 'Usage: cleanup-stale-files.sh [--dry-run]\n' >&2
+}
+
+# Record path $1 as a stale root, or count it as a live symlink and skip it
+_add_root() {
+  local path="$1"
+
+  if [[ -L "${path}" ]]; then
+    if [[ -e "${path}" ]]; then
+      LIVE_LINKS=$((LIVE_LINKS + 1))
+      return 0
+    fi
+    ROOTS+=("${path}")
+    KINDS+=(deadlink)
+    return 0
+  fi
+
+  _load_managed
+  if _is_managed_alias "${path}"; then
+    return 0
+  fi
+
+  ROOTS+=("${path}")
+  if [[ -d "${path}" ]]; then
+    KINDS+=(dir)
+  else
+    KINDS+=(file)
+  fi
+}
+
+_collect_roots() {
+  local dir path
 
   for dir in "${MANAGED_DIRS[@]}"; do
     if [[ ! -d "${dir}" ]]; then
       continue
     fi
 
-    while IFS= read -r file; do
-      stale+=("${file}")
-    done < <(
-      comm -13 \
-        <({ grep -F "${dir}/" <<< "${all_managed}" || true; } | sort) \
-        <(find "${dir}" -type f "${exclude_args[@]}" | sort)
-    )
+    # Written to a file, not read through process substitution, so a chezmoi
+    # failure aborts under set -e instead of looking like an empty list.
+    chezmoi unmanaged --include=dirs,files,symlinks --nul-path-separator \
+      --path-style=absolute "${dir}" >"${LIST_FILE}"
+
+    while IFS= read -r -d '' path; do
+      _add_root "${path}"
+    done <"${LIST_FILE}"
+  done
+}
+
+# Number of files under $1, or ? when it cannot be counted (display only)
+_count_files() {
+  local count
+  if count=$(find "$1" -type f 2>/dev/null | wc -l); then
+    printf '%s' "${count//[[:space:]]/}"
+  else
+    printf '?'
+  fi
+}
+
+# True when directory $1 holds a .git directory at any depth
+_has_git() {
+  local found
+  if ! found=$(find "$1" -name .git -print -quit 2>/dev/null); then
+    return 1
+  fi
+  [[ -n "${found}" ]]
+}
+
+# One-line description of root $1 of kind $2: quoted path plus a detail note
+_describe() {
+  local path="$1" kind="$2" quoted target count line
+
+  printf -v quoted '%q' "${path}"
+  line="${quoted}"
+
+  case "${kind}" in
+    deadlink)
+      target=$(readlink "${path}")
+      printf -v target '%q' "${target}"
+      line+=" (dead symlink -> ${target})"
+      ;;
+    dir)
+      count=$(_count_files "${path}")
+      if _has_git "${path}"; then
+        line+=" (git repository, ${count} file(s))"
+      else
+        line+=" (${count} file(s))"
+      fi
+      ;;
+    *) ;;
+  esac
+
+  printf '%s' "${line}"
+}
+
+# Move root $1 into this run's trash folder, keeping its path relative to $HOME
+_move_root() {
+  local path="$1" rel dest
+
+  if [[ -z "${BATCH_DIR}" ]]; then
+    if ! mkdir -p "${TRASH_DIR}"; then
+      return 1
+    fi
+    if ! BATCH_DIR=$(mktemp -d "${TRASH_DIR}/$(date +%Y%m%dT%H%M%S).XXXXXX"); then
+      BATCH_DIR=""
+      return 1
+    fi
+  fi
+
+  rel="${path#"${HOME}"/}"
+  rel="${rel#/}"
+  dest="${BATCH_DIR}/${rel}"
+
+  if ! mkdir -p -- "${dest%/*}"; then
+    return 1
+  fi
+  mv -- "${path}" "${dest}"
+}
+
+_print_live_links() {
+  if ((LIVE_LINKS > 0)); then
+    printf '%d live symlink(s) left alone\n' "${LIVE_LINKS}"
+  fi
+}
+
+_print_would_move() {
+  local i
+  for ((i = 0; i < ${#ROOTS[@]}; i++)); do
+    printf 'would move %s\n' "$(_describe "${ROOTS[i]}" "${KINDS[i]}")"
+  done
+  _print_live_links
+}
+
+_print_found() {
+  local i
+  printf 'Found %d stale root(s) not tracked by chezmoi:\n' "${#ROOTS[@]}"
+  for ((i = 0; i < ${#ROOTS[@]}; i++)); do
+    printf '  %s\n' "$(_describe "${ROOTS[i]}" "${KINDS[i]}")"
+  done
+  _print_live_links
+}
+
+_prompt_roots() {
+  local i line reply reply_prompt git move
+  local all=0 moved=0 skipped=0 failures=0 aborted=0
+
+  for ((i = 0; i < ${#ROOTS[@]}; i++)); do
+    git=0
+    if [[ "${KINDS[i]}" == dir ]] && _has_git "${ROOTS[i]}"; then
+      git=1
+    fi
+    line=$(_describe "${ROOTS[i]}" "${KINDS[i]}")
+    move=0
+
+    if [[ "${all}" -eq 1 && "${git}" -eq 0 ]]; then
+      move=1
+    else
+      # Let SIGINT interrupt read instead of killing the process.
+      # This way Ctrl+C falls into the same `if ! read` path as EOF.
+      trap : INT
+      if [[ "${git}" -eq 1 ]]; then
+        reply_prompt="Move ${line} - type yes to move [yes/N] "
+      else
+        reply_prompt="Move ${line} [y/N/a] "
+      fi
+      if ! read -rp "${reply_prompt}" reply; then
+        trap - INT
+        echo
+        echo "Aborted."
+        aborted=1
+        break
+      fi
+      trap - INT
+
+      if [[ "${git}" -eq 1 ]]; then
+        case "${reply}" in
+          [yY][eE][sS]) move=1 ;;
+          *) ;;
+        esac
+      else
+        case "${reply}" in
+          [aA])
+            all=1
+            move=1
+            ;;
+          [yY]) move=1 ;;
+          *) ;;
+        esac
+      fi
+    fi
+
+    if [[ "${move}" -eq 0 ]]; then
+      skipped=$((skipped + 1))
+    elif _move_root "${ROOTS[i]}"; then
+      moved=$((moved + 1))
+    else
+      echo "  Failed: ${ROOTS[i]}" >&2
+      failures=$((failures + 1))
+    fi
   done
 
-  if ((${#stale[@]} == 0)); then
+  local not_reached=$((${#ROOTS[@]} - moved - skipped - failures))
+
+  echo "Moved ${moved}, skipped ${skipped} root(s)."
+  if ((moved > 0)); then
+    echo "Moved roots are in ${BATCH_DIR}"
+  fi
+  if ((aborted == 1 && not_reached > 0)); then
+    echo "${not_reached} root(s) not reached (aborted)."
+  fi
+  if ((failures > 0)); then
+    echo "Failed to move ${failures} root(s)." >&2
+  fi
+}
+
+main() {
+  local arg
+  for arg in "$@"; do
+    case "${arg}" in
+      --dry-run) DRY_RUN=1 ;;
+      *)
+        _usage
+        return 2
+        ;;
+    esac
+  done
+
+  if ! command -v chezmoi &>/dev/null; then
     return 0
   fi
 
-  echo "Found ${#stale[@]} stale file(s) not tracked by chezmoi:"
-  for file in "${stale[@]}"; do
-    echo "  ${file}"
-  done
+  LIST_FILE=$(mktemp)
+  trap _cleanup EXIT
+
+  _collect_roots
+
+  if [[ "${#ROOTS[@]}" -eq 0 ]]; then
+    return 0
+  fi
+
+  if [[ "${DRY_RUN}" -eq 1 ]]; then
+    _print_would_move
+    return 0
+  fi
+
+  _print_found
 
   if [[ ! -t 0 ]]; then
     echo "Non-interactive session, skipping removal."
@@ -102,60 +360,7 @@ main() {
   fi
 
   echo
-
-  local reply
-  local removed=0
-  local skipped=0
-  local failures=0
-  local all=0
-
-  for file in "${stale[@]}"; do
-    if ((all == 0)); then
-      # Let SIGINT interrupt read instead of killing the process.
-      # This way Ctrl+C falls into the same `if ! read` path as EOF.
-      trap : INT
-      if ! read -rp "Remove ${file}? [y/N/a] " reply; then
-        trap - INT
-        echo
-        echo "Aborted."
-        break
-      fi
-      trap - INT
-      case "${reply}" in
-        [aA]) all=1 ;;
-        [yY]) ;;
-        *)
-          skipped=$((skipped + 1))
-          continue
-          ;;
-      esac
-    fi
-
-    if rm -f "${file}"; then
-      removed=$((removed + 1))
-    else
-      echo "  Failed: ${file}" >&2
-      failures=$((failures + 1))
-    fi
-  done
-
-  # Clean up empty directories left behind.
-  # Best-effort: errors (permission denied, races) are harmless here.
-  if ((removed > 0)); then
-    for dir in "${MANAGED_DIRS[@]}"; do
-      find "${dir}" -mindepth 1 -type d -empty -delete 2>/dev/null || true
-    done
-  fi
-
-  local not_reached=$((${#stale[@]} - removed - skipped - failures))
-
-  echo "Removed ${removed}, skipped ${skipped} file(s)."
-  if ((not_reached > 0)); then
-    echo "${not_reached} file(s) not reached (aborted)."
-  fi
-  if ((failures > 0)); then
-    echo "Failed to remove ${failures} file(s)." >&2
-  fi
+  _prompt_roots
 }
 
 main "$@"
