@@ -1,0 +1,3 @@
+# Retired files, mirroring their original repo paths. Hidden from rg/fd by
+# default; include them with `rg --no-ignore-dot`.
+archive/
