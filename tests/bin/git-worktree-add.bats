@@ -245,11 +245,14 @@ wait_for_tail() {
 
 @test "untracked .claude directory is copied by the tail" {
   mkdir .claude
+  printf 'notes\n' >.claude/notes.md
   printf '{}\n' >.claude/settings.local.json
 
   run "${GIT_WORKTREE_ADD}" --foreground claudecopy
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/claudecopy/.claude/settings.local.json"
+  assert_file_exists "${TEST_TMPDIR_PHYS}/claudecopy/.claude/notes.md"
+  # _NEVER_COPY: Claude Code reads the main checkout's copy instead.
+  assert_file_not_exists "${TEST_TMPDIR_PHYS}/claudecopy/.claude/settings.local.json"
 }
 
 @test "root node_modules is copied and no staging dir is left behind" {

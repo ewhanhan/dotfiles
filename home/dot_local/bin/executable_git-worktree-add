@@ -45,10 +45,19 @@ _COLOR_RESET=$'\033[0m'
 # Configuration
 ###############################################################################
 
-# Globs matched against the source worktree's untracked entries (see
-# _classify_untracked). FILES match an entry's name and are copied in the
-# fg so direnv has its inputs; DIRS match any component of an entry's
-# path and are copied (potentially large) by the tail.
+# Two rule sources choose which untracked entries are copied (see
+# _classify_untracked). A .worktreeinclude at the source checkout's root
+# (gitignore syntax, the file `claude --worktree` reads) is the only rule
+# when present: it selects from ignored files, and the patterns below are
+# off. Unlike Claude Code, on purpose, symlinks it matches are recreated
+# (Claude Code skips them) and node_modules is left to the tail's
+# node_modules copy. Without the file, the built-in patterns below apply.
+# _NEVER_COPY holds under both.
+
+# Built-in rules: globs matched against the source worktree's untracked
+# entries (see _select_builtin). FILES match an entry's name and are
+# copied in the fg so direnv has its inputs; DIRS match any component of
+# an entry's path and are copied (potentially large) by the tail.
 readonly _COPY_PATTERNS_FILES=(
   # Environment and secrets
   '.env'
@@ -82,7 +91,8 @@ readonly _COPY_PATTERNS_FILES=(
 readonly _COPY_PATTERNS_DIRS=(
   '.vscode'
   '.cursor'
-  # .claude accumulates session state and can be large.
+  # .claude accumulates session state and can be large. _NEVER_COPY and
+  # _READ_THROUGH_DIRS keep its stale parts out.
   '.claude'
   '.codex'
   '.gemini'
@@ -104,6 +114,25 @@ readonly _CLEAR_AFTER_COPY=(
   '.specify/feature.json'
 )
 
+# Root-relative paths never copied, whichever rule source selects them.
+readonly _NEVER_COPY=(
+  # Claude Code also reads the main checkout's; a copy keeps revoked permissions
+  '.claude/settings.local.json'
+  # Claude Code's linked worktrees; a copy shares their git admin dir
+  '.claude/worktrees'
+)
+
+# Root-relative dirs Claude Code reads from the main checkout when the new
+# checkout has none. Built-in rules copy their untracked entries only when
+# the new checkout already has the dir (tracked), so local extras still
+# arrive. A .worktreeinclude is not limited by this: what it matches is
+# copied.
+readonly _READ_THROUGH_DIRS=(
+  '.claude/skills'
+  '.claude/agents'
+  '.claude/commands'
+)
+
 ###############################################################################
 # State
 ###############################################################################
@@ -111,9 +140,13 @@ readonly _CLEAR_AFTER_COPY=(
 # Filled by _classify_untracked with paths relative to the worktree root.
 # Read by index or behind a length check: bash 3.2 treats "${arr[@]}" on an
 # empty array as unbound under nounset.
-_FG_ENTRIES=()   # FILES matches, copied before the command returns
-_TAIL_ENTRIES=() # DIRS matches, copied by the tail
-_SKIPPED_DIRS=() # collapsed untracked dirs that matched no pattern
+_FG_ENTRIES=()   # copied before the command returns
+_TAIL_ENTRIES=() # copied by the tail
+_SKIPPED_DIRS=() # untracked dirs no rule selected, and nested repositories
+
+# Set by _classify_untracked: 'builtin' (the Configuration patterns) or
+# 'worktreeinclude' (the source checkout's .worktreeinclude).
+_RULE_SOURCE="builtin"
 
 ###############################################################################
 # Debug
@@ -185,27 +218,30 @@ Options:
                  Errors if the branch already exists.
 
 Behavior:
-  Creates the worktree, copies small config files synchronously so direnv
+  Creates the worktree, copies the selected files synchronously so direnv
   has its inputs, runs 'direnv allow', then returns. The slow tail runs in
   a detached background process, or inline with --foreground.
 
-  Only untracked and ignored entries (git ls-files --others --directory)
-  are copied; tracked files always come from the checkout. A fully
-  untracked directory is a single entry: it is copied only if its path
-  matches a pattern, and is otherwise listed as 'skipped untracked dir'
-  in the tail log (or with --verbose). Nothing already in the new
-  worktree is overwritten, and symlinks are recreated as symlinks with
-  the same target.
+  Only untracked entries are copied; tracked files always come from the
+  checkout. A .worktreeinclude at the root of the source checkout selects
+  them; without one, the built-in patterns do (see Copy rules). Nothing
+  already in the new worktree is overwritten, and symlinks are recreated
+  as symlinks with the same target. Untracked dirs that no rule selects
+  are listed as 'skipped untracked dir' in the tail log (or with
+  --verbose).
+
+  Never copied, whichever rules select them: $(printf '%s, ' "${_NEVER_COPY[@]}" | sed 's/, $//')
+  Claude Code also reads the main checkout's settings.local.json, so a
+  copy would keep permissions you revoke there; a copied linked worktree
+  would share the original's git index and HEAD.
 
   Before the command returns:
   - git worktree add (slashes in names → underscores)
-  - Copies untracked entries named: $(printf '%s, ' "${_COPY_PATTERNS_FILES[@]}" | sed 's/, $//')
+  - Copies the files the rules select for the foreground
   - 'direnv allow' if .envrc is present
 
   Tail (in the background unless --foreground):
-  - Copies untracked entries within: $(printf '%s, ' "${_COPY_PATTERNS_DIRS[@]}" | sed 's/, $//')
-  - Copies untracked entries within a guarded dir when its marker exists
-    (marker:dir): $(printf '%s, ' "${_COPY_GUARDED_DIRS[@]}" | sed 's/, $//')
+  - Copies the entries the rules select for the tail
   - Clears per-worktree state: $(printf '%s, ' "${_CLEAR_AFTER_COPY[@]}" | sed 's/, $//')
   - Copies node_modules for every package on the new branch (each dir with
     a tracked package.json) whose source dir has one, via copy-on-write
@@ -222,6 +258,31 @@ Behavior:
   Set GIT_WORKTREE_ADD_NOTIFY=1 to receive a desktop notification on
   background failure (uses osascript on macOS, notify-send on Linux;
   silent otherwise).
+
+Copy rules, built-in (no .worktreeinclude):
+  Untracked and ignored entries (git ls-files --others --directory) are
+  matched. A fully untracked directory is a single entry: it is copied
+  only if its path matches a pattern.
+  - Foreground: entries named: $(printf '%s, ' "${_COPY_PATTERNS_FILES[@]}" | sed 's/, $//')
+  - Tail: entries within: $(printf '%s, ' "${_COPY_PATTERNS_DIRS[@]}" | sed 's/, $//')
+  - Tail: entries within a guarded dir when its marker exists
+    (marker:dir): $(printf '%s, ' "${_COPY_GUARDED_DIRS[@]}" | sed 's/, $//')
+  - Entries within $(printf '%s, ' "${_READ_THROUGH_DIRS[@]}" | sed 's/, $//')
+    are copied only when the new branch tracks that dir. Otherwise
+    Claude Code reads the main checkout's dir, and a copy would only
+    freeze a snapshot of it.
+
+Copy rules, .worktreeinclude:
+  The file uses gitignore syntax and is the one 'claude --worktree'
+  reads; only the root one counts. It alone selects, and only from
+  ignored files: the built-in patterns are off, and an empty file copies
+  nothing. Matches outside wholly ignored directories are copied in the
+  foreground; matches inside one are copied by the tail. An ignored
+  directory no pattern can reach is not searched, and nested
+  repositories are skipped. Unlike 'claude --worktree', on purpose:
+  - Symlinks are recreated; Claude Code skips them.
+  - node_modules is never copied through .worktreeinclude; the tail's
+    node_modules copy owns it.
 
 Branch handling (remote branches as of your last fetch):
   - Exists locally: checks it out
@@ -544,27 +605,72 @@ _is_within() {
   return 1
 }
 
-# _classify_untracked()
+# _queue()
 #
 # Usage:
-#   _classify_untracked <source-dir>
+#   _queue <fg|tail> <source-dir> <target-dir> <relative-path>
 #
 # Description:
-#   Sort the source worktree's untracked and ignored entries into
-#   _FG_ENTRIES, _TAIL_ENTRIES, and _SKIPPED_DIRS. Tracked files are never
-#   listed, so the checkout stays authoritative for them. --directory
-#   collapses a fully untracked dir into one entry whose contents are never
-#   searched (keeping tool caches like .vscode-test/ out); it is copied
-#   only if its own path matches. node_modules is left to the tail's
-#   node_modules copy.
-_classify_untracked() {
+#   Admit one selected entry to _FG_ENTRIES (fg) or _TAIL_ENTRIES (tail).
+#   Drops it when it lies within _NEVER_COPY, or, under the built-in rules,
+#   within a _READ_THROUGH_DIRS dir the target lacks. A real dir (not a
+#   symlink) that holds such a path is split: each child is queued in the
+#   same phase, so the rest of the dir is still copied.
+_queue() {
+  local __phase="${1:-}"
+  local __src="${2:-}"
+  local __dst="${3:-}"
+  local __path="${4:-}"
+  local __denied=("${_NEVER_COPY[@]}")
+  local __dir __child
+
+  if [[ "${_RULE_SOURCE}" == "builtin" ]]; then
+    for __dir in "${_READ_THROUGH_DIRS[@]}"; do
+      if [[ ! -d "${__dst}/${__dir}" ]]; then
+        __denied+=("${__dir}")
+      fi
+    done
+  fi
+
+  if _is_within "${__path}" "${__denied[@]}"; then
+    _debug printf "Not copying (deny rule): %s\\n" "${__path}"
+    return 0
+  fi
+
+  if [[ -d "${__src}/${__path}" && ! -L "${__src}/${__path}" ]]; then
+    for __dir in "${__denied[@]}"; do
+      if [[ "${__dir}" == "${__path}/"* ]]; then
+        while IFS= read -r -d '' __child; do
+          _queue "${__phase}" "${__src}" "${__dst}" "${__child#"${__src}/"}"
+        done < <(find "${__src}/${__path}" -mindepth 1 -maxdepth 1 -print0)
+        return 0
+      fi
+    done
+  fi
+
+  if [[ "${__phase}" == "fg" ]]; then
+    _FG_ENTRIES+=("${__path}")
+  else
+    _TAIL_ENTRIES+=("${__path}")
+  fi
+}
+
+# _select_builtin()
+#
+# Usage:
+#   _select_builtin <source-dir> <target-dir>
+#
+# Description:
+#   Select the source's untracked and ignored entries that the
+#   Configuration patterns match. --directory collapses a fully untracked
+#   dir into one entry whose contents are never searched (keeping tool
+#   caches like .vscode-test/ out); it is copied only if its own path
+#   matches. node_modules is left to the tail's node_modules copy.
+_select_builtin() {
   local __src="${1:-}"
+  local __dst="${2:-}"
   local __entry __path __rule
   local __guarded=()
-
-  _FG_ENTRIES=()
-  _TAIL_ENTRIES=()
-  _SKIPPED_DIRS=()
 
   for __rule in "${_COPY_GUARDED_DIRS[@]}"; do
     if [[ -e "${__src}/${__rule%%:*}" ]]; then
@@ -577,15 +683,176 @@ _classify_untracked() {
     if [[ "${__path##*/}" == "node_modules" ]]; then
       continue
     elif _matches_any "${__path##*/}" "${_COPY_PATTERNS_FILES[@]}"; then
-      _FG_ENTRIES+=("${__path}")
+      _queue fg "${__src}" "${__dst}" "${__path}"
     elif _path_has_component "${__path}" "${_COPY_PATTERNS_DIRS[@]}"; then
-      _TAIL_ENTRIES+=("${__path}")
+      _queue tail "${__src}" "${__dst}" "${__path}"
     elif ((${#__guarded[@]} > 0)) && _is_within "${__path}" "${__guarded[@]}"; then
-      _TAIL_ENTRIES+=("${__path}")
+      _queue tail "${__src}" "${__dst}" "${__path}"
     elif [[ "${__entry}" == */ ]]; then
       _SKIPPED_DIRS+=("${__path}")
     fi
   done < <(_git_at "${__src}" ls-files -z --others --directory)
+}
+
+# _reachable()
+#
+# Usage:
+#   _reachable <relative-dir> <pattern>...
+#
+# Description:
+#   Return 0 if some .worktreeinclude pattern could match a path at or
+#   below the dir. Over-approximates; git does the real match later. A
+#   pattern with no '/', or one led by '**/', is unanchored: it reaches the
+#   dir when any component of the dir matches its first segment. Any other
+#   pattern is anchored at the root: the dir's components are matched
+#   against its segments in turn, and it reaches the dir at a '**' segment
+#   or when either runs out first. A dir no pattern reaches is never
+#   searched, as in Claude Code (e.g. vendor/ for '**/config.json').
+_reachable() {
+  local __dir="${1:-}"
+  shift
+  local __pattern __i
+  local __parts=() __segs=()
+  IFS=/ read -r -a __parts <<<"${__dir}"
+  for __pattern in "$@"; do
+    if [[ "${__pattern}" == '**/'* || "${__pattern}" != */* ]]; then
+      while [[ "${__pattern}" == '**/'* ]]; do
+        __pattern="${__pattern#'**/'}"
+      done
+      if _path_has_component "${__dir}" "${__pattern%%/*}"; then
+        return 0
+      fi
+      continue
+    fi
+    IFS=/ read -r -a __segs <<<"${__pattern#/}"
+    __i=0
+    while ((__i < ${#__parts[@]} && __i < ${#__segs[@]})); do
+      if [[ "${__segs[__i]}" == '**' ]]; then
+        return 0
+      fi
+      # shellcheck disable=SC2053  # unquoted RHS: glob match intended
+      if [[ "${__parts[__i]}" != ${__segs[__i]} ]]; then
+        continue 2
+      fi
+      __i=$((__i + 1))
+    done
+    return 0
+  done
+  return 1
+}
+
+# _match_worktreeinclude()
+#
+# Usage:
+#   _match_worktreeinclude <fg|tail> <source-dir> <target-dir> <pathspec>...
+#
+# Description:
+#   Queue, in the given phase, each untracked file under the pathspecs that
+#   the source's .worktreeinclude matches. Pathspecs are literal, so a file
+#   named like a glob ('*.txt') cannot pull in other files, and go through
+#   xargs to stay under the argument limit. A dir in git's output is a
+#   nested repository and is skipped; node_modules is left to the tail's
+#   node_modules copy.
+_match_worktreeinclude() {
+  local __phase="${1:-}"
+  local __src="${2:-}"
+  local __dst="${3:-}"
+  shift 3
+  local __entry
+
+  # env -u does what _git_at does; xargs cannot call a shell function.
+  while IFS= read -r -d '' __entry; do
+    if [[ "${__entry}" == */ ]]; then
+      _SKIPPED_DIRS+=("${__entry%/}")
+    elif ! _path_has_component "${__entry}" "node_modules"; then
+      _queue "${__phase}" "${__src}" "${__dst}" "${__entry}"
+    fi
+  done < <(printf '%s\0' "$@" \
+    | xargs -0 env -u GIT_DIR -u GIT_WORK_TREE git -C "${__src}" \
+      --literal-pathspecs ls-files -z -o -i \
+      --exclude-from="${__src}/.worktreeinclude" --)
+}
+
+# _select_worktreeinclude()
+#
+# Usage:
+#   _select_worktreeinclude <source-dir> <target-dir>
+#
+# Description:
+#   Select the ignored entries that the source's .worktreeinclude (gitignore
+#   syntax) matches, as Claude Code does. Only the root file is read. The
+#   first pass lists ignored entries with wholly ignored dirs collapsed:
+#   files are fg candidates; a collapsed dir is a tail candidate when a
+#   pattern can reach into it, and is skipped otherwise. git then matches
+#   each phase's candidates against the file. Untracked files that are not
+#   ignored are never copied.
+_select_worktreeinclude() {
+  local __src="${1:-}"
+  local __dst="${2:-}"
+  local __line __entry __path
+  local __patterns=() __fg_specs=() __tail_specs=()
+
+  # Patterns only steer _reachable. A negation never widens what can be
+  # reached, so it is dropped here; git still applies it when matching.
+  while IFS= read -r __line || [[ -n "${__line}" ]]; do
+    __line="${__line%$'\r'}"
+    while [[ "${__line}" == *' ' && "${__line}" != *'\ ' ]]; do
+      __line="${__line% }"
+    done
+    __line="${__line%/}"
+    case "${__line}" in
+      '' | '#'* | '!'*) ;;
+      *) __patterns+=("${__line}") ;;
+    esac
+  done <"${__src}/.worktreeinclude"
+
+  while IFS= read -r -d '' __entry; do
+    __path="${__entry%/}"
+    if [[ "${__path##*/}" == "node_modules" ]]; then
+      continue
+    elif [[ "${__entry}" != */ ]]; then
+      __fg_specs+=("${__path}")
+    elif ((${#__patterns[@]} > 0)) && _reachable "${__path}" "${__patterns[@]}"; then
+      __tail_specs+=("${__path}")
+    else
+      _SKIPPED_DIRS+=("${__path}")
+    fi
+  done < <(_git_at "${__src}" ls-files -z -o -i --exclude-standard --directory)
+
+  if ((${#__fg_specs[@]} > 0)); then
+    _match_worktreeinclude fg "${__src}" "${__dst}" "${__fg_specs[@]}"
+  fi
+  if ((${#__tail_specs[@]} > 0)); then
+    _match_worktreeinclude tail "${__src}" "${__dst}" "${__tail_specs[@]}"
+  fi
+}
+
+# _classify_untracked()
+#
+# Usage:
+#   _classify_untracked <source-dir> <target-dir>
+#
+# Description:
+#   Sort the source worktree's untracked entries into _FG_ENTRIES,
+#   _TAIL_ENTRIES, and _SKIPPED_DIRS. A .worktreeinclude at the source root
+#   chooses them; without one, the built-in patterns do. Tracked files are
+#   never listed, so the checkout stays authoritative for them.
+_classify_untracked() {
+  local __src="${1:-}"
+  local __dst="${2:-}"
+
+  _FG_ENTRIES=()
+  _TAIL_ENTRIES=()
+  _SKIPPED_DIRS=()
+
+  if [[ -f "${__src}/.worktreeinclude" ]]; then
+    _RULE_SOURCE="worktreeinclude"
+    printf "Copying ignored files that .worktreeinclude matches (built-in patterns off)\\n"
+    _select_worktreeinclude "${__src}" "${__dst}"
+  else
+    _RULE_SOURCE="builtin"
+    _select_builtin "${__src}" "${__dst}"
+  fi
 }
 
 # _copy_entries()
@@ -616,8 +883,9 @@ _copy_entries() {
 #   _print_skipped_dirs
 #
 # Description:
-#   Print each collapsed untracked dir that matched no pattern, so a file
-#   missing from the new worktree can be traced to its skipped parent.
+#   Print each untracked dir that no rule selected (and each nested
+#   repository), so a file missing from the new worktree can be traced to
+#   its skipped parent.
 _print_skipped_dirs() {
   local __i
   for ((__i = 0; __i < ${#_SKIPPED_DIRS[@]}; __i++)); do
@@ -874,10 +1142,10 @@ _async_finalize() {
 #   _worktree_add_tail <target-worktree> <copy-source>
 #
 # Description:
-#   Run the slow tail of git-worktree-add: copy directory patterns, copy
-#   node_modules atomically, and fetch remote refs. Runs in a detached
-#   subshell by default, inline with --foreground. Returns 1 if any copy
-#   failed.
+#   Run the slow tail of git-worktree-add: copy the entries selected for
+#   the tail, copy node_modules atomically, and fetch remote refs. Runs in
+#   a detached subshell by default, inline with --foreground. Returns 1 if
+#   any copy failed.
 _worktree_add_tail() {
   local __target="${1:-}"
   local __copy_source="${2:-}"
@@ -944,8 +1212,8 @@ _validate_path_component() {
 #   _worktree_add <branch-name> [dirname] [start-point] [foreground]
 #
 # Description:
-#   Main function. The foreground runs only the worktree create, small-file
-#   copies, and 'direnv allow', then returns. The slow tail (directory
+#   Main function. The foreground runs only the worktree create, the fg
+#   file copies, and 'direnv allow', then returns. The slow tail (tail
 #   copies, node_modules, git fetch) is detached and logs to the new
 #   worktree's git dir, or runs inline when foreground is 1.
 _worktree_add() {
@@ -1021,7 +1289,7 @@ _worktree_add() {
   fi
 
   if [[ -n "${__copy_source}" && -d "${__copy_source}" ]]; then
-    _classify_untracked "${__copy_source}"
+    _classify_untracked "${__copy_source}" "${__target_path}"
     if ((${#_SKIPPED_DIRS[@]} > 0)); then
       _debug _print_skipped_dirs
     fi
