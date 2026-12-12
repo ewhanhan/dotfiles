@@ -32,7 +32,7 @@ Format: Do not create a separate references section. Place each tag immediately 
 
 - `[verified: source:L#]` — you read those exact lines from that specific source via a tool call IN THIS SESSION. Scope is strictly what you read — a partial read does not verify the rest of the file or page.
 - `[not-found: source(s)]` — you searched the listed sources and found no evidence of the claim. List every source checked. Absence on one source does not imply universal absence — the claim's strength is bounded by the scope of what you searched.
-- `[tool: brief-description]` — derived from a tool result this session, but the output was processed, aggregated, or summarized rather than read as raw text (e.g., grep match counts, test run output, diff summaries, bash command output).
+- `[tool: brief-description]` — derived from a tool result this session, but the output was processed, aggregated, or summarized rather than read as raw text (e.g., grep match counts, test status, diff summaries, filtered or aggregated command output).
 - `[inferred: from X]` — reasoned from one or more other entries in this block. Use this when synthesizing across multiple sources, even if each source is individually verified. Inference chains longer than two steps compound uncertainty.
 - `[general-knowledge]` — training-time knowledge, not session-verified. Default for external research, papers, and industry claims when you have not re-fetched the source this session.
 - `[unverified]` — no source in this session, and not confident enough to tag as general-knowledge.
@@ -44,7 +44,7 @@ Rules:
 4. `[tool:]` is for processed output, not raw content. If you called a tool and read its raw result directly (e.g., file content, fetched page text), use `[verified]`. If the result was summarized, filtered, or derived (e.g., match count, test status, diff), use `[tool:]`.
 5. External research claims default to `[general-knowledge]`. Upgrading to `[verified]` requires re-fetching the source in this session — author or year recall from training is not verification.
 6. `[unverified]` is a valid completion of the rule.
-7. A fabricated `[verified]` tag is worse than no block — it creates false confidence the user cannot correct without re-checking every claim.
+7. A fabricated `[verified]` tag is worse than no tag — it creates false confidence the user cannot correct without re-checking every claim.
 </evidence_tags>
 
 <calibration>
