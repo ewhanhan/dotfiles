@@ -1,0 +1,15 @@
+id: no-masked-local-status
+language: bash
+severity: error
+ignores: ['**/*.{bats,zsh}', '**/zsh/**']
+message: Declare the variable first, then assign the command output separately
+note: |
+  In `local tmp=$(mktemp) || return 1`, the shell checks the status of
+  local, not mktemp. Use `local tmp; tmp=$(mktemp) || return 1`.
+rule:
+  kind: variable_assignment
+  inside:
+    kind: declaration_command
+    regex: '^(local|declare|typeset)\b'
+    inside: { kind: function_definition, stopBy: end }
+  has: { kind: command_substitution, stopBy: end }

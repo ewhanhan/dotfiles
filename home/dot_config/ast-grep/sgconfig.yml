@@ -2,3 +2,8 @@ ruleDirs:
   - rules
 testConfigs:
   - testDir: rule-tests
+languageGlobs:
+  Bash:
+    # A wildcard such as `executable_git-worktree-*` also matches `.tmpl` files.
+    - 'executable_git-worktree-{add,bare,clone,list,remove,rename}'
+    - 'bash-{simple,simple-plus,subcommands}'

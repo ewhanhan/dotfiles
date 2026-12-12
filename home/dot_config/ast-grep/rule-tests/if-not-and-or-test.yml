@@ -4,12 +4,11 @@ valid:
     if [ -z "$toolName" ] && [ "$isSessionStart" = false ]; then
         return_success
     fi
-  # grouped condition, from the VS Code extension-host check
+  # The braces keep `||` inside the `if` condition.
   - |
     if [ -n "$VSCODE_PID" ] && { [ "$a" = "extensionHost" ] || [ "$b" = "x" ]; }; then
         isVscodeExtensionHost=true
     fi
-  # elif condition, from the client-name chain
   - |
     if [ -n "$application" ]; then
         clientName="$application"
@@ -22,7 +21,6 @@ valid:
     until [ -n "$a" ] || [ -n "$b" ]; do shift; done
   - |
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
-  # guards: one command, ||, then an action that ends the step
   - |
     f() {
         [ -n "$AZURE_SKILLS_TELEMETRY_LOG_DIR" ] || return 0
@@ -64,15 +62,48 @@ valid:
         local rc=0
         cmd || rc="$?"
     }
-invalid:
-  # && runs an action; it is not a guard
-  - |
-    [ -n "$eventType" ] && reporterArgs+=("--event-type" "$eventType")
   - |
     while IFS= read -r configuredServer; do
         [ "$configuredServer" = "$serverName" ] && return 0
     done
-  # a chain on the left of ||
+  - 'f() { is_not_found "$url" && return 1; }'
+  - 'for item in "$@"; do [[ -z "$item" ]] && continue; done'
+  - '[[ -z "$name" ]] && _exit_1 printf "missing name"'
+  - 'cmd || rc=1'
+  - 'wait "$pid" || all_ok=false'
+  - 'tmp=$(mktemp 2>/dev/null) || tmp=""'
+  - '[[ -n "$dir" ]] || dir="${PWD}"'
+  - '[ "$end" -ge "$size" ] && end=$((size - 1))'
+  - 'f() { cmd || { echo failed; return 1; }; }'
+  - |
+    mkdir -p "$dir" || {
+        printf 'failed: %s\n' "$dir" >&2
+        exit 1
+    }
+  - 'f() { cmd || { log_error "failed"; return 1; }; }'
+  - |
+    cmd || {
+        # No recovery after a failed check.
+        echo failed >&2
+        exit 1
+    }
+invalid:
+  - |
+    [ -n "$eventType" ] && reporterArgs+=("--event-type" "$eventType")
+  - 'cmd && items=(one two)'
+  - 'cmd || value=$(retry)'
+  - 'cmd && x=1 || x=2'
+  - 'record_channel && channel_status=0 || channel_status=$?'
+  - 'first && second >/dev/null || return 1'
+  - 'check || true >/dev/null || return 1'
+  - 'first && return 1 2>/dev/null || exit 1'
+  - 'cmd && true'
+  - 'cmd || { echo failed; recover; return 1; }'
+  - 'cmd || { echo failed; return 1; recover; }'
+  - 'cmd && { echo failed; return 1; }'
+  - 'cmd || { echo failed; echo retrying; }'
+  - 'cmd || { download_file "$url" "$output"; return; }'
+  # A final `return` does not make a chain of tests a single guard.
   - |
     f() {
         [ "$nameCount" -eq 1 ] && [ -n "$PLUGIN_METADATA_NAME" ] || return 0
@@ -81,7 +112,7 @@ invalid:
     f() {
         [[ -n "$a" ]] || [[ -n "$b" ]] || return 0
     }
-  # actions that do not end the step or record a status
+  # `_warn` and `echo` report the failure but let the function continue.
   - |
     f() {
         [[ ! "${__value}" =~ [\$\`\;] ]] \
@@ -92,26 +123,16 @@ invalid:
         [ -n "$x" ] || echo missing
     }
   - |
-    f() {
-        cmd || rc=1
-    }
-  # more than one action
-  - |
-    f() {
-        cmd || { echo failed; return 1; }
-    }
-  - |
     if [ -n "$a" ]; then
         :
     elif [ -n "$b" ]; then
         [ -n "$d" ] && echo d
     fi
-  # _usage exits, but its name does not say so: write
-  # if [[ <bad case> ]]; then _usage; fi
+  # The rule cannot infer whether `_usage` exits. Call it in an `if` block.
   - |
     f() {
         [[ $# -eq 2 ]] || _usage
     }
-  # cd && cmd in a subshell: run it through a helper that checks cd with if
+  # The exception for `$(cd ... && pwd)` does not apply to a subshell.
   - |
     (cd -- "$dir" && make)

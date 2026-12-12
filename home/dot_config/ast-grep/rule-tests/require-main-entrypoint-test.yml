@@ -1,0 +1,29 @@
+id: require-main-entrypoint
+valid:
+  - 'printf "%s\n" "$HOME"'
+  - 'source ./lib.sh; main "$@"'
+  - 'main() { :; }; main "$@"'
+  - '_main() { :; }; _main'
+  - 'function main { :; }; main'
+  - 'main() { :; }; main "$@"; # done'
+  - |
+    _main() { report; }
+    report() { printf 'ready\n'; }
+    _main "${@}" # arguments are preserved
+    # This is still the final statement.
+invalid:
+  - 'main() { :; }'
+  - 'helper() { :; }'
+  - '_main() { :; }; main "$@"'
+  - 'main() { :; }; _main "$@"'
+  - 'main() { :; }; main; main "$@"'
+  - 'main() { report; }; main "$@"; report() { :; }'
+  - 'main() { :; }; main; set -e'
+  - 'main() { :; }; main "$@" &'
+  - 'main() { :; }; main $@'
+  - 'main() { :; }; main "$*"'
+  - 'helper() { main() { :; }; }; main "$@"'
+  - 'main() { :; }; if true; then main "$@"; fi'
+  - |
+    main() { :; }
+    # main "$@"

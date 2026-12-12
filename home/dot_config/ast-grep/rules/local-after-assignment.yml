@@ -1,26 +1,87 @@
 id: local-after-assignment
 language: bash
 severity: error
-message: Move `local $NAME` above the first assignment to $NAME
+ignores: ['**/*.{bats,zsh}', '**/zsh/**']
+message: Move the local declaration of $NAME above its first assignment
 note: |
-  ast-grep compares order only between siblings, so this rule sees an
-  earlier assignment in the same block or nested in an earlier statement,
-  not one in an enclosing block.
-rule:
-  all:
-    - kind: declaration_command
-    - regex: '^local\b'
-    - has:
+  Check earlier writes in the same function, including branches and loops.
+  This does not determine which branches run.
+utils:
+  scope-boundary:
+    kind: :is(function_definition, subshell, command_substitution, process_substitution, pipeline)
+  block:
+    kind: :is(if_statement, while_statement, for_statement, case_statement, compound_statement, do_group)
+  local-decl:
+    kind: declaration_command
+    regex: '^(local|declare|typeset)\b'
+    not: { regex: '^\w+(\s+-[A-Za-z]+)*\s+-[A-Za-z]*[gpfF]' }
+  assignment:
+    kind: variable_assignment
+    any:
+      - has: { field: name, kind: variable_name, pattern: $NAME }
+      - has:
+          field: name
+          kind: subscript
+          has: { field: name, pattern: $NAME }
+  prior-local:
+    follows:
+      stopBy: end
+      matches: local-decl
+      has:
         any:
           - { kind: variable_name, pattern: $NAME }
-          - kind: variable_assignment
-            has: { field: name, pattern: $NAME }
-    - follows:
-        stopBy: end
-        any:
-          - kind: variable_assignment
-            has: { field: name, pattern: $NAME }
+          - matches: assignment
+  write:
+    # Skip writes to an existing local, even if another branch redeclares `$NAME`.
+    not:
+      any:
+        - matches: prior-local
+        - inside:
+            stopBy: { matches: scope-boundary }
+            all:
+              - matches: block
+              - matches: prior-local
+    any:
+      - matches: assignment
+        not: { inside: { kind: ':is(command, declaration_command)' } }
+      - kind: for_statement
+        has: { field: variable, pattern: $NAME }
+      - kind: command
+        all:
+          - has: { field: name, regex: '^read$' }
           - has:
-              stopBy: end
-              kind: variable_assignment
-              has: { field: name, pattern: $NAME }
+              kind: word
+              nthChild: { position: 1, reverse: true }
+              not: { follows: { kind: word, regex: '^-[a-zA-Z]*[dinNptu]$' } }
+              pattern: $NAME
+  after-write:
+    follows:
+      stopBy: end
+      any:
+        - matches: write
+        - not: { matches: scope-boundary }
+          has:
+            stopBy: { matches: scope-boundary }
+            matches: write
+rule:
+  all:
+    # Matching the whole declaration can miss `b` and `c` in `local a b=2 c`.
+    - kind: variable_name
+    - pattern: $NAME
+    - any:
+        - inside: { kind: declaration_command }
+        - inside: { kind: 'declaration_command > variable_assignment', field: name }
+        - inside: { kind: 'declaration_command > variable_assignment > subscript', field: name }
+    - inside:
+        matches: local-decl
+        stopBy: { kind: declaration_command }
+        inside: { kind: function_definition, stopBy: { matches: scope-boundary } }
+        any:
+          - matches: after-write
+          - inside:
+              stopBy: { matches: scope-boundary }
+              matches: block
+              any:
+                - matches: after-write
+                - kind: for_statement
+                  matches: write

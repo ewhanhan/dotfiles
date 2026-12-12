@@ -11,14 +11,13 @@ valid:
     }
 
     main "$@"
-  # boilerplate/bash-boilerplate/bash-simple
   - |
     #!/bin/bash
     _main() {
         echo hi
     }
     _main "$@"
-  # boilerplate/bash-boilerplate/bash-subcommands
+  # `bash-subcommands` parses the arguments before it calls `_main`.
   - |
     #!/bin/bash
     _main() {
@@ -31,54 +30,101 @@ valid:
         echo hi
     }
     main
-  # constants computed at runtime (style guide: Constants section)
+  # Constants can use command substitution at the top level.
   - |
     _ME="$(basename "${0}")"
+    main() { :; }; main
   - |
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
+    main() { :; }; main
   - |
     ZIP_VERSION="$(dpkg --status zip | sed -n 's/^Version: //p')"
     readonly ZIP_VERSION
+    main() { :; }; main
   - |
     readonly TODAY="$(date +%F)"
+    main() { :; }; main
   - |
     declare -xr ORACLE_SID='PROD'
+    main() { :; }; main
   - |
     START="$(date +%s)" HOST="$(hostname)"
-  # includes and shell setup
+    main() { :; }; main
   - |
     source "${SCRIPT_DIR}/lib.sh"
+    main() { :; }; main
   - |
     . ./lib.sh
+    main() { :; }; main
   - |
     trap 'echo "Aborting due to errexit on line $LINENO. Exit code: $?" >&2' ERR
+    main() { :; }; main
   - |
     shopt -s nullglob
+    main() { :; }; main
+  # Scripts without functions do not need `main`.
+  - |
+    #!/bin/bash
+    set -Eeuo pipefail
+    printf '%s\n' "$HOME"
+  - |
+    name=$(basename "$0")
+    printf '%s\n' "$name"
+  - |
+    set -Eeuo pipefail
+    source ./lib.sh
+    readonly TODAY="$(date +%F)"
+    trap cleanup EXIT
+    main() { printf '%s\n' "$TODAY"; }
+    main "${@}"
 invalid:
+  # Each example defines `main` so the rule checks the top-level statements.
   - |
     rawInput=$(cat)
+    main() { :; }
+    main "$@"
   - |
     toolName=$(extract_json_field "$rawInput" "toolName")
+    main() { :; }
+    main "$@"
   - |
     readonly today="$(date +%F)"
+    main() { :; }
+    main "$@"
   - |
     export build_dir="$(mktemp -d)"
+    main() { :; }
+    main "$@"
   - |
     START="$(date +%s)" host="$(hostname)"
-  # setting a constant in a conditional is still flagged
+    main() { :; }
+    main "$@"
+  # The top-level `if` violates the rule even when it only sets a constant.
   - |
     if [[ -z "${ZIP_VERSION}" ]]; then
         ZIP_VERSION="$(pacman -Q --info zip | sed -n 's/^Version *: //p')"
     fi
+    main() { :; }
+    main "$@"
   - |
     if [ -t 0 ]; then
         return_success
     fi
+    main() { :; }
+    main "$@"
   - |
+    main() { :; }
     load_plugin_metadata
+    main "$@"
   - |
+    main() { :; }
     { echo a; } > /dev/null
+    main "$@"
   - |
     while [ "$#" -gt 0 ]; do shift; done
+    main() { :; }
+    main "$@"
   - |
+    main() { :; }
     [ -n "$top" ] || exit 0
+    main "$@"

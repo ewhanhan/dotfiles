@@ -1,0 +1,16 @@
+id: no-masked-local-status
+valid:
+  - 'f() { local tmp; tmp=$(mktemp -d) || return 1; }'
+  - 'f() { local url="$1" output="${2:-}"; }'
+  - 'f() { local pids=() i start end; }'
+  - 'f() { local n=8; local size=$(( (bytes + n - 1) / n )); }'
+  - 'f() { local label=''$(literal)''; }'
+  - 'f() { local path; printf "%s" "$(dirname "$path")"; }'
+  - 'readonly TODAY="$(date +%F)"'
+invalid:
+  - 'f() { local tmp=$(mktemp -d) || return 1; }'
+  - 'f() { local url="$1" code="$(probe "$url")"; }'
+  - 'f() { local -r dir="${root:-$(pwd)}"; }'
+  - 'f() { local -a files=("$(lookup)"); }'
+  - 'f() { declare value=$(get_value); }'
+  - 'f() { typeset value=`get_value`; }'

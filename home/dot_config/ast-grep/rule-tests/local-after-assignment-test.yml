@@ -10,6 +10,38 @@ valid:
         local x=1
         local y="$x"
     }
+  - 'f() { local pids=() i start end; start=0; end=1; }'
+  - 'f() { local -r dir="$1" base="$2"; local real_dir real_base; }'
+  - 'f() { x=1; local message="$x"; }'
+  - 'f() { start=0 env; local start; }'
+  - 'f() { LC_ALL=C awk "{print}"; local LC_ALL; }'
+  - 'f() { ( start=0 ); local start; }'
+  - 'f() { if true; then ( start=0 ); fi; local start; }'
+  - 'f() { output=$(start=0; echo "$start"); local start; }'
+  - 'f() { cat <(start=0; echo "$start"); local start; }'
+  - 'f() { other() { local start=0; }; local start; }'
+  - 'f() { if true; then g() { start=0; }; fi; local start; }'
+  - 'f() { x=1; g() { local x; }; }'
+  - 'f() { IFS= read -r line; local IFS; }'
+  - 'f() { read -p prompt; local prompt; }'
+  - 'f() { x=1; declare -g x; }'
+  - 'f() { local x; x=1; declare -p x; }'
+  - 'f() { local x; x=1; local -r x; }'
+  # The first branch declares `names` before the loop writes to it.
+  # The `return` skips the second declaration.
+  - |
+    f() {
+        if [[ -n "$1" ]]; then
+            local ref names=""
+            for remote in "$@"; do names+="$remote"; done
+            return
+        fi
+        if [[ $# -gt 1 ]]; then local names; fi
+    }
+  - 'f() { local x; if true; then x=1; fi; local -r x; }'
+  - 'f() { printf "x\n" | read -r line; local line; }'
+  - 'f() { x=1; ( local x ); }'
+  - 'f() { if true; then x=1; else local x; fi; }'
 invalid:
   - |
     f() {
@@ -21,3 +53,17 @@ invalid:
         if true; then x=1; fi
         local x
     }
+  - 'f() { start=0; local pids=() i start end; }'
+  - 'f() { pid=1; local all_ok=true pid=2; }'
+  - 'f() { for pid in "$@"; do :; done; local pid; }'
+  - 'f() { while IFS= read -r line; do :; done; local line; }'
+  - 'f() { arr[0]=value; local -a arr; }'
+  - 'f() { args+=("x"); local -a args; }'
+  - 'f() { { start=0; }; local start; }'
+  - 'f() { tmp=$(mktemp) || tmp=""; local tmp; }'
+  - 'f() { x=1; declare -i x; }'
+  - 'f() { x=1; typeset x; }'
+  - 'f() { xs[1]=y; local xs[0]=x; }'
+  - 'f() { x=1; if true; then local x; fi; }'
+  - 'f() { if true; then x=1; local x; fi; }'
+  - 'f() { for pid in "$@"; do local pid; done; }'

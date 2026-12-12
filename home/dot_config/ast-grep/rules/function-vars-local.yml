@@ -1,41 +1,40 @@
 id: function-vars-local
 language: bash
 severity: error
+ignores: ['**/*.{bats,zsh}', '**/zsh/**']
 message: Declare $NAME with local in this function before setting it
 note: |
   Names with no lowercase letter (UPPER_CASE, __DEBUG_COUNTER) count as
-  deliberate globals. `declare -g` is global, so it
-  does not count as a local declaration. Not covered: printf -v, mapfile,
+  deliberate globals. Pipeline stages run in subshells in Bash 3.2.
+  Not covered: printf -v, mapfile,
   let, (( )), and read with more than one variable name.
 utils:
   local-decl:
     all:
       - kind: declaration_command
       - regex: '^(local|declare|typeset)\b'
-      - not: { regex: '^(declare|typeset)(\s+-[A-Za-z]+)*\s+-[A-Za-z]*g' }
-  nearest-function:
-    kind: function_definition
+      # `-g` sets a global. `-p`, `-f`, and `-F` do not declare local variables.
+      - not: { regex: '^\w+(\s+-[A-Za-z]+)*\s+-[A-Za-z]*[gpfF]' }
+  scope-boundary:
+    kind: :is(function_definition, subshell, command_substitution, process_substitution, pipeline)
+  assignment:
+    kind: variable_assignment
+    any:
+      - has: { field: name, kind: variable_name, pattern: $NAME }
+      - has:
+          field: name
+          kind: subscript
+          has: { field: name, pattern: $NAME }
 rule:
   all:
     - any:
-        # name=value, name+=value, name[i]=value; skip `IFS= cmd` prefixes
-        # and the assignment inside `local name=value`.
-        - all:
-            - kind: variable_assignment
-            - not: { inside: { kind: declaration_command } }
-            - not: { inside: { kind: command } }
-            - any:
-                - has: { field: name, kind: variable_name, pattern: $NAME }
-                - has:
-                    field: name
-                    kind: subscript
-                    has: { field: name, pattern: $NAME }
-        # for name in ...
+        # In `IFS= read -r line`, only `line` keeps its new value after `read`.
+        - matches: assignment
+          not: { inside: { kind: ':is(command, declaration_command)' } }
         - all:
             - kind: for_statement
             - has: { field: variable, pattern: $NAME }
-        # read ... name (last child). `has` with `field: argument` reached
-        # only the first argument in testing, so match the last child.
+        # `field: argument` selects `-r` in `read -r line`. The target comes last.
         - all:
             - kind: command
             - has: { field: name, regex: '^read$' }
@@ -43,18 +42,19 @@ rule:
                 kind: word
                 nthChild: { position: 1, reverse: true }
                 regex: '^[A-Za-z_][A-Za-z0-9_]*$'
+                # In `read -p prompt`, `prompt` supplies the text for `-p`.
+                not: { follows: { kind: word, regex: '^-[a-zA-Z]*[dinNptu]$' } }
                 pattern: $NAME
     - inside:
-        matches: nearest-function
-        stopBy: { matches: nearest-function }
+        kind: function_definition
+        stopBy: { matches: scope-boundary }
         not:
           has:
-            stopBy: { kind: function_definition }
+            stopBy: { matches: scope-boundary }
             matches: local-decl
             has:
               any:
                 - { kind: variable_name, pattern: $NAME }
-                - kind: variable_assignment
-                  has: { field: name, pattern: $NAME }
+                - matches: assignment
 constraints:
   NAME: { regex: '[a-z]' }

@@ -1,17 +1,24 @@
 id: no-top-level-code
 language: bash
 severity: error
+ignores:
+  - '**/*.{bats,zsh}'
+  - '**/zsh/**'
+  - '**/{lib,test_helper}/**'
+  - '**/test_helper.bash'
+  - '**/*.lib.{sh,bash}'
+  - '**/bash-boilerplate/{functions,helpers}.bash'
 message: Move top-level logic into a function and end with main "$@"
 note: |
-  Allowed at the top level: function definitions; set, shopt and trap;
+  Scripts without functions can run directly. Otherwise, allow only
+  function definitions; set, shopt and trap;
   includes (source, .); constants, whose names have no lowercase letter,
   even when computed with $(...); other assignments without command
   substitution; and the entry call `main "$@"` or `main`, with or without a
   leading underscore. A lowercase `x=$(cmd)` is program logic and belongs
   in main. Setting a constant inside an `if` is still flagged.
 utils:
-  # The style guide capitalizes constants, so a name with no lowercase
-  # letter (ZIP_VERSION, _ME, ARR[0]) is a constant.
+  # A script can assign `ZIP_VERSION` before it runs `readonly ZIP_VERSION`.
   constant-name:
     regex: '^[^a-z]*$'
   constant-assignment:
@@ -25,7 +32,7 @@ utils:
               has:
                 kind: variable_assignment
                 not: { has: { field: name, matches: constant-name } }
-      # readonly X, export X=..., declare -xr X=...
+      # A single `declare` command can mix bare names and assignments.
       - all:
           - kind: declaration_command
           - has:
@@ -47,18 +54,20 @@ utils:
       - has: { field: name, regex: '^(set|shopt|trap|source|\.)$' }
 rule:
   all:
-    # every _statement subtype in tree-sitter-bash 0.25.0 node-types.json
+    # Check `_statement` in `node-types.json` when you update `tree-sitter-bash`.
     - kind: >-
-        program > :is(c_style_for_statement, case_statement, command,
+        :is(c_style_for_statement, case_statement, command,
         compound_statement, declaration_command, for_statement,
         function_definition, if_statement, list, negated_command, pipeline,
         redirected_statement, subshell, test_command, unset_command,
         variable_assignment, variable_assignments, while_statement)
+    - inside:
+        kind: program
+        has: { kind: function_definition }
     - not:
         any:
           - kind: function_definition
-          # A one-word pattern such as `_main` did not match the command
-          # node in testing, so match the entry call by kind and text.
+          # The pattern `_main` matches a `word`, not the full `command` node.
           - all:
               - kind: command
               - regex: '^_?main(\s+"\$(@|\{@\})")?$'

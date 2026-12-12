@@ -15,7 +15,6 @@ valid:
         local line
         while IFS= read -r line; do :; done < /dev/null
     }
-  # uppercase names are deliberate globals
   - |
     load_plugin_metadata() {
         PLUGIN_METADATA_LOADED=true
@@ -39,7 +38,6 @@ valid:
     f() {
         export exported_on_purpose=1
     }
-  # all-caps names with leading underscores are globals too
   - |
     _debug() {
         __DEBUG_COUNTER=$((__DEBUG_COUNTER + 1))
@@ -51,17 +49,25 @@ valid:
         local x
         if true; then x=1; fi
     }
+  - 'f() { local pids=() i start end; for i in 1 2; do start=$i; end=$i; done; }'
+  - 'f() { local -a items; read -r -a items; }'
+  - 'f() { ( x=1 ); }'
+  - 'f() { local xs[0]=x; xs[1]=y; }'
+  - 'f() { printf "x\n" | read -r line; }'
+  - 'f() { read -p prompt; }'
+  - 'f() { env_name=value env; }'
+  - 'f() { declare -i n; n=1; typeset x; x=2; }'
 invalid:
   - |
     f() {
         leaked=2
     }
-  # a leading underscore does not make a name global
+  # Unlike `__DEBUG_COUNTER`, `__rc` needs `local` because `rc` is lowercase.
   - |
     _success() {
         __rc=1
     }
-  # `local value="$json"` declares value, not json
+  # `local value="$json"` declares `value`, not `json`.
   - |
     f() {
         local value="$json"
@@ -88,9 +94,17 @@ invalid:
     f() {
         while IFS= read -r line; do :; done < /dev/null
     }
-  # a local in a nested function does not cover the outer one
+  # The declaration in `g` leaves `x` undeclared in `f`.
   - |
     f() {
         g() { local x; }
         x=1
     }
+  - 'f() { ( local x ); x=1; }'
+  - 'f() { local tmp; tmp=$(local x); x=1; }'
+  - 'f() { cat <(local x); x=1; }'
+  - 'f() { read -p prompt line; }'
+  - 'f() { local x; g() { x=1; }; }'
+  - 'f() { declare -p x; x=1; }'
+  - 'f() { declare -F helper; helper=1; }'
+  - 'f() { printf "x\n" | { local x; }; x=1; }'

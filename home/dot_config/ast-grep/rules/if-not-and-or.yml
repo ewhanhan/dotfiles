@@ -1,16 +1,15 @@
 id: if-not-and-or
 language: bash
 severity: error
+ignores: ['**/*.{bats,zsh}', '**/zsh/**']
 message: Write an if statement instead of a && or || chain
 note: |
   Conditions of if, elif, while and until may use && and ||, and so may
   command substitutions such as "$(cd "$dir" && pwd)".
-  A guard `cmd || <action>` is allowed when cmd is one command (not a chain)
-  and the action ends the step or records a status: return, exit, continue,
-  break, true, :, an exit helper (_exit_N, die), or var=$?.
+  A single command can guard an early exit or a scalar assignment.
+  On failure, || also allows true, :, or a diagnostic followed by an exit.
 utils:
-  # if_statement and while_statement (also until) carry a `condition` field.
-  # elif_clause has no field: its condition is the child before `then`.
+  # `elif_clause` has no `condition` field. The condition precedes `then`.
   is-condition:
     any:
       - inside: { kind: if_statement, field: condition }
@@ -18,34 +17,60 @@ utils:
       - all:
           - inside: { kind: elif_clause }
           - precedes: { regex: "^then$", stopBy: end }
-  # Helpers that always exit. Add your own names here.
-  exit-helper:
-    regex: '^(_exit_[0-9]+|_?die)$'
-  guard-action:
-    any:
-      - kind: command
-        has:
-          field: name
+  early-exit:
+    kind: command
+    has: { field: name, regex: '^(return|exit|continue|break|_exit_[0-9]+|_?die)$' }
+  diagnostic:
+    kind: command
+    has: { field: name, regex: '^(printf|echo|log_error|_warn)$' }
+  report-and-exit:
+    kind: compound_statement
+    all:
+      - has:
+          nthChild: { position: 1, ofRule: { not: { kind: comment } } }
           any:
-            - regex: '^(return|exit|continue|break|true|:)$'
-            - matches: exit-helper
-      - kind: variable_assignment
-        has: { field: value, regex: '^"?\$\?"?$' }
-  # cmd || action: the operator is ||, the left side is not itself a
-  # && or || chain, and the last child is a guard action.
+            - matches: diagnostic
+            - kind: redirected_statement
+              has: { field: body, matches: diagnostic }
+      - has:
+          nthChild: { position: 2, ofRule: { not: { kind: comment } } }
+          matches: early-exit
+      - not:
+          has:
+            nthChild: { position: 3, ofRule: { not: { kind: comment } } }
   allowed-guard:
     all:
-      - has: { regex: '^\|\|$' }
-      - not: { has: { kind: list } }
+      # In `a && b >out || return`, `redirected_statement` contains `a && b`.
+      - not:
+          has:
+            any:
+              - kind: list
+              - kind: redirected_statement
+                has: { field: body, kind: list }
       - has:
           nthChild: { position: 1, reverse: true }
-          matches: guard-action
+          any:
+            - matches: early-exit
+            - kind: variable_assignment
+              regex: '^[a-zA-Z_][a-zA-Z0-9_]*='
+              not:
+                has:
+                  kind: :is(array, command_substitution, process_substitution)
+                  stopBy: end
+            - follows: { regex: '^\|\|$' }
+              any:
+                - kind: command
+                  has: { field: name, regex: '^(true|:)$' }
+                - matches: report-and-exit
 rule:
   all:
     - kind: list
-    # tree-sitter-bash nests chains: a && b || c is list(list(a && b) || c).
-    # Report only the outermost list so each chain is reported once.
-    - not: { inside: { kind: list } }
+    # `tree-sitter-bash` nests the lists in `a && b || c`. Report only the outer list.
+    - not:
+        inside:
+          any:
+            - kind: list
+            - kind: list > redirected_statement
     - not: { matches: is-condition }
     - not: { inside: { matches: is-condition, stopBy: end } }
     - not: { inside: { kind: command_substitution, stopBy: end } }

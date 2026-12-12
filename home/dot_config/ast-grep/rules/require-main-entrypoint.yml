@@ -1,0 +1,48 @@
+id: require-main-entrypoint
+language: bash
+severity: error
+ignores:
+  - '**/*.{bats,zsh}'
+  - '**/zsh/**'
+  - '**/{lib,test_helper}/**'
+  - '**/test_helper.bash'
+  - '**/*.lib.{sh,bash}'
+  - '**/bash-boilerplate/{functions,helpers}.bash'
+message: End the script with one call to the defined main or _main function
+note: |
+  Put the call after all definitions and setup. Forward arguments with
+  "$@" or "${@}", or omit them when the script has already parsed them.
+utils:
+  entry-call:
+    kind: command
+    regex: '^_?main(\s+"\$(@|\{@\})")?$'
+rule:
+  any:
+    # Report a missing call once, at the first top-level function.
+    - kind: program > function_definition
+      not:
+        any:
+          - follows: { kind: function_definition, stopBy: end }
+          - inside:
+              kind: program
+              has: { matches: entry-call }
+    - all:
+        - matches: entry-call
+        - inside:
+            kind: program
+            has: { kind: function_definition }
+        - has:
+            field: name
+            has: { kind: word, pattern: $ENTRY }
+        - any:
+            - precedes:
+                stopBy: end
+                not:
+                  any:
+                    - kind: comment
+                    - regex: '^;$'
+            - not:
+                follows:
+                  kind: function_definition
+                  has: { field: name, pattern: $ENTRY }
+                  stopBy: end
