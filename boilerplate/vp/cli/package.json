@@ -1,0 +1,53 @@
+{
+  "name": "my-cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Says hello",
+  "bin": {
+    "my-cli": "./dist/main.mjs"
+  },
+  "files": [
+    "dist",
+    "docs"
+  ],
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "check": "vp check",
+    "prepare": "vp config",
+    "coverage": "vp test run --coverage",
+    "mutation": "stryker run"
+  },
+  "dependencies": {
+    "@commander-js/extra-typings": "15.1.0",
+    "commander": "15.1.0",
+    "nostics": "1.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@interfere/landmines": "0.1.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint-plugin-github": "6.1.2",
+    "eslint-plugin-sonarjs": "4.2.3",
+    "fast-check": "4.11.0",
+    "typescript": "6.0.3",
+    "ultracite": "8.3.2",
+    "vite-plus": "catalog:",
+    "vitest": "5.1.2"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.26.0",
+      "onFail": "download"
+    }
+  }
+}

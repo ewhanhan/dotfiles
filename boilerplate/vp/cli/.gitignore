@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+reports
+.stryker-tmp
+*.log
+.DS_Store
+
+# dotenv environment variable files
+.env
+.env.*
+!.env.example

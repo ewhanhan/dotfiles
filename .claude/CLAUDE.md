@@ -44,6 +44,8 @@ Boilerplate templates live in `boilerplate/bash-boilerplate/`. New scripts shoul
 
 **Workflow**: Copy the chosen boilerplate file to the target location with the correct name, then adapt it — strip verbose inline comments and ASCII art, keep the structural patterns (strict mode, `_main()`, `###` section headers), and fill in the actual logic.
 
+**Node CLIs**: `boilerplate/vp/cli/` is a Vite+ CLI project template. Start one with `vp create github:ewhanhan/dotfiles/boilerplate/vp/cli`; its README covers renaming and its layers. `vp create` copies the pushed template, so local edits reach it only after a push.
+
 ## Development Commands
 
 ```bash
