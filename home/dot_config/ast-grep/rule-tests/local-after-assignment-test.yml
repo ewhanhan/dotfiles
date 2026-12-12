@@ -1,0 +1,23 @@
+id: local-after-assignment
+valid:
+  - |
+    f() {
+        local x
+        x=1
+    }
+  - |
+    f() {
+        local x=1
+        local y="$x"
+    }
+invalid:
+  - |
+    f() {
+        x=1
+        local x
+    }
+  - |
+    f() {
+        if true; then x=1; fi
+        local x
+    }

@@ -1,0 +1,52 @@
+id: if-not-and-or
+language: bash
+severity: error
+message: Write an if statement instead of a && or || chain
+note: |
+  Conditions of if, elif, while and until may use && and ||, and so may
+  command substitutions such as "$(cd "$dir" && pwd)".
+  A guard `cmd || <action>` is allowed when cmd is one command (not a chain)
+  and the action ends the step or records a status: return, exit, continue,
+  break, true, :, an exit helper (_exit_N, die), or var=$?.
+utils:
+  # if_statement and while_statement (also until) carry a `condition` field.
+  # elif_clause has no field: its condition is the child before `then`.
+  is-condition:
+    any:
+      - inside: { kind: if_statement, field: condition }
+      - inside: { kind: while_statement, field: condition }
+      - all:
+          - inside: { kind: elif_clause }
+          - precedes: { regex: "^then$", stopBy: end }
+  # Helpers that always exit. Add your own names here.
+  exit-helper:
+    regex: '^(_exit_[0-9]+|_?die)$'
+  guard-action:
+    any:
+      - kind: command
+        has:
+          field: name
+          any:
+            - regex: '^(return|exit|continue|break|true|:)$'
+            - matches: exit-helper
+      - kind: variable_assignment
+        has: { field: value, regex: '^"?\$\?"?$' }
+  # cmd || action: the operator is ||, the left side is not itself a
+  # && or || chain, and the last child is a guard action.
+  allowed-guard:
+    all:
+      - has: { regex: '^\|\|$' }
+      - not: { has: { kind: list } }
+      - has:
+          nthChild: { position: 1, reverse: true }
+          matches: guard-action
+rule:
+  all:
+    - kind: list
+    # tree-sitter-bash nests chains: a && b || c is list(list(a && b) || c).
+    # Report only the outermost list so each chain is reported once.
+    - not: { inside: { kind: list } }
+    - not: { matches: is-condition }
+    - not: { inside: { matches: is-condition, stopBy: end } }
+    - not: { inside: { kind: command_substitution, stopBy: end } }
+    - not: { matches: allowed-guard }

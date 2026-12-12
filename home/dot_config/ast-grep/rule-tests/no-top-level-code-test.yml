@@ -1,0 +1,84 @@
+id: no-top-level-code
+valid:
+  - |
+    #!/bin/bash
+    set -euo pipefail
+    readonly TELEMETRY_REPORTER_VERSION="0.1.24"
+    harness=""
+
+    main() {
+        echo hi
+    }
+
+    main "$@"
+  # boilerplate/bash-boilerplate/bash-simple
+  - |
+    #!/bin/bash
+    _main() {
+        echo hi
+    }
+    _main "$@"
+  # boilerplate/bash-boilerplate/bash-subcommands
+  - |
+    #!/bin/bash
+    _main() {
+        echo hi
+    }
+    _main
+  - |
+    #!/bin/bash
+    main() {
+        echo hi
+    }
+    main
+  # constants computed at runtime (style guide: Constants section)
+  - |
+    _ME="$(basename "${0}")"
+  - |
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
+  - |
+    ZIP_VERSION="$(dpkg --status zip | sed -n 's/^Version: //p')"
+    readonly ZIP_VERSION
+  - |
+    readonly TODAY="$(date +%F)"
+  - |
+    declare -xr ORACLE_SID='PROD'
+  - |
+    START="$(date +%s)" HOST="$(hostname)"
+  # includes and shell setup
+  - |
+    source "${SCRIPT_DIR}/lib.sh"
+  - |
+    . ./lib.sh
+  - |
+    trap 'echo "Aborting due to errexit on line $LINENO. Exit code: $?" >&2' ERR
+  - |
+    shopt -s nullglob
+invalid:
+  - |
+    rawInput=$(cat)
+  - |
+    toolName=$(extract_json_field "$rawInput" "toolName")
+  - |
+    readonly today="$(date +%F)"
+  - |
+    export build_dir="$(mktemp -d)"
+  - |
+    START="$(date +%s)" host="$(hostname)"
+  # setting a constant in a conditional is still flagged
+  - |
+    if [[ -z "${ZIP_VERSION}" ]]; then
+        ZIP_VERSION="$(pacman -Q --info zip | sed -n 's/^Version *: //p')"
+    fi
+  - |
+    if [ -t 0 ]; then
+        return_success
+    fi
+  - |
+    load_plugin_metadata
+  - |
+    { echo a; } > /dev/null
+  - |
+    while [ "$#" -gt 0 ]; do shift; done
+  - |
+    [ -n "$top" ] || exit 0

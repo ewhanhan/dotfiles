@@ -1,0 +1,26 @@
+id: local-after-assignment
+language: bash
+severity: error
+message: Move `local $NAME` above the first assignment to $NAME
+note: |
+  ast-grep compares order only between siblings, so this rule sees an
+  earlier assignment in the same block or nested in an earlier statement,
+  not one in an enclosing block.
+rule:
+  all:
+    - kind: declaration_command
+    - regex: '^local\b'
+    - has:
+        any:
+          - { kind: variable_name, pattern: $NAME }
+          - kind: variable_assignment
+            has: { field: name, pattern: $NAME }
+    - follows:
+        stopBy: end
+        any:
+          - kind: variable_assignment
+            has: { field: name, pattern: $NAME }
+          - has:
+              stopBy: end
+              kind: variable_assignment
+              has: { field: name, pattern: $NAME }

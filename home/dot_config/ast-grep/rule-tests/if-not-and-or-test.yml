@@ -1,0 +1,117 @@
+id: if-not-and-or
+valid:
+  - |
+    if [ -z "$toolName" ] && [ "$isSessionStart" = false ]; then
+        return_success
+    fi
+  # grouped condition, from the VS Code extension-host check
+  - |
+    if [ -n "$VSCODE_PID" ] && { [ "$a" = "extensionHost" ] || [ "$b" = "x" ]; }; then
+        isVscodeExtensionHost=true
+    fi
+  # elif condition, from the client-name chain
+  - |
+    if [ -n "$application" ]; then
+        clientName="$application"
+    elif [ -n "$harness" ] && [ "$harness" != "copilot-vscode" ]; then
+        clientName="$harness"
+    fi
+  - |
+    while [ -n "$a" ] && [ -z "$b" ]; do shift; done
+  - |
+    until [ -n "$a" ] || [ -n "$b" ]; do shift; done
+  - |
+    SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)"
+  # guards: one command, ||, then an action that ends the step
+  - |
+    f() {
+        [ -n "$AZURE_SKILLS_TELEMETRY_LOG_DIR" ] || return 0
+    }
+  - |
+    f() {
+        mkdir -p "$rawInputDir" 2>/dev/null || return 0
+    }
+  - |
+    f() {
+        printf '%s\n' "$rawInputValue" > "$rawInputDir/$ts.json" 2>/dev/null || true
+    }
+  - |
+    [[ -f "$config" ]] || exit 1
+  - |
+    for x in a b; do
+        [[ -n "$x" ]] || continue
+        [[ "$x" != stop ]] || break
+    done
+  - |
+    f() {
+        [[ -n "$x" ]] || :
+    }
+  - |
+    _validate_path_component() {
+        local __name="${1:-}"
+        local __value="${2:-}"
+        [[ -n "${__value}" ]] \
+            || _exit_1 printf "%s required\\n" "${__name}"
+    }
+  - |
+    _success() {
+        local __rc=0
+        "${@}" || __rc=$?
+        return "${__rc}"
+    }
+  - |
+    f() {
+        local rc=0
+        cmd || rc="$?"
+    }
+invalid:
+  # && runs an action; it is not a guard
+  - |
+    [ -n "$eventType" ] && reporterArgs+=("--event-type" "$eventType")
+  - |
+    while IFS= read -r configuredServer; do
+        [ "$configuredServer" = "$serverName" ] && return 0
+    done
+  # a chain on the left of ||
+  - |
+    f() {
+        [ "$nameCount" -eq 1 ] && [ -n "$PLUGIN_METADATA_NAME" ] || return 0
+    }
+  - |
+    f() {
+        [[ -n "$a" ]] || [[ -n "$b" ]] || return 0
+    }
+  # actions that do not end the step or record a status
+  - |
+    f() {
+        [[ ! "${__value}" =~ [\$\`\;] ]] \
+            || _warn printf "%s contains shell metacharacters\\n" "${__name}"
+    }
+  - |
+    f() {
+        [ -n "$x" ] || echo missing
+    }
+  - |
+    f() {
+        cmd || rc=1
+    }
+  # more than one action
+  - |
+    f() {
+        cmd || { echo failed; return 1; }
+    }
+  - |
+    if [ -n "$a" ]; then
+        :
+    elif [ -n "$b" ]; then
+        [ -n "$d" ] && echo d
+    fi
+  # _usage exits, but its name does not say so: write
+  # if [[ <bad case> ]]; then _usage; fi
+  - |
+    f() {
+        [[ $# -eq 2 ]] || _usage
+    }
+  # cd && cmd in a subshell: run it through a helper that checks cd with if
+  - |
+    (cd -- "$dir" && make)

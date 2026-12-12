@@ -1,0 +1,60 @@
+id: function-vars-local
+language: bash
+severity: error
+message: Declare $NAME with local in this function before setting it
+note: |
+  Names with no lowercase letter (UPPER_CASE, __DEBUG_COUNTER) count as
+  deliberate globals. `declare -g` is global, so it
+  does not count as a local declaration. Not covered: printf -v, mapfile,
+  let, (( )), and read with more than one variable name.
+utils:
+  local-decl:
+    all:
+      - kind: declaration_command
+      - regex: '^(local|declare|typeset)\b'
+      - not: { regex: '^(declare|typeset)(\s+-[A-Za-z]+)*\s+-[A-Za-z]*g' }
+  nearest-function:
+    kind: function_definition
+rule:
+  all:
+    - any:
+        # name=value, name+=value, name[i]=value; skip `IFS= cmd` prefixes
+        # and the assignment inside `local name=value`.
+        - all:
+            - kind: variable_assignment
+            - not: { inside: { kind: declaration_command } }
+            - not: { inside: { kind: command } }
+            - any:
+                - has: { field: name, kind: variable_name, pattern: $NAME }
+                - has:
+                    field: name
+                    kind: subscript
+                    has: { field: name, pattern: $NAME }
+        # for name in ...
+        - all:
+            - kind: for_statement
+            - has: { field: variable, pattern: $NAME }
+        # read ... name (last child). `has` with `field: argument` reached
+        # only the first argument in testing, so match the last child.
+        - all:
+            - kind: command
+            - has: { field: name, regex: '^read$' }
+            - has:
+                kind: word
+                nthChild: { position: 1, reverse: true }
+                regex: '^[A-Za-z_][A-Za-z0-9_]*$'
+                pattern: $NAME
+    - inside:
+        matches: nearest-function
+        stopBy: { matches: nearest-function }
+        not:
+          has:
+            stopBy: { kind: function_definition }
+            matches: local-decl
+            has:
+              any:
+                - { kind: variable_name, pattern: $NAME }
+                - kind: variable_assignment
+                  has: { field: name, pattern: $NAME }
+constraints:
+  NAME: { regex: '[a-z]' }

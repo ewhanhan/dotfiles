@@ -1,0 +1,96 @@
+id: function-vars-local
+valid:
+  - |
+    f() {
+        local a
+        a=1
+    }
+  - |
+    f() {
+        local nameCount=0
+        nameCount=$((nameCount + 1))
+    }
+  - |
+    f() {
+        local line
+        while IFS= read -r line; do :; done < /dev/null
+    }
+  # uppercase names are deliberate globals
+  - |
+    load_plugin_metadata() {
+        PLUGIN_METADATA_LOADED=true
+    }
+  - |
+    f() {
+        local -a args
+        args+=("x")
+    }
+  - |
+    f() {
+        local -a arr
+        arr[0]=x
+    }
+  - |
+    f() {
+        local item
+        for item in a b; do :; done
+    }
+  - |
+    f() {
+        export exported_on_purpose=1
+    }
+  # all-caps names with leading underscores are globals too
+  - |
+    _debug() {
+        __DEBUG_COUNTER=$((__DEBUG_COUNTER + 1))
+    }
+  - |
+    top_level=1
+  - |
+    f() {
+        local x
+        if true; then x=1; fi
+    }
+invalid:
+  - |
+    f() {
+        leaked=2
+    }
+  # a leading underscore does not make a name global
+  - |
+    _success() {
+        __rc=1
+    }
+  # `local value="$json"` declares value, not json
+  - |
+    f() {
+        local value="$json"
+        json=1
+    }
+  - |
+    f() {
+        declare -g global_flag=1
+        global_flag=2
+    }
+  - |
+    f() {
+        arr[0]=x
+    }
+  - |
+    f() {
+        args+=("x")
+    }
+  - |
+    f() {
+        for item in a b; do :; done
+    }
+  - |
+    f() {
+        while IFS= read -r line; do :; done < /dev/null
+    }
+  # a local in a nested function does not cover the outer one
+  - |
+    f() {
+        g() { local x; }
+        x=1
+    }
