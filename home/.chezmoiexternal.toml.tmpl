@@ -3,6 +3,16 @@
     url = "https://github.com/ewhanhan/nvim.git"
     refreshPeriod = "0"
 
+# Third-party code that runs inside Rex and tracks upstream main unreviewed.
+# `chezmoi update -R` (dotup) re-downloads it; plain apply does so weekly.
+[".config/rex/plugins/rex-fzf-url"]
+    type = "archive"
+    url = "https://github.com/devert/rex-fzf-url/archive/refs/heads/main.tar.gz"
+    refreshPeriod = "168h"
+    stripComponents = 1
+    exact = true
+    exclude = ["*/demo/**", "*/docs/**", "*/test/**"]
+
 [".config/tmux/plugins/tpm"]
     type = "git-repo"
     url = "https://github.com/tmux-plugins/tpm.git"
