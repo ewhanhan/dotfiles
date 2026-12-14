@@ -78,6 +78,7 @@ formulae = ["markdownlint-cli2"]
 
 [devtools.shell]
 formulae = [
+  "ast-grep",
   "bats-core",
   "bats-core/bats-core/bats-assert",
   "bats-core/bats-core/bats-file",
