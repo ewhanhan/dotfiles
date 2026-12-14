@@ -103,7 +103,7 @@ casks = ["1password-cli", "devtunnel"]
 casks = ["visual-studio-code"]
 
 [darwin.desktop]
-formulae = ["mas", "mole"]
+formulae = ["duti", "mas", "mole"]
 casks = [
   "1password",
   "appcleaner",
