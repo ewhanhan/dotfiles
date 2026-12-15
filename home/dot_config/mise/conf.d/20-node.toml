@@ -7,6 +7,11 @@ pnpm = [{ version = "latest" }]
 "npm:eslint" = [{ version = "latest" }]
 "npm:typescript" = [{ version = "latest" }]
 "npm:typescript-language-server" = [{ version = "latest" }]
+# The project-local `vp`, not Vite+'s global CLI: the global one puts its own
+# node and pnpm shims ahead of mise and appends to .zshenv and .zshrc. This one
+# has no `vp env`, `vp upgrade`, or tab completion.
+# https://viteplus.dev/guide/local-cli
+"npm:vite-plus" = [{ version = "latest" }]
 
 [settings]
 # https://mise.jdx.dev/configuration/settings.html#npm.package_manager

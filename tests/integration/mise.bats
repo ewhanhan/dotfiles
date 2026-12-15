@@ -88,6 +88,14 @@ setup_file() {
   assert_output --partial "typescript-language-server"
 }
 
+# bats test_tags=integration
+@test "mise has npm:vite-plus installed" {
+  skip_unless_mise_lang "node"
+  run mise list npm:vite-plus
+  assert_success
+  assert_output --partial "vite-plus"
+}
+
 # === TOOL EXEC ===
 
 # bats test_tags=integration
