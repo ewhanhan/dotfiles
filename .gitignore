@@ -32,7 +32,7 @@ Temporary Items
 **/*.zwc
 __pycache__/
 
-# Hook deps are typecheck-only and float; see .claude/CLAUDE.md
+# Hook deps are typecheck-only and float; see AGENTS.md
 home/dot_claude/hooks/bun.lock
 
 **/.claude/settings.local.json
