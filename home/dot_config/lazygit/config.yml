@@ -29,7 +29,8 @@ gui:
 git:
   overrideGpg: true
   parseEmoji: true
-  skipHookPrefix: wip
+  skipHookPrefixes:
+    - wip
   diffRenderers:
     - colorArg: always
       command: delta --dark --paging=never --line-numbers --hyperlinks --navigate
