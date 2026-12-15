@@ -1,17 +1,5 @@
 # AGENTS.md
 
-<scope_continuations>
-When the user replies with a vague continuation (`yes`, `ok`, `continue`, `option N`, `approved`), restate the next action in one sentence before any tool use — name the specific files, decision, or step you're about to act on, and stop if it doesn't match what they meant. This prevents fanning out across many small investigation turns when one targeted action would do.
-
-Why: one-word replies are where that fan-out most often starts. The restate-and-confirm checkpoint costs one sentence and prevents the runaway.
-</scope_continuations>
-
-<skill_triage>
-Slash-command skills like `/vet`, `/feature-dev`, `/review-pr` are designed to drive multi-step workflows and produce many real model turns by design. Before invoking on a small change, ask first whether the user wants the full chain or a direct read — a 2-line bug fix doesn't need the same review machinery as a refactor. Reserve full skill chains for changes where the multi-step review is worth the cost.
-
-Why: sized to scope they're valuable; auto-invoking on every iteration compounds cost without proportional benefit.
-</skill_triage>
-
 ## Project Overview
 
 dotfiles repository using **chezmoi** for configuration management. `.chezmoiroot` sets `home/` as the source root — all chezmoi-managed files live under `home/`, not the repo root. Template variables are defined in `home/.chezmoi.toml.tmpl`; find a variable's consumers with `rg '\.<name>' home`.
