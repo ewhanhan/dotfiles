@@ -2,17 +2,23 @@
 #
 # slice-path.bats - Tests for the atomic-commits skill's slice-path.py
 #
-# Run: ./tests/run_tests.bash scripts/slice-path.bats
+# Run: ./tests/run_tests.bash integration/slice-path.bats
 #
 # Tests check what lands in the index or in history, not patch text, and call
 # the script only through sp(), so a command-line change touches one helper.
 #
 
-load '../test_helper/bats_helper'
+load '../test_helper/integration_helper'
 
-SLICE_PATH="${DOTFILES_DIR}/home/dot_claude/skills/atomic-commits/scripts/executable_slice-path.py"
+SKILL_DIR="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}/skills/atomic-commits"
+SLICE_PATH="${SKILL_DIR}/scripts/slice-path.py"
 
 setup_file() {
+  if [[ ! -e "${SKILL_DIR}" && ! -L "${SKILL_DIR}" ]]; then
+    skip "estack's atomic-commits skill is not installed"
+  fi
+  assert_file_exists "${SLICE_PATH}"
+
   # Ignore the developer's global and system git config (hooks, signing,
   # diff settings). Exports here are visible to every test.
   export GIT_CONFIG_GLOBAL=/dev/null

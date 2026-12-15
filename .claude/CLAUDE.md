@@ -84,7 +84,7 @@ Integration tests live in `tests/integration/` and use `tests/test_helper/integr
 ## Notes
 
 - This repo does not use git worktrees — chezmoi manages source-to-target mapping directly
-- Claude Code skills live in `home/dot_claude/skills/`
+- Chezmoi manages only `frontend-system-design` in `home/dot_claude/skills/`. Edit estack skills in `ewhanhan/estack`, not their installed symlinks. See [Agent skills](../README.md#agent-skills) for setup.
 - Hook deps are typecheck-only and float — run `bun i` in `home/dot_claude/hooks/` when
   editing hooks; the lockfile is gitignored. Deployed hooks import only Node builtins and
   need no `node_modules`, so build files are withheld from the target (see `.chezmoiignore.tmpl`) and
