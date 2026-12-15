@@ -4,17 +4,14 @@
 # Auto-regenerates completions when tool binaries change.
 # Uses mtime comparison against the resolved binary.
 #
-# Only for tools whose package manager ships no completion. Homebrew already
-# installs _gh, _yq, _mise, _op into site-functions and refreshes them on
-# upgrade; generating them here would shadow those with a second copy.
+# Only for machine-local tools without completions from mise or Homebrew.
 #
-# Machine-local tools: set the `tools` style to name/command pairs before Zim
-# init, in an unmanaged conf.d.pre/local.zsh:
+# Set the `tools` style to name/command pairs in conf.d.pre/local.zsh:
 #   zstyle ':user:completions' tools mytool 'mytool completion zsh'
 #
 # Usage:
-#   comp-regen          - Force regenerate all completions
-#   comp-regen <tool>   - Force regenerate specific tool (e.g., comp-regen pnpm)
+#   comp-regen          - Regenerate all configured local completions
+#   comp-regen <tool>   - Regenerate one (e.g., comp-regen mytool)
 #
 
 typeset -g __compgen_dir="${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/completions"
@@ -33,18 +30,12 @@ function comp-regen {
   local comp_dir="$1"
   [[ -d ${comp_dir} ]] || mkdir -p "${comp_dir}"
 
-  local -A tools=(
-    [pnpm]='pnpm completion zsh'
-    [uv]='uv generate-shell-completion zsh'
-    [uvx]='uvx --generate-shell-completion zsh'
-  )
-
-  # Machine-local additions. A value that is not name/command pairs is ignored:
-  # assigning it to `tools` would abort this function and skip every tool.
-  local -a extra
-  zstyle -a ':user:completions' tools extra && (( ${#extra} % 2 == 0 )) && tools+=("${extra[@]}")
-
-  typeset -g -a __compgen_tools=(${(k)tools})
+  local -A tools
+  local -a pairs
+  if zstyle -a ':user:completions' tools pairs && (( ${#pairs} % 2 == 0 )); then
+    tools=("${pairs[@]}")
+  fi
+  typeset -ga __compgen_tools=(${(k)tools})
 
   local tool cmd compfile command
   for tool cmd in ${(kv)tools}; do
@@ -61,4 +52,4 @@ function comp-regen {
       fi
     fi
   done
-} "${XDG_CACHE_HOME:-${HOME}/.cache}/zsh/completions"
+} "${__compgen_dir}"

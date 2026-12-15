@@ -36,9 +36,8 @@
   )
 
   # === MISE SHIMS ===
-  # Provides mise-managed tools to non-interactive shells (IDEs, scripts, cron).
-  # In interactive shells, conf.d.pre/mise.zsh runs `mise activate` (hook-env)
-  # which takes precedence — `which` then shows the real binary, not the shim.
+  # Provide tools to login shells without interactive activation. In interactive
+  # shells, `mise activate` puts the real binaries ahead of these shims.
   path=("${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims"(N-/) $path)
 
   # === MASON ===
