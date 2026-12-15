@@ -121,9 +121,9 @@ setup_file() {
 }
 
 # bats test_tags=integration
-@test "mise exec corepack --version succeeds" {
+@test "mise exec pnpm --version succeeds" {
   skip_unless_mise_lang "node"
-  run mise exec -- corepack --version
+  run mise exec -- pnpm --version
   assert_success
   assert_output --regexp '^[0-9]+'
 }
