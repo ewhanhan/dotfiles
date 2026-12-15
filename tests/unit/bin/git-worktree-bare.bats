@@ -2,10 +2,9 @@
 #
 # git-worktree-bare.bats - Tests for the git-worktree-bare helper
 #
-# Run: ./tests/run_tests.bash bin/git-worktree-bare.bats
-#
 
-load '../test_helper/bats_helper'
+bats_load_library common
+bats_load_library tty
 
 GIT_WORKTREE_BARE="${DOTFILES_DIR}/home/dot_local/bin/executable_git-worktree-bare"
 
@@ -28,12 +27,7 @@ setup_file() {
 }
 
 setup() {
-  setup_test_tmpdir
-  REPO="$(cd "${TEST_TMPDIR}" && pwd -P)/repo"
-}
-
-teardown() {
-  cleanup_test_tmpdir
+  REPO="${TEST_TMPDIR}/repo"
 }
 
 # === Helpers ===
@@ -237,7 +231,7 @@ assert_restored() {
 }
 
 @test "an interrupt partway restores the clone" {
-  command -v python3 >/dev/null || skip "python3 is required to reset SIGINT"
+  require_commands python3
   clone_repo
   echo new >"${REPO}/untracked.txt"
   record_state

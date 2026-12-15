@@ -3,10 +3,10 @@
 # Test runner for dotfiles using Bats
 #
 # Usage:
-#   ./tests/run_tests.bash              # Run unit tests (zsh/, bin/, hooks/, scripts/)
-#   ./tests/run_tests.bash --integration # Run integration tests only
+#   ./tests/run_tests.bash              # Run unit tests (unit/)
+#   ./tests/run_tests.bash --integration # Run integration tests only (integration/)
 #   ./tests/run_tests.bash --all        # Run unit + integration tests
-#   ./tests/run_tests.bash zsh/         # Run zsh tests only
+#   ./tests/run_tests.bash unit/zsh     # Run one directory or file, relative to tests/
 #   ./tests/run_tests.bash -j 4         # Run with 4 parallel jobs (needs GNU parallel)
 #   ./tests/run_tests.bash --help       # Show bats help
 #
@@ -66,30 +66,13 @@ case "${1:-}" in
     ;;
   --all)
     shift
-    test_dirs=()
-    [[ -d "${SCRIPT_DIR}/zsh" ]] && test_dirs+=("${SCRIPT_DIR}/zsh")
-    [[ -d "${SCRIPT_DIR}/bin" ]] && test_dirs+=("${SCRIPT_DIR}/bin")
-    [[ -d "${SCRIPT_DIR}/hooks" ]] && test_dirs+=("${SCRIPT_DIR}/hooks")
-    [[ -d "${SCRIPT_DIR}/scripts" ]] && test_dirs+=("${SCRIPT_DIR}/scripts")
-    [[ -d "${SCRIPT_DIR}/integration" ]] && test_dirs+=("${SCRIPT_DIR}/integration")
-    exec bats --recursive "${test_dirs[@]}" "$@"
+    exec bats --recursive "${SCRIPT_DIR}/unit" "${SCRIPT_DIR}/integration" "$@"
     ;;
 esac
 
-# Default: run tests in zsh/, bin/, hooks/, and scripts/ (not test_helper/ or integration/)
+# Default: unit tests only. integration/ reads this machine's deployed state.
 if [[ $# -eq 0 ]]; then
-  test_dirs=()
-  [[ -d "${SCRIPT_DIR}/zsh" ]] && test_dirs+=("${SCRIPT_DIR}/zsh")
-  [[ -d "${SCRIPT_DIR}/bin" ]] && test_dirs+=("${SCRIPT_DIR}/bin")
-  [[ -d "${SCRIPT_DIR}/hooks" ]] && test_dirs+=("${SCRIPT_DIR}/hooks")
-  [[ -d "${SCRIPT_DIR}/scripts" ]] && test_dirs+=("${SCRIPT_DIR}/scripts")
-
-  if [[ ${#test_dirs[@]} -eq 0 ]]; then
-    printf 'No test directories found (zsh/, bin/, hooks/, or scripts/)\n' >&2
-    exit 1
-  fi
-
-  exec bats --recursive "${test_dirs[@]}"
+  exec bats --recursive "${SCRIPT_DIR}/unit"
 fi
 
 # Pass arguments through to bats
@@ -103,4 +86,4 @@ for arg in "$@"; do
   fi
 done
 
-exec bats "${args[@]}"
+exec bats --recursive "${args[@]}"

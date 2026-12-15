@@ -1,21 +1,17 @@
 #!/usr/bin/env bats
 #
-# ccstatusline-health.bats - Tests for line 2 of the ccstatusline status line
-#
-# Run: ./tests/run_tests.bash hooks/ccstatusline-health.bats
+# health.bats - Tests for line 2 of the ccstatusline status line
 #
 # Black-box: pipe Claude Code status JSON to health.ts and assert on the line it prints.
 # Locks the prompt/compaction counting rules, the incremental transcript cache, and
 # which layout each pane width gets.
 
-load '../test_helper/bats_helper'
+bats_load_library common
 
 HEALTH="${DOTFILES_DIR}/home/dot_config/ccstatusline/health.ts"
 
 setup() {
-  command -v bun >/dev/null || skip "bun not installed"
-  command -v jq >/dev/null || skip "jq not installed"
-  setup_test_tmpdir
+  require_commands bun jq
   export HOME="${TEST_TMPDIR}/home"
   mkdir -p "${HOME}"
   TRANSCRIPT="${TEST_TMPDIR}/transcript.jsonl"
@@ -31,10 +27,6 @@ setup() {
 {"type":"assistant","message":{"role":"assistant","content":"ok"}}
 {"type":"user","message":{"role":"user","content":"third"}}
 EOF
-}
-
-teardown() {
-  cleanup_test_tmpdir
 }
 
 # Write status JSON for a pane <width> columns wide, optionally reshaped by a jq filter

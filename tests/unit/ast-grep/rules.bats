@@ -1,9 +1,9 @@
 #!/usr/bin/env bats
 
-load '../test_helper/bats_helper'
+bats_load_library common
 
 setup() {
-  command -v ast-grep >/dev/null || skip "ast-grep not installed"
+  require_commands ast-grep
   config="${DOTFILES_DIR}/home/dot_config/ast-grep/sgconfig.yml"
 }
 

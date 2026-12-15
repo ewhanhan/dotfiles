@@ -2,13 +2,11 @@
 #
 # slice-path.bats - Tests for the atomic-commits skill's slice-path.py
 #
-# Run: ./tests/run_tests.bash integration/slice-path.bats
-#
 # Tests check what lands in the index or in history, not patch text, and call
 # the script only through sp(), so a command-line change touches one helper.
 #
 
-load '../test_helper/integration_helper'
+bats_load_library common
 
 SKILL_DIR="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}/skills/atomic-commits"
 SLICE_PATH="${SKILL_DIR}/scripts/slice-path.py"

@@ -3,7 +3,7 @@
 # git-worktree-rename.bats - Tests for the git-worktree-rename helper
 #
 
-load '../test_helper/bats_helper'
+bats_load_library common
 
 GIT_WORKTREE_RENAME="${DOTFILES_DIR}/home/dot_local/bin/executable_git-worktree-rename"
 
@@ -21,22 +21,10 @@ setup_file() {
 }
 
 setup() {
-  setup_test_tmpdir
-  save_path
 
-  # Compare against the physical path; git stores worktree paths in
-  # canonical form (macOS /var -> /private/var), and the script uses
-  # `pwd -P` consistently.
-  TEST_TMPDIR_PHYS="$(cd "${TEST_TMPDIR}" && pwd -P)"
-
-  REPO="${TEST_TMPDIR_PHYS}/main"
+  REPO="${TEST_TMPDIR}/main"
   cp -a "${BATS_FILE_TMPDIR}/seed" "${REPO}"
   cd "${REPO}"
-}
-
-teardown() {
-  restore_path
-  cleanup_test_tmpdir
 }
 
 # === Tests: argument and resolution ===
@@ -105,9 +93,9 @@ teardown() {
   git worktree add -q ../feature_old
   run "${GIT_WORKTREE_RENAME}" feature_old feature_new
   assert_success
-  [[ ! -d "${TEST_TMPDIR_PHYS}/feature_old" ]] || fail "old path still exists"
-  [[ -d "${TEST_TMPDIR_PHYS}/feature_new" ]] || fail "new path missing"
-  run git -C "${TEST_TMPDIR_PHYS}/feature_new" rev-parse --git-dir
+  [[ ! -d "${TEST_TMPDIR}/feature_old" ]] || fail "old path still exists"
+  [[ -d "${TEST_TMPDIR}/feature_new" ]] || fail "new path missing"
+  run git -C "${TEST_TMPDIR}/feature_new" rev-parse --git-dir
   assert_success
 }
 
@@ -115,7 +103,7 @@ teardown() {
   git worktree add -q ../feature_old
   run "${GIT_WORKTREE_RENAME}" feature_old feature_new
   assert_success
-  run git -C "${TEST_TMPDIR_PHYS}/feature_new" symbolic-ref --short HEAD
+  run git -C "${TEST_TMPDIR}/feature_new" symbolic-ref --short HEAD
   assert_output "feature_new"
 }
 
@@ -123,7 +111,7 @@ teardown() {
   git worktree add -q ../wtdir -b unrelated-name
   run "${GIT_WORKTREE_RENAME}" wtdir other
   assert_success
-  run git -C "${TEST_TMPDIR_PHYS}/other" symbolic-ref --short HEAD
+  run git -C "${TEST_TMPDIR}/other" symbolic-ref --short HEAD
   assert_output "unrelated-name"
 }
 
@@ -131,7 +119,7 @@ teardown() {
   git worktree add -q ../feature_x -b feature/x
   run "${GIT_WORKTREE_RENAME}" feature_x login
   assert_success
-  run git -C "${TEST_TMPDIR_PHYS}/login" symbolic-ref --short HEAD
+  run git -C "${TEST_TMPDIR}/login" symbolic-ref --short HEAD
   assert_output "login"
 }
 
@@ -141,7 +129,7 @@ teardown() {
   git worktree add -q ../bx -b orig
   run "${GIT_WORKTREE_RENAME}" --branch shiny bx by
   assert_success
-  run git -C "${TEST_TMPDIR_PHYS}/by" symbolic-ref --short HEAD
+  run git -C "${TEST_TMPDIR}/by" symbolic-ref --short HEAD
   assert_output "shiny"
 }
 
@@ -149,7 +137,7 @@ teardown() {
   git worktree add -q ../same -b same
   run "${GIT_WORKTREE_RENAME}" --no-branch same renamed
   assert_success
-  run git -C "${TEST_TMPDIR_PHYS}/renamed" symbolic-ref --short HEAD
+  run git -C "${TEST_TMPDIR}/renamed" symbolic-ref --short HEAD
   assert_output "same"
 }
 
@@ -157,7 +145,7 @@ teardown() {
   git worktree add -q ../bx -b orig
   run "${GIT_WORKTREE_RENAME}" --branch=shiny bx by
   assert_success
-  run git -C "${TEST_TMPDIR_PHYS}/by" symbolic-ref --short HEAD
+  run git -C "${TEST_TMPDIR}/by" symbolic-ref --short HEAD
   assert_output "shiny"
 }
 
@@ -167,8 +155,8 @@ teardown() {
   git worktree add -q ../det --detach
   run "${GIT_WORKTREE_RENAME}" det det2
   assert_success
-  [[ -d "${TEST_TMPDIR_PHYS}/det2" ]] || fail "renamed dir missing"
-  run git -C "${TEST_TMPDIR_PHYS}/det2" symbolic-ref --quiet HEAD
+  [[ -d "${TEST_TMPDIR}/det2" ]] || fail "renamed dir missing"
+  run git -C "${TEST_TMPDIR}/det2" symbolic-ref --quiet HEAD
   assert_failure  # still detached
 }
 
@@ -190,9 +178,9 @@ teardown() {
 
 @test "source via absolute path resolves through symlinks" {
   git worktree add -q ../foo
-  run "${GIT_WORKTREE_RENAME}" "${TEST_TMPDIR_PHYS}/foo" "${TEST_TMPDIR_PHYS}/bar"
+  run "${GIT_WORKTREE_RENAME}" "${TEST_TMPDIR}/foo" "${TEST_TMPDIR}/bar"
   assert_success
-  [[ -d "${TEST_TMPDIR_PHYS}/bar" ]] || fail "renamed dir missing"
+  [[ -d "${TEST_TMPDIR}/bar" ]] || fail "renamed dir missing"
 }
 
 @test "source and target resolving to same path is refused" {
@@ -229,8 +217,8 @@ teardown() {
   assert_failure
   assert_output --partial "already exists"
   # Move should not have happened.
-  [[ -d "${TEST_TMPDIR_PHYS}/foo" ]] || fail "source moved despite branch refusal"
-  [[ ! -d "${TEST_TMPDIR_PHYS}/bar" ]] || fail "target created despite branch refusal"
+  [[ -d "${TEST_TMPDIR}/foo" ]] || fail "source moved despite branch refusal"
+  [[ ! -d "${TEST_TMPDIR}/bar" ]] || fail "target created despite branch refusal"
 }
 
 @test "invalid branch name is refused" {
@@ -243,7 +231,7 @@ teardown() {
 # === Tests: main worktree ===
 
 @test "renaming the main worktree is refused (via git)" {
-  run "${GIT_WORKTREE_RENAME}" "${REPO}" "${TEST_TMPDIR_PHYS}/main2"
+  run "${GIT_WORKTREE_RENAME}" "${REPO}" "${TEST_TMPDIR}/main2"
   assert_failure
   assert_output --partial "main working tree"
 }
@@ -255,15 +243,15 @@ teardown() {
   # './foo' from inside main should resolve to the same path as bare name 'foo'
   run "${GIT_WORKTREE_RENAME}" ./../foo ../bar
   assert_success
-  [[ -d "${TEST_TMPDIR_PHYS}/bar" ]] || fail "renamed dir missing"
+  [[ -d "${TEST_TMPDIR}/bar" ]] || fail "renamed dir missing"
 }
 
 @test "bare '.' source refers to current worktree" {
   git worktree add -q ../foo
-  cd "${TEST_TMPDIR_PHYS}/foo"
+  cd "${TEST_TMPDIR}/foo"
   run "${GIT_WORKTREE_RENAME}" . ../bar
   assert_success
-  [[ -d "${TEST_TMPDIR_PHYS}/bar" ]] || fail "renamed dir missing"
+  [[ -d "${TEST_TMPDIR}/bar" ]] || fail "renamed dir missing"
 }
 
 # === Tests: quotes in names and paths ===
@@ -272,11 +260,11 @@ teardown() {
   git worktree add -q -b qb "../it's"
   run "${GIT_WORKTREE_RENAME}" "it's" "it's-new"
   assert_success
-  assert_dir_exists "${TEST_TMPDIR_PHYS}/it's-new"
+  assert_dir_exists "${TEST_TMPDIR}/it's-new"
 }
 
 @test "the cd hint quotes a path containing a quote so it can be pasted" {
-  local parent="${TEST_TMPDIR_PHYS}/o'brien"
+  local parent="${TEST_TMPDIR}/o'brien"
   mkdir -p "${parent}"
   mv "${REPO}" "${parent}/main"
   cd "${parent}/main"
@@ -321,5 +309,5 @@ teardown() {
   assert_failure
   assert_output --partial "Cannot read the branch checked out in"
   refute_output --partial "git worktree move failed"
-  assert_dir_exists "${TEST_TMPDIR_PHYS}/wt"
+  assert_dir_exists "${TEST_TMPDIR}/wt"
 }

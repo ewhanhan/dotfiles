@@ -1,16 +1,12 @@
 #!/usr/bin/env bats
 #
-# pty-answer.bats - Tests for the run_with_tty helper (tests/test_helper/pty_answer.py)
-#
-# Run: ./tests/run_tests.bash scripts/pty-answer.bats
-#
-# The run_tests.bash default skips test_helper/, so the helper's own tests live
-# here, next to the tests that depend on it.
+# tty.bats - Tests for the run_with_tty helper (tests/test_helper/tty/pty_answer.py)
 
-load '../test_helper/bats_helper'
+bats_load_library common
+bats_load_library tty
 
 setup() {
-  command -v python3 >/dev/null || skip "python3 not installed"
+  require_commands python3
 }
 
 # Write an executable bash script into the test's temp dir

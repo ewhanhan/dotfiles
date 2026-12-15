@@ -3,7 +3,7 @@
 # git-worktree-add.bats - Tests for the git-worktree-add helper
 #
 
-load '../test_helper/bats_helper'
+bats_load_library common
 
 GIT_WORKTREE_ADD="${DOTFILES_DIR}/home/dot_local/bin/executable_git-worktree-add"
 
@@ -29,25 +29,17 @@ setup_file() {
 }
 
 # Tests run --foreground unless they exercise the detached tail, and those
-# wait for it, so no tail outlives its test and races teardown's rm.
+# wait for it, so no tail outlives its test and races Bats removing its temp directory.
 setup() {
-  setup_test_tmpdir
-  save_path
 
-  # git stores worktree paths canonically (macOS /var -> /private/var), and the
-  # script takes its paths from git, so compare against the physical path.
-  TEST_TMPDIR_PHYS="$(cd "${TEST_TMPDIR}" && pwd -P)"
-
-  REPO="${TEST_TMPDIR_PHYS}/main"
+  REPO="${TEST_TMPDIR}/main"
   cp -a "${BATS_FILE_TMPDIR}/seed" "${REPO}"
   cd "${REPO}"
 }
 
 teardown() {
-  restore_path
-  # Undo chmod 000 fixtures, which would otherwise block rm -rf.
+  # Undo chmod 000 fixtures, which would otherwise stop Bats removing them.
   chmod -R u+rwx "${TEST_TMPDIR}" 2>/dev/null || true
-  cleanup_test_tmpdir
 }
 
 # === Helpers ===
@@ -139,14 +131,14 @@ wait_for_tail() {
   sp="$(git rev-parse HEAD~1)"
   run "${GIT_WORKTREE_ADD}" --foreground --start-point "${sp}" newbr
   assert_success
-  assert_dir_exists "${TEST_TMPDIR_PHYS}/newbr"
+  assert_dir_exists "${TEST_TMPDIR}/newbr"
 
   # HEAD of the new branch is the start-point (HEAD~1), not current HEAD.
-  run git -C "${TEST_TMPDIR_PHYS}/newbr" rev-parse HEAD
+  run git -C "${TEST_TMPDIR}/newbr" rev-parse HEAD
   assert_output "${sp}"
 
   # And the working tree reflects the start-point's content.
-  run cat "${TEST_TMPDIR_PHYS}/newbr/f"
+  run cat "${TEST_TMPDIR}/newbr/f"
   assert_output "one"
 }
 
@@ -155,7 +147,7 @@ wait_for_tail() {
   sp="$(git rev-parse HEAD~1)"
   run "${GIT_WORKTREE_ADD}" --foreground --start-point="${sp}" eqform
   assert_success
-  run git -C "${TEST_TMPDIR_PHYS}/eqform" rev-parse HEAD
+  run git -C "${TEST_TMPDIR}/eqform" rev-parse HEAD
   assert_output "${sp}"
 }
 
@@ -164,7 +156,7 @@ wait_for_tail() {
   cur="$(git rev-parse HEAD)"
   run "${GIT_WORKTREE_ADD}" --foreground plain
   assert_success
-  run git -C "${TEST_TMPDIR_PHYS}/plain" rev-parse HEAD
+  run git -C "${TEST_TMPDIR}/plain" rev-parse HEAD
   assert_output "${cur}"
 }
 
@@ -175,13 +167,13 @@ wait_for_tail() {
   run "${GIT_WORKTREE_ADD}" --start-point HEAD existing
   assert_failure
   assert_output --partial "start-point applies to new branches only"
-  assert_dir_not_exists "${TEST_TMPDIR_PHYS}/existing"
+  assert_dir_not_exists "${TEST_TMPDIR}/existing"
 }
 
 @test "invalid --start-point fails without creating a worktree" {
   run "${GIT_WORKTREE_ADD}" --start-point deadbeefbad badsp
   assert_failure
-  assert_dir_not_exists "${TEST_TMPDIR_PHYS}/badsp"
+  assert_dir_not_exists "${TEST_TMPDIR}/badsp"
 }
 
 # === Tests: detached tail ===
@@ -194,8 +186,8 @@ wait_for_tail() {
   run "${GIT_WORKTREE_ADD}" envcopy
   assert_success
   # Checked before waiting: direnv and mise need it on the first cd.
-  assert_file_contains "${TEST_TMPDIR_PHYS}/envcopy/.env" '^SECRET=1$'
-  wait_for_tail "${TEST_TMPDIR_PHYS}/envcopy"
+  assert_file_contains "${TEST_TMPDIR}/envcopy/.env" '^SECRET=1$'
+  wait_for_tail "${TEST_TMPDIR}/envcopy"
 }
 
 @test "detached tail logs and records done in the worktree's git dir" {
@@ -204,11 +196,11 @@ wait_for_tail() {
   run "${GIT_WORKTREE_ADD}" detached
   assert_success
   local git_dir
-  git_dir="$(git_dir_of "${TEST_TMPDIR_PHYS}/detached")"
+  git_dir="$(git_dir_of "${TEST_TMPDIR}/detached")"
   assert_output --partial "status: ${git_dir}/git-worktree-add.status"
-  wait_for_tail "${TEST_TMPDIR_PHYS}/detached"
+  wait_for_tail "${TEST_TMPDIR}/detached"
   assert_file_exists "${git_dir}/git-worktree-add.log"
-  assert_file_exists "${TEST_TMPDIR_PHYS}/detached/node_modules/dep/index.js"
+  assert_file_exists "${TEST_TMPDIR}/detached/node_modules/dep/index.js"
 }
 
 # === Tests: --foreground ===
@@ -218,9 +210,9 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground fg
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/fg/node_modules/dep/index.js"
+  assert_file_exists "${TEST_TMPDIR}/fg/node_modules/dep/index.js"
   local git_dir
-  git_dir="$(git_dir_of "${TEST_TMPDIR_PHYS}/fg")"
+  git_dir="$(git_dir_of "${TEST_TMPDIR}/fg")"
   assert_not_exists "${git_dir}/git-worktree-add.status"
   assert_not_exists "${git_dir}/git-worktree-add.log"
 }
@@ -237,8 +229,8 @@ wait_for_tail() {
   assert_failure
   assert_output --partial "some copies failed"
   # The worktree exists; only the tail failed, and it cleaned up staging.
-  assert_dir_exists "${TEST_TMPDIR_PHYS}/fgfail"
-  assert_no_staging_dirs "${TEST_TMPDIR_PHYS}/fgfail"
+  assert_dir_exists "${TEST_TMPDIR}/fgfail"
+  assert_no_staging_dirs "${TEST_TMPDIR}/fgfail"
 }
 
 # === Tests: copying local state into the new worktree ===
@@ -250,9 +242,9 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground claudecopy
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/claudecopy/.claude/notes.md"
+  assert_file_exists "${TEST_TMPDIR}/claudecopy/.claude/notes.md"
   # _NEVER_COPY: Claude Code reads the main checkout's copy instead.
-  assert_file_not_exists "${TEST_TMPDIR_PHYS}/claudecopy/.claude/settings.local.json"
+  assert_file_not_exists "${TEST_TMPDIR}/claudecopy/.claude/settings.local.json"
 }
 
 @test "root node_modules is copied and no staging dir is left behind" {
@@ -260,8 +252,8 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground depcopy
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/depcopy/node_modules/dep/index.js"
-  assert_no_staging_dirs "${TEST_TMPDIR_PHYS}/depcopy"
+  assert_file_exists "${TEST_TMPDIR}/depcopy/node_modules/dep/index.js"
+  assert_no_staging_dirs "${TEST_TMPDIR}/depcopy"
 }
 
 @test ".specify is copied without the source's active feature pointer" {
@@ -271,8 +263,8 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground speccopy
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/speccopy/.specify/memory.md"
-  assert_not_exists "${TEST_TMPDIR_PHYS}/speccopy/.specify/feature.json"
+  assert_file_exists "${TEST_TMPDIR}/speccopy/.specify/memory.md"
+  assert_not_exists "${TEST_TMPDIR}/speccopy/.specify/feature.json"
 }
 
 @test "specs/ is copied when the .specify marker exists" {
@@ -281,7 +273,7 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground guarded
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/guarded/specs/001-x/spec.md"
+  assert_file_exists "${TEST_TMPDIR}/guarded/specs/001-x/spec.md"
 }
 
 @test "specs/ is not copied without the .specify marker" {
@@ -290,7 +282,7 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground unguarded
   assert_success
-  assert_not_exists "${TEST_TMPDIR_PHYS}/unguarded/specs"
+  assert_not_exists "${TEST_TMPDIR}/unguarded/specs"
 }
 
 # === Tests: which untracked entries are copied ===
@@ -302,7 +294,7 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground tracked
   assert_success
-  assert_file_contains "${TEST_TMPDIR_PHYS}/tracked/.nvmrc" '^20$'
+  assert_file_contains "${TEST_TMPDIR}/tracked/.nvmrc" '^20$'
 }
 
 @test "untracked file that is not ignored is copied" {
@@ -310,7 +302,7 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground untracked
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/untracked/CLAUDE.md"
+  assert_file_exists "${TEST_TMPDIR}/untracked/CLAUDE.md"
 }
 
 @test "untracked files inside a partly tracked dir are copied alone" {
@@ -322,8 +314,8 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground partial
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/partial/.vscode/launch.json"
-  assert_file_contains "${TEST_TMPDIR_PHYS}/partial/.vscode/settings.json" '^committed$'
+  assert_file_exists "${TEST_TMPDIR}/partial/.vscode/launch.json"
+  assert_file_contains "${TEST_TMPDIR}/partial/.vscode/settings.json" '^committed$'
 }
 
 @test "fully untracked dir matching no pattern is skipped and logged" {
@@ -333,9 +325,9 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" skipped
   assert_success
-  wait_for_tail "${TEST_TMPDIR_PHYS}/skipped"
-  assert_not_exists "${TEST_TMPDIR_PHYS}/skipped/.vscode-test"
-  assert_file_contains "$(git_dir_of "${TEST_TMPDIR_PHYS}/skipped")/git-worktree-add.log" \
+  wait_for_tail "${TEST_TMPDIR}/skipped"
+  assert_not_exists "${TEST_TMPDIR}/skipped/.vscode-test"
+  assert_file_contains "$(git_dir_of "${TEST_TMPDIR}/skipped")/git-worktree-add.log" \
     '^skipped untracked dir: \.vscode-test$'
 }
 
@@ -360,33 +352,33 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground unicode
   assert_success
-  assert_file_contains "${TEST_TMPDIR_PHYS}/unicode/apps/café app/.env" '^SECRET=1$'
+  assert_file_contains "${TEST_TMPDIR}/unicode/apps/café app/.env" '^SECRET=1$'
 }
 
 # === Tests: replicating without overwriting ===
 
 @test "symlinked entries are recreated as symlinks with the same target" {
-  mkdir -p "${TEST_TMPDIR_PHYS}/shared"
-  printf 'SECRET=1\n' >"${TEST_TMPDIR_PHYS}/shared/.env"
+  mkdir -p "${TEST_TMPDIR}/shared"
+  printf 'SECRET=1\n' >"${TEST_TMPDIR}/shared/.env"
   ln -s ../shared/.env .env
 
   run "${GIT_WORKTREE_ADD}" --foreground linked
   assert_success
-  assert_link_exists "${TEST_TMPDIR_PHYS}/linked/.env"
-  run readlink "${TEST_TMPDIR_PHYS}/linked/.env"
+  assert_link_exists "${TEST_TMPDIR}/linked/.env"
+  run readlink "${TEST_TMPDIR}/linked/.env"
   assert_output "../shared/.env"
 }
 
 @test "symlinked root node_modules stays a symlink" {
   printf '{}\n' >package.json
   commit_all "add package"
-  mkdir -p "${TEST_TMPDIR_PHYS}/shared-nm/dep"
+  mkdir -p "${TEST_TMPDIR}/shared-nm/dep"
   ln -s ../shared-nm node_modules
 
   run "${GIT_WORKTREE_ADD}" --foreground nmlink
   assert_success
-  assert_link_exists "${TEST_TMPDIR_PHYS}/nmlink/node_modules"
-  run readlink "${TEST_TMPDIR_PHYS}/nmlink/node_modules"
+  assert_link_exists "${TEST_TMPDIR}/nmlink/node_modules"
+  run readlink "${TEST_TMPDIR}/nmlink/node_modules"
   assert_output "../shared-nm"
 }
 
@@ -399,7 +391,7 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground pinned
   assert_success
-  assert_file_contains "${TEST_TMPDIR_PHYS}/pinned/.tool-versions" '^nodejs 20$'
+  assert_file_contains "${TEST_TMPDIR}/pinned/.tool-versions" '^nodejs 20$'
 }
 
 @test "guarded dir copies only its untracked entries" {
@@ -412,8 +404,8 @@ wait_for_tail() {
 
   run "${GIT_WORKTREE_ADD}" --foreground specsplit
   assert_success
-  assert_file_contains "${TEST_TMPDIR_PHYS}/specsplit/specs/001-x/spec.md" '^committed$'
-  assert_file_exists "${TEST_TMPDIR_PHYS}/specsplit/specs/002-y/spec.md"
+  assert_file_contains "${TEST_TMPDIR}/specsplit/specs/001-x/spec.md" '^committed$'
+  assert_file_exists "${TEST_TMPDIR}/specsplit/specs/002-y/spec.md"
 }
 
 # === Tests: node_modules across packages ===
@@ -435,10 +427,10 @@ commit_workspace() {
 
   run "${GIT_WORKTREE_ADD}" --foreground nested
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/nested/node_modules/.pnpm/dep/index.js"
-  run readlink "${TEST_TMPDIR_PHYS}/nested/pkg/node_modules/dep"
+  assert_file_exists "${TEST_TMPDIR}/nested/node_modules/.pnpm/dep/index.js"
+  run readlink "${TEST_TMPDIR}/nested/pkg/node_modules/dep"
   assert_output "../../node_modules/.pnpm/dep"
-  assert_no_staging_dirs "${TEST_TMPDIR_PHYS}/nested"
+  assert_no_staging_dirs "${TEST_TMPDIR}/nested"
 }
 
 @test "node_modules is skipped for a package the new branch lacks" {
@@ -449,7 +441,7 @@ commit_workspace() {
 
   run "${GIT_WORKTREE_ADD}" --foreground --start-point "${before_pkg}" nopkg
   assert_success
-  assert_not_exists "${TEST_TMPDIR_PHYS}/nopkg/pkg"
+  assert_not_exists "${TEST_TMPDIR}/nopkg/pkg"
 }
 
 @test "leftover node_modules under a dir only the new branch tracks is copied" {
@@ -464,7 +456,7 @@ commit_workspace() {
 
   run "${GIT_WORKTREE_ADD}" --foreground feat
   assert_success
-  assert_dir_exists "${TEST_TMPDIR_PHYS}/feat/apps/new/node_modules/dep"
+  assert_dir_exists "${TEST_TMPDIR}/feat/apps/new/node_modules/dep"
 }
 
 @test "existing node_modules is kept while the others are filled in" {
@@ -481,10 +473,10 @@ commit_workspace() {
 
   run "${GIT_WORKTREE_ADD}" --foreground vendored
   assert_success
-  assert_file_exists "${TEST_TMPDIR_PHYS}/vendored/node_modules/marker"
-  assert_not_exists "${TEST_TMPDIR_PHYS}/vendored/node_modules/dep"
-  assert_dir_exists "${TEST_TMPDIR_PHYS}/vendored/pkg/node_modules/dep"
-  assert_no_staging_dirs "${TEST_TMPDIR_PHYS}/vendored"
+  assert_file_exists "${TEST_TMPDIR}/vendored/node_modules/marker"
+  assert_not_exists "${TEST_TMPDIR}/vendored/node_modules/dep"
+  assert_dir_exists "${TEST_TMPDIR}/vendored/pkg/node_modules/dep"
+  assert_no_staging_dirs "${TEST_TMPDIR}/vendored"
   assert_output --partial "already present; keeping it"
 }
 
@@ -493,7 +485,7 @@ commit_workspace() {
 @test "bare layout copies from the worktree of the bare repo's HEAD branch" {
   # project/.bare holds the repo, project/.git points at it, and worktrees
   # are siblings: the layout the script infers its copy source from.
-  local project="${TEST_TMPDIR_PHYS}/project"
+  local project="${TEST_TMPDIR}/project"
   git clone -q --bare "${REPO}" "${project}/.bare"
   printf 'gitdir: ./.bare\n' >"${project}/.git"
   git -C "${project}" worktree add -q main main
@@ -510,7 +502,7 @@ commit_workspace() {
 # add_remote <name> [branch...]: a bare remote holding main plus each given
 # branch at its own commit (so tests can tell remotes apart), fetched.
 add_remote() {
-  local name="$1" dir="${TEST_TMPDIR_PHYS}/remote-${1//\//_}.git" b c
+  local name="$1" dir="${TEST_TMPDIR}/remote-${1//\//_}.git" b c
   shift
   git clone -q --bare "${REPO}" "${dir}"
   for b in "$@"; do
@@ -525,9 +517,9 @@ add_remote() {
 # assert_tracks <dir> <branch> <remote>: the worktree sits at <remote>/<branch>
 # and the branch tracks it.
 assert_tracks() {
-  run git -C "${TEST_TMPDIR_PHYS}/$1" rev-parse HEAD
+  run git -C "${TEST_TMPDIR}/$1" rev-parse HEAD
   assert_output "$(git rev-parse "$3/$2")"
-  run git -C "${TEST_TMPDIR_PHYS}/$1" rev-parse --abbrev-ref '@{upstream}'
+  run git -C "${TEST_TMPDIR}/$1" rev-parse --abbrev-ref '@{upstream}'
   assert_output "$3/$2"
 }
 
@@ -535,7 +527,7 @@ assert_tracks() {
   git branch localbr HEAD~1
   run "${GIT_WORKTREE_ADD}" --foreground localbr
   assert_success
-  run git -C "${TEST_TMPDIR_PHYS}/localbr" rev-parse HEAD
+  run git -C "${TEST_TMPDIR}/localbr" rev-parse HEAD
   assert_output "$(git rev-parse HEAD~1)"
 }
 
@@ -577,7 +569,7 @@ assert_tracks() {
   assert_failure
   assert_output --partial "'feat' exists on several remotes (fork, upstream)"
   assert_output --partial "--start-point <remote>/feat"
-  assert_dir_not_exists "${TEST_TMPDIR_PHYS}/feat"
+  assert_dir_not_exists "${TEST_TMPDIR}/feat"
 }
 
 @test "a checkout.defaultRemote without the branch does not resolve the ambiguity" {
@@ -615,16 +607,16 @@ assert_tracks() {
   run "${GIT_WORKTREE_ADD}" --foreground brandnew
   assert_success
   assert_output --partial "Created new branch 'brandnew' from HEAD"
-  run git -C "${TEST_TMPDIR_PHYS}/brandnew" rev-parse --abbrev-ref '@{upstream}'
+  run git -C "${TEST_TMPDIR}/brandnew" rev-parse --abbrev-ref '@{upstream}'
   assert_failure
 }
 
 @test "bare layout resolves a branch on a non-origin remote" {
-  local project="${TEST_TMPDIR_PHYS}/project"
+  local project="${TEST_TMPDIR}/project"
   add_remote upstream feat
   git clone -q --bare "${REPO}" "${project}/.bare"
   printf 'gitdir: ./.bare\n' >"${project}/.git"
-  git -C "${project}" remote add upstream "${TEST_TMPDIR_PHYS}/remote-upstream.git"
+  git -C "${project}" remote add upstream "${TEST_TMPDIR}/remote-upstream.git"
   git -C "${project}" fetch -q upstream
   git -C "${project}" worktree add -q main main
   cd "${project}"
@@ -639,7 +631,7 @@ assert_tracks() {
   run "${GIT_WORKTREE_ADD}" --foreground --start-point main feat
   assert_success
   assert_output --partial "upstream/feat exists; 'feat' starts at main instead and won't track it"
-  run git -C "${TEST_TMPDIR_PHYS}/feat" rev-parse HEAD
+  run git -C "${TEST_TMPDIR}/feat" rev-parse HEAD
   assert_output "$(git rev-parse main)"
 }
 

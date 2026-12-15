@@ -2,10 +2,8 @@
 #
 # git-worktree-remove.bats - Tests for the git-worktree-remove helper
 #
-# Run: ./tests/run_tests.bash bin/git-worktree-remove.bats
-#
 
-load '../test_helper/bats_helper'
+bats_load_library common
 
 GIT_WORKTREE_REMOVE="${DOTFILES_DIR}/home/dot_local/bin/executable_git-worktree-remove"
 
@@ -26,26 +24,19 @@ setup_file() {
 }
 
 setup() {
-  setup_test_tmpdir
 
-  # git records worktree paths physically (macOS /var -> /private/var).
-  # Fixtures live under the physical path; tests that need the logical
-  # form reach it through TEST_TMPDIR_LINK.
-  TEST_TMPDIR_PHYS="$(cd "${TEST_TMPDIR}" && pwd -P)"
+  # git records worktree paths physically, and TEST_TMPDIR is physical. Tests
+  # that need a path through a symlink reach it through TEST_TMPDIR_LINK.
   TEST_TMPDIR_LINK="${TEST_TMPDIR}/link"
-  ln -s "${TEST_TMPDIR_PHYS}" "${TEST_TMPDIR_LINK}"
+  ln -s "${TEST_TMPDIR}" "${TEST_TMPDIR_LINK}"
 
-  export XDG_CACHE_HOME="${TEST_TMPDIR_PHYS}/cache"
+  export XDG_CACHE_HOME="${TEST_TMPDIR}/cache"
 
-  REPO="${TEST_TMPDIR_PHYS}/main"
+  REPO="${TEST_TMPDIR}/main"
   cp -a "${BATS_FILE_TMPDIR}/seed" "${REPO}"
-  git -C "${REPO}" worktree add -q -b wt "${TEST_TMPDIR_PHYS}/wt"
-  WT="${TEST_TMPDIR_PHYS}/wt"
+  git -C "${REPO}" worktree add -q -b wt "${TEST_TMPDIR}/wt"
+  WT="${TEST_TMPDIR}/wt"
   cd "${REPO}"
-}
-
-teardown() {
-  cleanup_test_tmpdir
 }
 
 # === Helpers ===
@@ -73,8 +64,8 @@ wait_for_status() {
 
 skip_unless_case_insensitive_fs() {
   local upper
-  upper="$(printf '%s' "${TEST_TMPDIR_PHYS}" | tr '[:lower:]' '[:upper:]')"
-  [[ "${TEST_TMPDIR_PHYS}" -ef "${upper}" ]] || skip "filesystem is case-sensitive"
+  upper="$(printf '%s' "${TEST_TMPDIR}" | tr '[:lower:]' '[:upper:]')"
+  [[ "${TEST_TMPDIR}" -ef "${upper}" ]] || skip "filesystem is case-sensitive"
 }
 
 make_dirty() {
@@ -92,7 +83,7 @@ assert_branch_exists() {
   run_remove wt
   assert_success
   assert_output --partial "Queued 1 worktree removal"
-  [[ "$(wait_for_status)" == done ]]
+  assert_equal "$(wait_for_status)" done
   assert_dir_not_exists "${WT}"
   run git -C "${REPO}" show-ref --verify --quiet refs/heads/wt
   assert_failure
@@ -122,7 +113,7 @@ assert_branch_exists() {
   run_remove wt
   assert_success
   refute_output --partial "not a registered worktree"
-  [[ "$(wait_for_status)" == done ]]
+  assert_equal "$(wait_for_status)" done
   assert_dir_not_exists "${WT}"
 }
 
@@ -148,43 +139,43 @@ assert_branch_exists() {
 # === Tests: symlinks and non-worktree directories ===
 
 @test "symlink to a worktree is refused and nothing is removed" {
-  ln -s wt "${TEST_TMPDIR_PHYS}/lnk"
+  ln -s wt "${TEST_TMPDIR}/lnk"
   run_remove lnk
   assert_failure
   assert_output --partial "'lnk' is a symlink"
-  assert_link_exists "${TEST_TMPDIR_PHYS}/lnk"
+  assert_link_exists "${TEST_TMPDIR}/lnk"
   assert_dir_exists "${WT}"
   assert_branch_exists wt
 }
 
 @test "non-worktree directory is refused and its namesake branch kept" {
-  mkdir "${TEST_TMPDIR_PHYS}/stray"
+  mkdir "${TEST_TMPDIR}/stray"
   git -C "${REPO}" branch stray
   run_remove stray
   assert_failure
-  assert_output --partial "'stray' is not a registered worktree, not removed: ${TEST_TMPDIR_PHYS}/stray"
-  assert_dir_exists "${TEST_TMPDIR_PHYS}/stray"
+  assert_output --partial "'stray' is not a registered worktree, not removed: ${TEST_TMPDIR}/stray"
+  assert_dir_exists "${TEST_TMPDIR}/stray"
   assert_branch_exists stray
 }
 
 @test "sibling clone is refused even with --force" {
-  git clone -q "${REPO}" "${TEST_TMPDIR_PHYS}/sibling"
+  git clone -q "${REPO}" "${TEST_TMPDIR}/sibling"
   run_remove --force sibling
   assert_failure
   assert_output --partial "'sibling' is not a registered worktree"
-  assert_file_exists "${TEST_TMPDIR_PHYS}/sibling/f"
+  assert_file_exists "${TEST_TMPDIR}/sibling/f"
 }
 
 # === Tests: exit status ===
 
 @test "exits non-zero when one entry is rejected and still removes the others" {
-  git -C "${REPO}" worktree add -q -b other "${TEST_TMPDIR_PHYS}/other"
+  git -C "${REPO}" worktree add -q -b other "${TEST_TMPDIR}/other"
   make_dirty
   run_remove other wt
   assert_failure
   assert_output --partial "has modified or untracked files"
   assert_output --partial "Queued 1 worktree removal"
-  [[ "$(wait_for_status)" == failed ]]
-  assert_dir_not_exists "${TEST_TMPDIR_PHYS}/other"
+  assert_equal "$(wait_for_status)" failed
+  assert_dir_not_exists "${TEST_TMPDIR}/other"
   assert_dir_exists "${WT}"
 }

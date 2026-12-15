@@ -1,19 +1,12 @@
 #!/usr/bin/env bash
 #
-# integration_helper.bash - Integration test utilities for shell environment tests
+# shell-env - Read and check the deployed zsh environment
 #
 # Provides shell environment capture, PATH analysis, and assertion helpers
 # for integration tests that verify zsh configuration across machines.
 #
-# Usage: load '../test_helper/integration_helper'
+# Usage: bats_load_library shell-env   (after common)
 #
-# Run tests through ./tests/run_tests.bash, which puts the Homebrew bats
-# libraries (bats-support, bats-assert, bats-file) on BATS_LIB_PATH.
-#
-
-# === LOAD BASE HELPER ===
-
-source "${BASH_SOURCE[0]%/*}/bats_helper.bash"
 
 # === GLOBALS ===
 
@@ -94,7 +87,7 @@ skip_unless_mise_lang() {
 #        local idx; idx="$(path_index "mise/shims" "${custom_path}")"
 path_index() {
   local segment="$1"
-  local path_string="${2:-$(login_shell_path)}"
+  local path_string="${2-$(login_shell_path)}"
 
   echo "${path_string}" \
     | tr ':' '\n' \
@@ -107,7 +100,7 @@ path_index() {
 # Usage: if path_contains "mise/shims"; then ...; fi
 path_contains() {
   local segment="$1"
-  local path_string="${2:-$(login_shell_path)}"
+  local path_string="${2-$(login_shell_path)}"
   local idx
   idx="$(path_index "${segment}" "${path_string}")"
   [[ -n "${idx}" ]]
@@ -119,7 +112,7 @@ path_contains() {
 # Usage: assert_core_segment "mise/shims"
 assert_core_segment() {
   local segment="$1"
-  local path_string="${2:-$(login_shell_path)}"
+  local path_string="${2-$(login_shell_path)}"
 
   if ! path_contains "${segment}" "${path_string}"; then
     fail "core segment missing from PATH: ${segment}"
@@ -130,7 +123,7 @@ assert_core_segment() {
 # Usage: assert_optional_segment "cargo/bin"
 assert_optional_segment() {
   local segment="$1"
-  local path_string="${2:-$(login_shell_path)}"
+  local path_string="${2-$(login_shell_path)}"
 
   if ! path_contains "${segment}" "${path_string}"; then
     skip "optional segment not in PATH: ${segment}"
@@ -142,7 +135,7 @@ assert_optional_segment() {
 assert_path_order() {
   local before="$1"
   local after="$2"
-  local path_string="${3:-$(login_shell_path)}"
+  local path_string="${3-$(login_shell_path)}"
 
   local idx_before idx_after
   idx_before="$(path_index "${before}" "${path_string}")"

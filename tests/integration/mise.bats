@@ -3,10 +3,9 @@
 # Integration tests for mise tool management
 #
 # Requires: mise and chezmoi installed and configured
-# Run: ./tests/run_tests.bash --integration
-#
 
-load '../test_helper/integration_helper'
+bats_load_library common
+bats_load_library shell-env
 
 # === SETUP ===
 

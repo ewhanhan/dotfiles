@@ -3,23 +3,16 @@
 # completions.bats - Bats tests for completions auto-generation
 #
 
-load '../test_helper/bats_helper'
+bats_load_library common
 
 COMPLETIONS_INIT="${DOTFILES_DIR}/home/dot_local/share/zsh/completions/init.zsh"
 LOCAL_TOOLS="zstyle ':user:completions' tools localtool 'localtool completion zsh'"
 
 setup() {
-  setup_test_tmpdir
-  save_path
 
   MOCK_BIN="${TEST_TMPDIR}/bin"
   COMP_DIR="${TEST_TMPDIR}/cache/zsh/completions"
   create_mock_script localtool '[ "$*" = "completion zsh" ] && echo "#compdef localtool"'
-}
-
-teardown() {
-  restore_path
-  cleanup_test_tmpdir
 }
 
 # Helper: source init.zsh in a zsh subprocess with mocked tools

@@ -2,18 +2,15 @@
 #
 # install-mise-tools.bats - Tests for the PyPI rebuild in the install script
 #
-# Run: ./tests/run_tests.bash scripts/install-mise-tools.bats
-#
 # Black-box: render the script and run it against a mocked mise and fake venvs.
 
-load '../test_helper/bats_helper'
+bats_load_library common
+bats_load_library chezmoi
 
 TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_10-install-mise-tools.sh.tmpl"
 
 setup() {
-  command -v chezmoi >/dev/null || skip "chezmoi not installed"
-  command -v jq >/dev/null || skip "jq not installed"
-  setup_test_tmpdir
+  require_commands chezmoi jq
 
   export HOME="${TEST_TMPDIR}/home"
   SCRIPT="${TEST_TMPDIR}/install-mise-tools.sh"
@@ -21,9 +18,7 @@ setup() {
   mkdir -p "${HOME}"
   printf '{"node": [{"version": "24.0.0", "install_path": "/fake/node", "installed": true}]}\n' >"${TOOLS_JSON}"
 
-  chezmoi --source "${DOTFILES_DIR}" execute-template <"${TEMPLATE}" >"${SCRIPT}"
-  # Executed directly, like chezmoi does, so the shebang's /bin/bash runs it
-  chmod +x "${SCRIPT}"
+  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}"
 
   # The fake global Python that the script compares venvs against
   export MOCK_PY_MINOR="3.14"
@@ -48,10 +43,6 @@ case "$*" in
     case " ${MOCK_FAIL:-} " in *" $6 "*) exit 1 ;; esac ;;
   *) exit 2 ;;
 esac'
-}
-
-teardown() {
-  cleanup_test_tmpdir
 }
 
 run_install() {

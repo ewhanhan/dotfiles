@@ -3,31 +3,21 @@
 # cpwd.bats - Bats tests for cpwd zsh function
 #
 
-load '../test_helper/bats_helper'
+bats_load_library common
 
 # Mock clipboard file path (set in setup)
 MOCK_CLIPBOARD=""
 
 setup() {
-  setup_test_tmpdir
-  save_path
-
-  # Resolve symlinks for macOS (/var -> /private/var)
-  TEST_DIR="$(cd "${TEST_TMPDIR}" && pwd -P)"
-  MOCK_CLIPBOARD="${TEST_DIR}/clipboard"
+  MOCK_CLIPBOARD="${TEST_TMPDIR}/clipboard"
 
   # Create test fixtures
-  touch "${TEST_DIR}/test_file.txt"
-  mkdir -p "${TEST_DIR}/nested/dir"
-  touch "${TEST_DIR}/file with spaces.txt"
+  touch "${TEST_TMPDIR}/test_file.txt"
+  mkdir -p "${TEST_TMPDIR}/nested/dir"
+  touch "${TEST_TMPDIR}/file with spaces.txt"
 
   # Create pbcopy mock that writes stdin to file
   create_mock_script "pbcopy" "cat > '${MOCK_CLIPBOARD}'"
-}
-
-teardown() {
-  restore_path
-  cleanup_test_tmpdir
 }
 
 # Helper to get clipboard contents
@@ -49,54 +39,54 @@ run_cpwd() {
 @test "cpwd: no args copies PWD" {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
-    cd '${TEST_DIR}'
+    cd '${TEST_TMPDIR}'
     source '${ZSH_FUNCTIONS_DIR}/cpwd.zsh'
     cpwd
   "
   assert_success
   assert_output --partial "Copied path:"
-  assert_equal "$(get_clipboard)" "${TEST_DIR}"
+  assert_equal "$(get_clipboard)" "${TEST_TMPDIR}"
 }
 
 # === Tests: Single Argument ===
 
 @test "cpwd: absolute path is copied" {
-  run_cpwd "${TEST_DIR}/test_file.txt"
+  run_cpwd "${TEST_TMPDIR}/test_file.txt"
   assert_success
-  assert_equal "$(get_clipboard)" "${TEST_DIR}/test_file.txt"
+  assert_equal "$(get_clipboard)" "${TEST_TMPDIR}/test_file.txt"
 }
 
 @test "cpwd: relative path resolves to absolute" {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
-    cd '${TEST_DIR}'
+    cd '${TEST_TMPDIR}'
     source '${ZSH_FUNCTIONS_DIR}/cpwd.zsh'
     cpwd './test_file.txt'
   "
   assert_success
-  assert_equal "$(get_clipboard)" "${TEST_DIR}/test_file.txt"
+  assert_equal "$(get_clipboard)" "${TEST_TMPDIR}/test_file.txt"
 }
 
 @test "cpwd: dot resolves to PWD" {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
-    cd '${TEST_DIR}'
+    cd '${TEST_TMPDIR}'
     source '${ZSH_FUNCTIONS_DIR}/cpwd.zsh'
     cpwd '.'
   "
   assert_success
-  assert_equal "$(get_clipboard)" "${TEST_DIR}"
+  assert_equal "$(get_clipboard)" "${TEST_TMPDIR}"
 }
 
 @test "cpwd: dotdot resolves to parent" {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
-    cd '${TEST_DIR}/nested/dir'
+    cd '${TEST_TMPDIR}/nested/dir'
     source '${ZSH_FUNCTIONS_DIR}/cpwd.zsh'
     cpwd '..'
   "
   assert_success
-  assert_equal "$(get_clipboard)" "${TEST_DIR}/nested"
+  assert_equal "$(get_clipboard)" "${TEST_TMPDIR}/nested"
 }
 
 @test "cpwd: tilde expands to HOME" {
@@ -106,7 +96,7 @@ run_cpwd() {
 }
 
 @test "cpwd: path with spaces is handled" {
-  run_cpwd "${TEST_DIR}/file with spaces.txt"
+  run_cpwd "${TEST_TMPDIR}/file with spaces.txt"
   assert_success
   # Clipboard will have shell-quoted version
   local clipboard
@@ -118,9 +108,9 @@ run_cpwd() {
 }
 
 @test "cpwd: directory path is copied" {
-  run_cpwd "${TEST_DIR}/nested/dir"
+  run_cpwd "${TEST_TMPDIR}/nested/dir"
   assert_success
-  assert_equal "$(get_clipboard)" "${TEST_DIR}/nested/dir"
+  assert_equal "$(get_clipboard)" "${TEST_TMPDIR}/nested/dir"
 }
 
 # === Tests: Error Cases ===

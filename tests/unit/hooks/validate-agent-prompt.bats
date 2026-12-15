@@ -2,13 +2,12 @@
 #
 # validate-agent-prompt.bats - Tests for the Agent PreToolUse hook
 #
-# Run: ./tests/run_tests.bash hooks/validate-agent-prompt.bats
-#
 # Black-box: pipe a PreToolUse envelope to the hook and assert on the JSON
 # decision it prints. Locks the tag-content gate shared with
 # validate-workflow-prompts.ts via SYNC(subagent-prompt-contract).
 
-load '../test_helper/bats_helper'
+bats_load_library common
+bats_load_library hooks
 
 HOOK="${DOTFILES_DIR}/home/dot_claude/hooks/validate-agent-prompt.ts"
 
@@ -16,8 +15,7 @@ REST='<output_contract>Return a JSON array of findings</output_contract>
 <grounding_rules>Cite file:line for every claim</grounding_rules>'
 
 setup() {
-  command -v bun >/dev/null || skip "bun not installed"
-  command -v jq >/dev/null || skip "jq not installed"
+  require_commands bun jq
 }
 
 # Pipe a raw payload to the hook on stdin.

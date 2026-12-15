@@ -2,12 +2,11 @@
 #
 # update-claude-settings.bats - Tests for the claude.toml -> settings.json merge script
 #
-# Run: ./tests/run_tests.bash scripts/update-claude-settings.bats
-#
 # Black-box: render the script and run it against fixture settings and state files.
 # --override-data merges into the real claude.toml data, so fixtures use fixture-only names.
 
-load '../test_helper/bats_helper'
+bats_load_library common
+bats_load_library chezmoi
 
 TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_update-claude-settings.sh.tmpl"
 
@@ -15,9 +14,7 @@ TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_update-claude-
 OVERRIDE_DATA='{"settings": {"env": {"FIXTURE_QUOTED": "it'"'"'s managed"}}}'
 
 setup() {
-  command -v chezmoi >/dev/null || skip "chezmoi not installed"
-  command -v jq >/dev/null || skip "jq not installed"
-  setup_test_tmpdir
+  require_commands chezmoi jq
 
   export HOME="${TEST_TMPDIR}/home"
   export XDG_STATE_HOME="${TEST_TMPDIR}/state"
@@ -26,16 +23,9 @@ setup() {
   SCRIPT="${TEST_TMPDIR}/update-claude-settings.sh"
   mkdir -p "${HOME}/.claude"
 
-  chezmoi --source "${DOTFILES_DIR}" execute-template \
-    --override-data "${OVERRIDE_DATA}" <"${TEMPLATE}" >"${SCRIPT}"
-  # Executed directly, like chezmoi does, so the shebang's /bin/bash runs it
-  chmod +x "${SCRIPT}"
+  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}" --override-data "${OVERRIDE_DATA}"
   # The script skips machines without Claude Code
   create_mock_script claude 'exit 0'
-}
-
-teardown() {
-  cleanup_test_tmpdir
 }
 
 run_merge() {
@@ -105,9 +95,8 @@ seed_previous_run() {
 @test "replaces a hook group that claude.toml changed instead of keeping both" {
   seed_previous_run '.hooks.FixtureEvent = [{"matcher": "Edit", "hooks": [{"type": "command", "command": "old.sh"}]}]'
   # claude.toml now ships the same group with a new command
-  chezmoi --source "${DOTFILES_DIR}" execute-template \
-    --override-data '{"hooks": {"FixtureEvent": [{"matcher": "Edit", "hooks": [{"type": "command", "command": "new.sh"}]}]}}' \
-    <"${TEMPLATE}" >"${SCRIPT}"
+  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}" \
+    --override-data '{"hooks": {"FixtureEvent": [{"matcher": "Edit", "hooks": [{"type": "command", "command": "new.sh"}]}]}}'
 
   run_merge
   assert_success

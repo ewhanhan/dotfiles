@@ -9,10 +9,9 @@
 # login shells. Non-interactive avoids .zshrc side effects (e.g., mise activate).
 #
 # Requires: zsh installed and dotfiles applied
-# Run: ./tests/run_tests.bash integration/zprofile.bats
-#
 
-load '../test_helper/integration_helper'
+bats_load_library common
+bats_load_library shell-env
 
 # === SETUP ===
 

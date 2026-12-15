@@ -2,8 +2,6 @@
 #
 # cleanup-stale-files.bats - Tests for the stale-file cleanup script
 #
-# Run: ./tests/run_tests.bash scripts/cleanup-stale-files.bats
-#
 # Black-box: render the script, run it in a temp $HOME against a fixture
 # chezmoi source, and assert on the filesystem afterwards.
 #
@@ -19,15 +17,14 @@
 #   - Paths ignored by .chezmoiignore are never offered.
 #   - Without a terminal it lists the roots, moves nothing and exits 0.
 
-load '../test_helper/bats_helper'
+bats_load_library common
+bats_load_library tty
+bats_load_library chezmoi
 
 TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_cleanup-stale-files.sh.tmpl"
 
 setup() {
-  command -v chezmoi >/dev/null || skip "chezmoi not installed"
-  command -v python3 >/dev/null || skip "python3 not installed"
-  TEST_TMPDIR="${BATS_TEST_TMPDIR}"
-  export TEST_TMPDIR
+  require_commands chezmoi python3
 
   export HOME="${TEST_TMPDIR}/home"
   export XDG_DATA_HOME="${TEST_TMPDIR}/data"
@@ -37,8 +34,7 @@ setup() {
   mkdir -p "${HOME}" "${SRC}"
 
   # Rendered with the real source and chezmoi, before the fixture wrapper is on PATH
-  chezmoi --source "${DOTFILES_DIR}" execute-template <"${TEMPLATE}" >"${SCRIPT}"
-  chmod +x "${SCRIPT}"
+  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}"
 
   make_fixture_source
 

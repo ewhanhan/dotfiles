@@ -8,8 +8,8 @@ Requirements and every runner option are in the header of `tests/run_tests.bash`
 
 ```bash
 ./tests/run_tests.bash                          # Default unit-test run
-./tests/run_tests.bash zsh/cpwd.bats            # One file or directory, relative to tests/
-./tests/run_tests.bash --filter '<regex>' zsh/  # Other bats flags pass through
+./tests/run_tests.bash unit/zsh/cpwd.bats            # One file or directory, relative to tests/
+./tests/run_tests.bash --filter '<regex>' unit/zsh  # Other bats flags pass through
 ```
 
 ## Writing Tests
@@ -19,24 +19,25 @@ Requirements and every runner option are in the header of `tests/run_tests.bash`
 ```bash
 #!/usr/bin/env bats
 
-load '../test_helper/bats_helper'
+bats_load_library common
 
 setup() {
-  setup_test_tmpdir
-  save_path
-}
-
-teardown() {
-  restore_path
-  cleanup_test_tmpdir
+  require_commands jq
+  create_mock_script pbcopy 'cat >/dev/null'
 }
 
 @test "descriptive test name" {
-  run my_command arg1 arg2
+  run my_command arg1 arg2 "${TEST_TMPDIR}/out"
   assert_success
   assert_output "expected output"
 }
 ```
+
+`common` sets `TEST_TMPDIR` to the test's own directory, which Bats creates and removes, so a test needs no teardown for files it writes there. Each test runs in its own process, so a changed `PATH` or variable ends with the test.
+
+A unit test fails when a tool it needs is missing (`require_commands`); a skipped test counts as a pass, so skipping would hide that nothing ran. Integration tests skip when the thing they check is legitimately absent from this machine.
+
+Write assertions with bats-assert, or end a bare `[[ ... ]]` with `|| fail "<what went wrong>"`. On bash older than 4.1, a failing `[[ ]]` in the middle of a test does not stop it.
 
 ### Testing Zsh Functions
 
@@ -44,11 +45,6 @@ Zsh functions are tested via `zsh -c` subprocess to preserve Zsh-specific behavi
 
 ```bash
 @test "zsh function works" {
-  run_zsh_function "cpwd"
-  assert_success
-}
-
-@test "zsh function with custom setup" {
   run zsh -c "
     export PATH=\"${TEST_TMPDIR}/bin:\$PATH\"
     source '${ZSH_FUNCTIONS_DIR}/my-function.zsh'
@@ -60,10 +56,20 @@ Zsh functions are tested via `zsh -c` subprocess to preserve Zsh-specific behavi
 
 ## Helper Functions
 
-`test_helper/bats_helper.bash` holds the shared helpers, grouped under `# === SECTION ===` headers, each with a comment and a `# Usage:` line. This README doesn't copy them, so it can't fall out of date; list them with:
+Each folder in `test_helper/` is a library that a test file loads by name. Load `common` first; the others build on it.
+
+| Library | For |
+|---|---|
+| `common` | bats-assert and friends, repo paths, `TEST_TMPDIR`, `require_commands`, `create_mock_script` |
+| `chezmoi` | rendering a `.chezmoiscripts` template into a runnable script |
+| `hooks` | `assert_decision` for PreToolUse hooks |
+| `tty` | running a command on a pseudo-terminal or with default SIGINT |
+| `shell-env` | reading the deployed zsh environment (integration tests) |
+
+Every helper has a comment and a `# Usage:` line. This README doesn't copy them, so it can't fall out of date; list them with:
 
 ```bash
-grep -n '# Usage' tests/test_helper/bats_helper.bash
+grep -n '# Usage' tests/test_helper/*/load.bash
 ```
 
 Hook tests run the hook under `run --separate-stderr` and check the verdict with `assert_decision`, so a hook that crashes can't pass as a decision.
@@ -106,12 +112,16 @@ assert_symlink_to "/target" "/link"
 tests/
 ├── run_tests.bash   # Test runner
 ├── README.md        # This file
-├── test_helper/     # bats_helper.bash (shared helpers), integration_helper.bash
-├── zsh/             # Zsh function tests
-├── bin/             # ~/.local/bin script tests
-├── hooks/           # Claude Code hook tests
-├── scripts/         # chezmoi script tests
-└── integration/     # System-state tests (run with --integration)
+├── test_helper/     # Helper libraries, one folder each, loaded with bats_load_library
+├── unit/            # Hermetic tests; each folder is named after the source it covers
+│   ├── bin/             # home/dot_local/bin scripts
+│   ├── zsh/             # zsh functions and completions
+│   ├── hooks/           # Claude Code hooks
+│   ├── ccstatusline/    # the status line script
+│   ├── chezmoiscripts/  # home/.chezmoiscripts
+│   ├── ast-grep/        # the ast-grep rules
+│   └── test_helper/     # the helper libraries themselves
+└── integration/     # Tests of this machine's deployed state (run with --integration)
 ```
 
 Bats and its libraries (bats-support, bats-assert, bats-file) come from Homebrew; the runner puts them on `BATS_LIB_PATH`.

@@ -8,10 +8,9 @@
 # Uses zsh -c (non-login) since zshenv is sourced by all zsh invocations.
 #
 # Requires: zsh installed and dotfiles applied
-# Run: ./tests/run_tests.bash integration/zshenv.bats
-#
 
-load '../test_helper/integration_helper'
+bats_load_library common
+bats_load_library shell-env
 
 # === SETUP ===
 

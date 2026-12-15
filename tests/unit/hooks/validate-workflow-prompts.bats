@@ -7,7 +7,8 @@
 # interpolation is allowed as long as the required blocks are statically
 # visible — and the fail-open paths.
 
-load '../test_helper/bats_helper'
+bats_load_library common
+bats_load_library hooks
 
 HOOK="${DOTFILES_DIR}/home/dot_claude/hooks/validate-workflow-prompts.ts"
 
@@ -18,8 +19,7 @@ FULL_BLOCKS='const BASE = `<task>Review the file for bugs</task>
 <default_follow_through_policy>Proceed without asking questions</default_follow_through_policy>`'
 
 setup() {
-  command -v bun >/dev/null || skip "bun not installed"
-  command -v jq >/dev/null || skip "jq not installed"
+  require_commands bun jq
 }
 
 # Pipe a raw payload to the hook on stdin.
