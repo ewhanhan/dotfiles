@@ -12,10 +12,6 @@ sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --apply https://git
 
 ### Existing machine
 
-If chezmoi previously managed your [estack](https://github.com/ewhanhan/estack)
-skills, back up local edits in `~/.claude/skills/` before applying. The cleanup
-script may offer to move the old directories to the trash.
-
 ```shell
 chezmoi init --apply
 ```
@@ -31,6 +27,10 @@ npx skills@1.10.1 add ewhanhan/estack -g --skill '*' -a universal claude-code -y
 
 The CLI stores each skill in `~/.agents/skills/` and links it into `~/.claude/skills/`.
 Chezmoi still manages `frontend-system-design`. Install third-party skills separately.
+
+The command replaces any directory in `~/.claude/skills/` that has the name of an estack
+skill. It does not ask first and keeps no copy. Back up local edits in those directories
+before you run it.
 
 To update just the installed estack skills:
 
