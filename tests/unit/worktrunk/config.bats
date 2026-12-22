@@ -74,13 +74,8 @@ create_branch() {
   assert_not_exist "${PROJECT}/feature_x/.env"
 }
 
-@test "worktrunk: post-start copies node_modules" {
+@test "worktrunk: node_modules is complete before the worktree is ready" {
   run create_branch feature/x
-  assert_success
-  assert_not_exist "${PROJECT}/feature_x/node_modules"
-
-  cd "${PROJECT}/feature_x"
-  run wt hook post-start --foreground
   assert_success
   assert_file_exist "${PROJECT}/feature_x/node_modules/pkg/index.js"
 }

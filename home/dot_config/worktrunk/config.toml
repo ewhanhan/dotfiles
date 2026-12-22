@@ -23,10 +23,11 @@ else
   ]' --config-set 'step.copy-ignored.exclude=["node_modules/"]'
 fi
 '''
+# Not post-start: `pnpm install` run during a background copy reports success with
+# packages still missing.
+deps = "wt step copy-ignored --config-set 'step.copy-ignored.include=[\"node_modules/\"]'"
 
 [post-start]
-# Unset, or wt throttles the copy: minutes instead of seconds for a big node_modules.
-deps = "env -u WORKTRUNK_FOREGROUND wt step copy-ignored --config-set 'step.copy-ignored.include=[\"node_modules/\"]'"
 fetch = "git fetch --quiet"
 
 [aliases]
