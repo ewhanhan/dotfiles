@@ -53,6 +53,9 @@ wt switch main
 Use the repository's default branch in place of `main`. If new branches start from a
 different branch, such as `dev`, also run `git config worktrunk.default-branch dev`.
 
+Claude Code gets worktrunk's plugin from `claude.toml`. The plugin includes the `worktrunk`
+skill, creates agent worktrees with `wt`, and marks active sessions in `wt list`.
+
 ## What's included
 
 | Tool    | Description              |

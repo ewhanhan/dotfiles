@@ -198,6 +198,14 @@ allow = [
   "Skill",
 ]
 
+# === PLUGIN MARKETPLACES ===
+
+# Claude Code fetches the plugin from here on a machine that lacks it. Its hooks run
+# `wt`, from .chezmoidata/packages.toml.
+[settings.extraKnownMarketplaces.worktrunk.source]
+source = "github"
+repo = "max-sixty/worktrunk"
+
 # === HOOKS ===
 
 [[hooks.PreToolUse]]
@@ -234,3 +242,4 @@ refreshInterval = 10
 "pyright-lsp@claude-plugins-official" = true
 "skill-creator@claude-plugins-official" = true
 "typescript-lsp@claude-plugins-official" = true
+"worktrunk@worktrunk" = true
