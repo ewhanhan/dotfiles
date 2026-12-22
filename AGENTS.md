@@ -26,7 +26,7 @@ dotfiles repository using **chezmoi** for configuration management. `.chezmoiroo
 
 ## Script Creation
 
-Boilerplate templates live in `boilerplate/bash-boilerplate/`. New scripts should start from `bash-simple` (simple utility, no option parsing), `bash-simple-plus` (option parsing, debug, or errors; e.g. `executable_git-worktree-list`), or `bash-subcommands`.
+Boilerplate templates live in `boilerplate/bash-boilerplate/`. New scripts should start from `bash-simple` (simple utility, no option parsing), `bash-simple-plus` (option parsing, debug, or errors), or `bash-subcommands`.
 
 **Shebang:** Use `#!/bin/bash` for all scripts (per Google Shell Style Guide). The boilerplate uses `#!/usr/bin/env bash` — change it when copying. This ensures scripts run against the system bash for POSIX compatibility rather than silently depending on Homebrew's bash 5.x.
 

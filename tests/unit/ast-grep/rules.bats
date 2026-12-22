@@ -15,13 +15,12 @@ setup() {
 @test "Bash scans include extensionless scripts but skip Bats, Zsh and unrendered templates" {
   cd "$BATS_TEST_TMPDIR"
   local file
-  for file in executable_git-worktree-add bash-simple checks.bats init.zsh executable_git-worktree-add.tmpl; do
+  for file in bash-simple checks.bats init.zsh bash-simple.tmpl; do
     printf '%s\n' 'main() { leaked=1; }' >"$file"
   done
 
   run ast-grep scan -c "$config" --warning --report-style short .
   assert_success
-  assert_output --partial 'executable_git-worktree-add:'
   assert_output --partial 'bash-simple:'
   refute_output --partial 'checks.bats'
   refute_output --partial 'init.zsh'
