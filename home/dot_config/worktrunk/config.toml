@@ -1,0 +1,39 @@
+# Worktrunk user config: https://worktrunk.dev/config/
+# Hooks and aliases run under `sh -c`, so keep them POSIX sh.
+
+# Matches the <project>/.bare layout: feature/x -> <project>/feature_x
+worktree-path = "{{ repo_path }}/../{{ branch | replace('/', '_') }}"
+
+# Without these, wt saves the answers to its prompts in this chezmoi-managed file.
+skip-shell-integration-prompt = true
+skip-commit-generation-prompt = true
+
+[pre-start]
+# A .worktreeinclude in the default branch's worktree decides what is copied.
+# Without one, copy these.
+local-files = '''
+if [ -f {{ primary_worktree_path }}/.worktreeinclude ]; then
+  wt step copy-ignored
+else
+  wt step copy-ignored --config-set 'step.copy-ignored.include=[
+    ".env", ".env.*", "local.settings.json", ".mcp.json", "CLAUDE.local.md", ".vscode/",
+    "mise.toml", "mise.local.toml", ".mise.toml", ".mise.local.toml",
+    "**/.claude/*", "!**/.claude/settings.local.json",
+    "!/.claude/worktrees", "!/.claude/skills", "!/.claude/agents", "!/.claude/commands",
+  ]' --config-set 'step.copy-ignored.exclude=["node_modules/"]'
+fi
+'''
+
+[post-start]
+# Unset, or wt throttles the copy: minutes instead of seconds for a big node_modules.
+deps = "env -u WORKTRUNK_FOREGROUND wt step copy-ignored --config-set 'step.copy-ignored.include=[\"node_modules/\"]'"
+fetch = "git fetch --quiet"
+
+[aliases]
+mv = '''
+if [ {{ branch }} = {{ default_branch }} ]; then
+  printf '%s\n' 'wt mv: refusing to rename the default branch' >&2
+  exit 1
+fi
+git branch -m -- {{ args[0] }} && wt step relocate {{ args[0] }}
+'''

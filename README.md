@@ -38,6 +38,21 @@ To update just the installed estack skills:
 npx skills@1.10.1 update -g --source ewhanhan/estack
 ```
 
+### Git worktrees
+
+[Worktrunk](https://worktrunk.dev) (`wt`) manages worktrees. Its config puts them beside a
+bare repository in `.bare`. To clone a repository into that layout:
+
+```shell
+git clone --no-checkout <url> myproject && cd myproject
+mv .git .bare && echo 'gitdir: ./.bare' >.git
+git config core.bare true
+wt switch main
+```
+
+Use the repository's default branch in place of `main`. If new branches start from a
+different branch, such as `dev`, also run `git config worktrunk.default-branch dev`.
+
 ## What's included
 
 | Tool    | Description              |

@@ -54,6 +54,7 @@ formulae = [
   "tlrc",
   "tree-sitter",
   "watchexec",
+  "worktrunk",
   "yazi",
 ]
 
