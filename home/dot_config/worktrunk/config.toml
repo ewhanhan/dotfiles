@@ -16,10 +16,15 @@ if [ -f {{ primary_worktree_path }}/.worktreeinclude ]; then
   wt step copy-ignored
 else
   wt step copy-ignored --config-set 'step.copy-ignored.include=[
-    ".env", ".env.*", "local.settings.json", ".mcp.json", "CLAUDE.local.md", ".vscode/",
-    "mise.toml", "mise.local.toml", ".mise.toml", ".mise.local.toml",
+    ".env", ".env.*", ".envrc", "local.settings.json", "docker-compose.override.yml",
+    "mise.*", ".mise.*", ".tool-versions",
+    ".node-version", ".nvmrc", ".python-version", ".ruby-version",
+    ".vscode/", ".cursor/", ".lazy.lua", ".nvim.lua", ".neoconf.json",
+    "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENTS.override.md", "GEMINI.md", ".mcp.json",
+    ".agents/", ".amp/", ".codex/", ".gemini/",
     "**/.claude/*", "!**/.claude/settings.local.json",
     "!/.claude/worktrees", "!/.claude/skills", "!/.claude/agents", "!/.claude/commands",
+    "/specs/", "**/.specify/*", "!/.specify/feature.json",
   ]' --config-set 'step.copy-ignored.exclude=["node_modules/"]'
 fi
 '''

@@ -66,6 +66,27 @@ create_branch() {
   assert_not_exist "${PROJECT}/feature_x/notes.txt"
 }
 
+@test "worktrunk: fallback list covers version, agent and spec-kit files" {
+  local file files=(
+    .python-version sub/.nvmrc mise.dev.toml AGENTS.md sub/CLAUDE.md
+    .codex/config.toml .cursor/rules/a.mdc .specify/memory/a.md specs/001/spec.md
+  )
+  for file in "${files[@]}" .specify/feature.json sub/specs/a.md; do
+    mkdir -p "$(dirname "${file}")"
+    echo x >"${file}"
+    echo "/${file}" >>"${PROJECT}/.bare/info/exclude"
+  done
+
+  run create_branch feature/x
+  assert_success
+  for file in "${files[@]}"; do
+    assert_file_exist "${PROJECT}/feature_x/${file}"
+  done
+  # Copied, it would make spec-kit resume the source worktree's feature.
+  assert_not_exist "${PROJECT}/feature_x/.specify/feature.json"
+  assert_not_exist "${PROJECT}/feature_x/sub/specs/a.md"
+}
+
 @test "worktrunk: .worktreeinclude replaces the fallback list" {
   echo notes.txt >.worktreeinclude
   run create_branch feature/x
