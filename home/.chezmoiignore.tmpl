@@ -57,6 +57,9 @@
 {{- if and .sudoOpRef (eq .chezmoi.os "darwin") }}
 !.local/bin/sudo-askpass
 {{- end }}
+{{- if eq .chezmoi.os "darwin" }}
+!.local/bin/rex # elsewhere, Rex's installer may put the real binary here
+{{- end }}
 
 # Mise language ecosystems (ignore non-selected).
 # Source of truth: .chezmoidata/mise.toml. Default to all-enabled when .langs is unset.
