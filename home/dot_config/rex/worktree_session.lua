@@ -1,17 +1,19 @@
 -- === WORKTREE SESSION ===
--- Pick a worktree and open it as its own session, running an agent. Lists the
--- focused pane's repo, or asks for a repo outside one.
--- The agent is typed into a shell, not started by `wt -x`, so Rex can resume it.
+-- Pick a worktree and open it as its own session. Lists the focused pane's repo,
+-- or asks for a repo outside one.
+-- An optional command is typed into the shell, not started by `wt -x`, so Rex can
+-- resume it and quitting it leaves a shell.
 
 local terminal = "com.superlogical.terminal"
 local shell = "com.superlogical.terminal.shell"
 
--- Full paths, because the server's PATH may lack Homebrew.
-local bin = {
-  fd = "/opt/homebrew/bin/fd",
-  git = "/usr/bin/git",
-  wt = "/opt/homebrew/bin/wt",
-}
+-- The server's PATH may lack Homebrew.
+local path_env = table.concat({
+  "/opt/homebrew/bin",
+  "/usr/local/bin",
+  "/home/linuxbrew/.linuxbrew/bin",
+  os.getenv("PATH") or "/usr/bin:/bin",
+}, ":")
 
 local M = {}
 
@@ -29,8 +31,12 @@ local function must(step, result, err)
   return result
 end
 
-local function output(step, argv, opts)
-  local run = must(step, rex.exec(argv, opts))
+local function exec(step, argv, timeout)
+  return must(step, rex.exec(argv, { env = { PATH = path_env }, timeout = timeout }))
+end
+
+local function output(step, argv, timeout)
+  local run = exec(step, argv, timeout)
   if run.timed_out then
     fail("couldn't " .. step .. ": timed out")
   elseif not run.ok then
@@ -51,8 +57,7 @@ end
 -- === REPOS ===
 
 local function in_repo(dir)
-  local run = must("run git", rex.exec({ bin.git, "-C", dir, "rev-parse", "--git-common-dir" }, { timeout = 5 }))
-  return run.ok
+  return exec("run git", { "git", "-C", dir, "rev-parse", "--git-common-dir" }, 5).ok
 end
 
 -- The directory an agent reports beats the foreground process's: under a
@@ -83,7 +88,7 @@ end
 local function pick_repo(root)
   -- .bare is the worktree layout, .git a plain clone. A worktree's .git is a file.
   local found = output("list repos", {
-    bin.fd,
+    "fd",
     "--hidden",
     "--no-ignore",
     "--prune",
@@ -95,7 +100,7 @@ local function pick_repo(root)
     "node_modules",
     "^\\.(bare|git)$",
     root,
-  }, { timeout = 10 })
+  }, 10)
 
   local items = {}
   for path in found:gmatch("([^\n]+)/%.%a+/?\n") do
@@ -113,7 +118,7 @@ end
 -- === WORKTREES ===
 
 local function pick_worktree(repo)
-  local json = output("list worktrees", { bin.wt, "-C", repo, "list", "--format=json", "--minimal" }, { timeout = 15 })
+  local json = output("list worktrees", { "wt", "-C", repo, "list", "--format=json", "--minimal" }, 15)
   local list = must("read wt's output", rex.json.decode(json))
 
   local items = {}
@@ -134,8 +139,11 @@ local function pick_worktree(repo)
   return pick({ title = "Open worktree", placeholder = "Filter branches", items = items })
 end
 
-local function open_session(path, agent)
-  local pane = rex.layout.block({ flavor = shell, options = { cwd = path, initial_input = agent .. "\r" } })
+local function open_session(path, command)
+  local pane = rex.layout.block({
+    flavor = shell,
+    options = { cwd = path, initial_input = command and command .. "\r" },
+  })
   return must(
     "create the session",
     rex.call("session.create", {
@@ -147,7 +155,7 @@ end
 
 -- === COMMAND ===
 
----@param opts { key: string, agent: string, root: string }
+---@param opts { key: string, root: string, command?: string }
 function M.setup(opts)
   rex.action({
     name = "worktree_session",
@@ -168,7 +176,7 @@ function M.setup(opts)
         return
       end
 
-      local session_id = open_session(path, opts.agent)
+      local session_id = open_session(path, opts.command)
       if ctx.client_id then
         rex.client.queue("session.select", { session_id = session_id })
       end

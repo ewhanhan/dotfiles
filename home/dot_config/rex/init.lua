@@ -6,12 +6,12 @@
 require("agent_find").setup()
 
 -- === WORKTREES ===
--- Cmd+O opens a worktree as a session running Claude. Outside a repo, it asks for
--- one under root first.
+-- Cmd+O opens a worktree as a session. Outside a repo, it asks for one under
+-- root first.
 require("worktree_session").setup({
   key = "cmd+o",
-  agent = "claude",
   root = os.getenv("HOME") .. "/dev",
+  command = "claude", -- optional: without it, the session opens a plain shell
 })
 
 -- === RESUME ===
