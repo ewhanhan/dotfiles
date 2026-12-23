@@ -1,74 +1,178 @@
 -- === WORKTREE SESSION ===
--- Pick a worktree of the focused pane's repo and open it as its own session:
--- Claude on the left, a shell on the right.
--- Claude is typed into a shell, not started by `wt -x`, so Rex can resume it.
+-- Pick a worktree and open it as its own session, running an agent. Lists the
+-- focused pane's repo, or asks for a repo outside one.
+-- The agent is typed into a shell, not started by `wt -x`, so Rex can resume it.
 
 local terminal = "com.superlogical.terminal"
 local shell = "com.superlogical.terminal.shell"
-local wt = "/opt/homebrew/bin/wt" -- the server's PATH may lack Homebrew
+
+-- Full paths, because the server's PATH may lack Homebrew.
+local bin = {
+  fd = "/opt/homebrew/bin/fd",
+  git = "/usr/bin/git",
+  wt = "/opt/homebrew/bin/wt",
+}
 
 local M = {}
 
-local function must(result, err)
-  if not result then
-    error("worktree_session: " .. tostring(err), 0)
+-- === ERRORS ===
+
+local function fail(message)
+  error("worktree_session: " .. message, 0)
+end
+
+-- Rex calls return nil and a message rather than raising. Name the failed step.
+local function must(step, result, err)
+  if result == nil then
+    fail("couldn't " .. step .. ": " .. tostring(err))
   end
   return result
 end
 
-local function worktrees(cwd)
-  local run = must(rex.exec({ wt, "list", "--format=json", "--minimal" }, { cwd = cwd, timeout = 15 }))
-  if not run.ok then
-    error("worktree_session: " .. run.stderr, 0)
+local function output(step, argv, opts)
+  local run = must(step, rex.exec(argv, opts))
+  if run.timed_out then
+    fail("couldn't " .. step .. ": timed out")
+  elseif not run.ok then
+    fail("couldn't " .. step .. ": " .. run.stderr)
   end
+  return run.stdout
+end
+
+-- nil when the person cancels. Any other missing answer is an error.
+local function pick(prompt)
+  local choice, why, detail = rex.ui.pick(prompt)
+  if choice == nil and why ~= "cancelled" and why ~= "timeout" then
+    fail("couldn't ask: " .. (detail or why))
+  end
+  return choice
+end
+
+-- === REPOS ===
+
+local function in_repo(dir)
+  local run = must("run git", rex.exec({ bin.git, "-C", dir, "rev-parse", "--git-common-dir" }, { timeout = 5 }))
+  return run.ok
+end
+
+-- The directory an agent reports beats the foreground process's: under a
+-- wrapper such as `wt -x claude`, the foreground process is the wrapper.
+local function pane_repo(block_id)
+  local pane = block_id and rex.block(block_id, terminal)
+  if not pane then
+    return nil
+  end
+
+  local dirs = {}
+  local resume = pane:program_resume_records()
+  for _, record in ipairs(resume and resume.records or {}) do
+    if record.chosen then
+      dirs[#dirs + 1] = record.cwd
+    end
+  end
+  local process = pane:process()
+  dirs[#dirs + 1] = process and process.foreground and process.foreground.cwd
+
+  for _, dir in ipairs(dirs) do
+    if in_repo(dir) then
+      return dir
+    end
+  end
+end
+
+local function pick_repo(root)
+  -- .bare is the worktree layout, .git a plain clone. A worktree's .git is a file.
+  local found = output("list repos", {
+    bin.fd,
+    "--hidden",
+    "--no-ignore",
+    "--prune",
+    "--type",
+    "d",
+    "--max-depth",
+    "5",
+    "--exclude",
+    "node_modules",
+    "^\\.(bare|git)$",
+    root,
+  }, { timeout = 10 })
+
   local items = {}
-  for _, item in ipairs(must(rex.json.decode(run.stdout)).items) do
-    if item.worktree and item.worktree.path then
+  for path in found:gmatch("([^\n]+)/%.%a+/?\n") do
+    items[#items + 1] = { id = path, title = path:match("[^/]+$"), subtitle = path:match("(.*)/"), icon = "folder" }
+  end
+  if #items == 0 then
+    fail("no repos under " .. root)
+  end
+  table.sort(items, function(a, b)
+    return a.id < b.id
+  end)
+  return pick({ title = "Open worktree: repo", placeholder = "Filter repos", items = items })
+end
+
+-- === WORKTREES ===
+
+local function pick_worktree(repo)
+  local json = output("list worktrees", { bin.wt, "-C", repo, "list", "--format=json", "--minimal" }, { timeout = 15 })
+  local list = must("read wt's output", rex.json.decode(json))
+
+  local items = {}
+  for _, item in ipairs(list.items or {}) do
+    local path = item.worktree and item.worktree.path
+    if path then
       items[#items + 1] = {
-        id = item.worktree.path,
-        title = item.branch or item.worktree.path:match("[^/]+$"),
+        id = path,
+        title = item.branch or path:match("[^/]+$"),
         subtitle = item.head and item.head.subject,
         icon = "branch",
       }
     end
   end
-  return items
+  if #items == 0 then
+    fail("no worktrees in " .. repo)
+  end
+  return pick({ title = "Open worktree", placeholder = "Filter branches", items = items })
 end
 
+local function open_session(path, agent)
+  local pane = rex.layout.block({ flavor = shell, options = { cwd = path, initial_input = agent .. "\r" } })
+  return must(
+    "create the session",
+    rex.call("session.create", {
+      label = path:match("([^/]+/[^/]+)$"),
+      initial_windows = { { layout = pane } },
+    })
+  ).session_id
+end
+
+-- === COMMAND ===
+
+---@param opts { key: string, agent: string, root: string }
 function M.setup(opts)
   rex.action({
     name = "worktree_session",
     title = "Open Worktree Session…",
-    keywords = "wt claude branch",
+    keywords = "wt branch repo agent",
     args = { path = "string?" },
     run = function(ctx, args)
-      local path = args.path
-      if not path then
-        local pane = must(rex.block(ctx.block_id, terminal))
-        local process = must(pane:process())
-        local cwd = (process.foreground or {}).cwd or (process.child or {}).cwd
-        path = rex.ui.pick({ title = "Open worktree", items = worktrees(must(cwd, "no working directory")) })
-        if not path then
-          return
-        end
+      if ctx.server then
+        fail("only works in sessions on this machine")
       end
 
-      local created = must(rex.call("session.create", {
-        label = path:match("([^/]+/[^/]+)$"),
-        initial_windows = {
-          {
-            layout = rex.layout.horizontal(
-              0.6,
-              rex.layout.block({ flavor = shell, options = { cwd = path, initial_input = opts.agent .. "\r" } }),
-              rex.layout.block({ flavor = shell, options = { cwd = path } })
-            ),
-          },
-        },
-      }))
-      if ctx.client_id then
-        rex.client.queue("session.select", { session_id = created.session_id })
+      local path = args.path
+      if not path then
+        local repo = pane_repo(ctx.block_id) or pick_repo(opts.root)
+        path = repo and pick_worktree(repo)
       end
-      return { session_id = created.session_id }
+      if not path then
+        return
+      end
+
+      local session_id = open_session(path, opts.agent)
+      if ctx.client_id then
+        rex.client.queue("session.select", { session_id = session_id })
+      end
+      return { session_id = session_id }
     end,
   })
   rex.bind(opts.key, "worktree_session")

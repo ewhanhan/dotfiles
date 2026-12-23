@@ -6,8 +6,13 @@
 require("agent_find").setup()
 
 -- === WORKTREES ===
--- Opt+Cmd+O opens a worktree of the focused repo as a session: Claude and a shell.
-require("worktree_session").setup({ key = "alt+cmd+o", agent = "claude" })
+-- Cmd+O opens a worktree as a session running Claude. Outside a repo, it asks for
+-- one under root first.
+require("worktree_session").setup({
+  key = "cmd+o",
+  agent = "claude",
+  root = os.getenv("HOME") .. "/dev",
+})
 
 -- === RESUME ===
 -- Neovim reports a session file, written by ~/.config/nvim/lua/config/rex_resume.lua.
