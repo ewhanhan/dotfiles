@@ -3,3 +3,6 @@
 
 # Search hidden files and directories (e.g., dotfiles) by default
 --hidden
+
+# Skip Git internals, which --hidden would otherwise search
+--glob=!.git
