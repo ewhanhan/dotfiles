@@ -22,7 +22,7 @@ Two tests install a snapshot of the working tree, uncommitted changes included, 
 | Kind | Permanent | Permanent, and ephemeral through `install.sh` |
 | Homebrew and mise | Fake | Real |
 | External repositories | Left out | Cloned |
-| CI | Every push that touches `home/` or `tests/` | Nightly, and when something it covers changes |
+| CI | Every push that touches `home/` or `tests/`, on Linux. Nightly on macOS | Nightly, and when something it covers changes |
 
 Both install this repository from a local copy, not from GitHub. Neither installs casks or App Store apps, so check those on a Mac.
 
