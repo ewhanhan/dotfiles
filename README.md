@@ -25,9 +25,15 @@ installs a small toolset with [mise](https://mise.jdx.dev) in under a minute.
 DOTFILES_EPHEMERAL=1 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --one-shot https://github.com/ewhanhan/dotfiles.git
 ```
 
+This repository is private, so git needs access to it first: sign in to GitHub, or use
+`git@github.com:ewhanhan/dotfiles.git` with a forwarded SSH agent.
+
 `--one-shot` removes chezmoi, its config and the clone afterwards. Use `--apply` instead to
-keep them. GitHub Codespaces and VS Code dev containers can use this repository as their
-dotfiles repository: they run `install.sh` (made by `chezmoi generate install.sh`).
+keep them.
+
+GitHub Codespaces and VS Code dev containers can use this repository as their dotfiles
+repository. They clone it themselves and run `install.sh` (made by
+`chezmoi generate install.sh`).
 
 Bash stays the login shell, so start `zsh` yourself. Its first start takes a few seconds,
 because it downloads the Zim modules. Git commits use the GitHub noreply address.
