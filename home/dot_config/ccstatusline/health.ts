@@ -488,8 +488,8 @@ function* candidateLines(): Generator<Segment[]> {
 
 const terminalWidth = paneWidth();
 // SYNC(statusline): ccstatusline's flexMode "full" (dot_config/ccstatusline/settings.json)
-// truncates at width - 6, as of the version pinned in .chezmoidata/claude.toml; the widget's
-// left padding takes 1 more.
+// truncates at width - 6 in 2.2.32 and width - 5 in 2.2.34. .chezmoidata/claude.toml lets it
+// update itself, so keep to the narrower one; the widget's left padding takes 1 more.
 const budget = terminalWidth ? terminalWidth - 6 - 1 : Infinity;
 
 let line: Segment[] = [];

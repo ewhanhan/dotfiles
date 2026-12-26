@@ -222,17 +222,23 @@ hooks = [
 ]
 
 # === STATUS LINE ===
-# Upgrade ccstatusline: `npm view ccstatusline version`, bump the pin below, `chezmoi apply`.
-# A release that migrates its settings rewrites ~/.config/ccstatusline/settings.json and
-# shows an update message for 12 renders; `chezmoi re-add` that file once the message is gone.
+# ccstatusline updates itself within version 2: once a day, bunx looks for a release that
+# is at least 7 days old, so one that npm pulls within a week is never installed. Keep the
+# "=": Bun before 1.4.4 doesn't know the option, and would run a package named 604800.
+# Don't use @latest, which asks npm on every render and shows nothing offline, or no
+# version, which runs a repository's own copy from node_modules.
+# If a release breaks the status line, pin an older one below, such as ccstatusline@2.2.34.
+# A release that migrates its settings rewrites ~/.config/ccstatusline/settings.json, not
+# always with a message. When `chezmoi status` lists that file, `chezmoi re-add` it.
 # Don't use ccstatusline's "Install to Claude Code": it replaces this command.
-# SYNC(statusline): health.ts sizes line 2 for this version's flexMode "full" truncation.
+# SYNC(statusline): health.ts sizes line 2 for flexMode "full" truncation, which a release
+# can change. If line 2 ends in "...", update the budget there.
 
 [statusLine]
 type = "command"
 # ccstatusline ignores COLUMNS and its own width probe can fail; --bun because the
 # package's bin is a node script, and bun renders in about half the time.
-command = "CCSTATUSLINE_WIDTH=$COLUMNS bunx --bun -y ccstatusline@2.2.32"
+command = "CCSTATUSLINE_WIDTH=$COLUMNS bunx --bun -y --minimum-release-age=604800 ccstatusline@2"
 refreshInterval = 10
 
 # === PLUGINS ===
