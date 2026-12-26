@@ -25,7 +25,7 @@ installs a small toolset with [mise](https://mise.jdx.dev) in under a minute.
 DOTFILES_EPHEMERAL=1 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --one-shot https://github.com/ewhanhan/dotfiles.git
 ```
 
-This repository is private, so git needs access to it first: sign in to GitHub, or use
+If this repository is private, git needs access to it first: sign in to GitHub, or use
 `git@github.com:ewhanhan/dotfiles.git` with a forwarded SSH agent.
 
 `--one-shot` removes chezmoi, its config and the clone afterwards. Use `--apply` instead to
