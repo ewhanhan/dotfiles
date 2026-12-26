@@ -20,7 +20,6 @@ zmodule archive
 
 zmodule kiesman99/zim-zoxide
 zmodule jeffreytse/zsh-vi-mode
-zmodule romkatv/powerlevel10k --use degit
 
 #
 # Completion

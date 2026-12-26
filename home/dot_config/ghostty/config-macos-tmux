@@ -15,7 +15,7 @@
 # emit raw control chars into it.
 #
 # `zsh -lc` (login, not interactive) over `zsh -ic t`: this wrapper only needs to
-# reach tmux, so skip the full interactive init (Zim, p10k) and just source
+# reach tmux, so skip the full interactive init (Zim, Starship) and just source
 # .zprofile for PATH. The pane's real interactive shell starts inside tmux.
 # Session hardcoded to "home" — no per-dir naming here.
 #
