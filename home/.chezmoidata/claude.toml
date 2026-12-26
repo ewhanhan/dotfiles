@@ -232,7 +232,7 @@ hooks = [
 type = "command"
 # ccstatusline ignores COLUMNS and its own width probe can fail; --bun because the
 # package's bin is a node script, and bun renders in about half the time.
-command = 'CCSTATUSLINE_WIDTH=$COLUMNS bunx --bun -y ccstatusline@2.2.32'
+command = "CCSTATUSLINE_WIDTH=$COLUMNS bunx --bun -y ccstatusline@2.2.32"
 refreshInterval = 10
 
 # === PLUGINS ===
