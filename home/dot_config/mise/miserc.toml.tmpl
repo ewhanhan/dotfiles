@@ -1,0 +1,3 @@
+# Chezmoi's source copy of this directory looks like a project config to mise.
+# https://mise.jdx.dev/configuration/settings.html#ignored_config_paths
+ignored_config_paths = [{{ joinPath .chezmoi.sourceDir "dot_config/mise" | quote }}]
