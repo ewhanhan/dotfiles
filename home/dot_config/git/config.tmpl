@@ -22,13 +22,13 @@
     # prompt counts on large repos. Keep disabled. See romkatv/gitstatus#474.
     untrackedCache = false
 {{- if $deltaPath }}
-    pager = delta
+    pager = {{ $deltaPath }}
 {{- end }}
+
+{{- if $opPath }}
 
 [gpg]
     format = ssh
-
-{{- if $opPath }}
 {{-   if eq .chezmoi.os "darwin" }}
 
 [gpg "ssh"]
@@ -100,17 +100,23 @@
     paging = never
 
 [interactive]
-    diffFilter = delta --color-only
+    diffFilter = {{ $deltaPath }} --color-only
 {{- end }}
 
 {{- if $ghPath }}
+{{- /* The empty helper drops the ones set before it. Not on an ephemeral machine: its platform
+may have signed git in with one, and gh may not be signed in. */}}
 
 [credential "https://github.com"]
+{{- if not .ephemeral }}
     helper =
+{{- end }}
     helper = !{{ $ghPath | quote }} auth git-credential
 
 [credential "https://gist.github.com"]
+{{- if not .ephemeral }}
     helper =
+{{- end }}
     helper = !{{ $ghPath | quote }} auth git-credential
 {{- end }}
 

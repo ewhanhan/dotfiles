@@ -60,7 +60,7 @@ Each folder in `test_helper/` is a library that a test file loads by name. Load 
 
 | Library | For |
 |---|---|
-| `common` | bats-assert and friends, repo paths, `TEST_TMPDIR`, `require_commands`, `create_mock_script` |
+| `common` | bats-assert and friends, repo paths, `TEST_TMPDIR`, `use_throwaway_home`, `require_commands`, `create_mock_script` |
 | `chezmoi` | rendering a `.chezmoiscripts` template into a runnable script |
 | `hooks` | `assert_decision` for PreToolUse hooks |
 | `tty` | running a command on a pseudo-terminal or with default SIGINT |

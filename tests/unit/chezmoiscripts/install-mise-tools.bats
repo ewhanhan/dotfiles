@@ -165,7 +165,11 @@ forced_installs() {
     ln -s "$(command -v "${tool}")" "${TEST_TMPDIR}/bin/${tool}"
   done
 
-  run --separate-stderr env PATH="${TEST_TMPDIR}/bin" "${SCRIPT}" </dev/null
+  # The script would also find a jq in this machine's Homebrew
+  sed 's# /opt/homebrew/bin /home/linuxbrew/.linuxbrew/bin##' "${SCRIPT}" >"${SCRIPT}.no-brew"
+  chmod +x "${SCRIPT}.no-brew"
+
+  run --separate-stderr env PATH="${TEST_TMPDIR}/bin" "${SCRIPT}.no-brew" </dev/null
   assert_failure
   assert_stderr --partial "ERROR: jq not found"
 }

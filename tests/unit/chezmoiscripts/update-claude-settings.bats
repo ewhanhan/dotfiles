@@ -191,3 +191,17 @@ seed_previous_run() {
     assert_json "${SETTINGS}" ".env.CLAUDE_CODE_SHELL == \"${expected}\""
   done <<<$'linux /bin/bash\ndarwin /opt/homebrew/bin/bash'
 }
+
+@test "an ephemeral machine gets settings before Claude Code, with jq from the same apply" {
+  local tool
+  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}" --override-data '{"ephemeral": true}'
+  mkdir -p "${HOME}/.local/bin" "${TEST_TMPDIR}/minimal"
+  ln -s "$(command -v jq)" "${HOME}/.local/bin/jq"
+  for tool in cat mkdir mv rm; do
+    ln -s "$(command -v "${tool}")" "${TEST_TMPDIR}/minimal/${tool}"
+  done
+
+  run env PATH="${TEST_TMPDIR}/minimal" "${SCRIPT}"
+  assert_success
+  assert_json "${SETTINGS}" '.env.CLAUDE_CODE_SHELL == "/bin/bash"'
+}

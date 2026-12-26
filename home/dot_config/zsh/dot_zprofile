@@ -44,3 +44,6 @@
   # Append so system tools always win; Mason fills gaps.
   path+=("${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin"(N-/))
 }
+
+# Tells .zshrc, here and in nested shells, that PATH is set up.
+export ZPROFILE_LOADED=1

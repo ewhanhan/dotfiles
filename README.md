@@ -35,8 +35,12 @@ GitHub Codespaces and VS Code dev containers can use this repository as their do
 repository. They clone it themselves and run `install.sh` (made by
 `chezmoi generate install.sh`).
 
-Bash stays the login shell, so start `zsh` yourself. Its first start takes a few seconds,
-because it downloads the Zim modules. Git commits use the GitHub noreply address.
+To make such a machine permanent, set `ephemeral = false` in
+`~/.config/chezmoi/chezmoi.toml` and run `chezmoi init --prompt --apply`.
+
+Bash stays the login shell and has the same tools; start `zsh` yourself. Its first start
+takes a few seconds, because it downloads the Zim modules. Git commits use the GitHub
+noreply address.
 
 ### Agent skills
 

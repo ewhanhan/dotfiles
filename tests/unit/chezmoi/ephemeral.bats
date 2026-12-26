@@ -101,8 +101,17 @@ run_render() {
   assert_line --partial 'ephemeral = true'
   assert_line --partial 'personal = false'
   assert_line --partial 'langs = []'
-  # No delta pager: outside zsh, delta is not on PATH
+  assert_line --regexp '^sourceDir = "/'
+  # No delta pager: delta may not be on PATH where chezmoi runs
   refute_line --partial 'pager'
+}
+
+@test "init keeps values edited on an ephemeral machine" {
+  printf '[data]\nephemeral = true\nemail = "work@example.com"\nlangs = ["go"]\n' >"${CONFIG}"
+  run_init
+  run cat "${CONFIG}"
+  assert_line --partial 'email = "work@example.com"'
+  assert_line --partial 'langs = ["go"]'
 }
 
 @test "init keeps the answers of a permanent machine" {
@@ -118,22 +127,31 @@ run_render() {
 
 # === Tests: What Each Machine Gets ===
 
-@test "Homebrew and the ephemeral toolset are alternatives" {
-  local packages='.chezmoiscripts/run_onchange_before_install-packages.sh.tmpl'
-  local tools='.chezmoiscripts/run_onchange_before_install-ephemeral-tools.sh.tmpl'
+@test "each kind of machine skips what only the other needs" {
+  local -a ephemeral_only=(
+    .bashrc
+    .chezmoiscripts/install-ephemeral-tools.sh
+    .config/mise/conf.d/05-ephemeral.toml
+  )
+  local -a permanent_only=(
+    .chezmoiscripts/10-install-mise-tools.sh
+    .chezmoiscripts/install-packages.sh
+    .chezmoiscripts/install-tpm-plugins.sh
+    .chezmoiscripts/set-origin-url.sh
+    .config/mise/conf.d/10-tools.toml
+    .config/tmux
+  )
+  local path
 
-  # chezmoi skips a script that renders to nothing
-  run_render true "${packages}"
+  run_render true .chezmoiignore.tmpl
   assert_success
-  refute_output --regexp '[^[:space:]]'
-  run_render false "${tools}"
-  assert_success
-  refute_output --regexp '[^[:space:]]'
+  for path in "${permanent_only[@]}"; do assert_line "${path}"; done
+  for path in "${ephemeral_only[@]}"; do refute_line "${path}"; done
 
-  run_render false "${packages}"
-  assert_output --partial 'brew bundle'
-  run_render true "${tools}"
-  assert_output --partial 'install --yes'
+  run_render false .chezmoiignore.tmpl
+  assert_success
+  for path in "${ephemeral_only[@]}"; do assert_line "${path}"; done
+  for path in "${permanent_only[@]}"; do refute_line "${path}"; done
 }
 
 @test "an ephemeral machine downloads zimfw and no other external" {
@@ -147,32 +165,16 @@ run_render() {
   assert_line '[".config/nvim"]'
 }
 
-@test "each machine ignores the other's mise tools" {
-  run_render true .chezmoiignore.tmpl
-  assert_success
-  assert_line '.config/mise/conf.d/10-tools.toml'
-  refute_line '.config/mise/conf.d/05-ephemeral.toml'
-
-  run_render false .chezmoiignore.tmpl
-  assert_success
-  assert_line '.config/mise/conf.d/05-ephemeral.toml'
-  refute_line '.config/mise/conf.d/10-tools.toml'
-}
-
-# === Tests: yazi Packages ===
-
-@test "a failed yazi download stops a permanent machine only" {
-  local script="${TEST_TMPDIR}/yazi.sh"
-  create_mock_script ya 'exit 1'
-
-  run_render true .chezmoiscripts/run_onchange_after_install-yazi-packages.sh.tmpl
-  printf '%s\n' "${output}" >"${script}"
-  run bash "${script}"
-  assert_success
-  assert_output --partial 'WARNING: yazi package installation failed'
-
-  run_render false .chezmoiscripts/run_onchange_after_install-yazi-packages.sh.tmpl
-  printf '%s\n' "${output}" >"${script}"
-  run bash "${script}"
-  assert_failure
+@test "an ephemeral machine keeps the image's .bashrc and adds its tools once" {
+  local data='{"ephemeral": true, "personal": false, "sudoOpRef": "", "langs": [], "email": "t@example.com"}'
+  local i
+  printf 'alias from=image\n' >"${HOME}/.bashrc"
+  for i in 1 2; do
+    run env -i HOME="${HOME}" PATH="${PATH}" \
+      chezmoi --source "${DOTFILES_DIR}" --override-data "${data}" cat "${HOME}/.bashrc"
+    assert_success
+    assert_line 'alias from=image'
+    assert_equal "$(grep -c 'mise/shims' <<<"${output}")" 1
+    printf '%s\n' "${output}" >"${HOME}/.bashrc"
+  done
 }

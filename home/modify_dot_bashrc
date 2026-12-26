@@ -1,0 +1,8 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Ephemeral machines only. The image owns this file, so keep it and add one line: bash
+stays the login shell there, and Claude Code's hooks need bun wherever it starts. */ -}}
+{{- $line := `export PATH="${HOME}/.local/share/mise/shims:${HOME}/.local/bin:${PATH}" # chezmoi: ephemeral tools` -}}
+{{- .chezmoi.stdin -}}
+{{- if not (contains $line .chezmoi.stdin) }}
+{{ $line }}
+{{ end -}}

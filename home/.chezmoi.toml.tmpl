@@ -14,10 +14,11 @@
 {{-   end -}}
 {{- end -}}
 
-{{- $personal := false -}}
-{{- $email := "40779221+ewhanhan@users.noreply.github.com" -}}
-{{- $sudoOpRef := "" -}}
-{{- $langs := list -}}
+{{- /* Saved values first, so that init keeps edits made on an ephemeral machine too. */ -}}
+{{- $personal := get . "personal" | default false -}}
+{{- $email := get . "email" | default "40779221+ewhanhan@users.noreply.github.com" -}}
+{{- $sudoOpRef := get . "sudoOpRef" -}}
+{{- $langs := get . "langs" | default list -}}
 {{- if not $ephemeral -}}
 {{-   $personal = promptBoolOnce . "personal" "Is this a personal machine" -}}
 {{-   $email = promptStringOnce . "email" "Git email address" $email -}}
@@ -37,7 +38,7 @@ progress = false
 {{- if $ephemeral }}
 
 # The clone is wherever the platform put it, not in the default place.
-sourceDir = {{ .chezmoi.workingTree | quote }}
+sourceDir = {{ .chezmoi.config.sourceDir | quote }}
 {{- end }}
 
 [data]

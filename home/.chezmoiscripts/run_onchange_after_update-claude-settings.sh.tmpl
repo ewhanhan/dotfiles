@@ -79,9 +79,12 @@ read_json_object() {
 }
 
 main() {
+{{- if not .ephemeral }}
+{{- /* An ephemeral machine gets them anyway: Claude Code may come later, when chezmoi is gone. */}}
   if ! command -v claude &>/dev/null; then
     return 0
   fi
+{{- end }}
 
   if ! command -v jq &>/dev/null; then
     echo "ERROR: jq required but not installed" >&2

@@ -4,6 +4,13 @@ if [[ -r "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" 
   source "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
+# === PATH ===
+# Only a login shell reads .zprofile, and nested shells inherit its PATH. A plain `zsh`
+# started from another shell has neither, and what follows checks for tools on PATH.
+if [[ -z "${ZPROFILE_LOADED}" ]]; then
+  source "${ZDOTDIR:-${HOME}/.config/zsh}/.zprofile"
+fi
+
 # === FPATH ===
 # `brew shellenv` exports FPATH, so nested shells (tmux panes, `exec zsh`)
 # inherit it and Zim re-prepends its dirs. -U dedupes, keeping the first

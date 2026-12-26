@@ -10,7 +10,7 @@
 # langs: {{- $langs := keys .mise.langs }}{{ if hasKey . "langs" }}{{ $langs = .langs }}{{ end }} {{ $langs | toToml }}
 set -euo pipefail
 
-{{ includeTemplate "script-path.sh" (list "mise") | trim }}
+{{ includeTemplate "script-path.sh" (list "mise" "jq") | trim }}
 
 # Prints the major.minor Python version that a virtual environment (venv) was
 # built with, read from its `pyvenv.cfg`. uv writes the `version_info` key and
