@@ -1,0 +1,17 @@
+# The whole toolset of an ephemeral machine, where mise replaces Homebrew.
+# Every other machine ignores this file (.chezmoiignore.tmpl).
+
+[tools]
+bat = "latest"
+bun = "latest"  # runs ~/.claude/hooks/*.ts and the status line
+delta = "latest"
+eza = "latest"
+fd = "latest"
+fzf = "latest"
+jq = "latest"
+lazygit = "latest"
+"aqua:neovim/neovim" = "latest"  # the default backend calls GitHub's rate-limited API
+ripgrep = "latest"
+worktrunk = "latest"  # the Claude Code worktrunk plugin calls `wt`
+yazi = "latest"
+zoxide = "latest"

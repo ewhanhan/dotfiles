@@ -20,7 +20,9 @@ zmodule archive
 
 zmodule kiesman99/zim-zoxide
 zmodule jeffreytse/zsh-vi-mode
-zmodule romkatv/powerlevel10k --use degit
+# degit is faster but calls GitHub's API, whose anonymous rate limit is per IP. One
+# failed module stops them all, so use git where the IP may be shared (no Homebrew).
+zmodule romkatv/powerlevel10k --use ${${HOMEBREW_PREFIX:+degit}:-git}
 
 #
 # Completion

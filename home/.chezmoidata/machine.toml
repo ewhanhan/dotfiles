@@ -1,0 +1,4 @@
+# Is this machine thrown away after use (a container, a Codespace, a short-lived VM)?
+# `chezmoi init` works it out and overrides this value in the machine's own config
+# (.chezmoi.toml.tmpl); the default covers machines set up before the flag existed.
+ephemeral = false

@@ -1,0 +1,50 @@
+{{ if .ephemeral -}}
+#!/bin/bash
+#
+# Install the ephemeral toolset with mise, in place of Homebrew. Runs before the
+# files are written, so templates that look for a tool find it.
+
+# 05-ephemeral.toml: {{ include "dot_config/mise/conf.d/05-ephemeral.toml" | sha256sum }}
+
+set -euo pipefail
+
+readonly MISE="${HOME}/.local/bin/mise"
+
+# Install what mise has no package for: zsh, and `file`, which yazi needs.
+install_system_packages() {
+  local -a as_root=() missing=()
+  local cmd
+
+  for cmd in zsh file; do
+    if ! command -v "${cmd}" &>/dev/null; then
+      missing+=("${cmd}")
+    fi
+  done
+  if ((${#missing[@]} == 0)); then
+    return 0
+  fi
+
+  if ((EUID != 0)); then
+    as_root=(sudo -n)
+  fi
+  if ! command -v apt-get &>/dev/null \
+    || ! "${as_root[@]}" apt-get update -qq >/dev/null \
+    || ! "${as_root[@]}" apt-get install -y -qq "${missing[@]}" >/dev/null; then
+    echo "WARNING: could not install: ${missing[*]}" >&2
+  fi
+}
+
+main() {
+  install_system_packages
+
+  if [[ ! -x "${MISE}" ]]; then
+    curl -fsSL https://mise.run | sh
+  fi
+
+  # The config is not deployed yet, so read it from the source directory.
+  MISE_GLOBAL_CONFIG_FILE={{ joinPath .chezmoi.sourceDir "dot_config/mise/conf.d/05-ephemeral.toml" | quote }} \
+    "${MISE}" install --yes
+}
+
+main "$@"
+{{ end -}}

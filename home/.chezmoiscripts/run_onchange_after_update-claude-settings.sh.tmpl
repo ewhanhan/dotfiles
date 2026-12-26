@@ -110,9 +110,14 @@ main() {
     last='null'
   fi
 
+{{- $settings := deepCopy .settings }}
+{{- if or .ephemeral (ne .chezmoi.os "darwin") }}
+{{- /* SYNC(claude-shell): claude.toml names Homebrew's bash on macOS. */}}
+{{-   $_ := set $settings.env "CLAUDE_CODE_SHELL" "/bin/bash" }}
+{{- end }}
   # Settings from .chezmoidata/claude.toml, with embedded ' escaped as '\''
   local settings hooks status_line plugins managed
-  settings='{{ .settings | toJson | replace "'" "'\\''" }}'
+  settings='{{ $settings | toJson | replace "'" "'\\''" }}'
   hooks='{{ .hooks | toJson | replace "'" "'\\''" }}'
   status_line='{{ .statusLine | toJson | replace "'" "'\\''" }}'
   plugins='{{ .plugins | toJson | replace "'" "'\\''" }}'

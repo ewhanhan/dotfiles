@@ -18,7 +18,14 @@ main() {
   # ya pkg install aborts on hash mismatch; package.toml is the source of truth, so wipe caches.
   echo "Refreshing yazi packages..."
   rm -rf "${YAZI_CONFIG}/plugins" "${YAZI_CONFIG}/flavors"
+{{- if .ephemeral }}
+  # Not worth stopping the rest of a throwaway setup for.
+  if ! ya pkg install; then
+    echo "WARNING: yazi package installation failed" >&2
+  fi
+{{- else }}
   ya pkg install
+{{- end }}
 }
 
 main "$@"

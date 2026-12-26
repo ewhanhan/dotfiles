@@ -20,9 +20,13 @@ dotfiles repository using **chezmoi** for configuration management. `.chezmoiroo
 
 `run_onchange_` scripts re-run when their rendered content changes (chezmoi records a hash of each run). A script that depends on a file without rendering its content embeds `{{ include "file" | sha256sum }}` in a comment, so editing that file changes the script. `run_onchange_before_install-packages.sh.tmpl` renders its package lists directly and needs no hash comment.
 
+**Machine Types:** `.ephemeral` marks a machine that is thrown away after use; `.personal` separates personal from work Macs. `.chezmoi.toml.tmpl` detects `.ephemeral` before any prompt, and `.chezmoidata/machine.toml` holds the default for machines that have not run `chezmoi init` since the flag was added. An ephemeral machine gets its tools from `dot_config/mise/conf.d/05-ephemeral.toml` (`run_onchange_before_install-ephemeral-tools.sh.tmpl`) and no Homebrew. When you add a config, script or external, decide whether it belongs there: skip files and scripts in `.chezmoiignore.tmpl`, and externals in `.chezmoiexternal.toml.tmpl`.
+
+**First Apply:** Tools installed by a `before_` script are not on chezmoi's own `PATH` during that same apply. An `after_` script that needs one includes `.chezmoitemplates/script-path.sh`; a template that looks for one uses `findExecutable` as well as `lookPath` (see `dot_config/git/config.tmpl`).
+
 **External Repos:** Nvim config (`ewhanhan/nvim.git`) and TPM are managed as separate git repos via `.chezmoiexternal.toml.tmpl` — not stored in this repo.
 
-**Tool Management:** mise handles language runtimes; Homebrew handles CLI tools and system packages.
+**Tool Management:** mise handles language runtimes; Homebrew handles CLI tools and system packages. Ephemeral machines have no Homebrew, so mise handles both.
 
 ## Script Creation
 

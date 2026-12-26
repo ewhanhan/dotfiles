@@ -23,7 +23,13 @@ for func in "${XDG_DATA_HOME:-${HOME}/.local/share}"/zsh/functions/*.zsh(N-.); s
 # -q: errors only; install progress would trip the p10k instant prompt warning.
 ZIM_HOME="${ZDOTDIR:-${HOME}/.config/zsh}/.zim"
 if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}/.config/zsh}/.zimrc}" ]]; then
-  source "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" init -q
+  # Homebrew's copy, or the one chezmoi downloads where there is no Homebrew.
+  for zimfw in "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" "${XDG_DATA_HOME:-${HOME}/.local/share}/zimfw/zimfw.zsh"; do
+    if [[ -r "${zimfw}" ]]; then
+      source "${zimfw}" init -q
+      break
+    fi
+  done
 fi
 source "${ZIM_HOME}/init.zsh"
 
