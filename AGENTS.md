@@ -46,6 +46,7 @@ Boilerplate templates live in `boilerplate/bash-boilerplate/`. New scripts shoul
 # Testing: every option and requirement is in the header of tests/run_tests.bash
 ./tests/run_tests.bash                     # Unit tests (unit/); integration/ needs --integration or --all
 ./tests/run_tests.bash unit/zsh/cpwd.bats  # One file or directory, relative to tests/
+./tests/run_container_test.bash            # Real installs in bare containers (needs Docker)
 
 # Linting & Formatting
 shellcheck --shell=bash <script>    # Lint shell scripts
@@ -59,6 +60,8 @@ tombi format <toml-file>            # Format TOML
 Tests use Bats. Shared helpers live in `tests/test_helper/<library>/load.bash`; a test file loads one by name (`bats_load_library common`, always first). Each helper has a `# Usage:` line — list them with `grep -n '# Usage' tests/test_helper/*/load.bash` rather than keeping a copy here. Tests in `tests/unit/` are hermetic and sit in a folder named after the source they cover; a missing tool fails them (`require_commands`) rather than skipping, because a skipped test counts as a pass. Hook tests run the hook under `run --separate-stderr` and check the verdict with `assert_decision`, so a hook that crashes can't pass as a decision.
 
 When you add a zsh function to `home/dot_local/share/zsh/functions/`, add a test for it in `tests/unit/zsh/`, named after the function (`cpwd.zsh` → `cpwd.bats`). Not every existing function has one.
+
+`tests/unit/home/fresh-install.bats` rehearses a first install on an empty permanent machine, as Linux and as macOS. Run it after changing anything in `.chezmoiscripts/`, `.chezmoidata/` or `.chezmoitemplates/`.
 
 Integration tests live in `tests/integration/` and use the `shell-env` library. These test actual system state (installed tools, env vars) rather than isolated function behavior.
 

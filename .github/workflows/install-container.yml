@@ -1,0 +1,51 @@
+# Installs everything for real in bare containers, as a permanent and as an ephemeral
+# machine. Runs when something that only this test covers changes, and nightly to catch
+# changes in Homebrew, mise and the external repositories.
+name: Install in a container
+
+on:
+  push:
+    paths:
+      - .chezmoiroot
+      - .chezmoiversion
+      - .github/workflows/install-container.yml
+      - home/.chezmoi*
+      - home/.chezmoidata/**
+      - home/.chezmoiscripts/**
+      - home/.chezmoitemplates/**
+      - home/dot_config/mise/**
+      - home/dot_config/tmux/tmux.conf
+      - home/dot_config/yazi/package.toml
+      - home/dot_config/zsh/**
+      - home/dot_zshenv
+      - home/modify_dot_bashrc
+      - install.sh
+      - tests/container/**
+      - tests/integration/**
+      - tests/run_container_test.bash
+      - tests/run_tests.bash
+      - tests/test_helper/**
+  schedule:
+    - cron: "23 10 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [permanent, ephemeral]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: ./tests/run_container_test.bash ${{ matrix.machine }}

@@ -1,0 +1,37 @@
+# Rehearses a first install with a fake Homebrew. It is quick, so it
+# runs on every push that can change the result.
+name: Install rehearsal
+
+on:
+  push:
+    paths:
+      - .chezmoiroot
+      - .chezmoiversion
+      - .github/workflows/install-rehearsal.yml
+      - home/**
+      - tests/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run the rehearsal and the install script tests
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew install --quiet chezmoi bats-core \
+            bats-core/bats-core/bats-support \
+            bats-core/bats-core/bats-assert \
+            bats-core/bats-core/bats-file
+          ./tests/run_tests.bash unit/home unit/chezmoi unit/chezmoiscripts unit/chezmoitemplates unit/git
