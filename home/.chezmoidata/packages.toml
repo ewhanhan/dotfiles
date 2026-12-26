@@ -53,6 +53,7 @@ formulae = [
   "sevenzip",
   "tlrc",
   "tree-sitter-cli",
+  "tuicr",
   "watchexec",
   "worktrunk",
   "yazi",
