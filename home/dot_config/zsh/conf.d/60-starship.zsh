@@ -13,8 +13,8 @@ PROMPT='${_transient_prompt:-'${PROMPT}'}'
 function _transient_draw {
   local color=green
   (( ${STARSHIP_CMD_STATUS:-0} )) && color=red
-  # SYNC(prompt-arrow): same arrow and colors as [character] in starship.toml.
-  local _transient_prompt="%F{${color}}➜%f "
+  # Same as Starship's default [character]; if starship.toml sets one, match it.
+  local _transient_prompt="%B%F{${color}}❯%f%b "
   zle .reset-prompt
 }
 autoload -Uz add-zle-hook-widget

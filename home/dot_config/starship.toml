@@ -1,50 +1,13 @@
 "$schema" = "https://starship.rs/config-schema.json"
 
-# === PROMPT ===
-# Lists its modules instead of using $all, so an upgrade can't add new ones.
 add_newline = false
-format = """
-$directory$git_branch$git_commit$git_state$git_status\
-$fill\
-$cmd_duration$jobs$python$nodejs$golang$rust${env_var.YAZI_LEVEL}$username$hostname
-$character"""
 
-# SYNC(prompt-arrow): zsh/conf.d/60-starship.zsh draws the same arrow.
-[character]
-success_symbol = "[➜](green)"
-error_symbol = "[➜](red)"
-vimcmd_symbol = "[\uE62B](green)"
-
-[fill]
-symbol = " "
-
-# === DIRECTORY & GIT ===
-
-[directory]
-style = "blue"
-repo_root_style = "bold blue"
-
-[git_branch]
-symbol = ""
-style = "green"
-truncation_length = 32
-only_attached = true
-
-[git_commit]
-style = "green"
-tag_disabled = false
-tag_symbol = " #"
-
-[git_status]
-format = "([$all_status]($style) )([$ahead_behind](green) )"
+# Shows when the shell was opened from yazi.
+[env_var.YAZI_LEVEL]
+format = "in [yazi]($style) "
 style = "yellow"
-stashed = ""
 
-# === CONTEXT ===
-
-[cmd_duration]
-min_time = 3000
-
+# Nerd Font icons instead of the default emoji.
 [python]
 symbol = "\uE235 "
 
@@ -53,14 +16,3 @@ symbol = "\uE627 "
 
 [rust]
 symbol = "\U000F1617 "
-
-[env_var.YAZI_LEVEL]
-format = "in [yazi]($style) "
-style = "yellow"
-
-# user@host, only over SSH or as root
-[username]
-format = "[$user]($style)"
-
-[hostname]
-format = "[@$hostname]($style)"
