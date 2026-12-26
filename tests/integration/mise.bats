@@ -34,6 +34,7 @@ setup_file() {
 
 # bats test_tags=integration
 @test "mise has uv installed" {
+  skip_if_mise_disabled "uv"
   run mise list uv
   assert_success
   assert_output --regexp '^uv '

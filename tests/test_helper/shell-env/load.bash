@@ -61,6 +61,22 @@ is_macos() {
 
 # === CHEZMOI DATA ===
 
+# Skip on an ephemeral machine, which has no Homebrew by design (per `ephemeral`).
+# Usage: skip_if_ephemeral
+skip_if_ephemeral() {
+  if [[ "$(chezmoi execute-template '{{ .ephemeral }}')" == true ]]; then
+    skip "ephemeral machines have no Homebrew"
+  fi
+}
+
+# Skip when this machine tells mise not to manage a tool (`disable_tools`).
+# Usage: skip_if_mise_disabled "uv"
+skip_if_mise_disabled() {
+  if mise settings get disable_tools | jq -e --arg tool "$1" 'index($tool)' >/dev/null; then
+    skip "mise does not manage $1 on this machine (disable_tools)"
+  fi
+}
+
 # Skip unless chezmoi deploys the mise fragment for a language (per `langs`).
 # Asks chezmoi rather than re-deriving the selection, so .chezmoiignore.tmpl
 # stays the single source of truth. Fails on names absent from the lang map.

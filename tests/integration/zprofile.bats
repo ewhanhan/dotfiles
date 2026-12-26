@@ -174,6 +174,7 @@ setup_file() {
 
 # bats test_tags=integration
 @test "zprofile: HOMEBREW_PREFIX is set in login shell" {
+  skip_if_ephemeral
   local value
   value="$(zsh_login_env_var HOMEBREW_PREFIX)"
   [[ -n "${value}" ]] || fail "HOMEBREW_PREFIX is not set"
@@ -181,6 +182,7 @@ setup_file() {
 
 # bats test_tags=integration
 @test "zprofile: brew --prefix succeeds in login shell" {
+  skip_if_ephemeral
   run zsh -lc 'brew --prefix' 2>/dev/null
   assert_success
 }
