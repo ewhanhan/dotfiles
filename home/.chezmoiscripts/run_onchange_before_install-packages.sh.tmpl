@@ -22,7 +22,14 @@ main() {
     fi
 {{- end }}
     echo "Installing Homebrew..."
-    /bin/bash -c "$(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    # Not `bash -c "$(curl ...)"`: that ignores a failed download, and curl can only
+    # retry cleanly into a file
+    local installer
+    installer="$(mktemp)"
+    curl --proto '=https' --tlsv1.2 --retry 5 --retry-max-time 60 -fsSL \
+      -o "${installer}" https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh
+    /bin/bash "${installer}"
+    rm -f "${installer}"
   fi
 
 {{- if not .core.formulae }}

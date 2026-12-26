@@ -91,12 +91,18 @@ setup() {
   fake_tpm_repo
 }
 
-# Make `curl` print an installer that creates `brew` in BREW_BIN.
+# Make `curl` download install-homebrew.sh, an installer that creates `brew` in BREW_BIN.
 # `brew bundle` copies in the commands of each formula and cask it is given. Like the
 # real one, it refuses an item from a third-party tap that is not marked trusted, and
 # keeps trust under XDG_CONFIG_HOME.
 fake_homebrew_installer() {
-  create_mock_script curl "cat '${TEST_TMPDIR}/install-homebrew.sh'"
+  create_mock_script curl "
+out=/dev/stdout
+while [ \$# -gt 0 ]; do
+  if [ \"\$1\" = -o ]; then out=\"\$2\"; fi
+  shift
+done
+cat '${TEST_TMPDIR}/install-homebrew.sh' >\"\${out}\""
   cat >"${TEST_TMPDIR}/install-homebrew.sh" <<INSTALLER
 mkdir -p '${BREW_BIN}'
 cp '${TEST_TMPDIR}/brew' '${BREW_BIN}/brew'
@@ -333,6 +339,14 @@ assert_settled() {
   assert_line "tpm install_plugins"
 }
 
+@test "a failed Homebrew download stops the install with the download's error" {
+  create_mock_script curl 'echo "curl: (22) The requested URL returned error: 503" >&2; exit 22'
+  install_fresh linux false
+  assert_failure
+  assert_stderr --partial "The requested URL returned error: 503"
+  assert_stderr --partial "install-packages.sh: exit status 22"
+}
+
 @test "an install that stopped partway through the packages can be resumed" {
   touch "${TEST_TMPDIR}/bundle-fails"
   install_fresh linux false
@@ -341,7 +355,7 @@ assert_settled() {
 
   rm "${TEST_TMPDIR}/bundle-fails"
   # Homebrew is installed now, so its installer must not run again
-  create_mock_script curl 'echo "echo reinstalled Homebrew >&2; exit 1"'
+  echo 'echo reinstalled Homebrew >&2; exit 1' >"${TEST_TMPDIR}/install-homebrew.sh"
   fresh_chezmoi linux apply
   assert_success
   assert_installed
