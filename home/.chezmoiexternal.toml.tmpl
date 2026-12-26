@@ -1,3 +1,9 @@
+{{ if .ephemeral -}}
+# Homebrew installs zimfw everywhere else.
+[".local/share/zimfw/zimfw.zsh"]
+    type = "file"
+    url = "https://github.com/zimfw/zimfw/releases/latest/download/zimfw.zsh"
+{{ else -}}
 [".config/nvim"]
     type = "git-repo"
     url = "https://github.com/ewhanhan/nvim.git"
@@ -17,3 +23,4 @@
     type = "git-repo"
     url = "https://github.com/tmux-plugins/tpm.git"
     refreshPeriod = "0"
+{{ end -}}

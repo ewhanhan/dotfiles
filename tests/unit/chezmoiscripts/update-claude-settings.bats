@@ -181,3 +181,27 @@ seed_previous_run() {
   assert_output --partial "WARNING"
   assert_json "${SETTINGS}" '.permissions.allow | index("Bash(fixture-local *)") != null'
 }
+
+@test "points Claude Code at a bash that exists on each OS" {
+  local os expected
+  while read -r os expected; do
+    render_chezmoi_script "${TEMPLATE}" "${SCRIPT}" --override-data "{\"chezmoi\": {\"os\": \"${os}\"}}"
+    run_merge
+    assert_success
+    assert_json "${SETTINGS}" ".env.CLAUDE_CODE_SHELL == \"${expected}\""
+  done <<<$'linux /bin/bash\ndarwin /opt/homebrew/bin/bash'
+}
+
+@test "an ephemeral machine gets settings before Claude Code, with jq from the same apply" {
+  local tool
+  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}" --override-data '{"ephemeral": true}'
+  mkdir -p "${HOME}/.local/bin" "${TEST_TMPDIR}/minimal"
+  ln -s "$(command -v jq)" "${HOME}/.local/bin/jq"
+  for tool in cat mkdir mv rm; do
+    ln -s "$(command -v "${tool}")" "${TEST_TMPDIR}/minimal/${tool}"
+  done
+
+  run env PATH="${TEST_TMPDIR}/minimal" "${SCRIPT}"
+  assert_success
+  assert_json "${SETTINGS}" '.env.CLAUDE_CODE_SHELL == "/bin/bash"'
+}

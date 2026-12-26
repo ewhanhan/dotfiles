@@ -71,9 +71,32 @@
 {{- end }}
 {{- end }}
 
-{{- if ne .chezmoi.os "darwin" }}
+{{- if or .ephemeral (ne .chezmoi.os "darwin") }}
 .chezmoiscripts/darwin/**
 .config/aerospace
 .config/homebrew
 .config/karabiner
+{{- end }}
+
+{{- if .ephemeral }}
+
+# Ephemeral machines: tools they don't get, and upkeep they don't live long enough for.
+# Externals are switched in .chezmoiexternal.toml.tmpl.
+.chezmoiscripts/10-install-mise-tools.sh
+.chezmoiscripts/cleanup-stale-files.sh
+.chezmoiscripts/install-packages.sh
+.chezmoiscripts/install-tpm-plugins.sh
+.chezmoiscripts/reload-tmux-config.sh
+.chezmoiscripts/set-origin-url.sh
+.config/btop
+.config/ghostty
+.config/mise/conf.d/10-tools.toml
+.config/rex
+.config/tmux
+{{- else }}
+
+# Permanent machines: what only ephemeral ones need.
+.bashrc
+.chezmoiscripts/install-ephemeral-tools.sh
+.config/mise/conf.d/05-ephemeral.toml
 {{- end }}

@@ -1,6 +1,8 @@
-{{- $opPath := lookPath "op" -}}
-{{- $deltaPath := lookPath "delta" -}}
-{{- $ghPath := lookPath "gh" -}}
+{{- /* On a first apply, tools that this same apply installed are not on PATH yet. */ -}}
+{{- $dirs := list (joinPath .chezmoi.homeDir ".local/share/mise/shims") "/opt/homebrew/bin" "/home/linuxbrew/.linuxbrew/bin" -}}
+{{- $opPath := or (lookPath "op") (findExecutable "op" $dirs) -}}
+{{- $deltaPath := or (lookPath "delta") (findExecutable "delta" $dirs) -}}
+{{- $ghPath := or (lookPath "gh") (findExecutable "gh" $dirs) -}}
 
 [user]
     name = ewhanhan
@@ -17,13 +19,13 @@
     precomposeUnicode = true
     ignorecase = false
 {{- if $deltaPath }}
-    pager = delta
+    pager = {{ $deltaPath }}
 {{- end }}
+
+{{- if $opPath }}
 
 [gpg]
     format = ssh
-
-{{- if $opPath }}
 {{-   if eq .chezmoi.os "darwin" }}
 
 [gpg "ssh"]
@@ -95,17 +97,23 @@
     paging = never
 
 [interactive]
-    diffFilter = delta --color-only
+    diffFilter = {{ $deltaPath }} --color-only
 {{- end }}
 
 {{- if $ghPath }}
+{{- /* The empty helper drops the ones set before it. Not on an ephemeral machine: its platform
+may have signed git in with one, and gh may not be signed in. */}}
 
 [credential "https://github.com"]
+{{- if not .ephemeral }}
     helper =
+{{- end }}
     helper = !{{ $ghPath | quote }} auth git-credential
 
 [credential "https://gist.github.com"]
+{{- if not .ephemeral }}
     helper =
+{{- end }}
     helper = !{{ $ghPath | quote }} auth git-credential
 {{- end }}
 
