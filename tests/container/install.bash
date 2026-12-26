@@ -81,14 +81,18 @@ _check_externals() {
   done
 }
 
-# The install script only warns when a plugin fails to install
+# The install script only warns when a plugin fails to install. Ask TPM, which reads the
+# list from tmux.conf itself: it names each plugin, and has nothing left to install.
 _check_tmux_plugins() {
-  local plugin
-  while read -r plugin; do
-    if [[ ! -d "${HOME}/.config/tmux/plugins/${plugin##*/}" ]]; then
-      _fail "tmux plugin is missing: ${plugin}"
-    fi
-  done < <(sed -n "s/^set -g @plugin '\(.*\)'.*/\1/p" ~/.config/tmux/tmux.conf)
+  local report
+  # shellcheck disable=SC2016 # the login shell expands it
+  report="$(_in_login_shell '"${TMUX_PLUGIN_MANAGER_PATH}/tpm/bin/install_plugins"')"
+  if [[ -z "${report}" ]]; then
+    _fail "TPM found no plugins in tmux.conf"
+  fi
+  if grep -v '^Already installed ' <<<"${report}" >&2; then
+    _fail "the install left out the tmux plugins above"
+  fi
 }
 
 _check_homebrew_trust() {

@@ -24,7 +24,7 @@ Two tests install a snapshot of the working tree, uncommitted changes included, 
 | External repositories | Left out | Cloned |
 | CI | Every push that touches `home/` or `tests/` | Nightly, and when something it covers changes |
 
-Neither clones from GitHub, or installs casks or App Store apps, so check those on a Mac.
+Both install this repository from a local copy, not from GitHub. Neither installs casks or App Store apps, so check those on a Mac.
 
 ## Writing Tests
 

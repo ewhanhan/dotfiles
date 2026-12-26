@@ -299,6 +299,14 @@ assert_settled() {
   assert_output --partial "Found 1 stale root(s)"
 }
 
+@test "a running tmux is reloaded during a first install" {
+  echo tmux >"${TEST_TMPDIR}/running"
+  install_fresh linux false
+  assert_success
+  run cat "${CALLS}"
+  assert_line "tmux source-file ${FRESH_HOME}/.config/tmux/tmux.conf"
+}
+
 @test "Claude settings are written before Claude Code is installed" {
   install_fresh linux false
   assert_success

@@ -37,6 +37,6 @@ run_template() {
   run printf '%s/bin\n' ${output}
   assert_output "${bins}"
 
-  run sed -n 's/^  "\(.*brew.*\|\/usr\/local\/bin\)",$/\1/p' "${DOTFILES_DIR}/home/dot_config/rex/worktree_session.lua"
+  run sed -nE 's#^  "(.*brew.*|/usr/local/bin)",$#\1#p' "${DOTFILES_DIR}/home/dot_config/rex/worktree_session.lua"
   assert_output "${bins}"
 }
