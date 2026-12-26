@@ -14,6 +14,7 @@
   path=("${path[@]/#\~/$HOME}")
 
   # === HOMEBREW ===
+  # SYNC(homebrew-locations): .chezmoidata/packages.toml lists every copy
   for prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
     if [[ -x "${prefix}/bin/brew" ]]; then
       eval "$("${prefix}/bin/brew" shellenv)"

@@ -1,0 +1,30 @@
+{{- /*
+Empty, so not run, until Obsidian is installed. Then the next apply runs it.
+chezmoi runs it again when its text changes, so a CLI that appears later is linked too.
+*/ -}}
+{{ $app := "/Applications/Obsidian.app" -}}
+{{ $cli := printf "%s/Contents/MacOS/obsidian-cli" $app -}}
+{{ if stat $app -}}
+#!/bin/bash
+#
+# Symlink Obsidian's CLI binary into ~/.local/bin so it can be invoked
+# directly without exposing the entire Obsidian.app/Contents/MacOS
+# directory (and the GUI launcher) in PATH.
+
+set -euo pipefail
+
+main() {
+{{- if stat $cli }}
+  local src={{ $cli | quote }}
+  local dst="${HOME}/.local/bin/obsidian-cli"
+
+  mkdir -p "${HOME}/.local/bin"
+  ln -sf "${src}" "${dst}"
+  echo "Linked ${dst} -> ${src}"
+{{- else }}
+  echo "WARNING: Obsidian is installed without {{ $cli }}; its CLI is not linked." >&2
+{{- end }}
+}
+
+main "$@"
+{{ end -}}

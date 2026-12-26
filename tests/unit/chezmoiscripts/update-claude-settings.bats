@@ -24,8 +24,6 @@ setup() {
   mkdir -p "${HOME}/.claude"
 
   render_chezmoi_script "${TEMPLATE}" "${SCRIPT}" --override-data "${OVERRIDE_DATA}"
-  # The script skips machines without Claude Code
-  create_mock_script claude 'exit 0'
 }
 
 run_merge() {

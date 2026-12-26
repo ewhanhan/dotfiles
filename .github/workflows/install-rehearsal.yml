@@ -1,0 +1,46 @@
+# Rehearses a first install with a fake Homebrew. It is quick, so it
+# runs on every push that can change the result. install-container.yml also
+# calls it, for macOS.
+name: Install rehearsal
+
+on:
+  push:
+    paths:
+      - .chezmoiroot
+      - .chezmoiversion
+      - .github/workflows/install-rehearsal.yml
+      - home/**
+      - tests/**
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      os:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  # Every run on main gets its own group: a shared one cancels waiting runs too.
+  # Not github.workflow: in a called workflow that is the caller, which would cancel itself.
+  group: install-rehearsal-${{ inputs.os || 'ubuntu-latest' }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rehearsal:
+    runs-on: ${{ inputs.os || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Run the rehearsal and the install script tests
+        run: |
+          export PATH="${PATH}:/home/linuxbrew/.linuxbrew/bin"
+          eval "$(brew shellenv)"
+          brew install --quiet chezmoi bats-core \
+            bats-core/bats-core/bats-support \
+            bats-core/bats-core/bats-assert \
+            bats-core/bats-core/bats-file
+          ./tests/run_tests.bash unit/home unit/chezmoi unit/chezmoiscripts unit/chezmoitemplates unit/git

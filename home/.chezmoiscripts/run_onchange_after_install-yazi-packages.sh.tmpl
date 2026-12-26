@@ -1,3 +1,5 @@
+{{- /* Empty, so not run, until yazi is installed. Then the next apply runs it. */ -}}
+{{ if or (lookPath "ya") (findExecutable "ya" (includeTemplate "tool-dirs" . | splitList ":")) -}}
 #!/bin/bash
 #
 # Install yazi flavors and plugins when package.toml changes.
@@ -6,15 +8,12 @@
 
 set -euo pipefail
 
-{{ includeTemplate "script-path.sh" (list "ya") | trim }}
+# Tools that this same apply installed are not on PATH yet
+export PATH="${PATH}:{{ includeTemplate "tool-dirs" . }}"
 
 readonly YAZI_CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}/yazi"
 
 main() {
-  if ! command -v ya &>/dev/null; then
-    return 0
-  fi
-
   # ya pkg install aborts on hash mismatch; package.toml is the source of truth, so wipe caches.
   echo "Refreshing yazi packages..."
   rm -rf "${YAZI_CONFIG}/plugins" "${YAZI_CONFIG}/flavors"
@@ -29,3 +28,4 @@ main() {
 }
 
 main "$@"
+{{ end -}}

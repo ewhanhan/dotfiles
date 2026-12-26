@@ -2,6 +2,12 @@
 #!/bin/bash
 set -euo pipefail
 
+# Homebrew is not on PATH yet when chezmoi sets up a new machine
+export PATH="${PATH}:{{ includeTemplate "tool-dirs" . }}"
+# Homebrew keeps its settings and its list of trusted packages here. .zshenv sets this
+# for every later shell, which would not find what a first apply saved elsewhere.
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-${HOME}/.config}"
+
 main() {
   if ! command -v brew &>/dev/null; then
 {{- if eq .chezmoi.os "linux" }}
@@ -17,11 +23,6 @@ main() {
 {{- end }}
     echo "Installing Homebrew..."
     /bin/bash -c "$(curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-{{- if eq .chezmoi.os "darwin" }}
-    eval "$(/opt/homebrew/bin/brew shellenv)"
-{{- else }}
-    eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-{{- end }}
   fi
 
 {{- if not .core.formulae }}
@@ -30,42 +31,42 @@ main() {
 
   brew bundle --file=- <<EOF
 {{ range .core.formulae -}}
-brew {{ . | quote }}
+{{ template "brewfile-entry" (list "brew" .) }}
 {{ end -}}
 {{ range $lang, $config := .devtools -}}
 {{ range (index $config "formulae" | default list) -}}
-brew {{ . | quote }}
+{{ template "brewfile-entry" (list "brew" .) }}
 {{ end -}}
 {{ end }}
 {{- if eq .chezmoi.os "darwin" }}
 {{ range .darwin.desktop.formulae -}}
-brew {{ . | quote }}
+{{ template "brewfile-entry" (list "brew" .) }}
 {{ end -}}
 {{ range .darwin.cli.casks -}}
-cask {{ . | quote }}
+{{ template "brewfile-entry" (list "cask" .) }}
 {{ end -}}
 {{ range .darwin.editor.casks -}}
-cask {{ . | quote }}
+{{ template "brewfile-entry" (list "cask" .) }}
 {{ end -}}
 {{ range .darwin.desktop.casks -}}
-cask {{ . | quote }}
+{{ template "brewfile-entry" (list "cask" .) }}
 {{ end -}}
 {{ range .darwin.desktop.mas -}}
 mas {{ .name | quote }}, id: {{ .id }}
 {{ end }}
 {{- if .personal }}
 {{ range .darwin.personal.formulae -}}
-brew {{ . | quote }}
+{{ template "brewfile-entry" (list "brew" .) }}
 {{ end -}}
 {{ range .darwin.personal.casks -}}
-cask {{ . | quote }}
+{{ template "brewfile-entry" (list "cask" .) }}
 {{ end -}}
 {{ range .darwin.personal.mas -}}
 mas {{ .name | quote }}, id: {{ .id }}
 {{ end }}
 {{- else }}
 {{ range .darwin.work.casks -}}
-cask {{ . | quote }}
+{{ template "brewfile-entry" (list "cask" .) }}
 {{ end }}
 {{- end }}
 {{- end }}

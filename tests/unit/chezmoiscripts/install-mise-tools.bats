@@ -18,7 +18,8 @@ setup() {
   mkdir -p "${HOME}"
   printf '{"node": [{"version": "24.0.0", "install_path": "/fake/node", "installed": true}]}\n' >"${TOOLS_JSON}"
 
-  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}"
+  # Keep this machine's Homebrew out, so a test that hides a tool can't find it there
+  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}" --override-data '{"homebrew": {"bins": ["/nonexistent"]}}'
 
   # The fake global Python that the script compares venvs against
   export MOCK_PY_MINOR="3.14"
@@ -165,11 +166,7 @@ forced_installs() {
     ln -s "$(command -v "${tool}")" "${TEST_TMPDIR}/bin/${tool}"
   done
 
-  # The script would also find a jq in this machine's Homebrew
-  sed 's# /opt/homebrew/bin /home/linuxbrew/.linuxbrew/bin##' "${SCRIPT}" >"${SCRIPT}.no-brew"
-  chmod +x "${SCRIPT}.no-brew"
-
-  run --separate-stderr env PATH="${TEST_TMPDIR}/bin" "${SCRIPT}.no-brew" </dev/null
+  run --separate-stderr env PATH="${TEST_TMPDIR}/bin" "${SCRIPT}" </dev/null
   assert_failure
   assert_stderr --partial "ERROR: jq not found"
 }

@@ -8,6 +8,7 @@ local terminal = "com.superlogical.terminal"
 local shell = "com.superlogical.terminal.shell"
 
 -- The server's PATH may lack Homebrew.
+-- SYNC(homebrew-locations): .chezmoidata/packages.toml lists every copy
 local path_env = table.concat({
   "/opt/homebrew/bin",
   "/usr/local/bin",

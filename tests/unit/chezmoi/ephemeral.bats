@@ -6,9 +6,10 @@
 # config nor variables such as CODESPACES reach it. --override-data picks the OS.
 
 bats_load_library common
+bats_load_library tty
 
 setup() {
-  require_commands chezmoi
+  require_commands chezmoi python3
 
   use_throwaway_home
   CONFIG="${HOME}/.config/chezmoi/chezmoi.toml"
@@ -18,23 +19,27 @@ setup() {
 # Print what the config template decides, for a given OS and terminal. Only the lines
 # that set $ephemeral are rendered: `execute-template --init` can't render the
 # prompts after them, and `chezmoi init` ignores --override-data.
+# The terminal is real because chezmoi 2.75.0 ignores --stdinisatty; older versions
+# need the flag, and look at nothing else.
 # Usage: run_detection <linux|darwin> <tty|no-tty> [VAR=value...]
 run_detection() {
-  local os="$1" tty=false
-  if [[ "$2" == tty ]]; then
-    tty=true
-  fi
+  local os="$1" terminal="$2" template
   shift 2
-  {
-    sed '/^{{- \$personal := /,$d' "${DOTFILES_DIR}/home/.chezmoi.toml.tmpl"
-    printf '{{ $ephemeral }}\n'
-  } >"${TEST_TMPDIR}/detection.tmpl"
-  run env -i HOME="${HOME}" PATH="${PATH}" "$@" \
-    chezmoi --source "${DOTFILES_DIR}" execute-template --init --stdinisatty="${tty}" \
-    --promptBool "Is this an ephemeral machine=${ANSWER:-false}" \
-    --override-data "{\"chezmoi\": {\"os\": \"${os}\"}}" \
-    <"${TEST_TMPDIR}/detection.tmpl"
+  template="$(sed '/^{{- \$personal := /,$d' "${DOTFILES_DIR}/home/.chezmoi.toml.tmpl")"
+  # A file, because chezmoi also writes terminal control codes to a terminal
+  local -a detect=(
+    env -i HOME="${HOME}" PATH="${PATH}" "$@"
+    chezmoi --source "${DOTFILES_DIR}" --output "${TEST_TMPDIR}/ephemeral" execute-template --init
+    --promptBool "Is this an ephemeral machine=${ANSWER:-false}"
+    --override-data "{\"chezmoi\": {\"os\": \"${os}\"}}"
+  )
+  if [[ "${terminal}" == tty ]]; then
+    run_with_tty -- "${detect[@]}" --stdinisatty=true "${template}{{ \$ephemeral }}"
+  else
+    run "${detect[@]}" --stdinisatty=false "${template}{{ \$ephemeral }}" </dev/null
+  fi
   assert_success
+  run cat "${TEST_TMPDIR}/ephemeral"
 }
 
 # Run the real `chezmoi init` without a terminal, writing CONFIG
@@ -81,6 +86,14 @@ run_render() {
   done
 }
 
+@test "DOTFILES_EPHEMERAL=0 keeps a machine permanent without a terminal" {
+  local value
+  for value in 0 false No; do
+    run_detection linux no-tty CODESPACES=true "DOTFILES_EPHEMERAL=${value}"
+    assert_output "false"
+  done
+}
+
 @test "a machine set up before the flag existed stays permanent" {
   printf '[data]\npersonal = true\n' >"${CONFIG}"
   run_detection linux no-tty CODESPACES=true
@@ -123,6 +136,7 @@ run_render() {
   assert_line --partial 'email = "t@example.com"'
   assert_line --partial 'langs = ["go"]'
   assert_line --partial 'pager = "delta"'
+  assert_line --regexp '^sourceDir = "/'
 }
 
 # === Tests: What Each Machine Gets ===

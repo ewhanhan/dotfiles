@@ -1,5 +1,5 @@
 {{- /* On a first apply, tools that this same apply installed are not on PATH yet. */ -}}
-{{- $dirs := list (joinPath .chezmoi.homeDir ".local/share/mise/shims") "/opt/homebrew/bin" "/home/linuxbrew/.linuxbrew/bin" -}}
+{{- $dirs := includeTemplate "tool-dirs" . | splitList ":" -}}
 {{- $opPath := or (lookPath "op") (findExecutable "op" $dirs) -}}
 {{- $deltaPath := or (lookPath "delta") (findExecutable "delta" $dirs) -}}
 {{- $ghPath := or (lookPath "gh") (findExecutable "gh" $dirs) -}}

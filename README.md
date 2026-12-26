@@ -25,7 +25,7 @@ installs a small toolset with [mise](https://mise.jdx.dev) in under a minute.
 DOTFILES_EPHEMERAL=1 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --one-shot https://github.com/ewhanhan/dotfiles.git
 ```
 
-This repository is private, so git needs access to it first: sign in to GitHub, or use
+If this repository is private, git needs access to it first: sign in to GitHub, or use
 `git@github.com:ewhanhan/dotfiles.git` with a forwarded SSH agent.
 
 `--one-shot` removes chezmoi, its config and the clone afterwards. Use `--apply` instead to
@@ -35,7 +35,19 @@ GitHub Codespaces and VS Code dev containers can use this repository as their do
 repository. They clone it themselves and run `install.sh` (made by
 `chezmoi generate install.sh`).
 
-To make such a machine permanent, set `ephemeral = false` in
+On Linux without a terminal, setup assumes an ephemeral machine. For a permanent one, set
+`DOTFILES_EPHEMERAL=0` and pass the answers as flags:
+
+```shell
+DOTFILES_EPHEMERAL=0 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin init --apply \
+  --promptDefaults --promptBool "Is this a personal machine=false" \
+  https://github.com/ewhanhan/dotfiles.git
+```
+
+`install.sh` takes no flags, so don't set `DOTFILES_EPHEMERAL=0` for a Codespace or a dev
+container.
+
+To make an ephemeral machine permanent, set `ephemeral = false` in
 `~/.config/chezmoi/chezmoi.toml` and run `chezmoi init --prompt --apply`.
 
 Bash stays the login shell and has the same tools; start `zsh` yourself. Its first start
