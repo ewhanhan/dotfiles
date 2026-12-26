@@ -29,6 +29,7 @@ formulae = [
   "ripgrep",
   "rsync",
   "sd",
+  "starship",
   "tmux",
   "yq",
   "zimfw",
