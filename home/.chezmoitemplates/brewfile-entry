@@ -1,0 +1,7 @@
+{{- /*
+One Brewfile line. Homebrew refuses a formula or cask from a third-party tap
+until it is trusted; listing it by its full user/tap/name in packages.toml
+trusts that item only, not the tap. Usage: template "brewfile-entry" (list "brew" .)
+*/ -}}
+{{- $name := index . 1 -}}
+{{ index . 0 }} {{ $name | quote }}{{ if contains "/" $name }}, trusted: true{{ end -}}

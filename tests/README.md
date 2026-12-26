@@ -12,6 +12,20 @@ Requirements and every runner option are in the header of `tests/run_tests.bash`
 ./tests/run_tests.bash --filter '<regex>' unit/zsh  # Other bats flags pass through
 ```
 
+## Testing a Fresh Install
+
+Two tests install a snapshot of the working tree, uncommitted changes included, on an empty machine:
+
+| | `unit/home/fresh-install.bats` | `run_container_test.bash` |
+|---|---|---|
+| Machine | Temporary `HOME` and a minimal `PATH`, as Linux and as macOS | Bare Ubuntu container |
+| Kind | Permanent | Permanent, and ephemeral through `install.sh` |
+| Homebrew and mise | Fake | Real |
+| External repositories | Left out | Cloned |
+| CI | Every push that touches `home/` or `tests/`, on Linux. Nightly on macOS | Nightly, and when something it covers changes |
+
+Both install this repository from a local copy, not from GitHub. Neither installs casks or App Store apps, so check those on a Mac.
+
 ## Writing Tests
 
 ### Basic Test Structure
@@ -61,7 +75,7 @@ Each folder in `test_helper/` is a library that a test file loads by name. Load 
 | Library | For |
 |---|---|
 | `common` | bats-assert and friends, repo paths, `TEST_TMPDIR`, `use_throwaway_home`, `require_commands`, `create_mock_script` |
-| `chezmoi` | rendering a `.chezmoiscripts` template into a runnable script |
+| `chezmoi` | rendering a `.chezmoiscripts` template into a runnable script, snapshotting the working tree |
 | `hooks` | `assert_decision` for PreToolUse hooks |
 | `tty` | running a command on a pseudo-terminal or with default SIGINT |
 | `shell-env` | reading the deployed zsh environment (integration tests) |
@@ -111,6 +125,8 @@ assert_symlink_to "/target" "/link"
 ```
 tests/
 ├── run_tests.bash   # Test runner
+├── run_container_test.bash # Real installs in containers
+├── container/       # What run_container_test.bash builds and runs
 ├── README.md        # This file
 ├── test_helper/     # Helper libraries, one folder each, loaded with bats_load_library
 ├── unit/            # Hermetic tests; each folder is named after the source it covers
@@ -122,6 +138,7 @@ tests/
 │   ├── chezmoiscripts/  # home/.chezmoiscripts
 │   ├── chezmoitemplates/ # home/.chezmoitemplates
 │   ├── git/             # the git config template
+│   ├── home/            # a first install of all of home/
 │   ├── ast-grep/        # the ast-grep rules
 │   └── test_helper/     # the helper libraries themselves
 └── integration/     # Tests of this machine's deployed state (run with --integration)

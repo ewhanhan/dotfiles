@@ -1,6 +1,13 @@
 # Homebrew packages
 # https://www.chezmoi.io/reference/special-directories/chezmoidata/
 
+# === HOMEBREW ===
+# Where Homebrew puts its commands, for .chezmoitemplates/tool-dirs.
+# SYNC(homebrew-locations): also in dot_config/zsh/dot_zprofile and
+# dot_config/rex/worktree_session.lua
+[homebrew]
+bins = ["/opt/homebrew/bin", "/usr/local/bin", "/home/linuxbrew/.linuxbrew/bin"]
+
 # === CORE ===
 # CONTRACT: [core] and every [devtools.*] table hold cross-platform CLI tools/libs
 # only. Both the macOS and Linux installs consume them
@@ -8,6 +15,9 @@
 # Keep macOS-only packages — GUI casks, `mas` apps, the `mole` formula — under
 # [darwin.*]; anything macOS-only placed here leaks to Linux and breaks the install
 # (casks and `mas` have no Linux equivalent in Homebrew).
+# TRUST: a full user/tap/name, in any table, trusts that item: code from its third-party
+# tap may run whenever Homebrew loads it. Homebrew refuses it otherwise. Removing the
+# name here does not end the trust; `brew untrust` does.
 [core]
 formulae = [
   # SYNC(claude-shell): CLAUDE_CODE_SHELL in .chezmoidata/claude.toml

@@ -33,16 +33,18 @@ setup() {
   SCRIPT="${TEST_TMPDIR}/cleanup-stale-files.sh"
   mkdir -p "${HOME}" "${SRC}"
 
-  # Rendered with the real source and chezmoi, before the fixture wrapper is on PATH
-  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}"
+  # Rendered with the real chezmoi, before the fixture wrapper is on PATH. The script
+  # reads the fixture source, and looks for chezmoi on PATH only.
+  render_chezmoi_script "${TEMPLATE}" "${SCRIPT}" --override-data \
+    "{\"chezmoi\": {\"sourceDir\": \"${SRC}\"}, \"homebrew\": {\"bins\": []}}"
 
   make_fixture_source
 
-  # The script calls plain `chezmoi`; point it at the fixture source and home
+  # The script calls plain `chezmoi`; give it an empty config and the fixture home
   local real_chezmoi
   real_chezmoi="$(command -v chezmoi)"
   : >"${TEST_TMPDIR}/chezmoi.toml"
-  create_mock_script chezmoi "exec '${real_chezmoi}' --config '${TEST_TMPDIR}/chezmoi.toml' --source '${SRC}' --destination '${HOME}' \"\$@\""
+  create_mock_script chezmoi "exec '${real_chezmoi}' --config '${TEST_TMPDIR}/chezmoi.toml' --destination '${HOME}' \"\$@\""
 }
 
 # The managed files stand in for the repo's; .chezmoiignore stands in for its
@@ -415,11 +417,11 @@ fs_is_case_insensitive() {
   assert_success
 }
 
-@test "a machine without chezmoi is skipped" {
+@test "a machine without chezmoi is skipped with a warning" {
   PATH="/usr/bin:/bin" run /bin/bash "${SCRIPT}"
 
   assert_success
-  assert_output ''
+  assert_output --partial 'WARNING: chezmoi not found'
 }
 
 # === PARITY WITH CHEZMOI ===
@@ -430,7 +432,7 @@ fs_is_case_insensitive() {
   ln -s "${TEST_TMPDIR}/gone" "${HOME}/.claude/skills/dead"
   # The fixture's only symlink is dead, so symlinks belong in the expected set
   expected="$(
-    chezmoi unmanaged -i dirs,files,symlinks -p absolute \
+    chezmoi --source "${SRC}" unmanaged -i dirs,files,symlinks -p absolute \
       "${HOME}/.claude/skills" "${HOME}/.claude/hooks" "${HOME}/.config/zsh/conf.d.pre" \
       | sort
   )"
