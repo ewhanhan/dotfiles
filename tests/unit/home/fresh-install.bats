@@ -3,7 +3,7 @@
 # fresh-install.bats - Rehearses the README's install on an empty machine
 #
 # Runs the real `chezmoi init --apply` on a snapshot of the working tree, with
-# an empty HOME and a PATH that holds only what a new machine has. The Homebrew
+# a HOME that holds only chezmoi and a PATH that holds only what a new machine has. The Homebrew
 # installer is fake, but like the real one it puts its commands in a prefix that
 # is not on PATH. It installs a fake command only for formulae the Brewfile
 # lists.
@@ -54,13 +54,16 @@ override_data() {
 setup() {
   require_commands chezmoi jq
 
-  CHEZMOI="$(command -v chezmoi)"
+  REAL_CHEZMOI="$(command -v chezmoi)"
   FRESH_HOME="${TEST_TMPDIR}/home"
+  # Where the README's command and install.sh put it
+  CHEZMOI="${FRESH_HOME}/.local/bin/chezmoi"
   FRESH_BIN="${TEST_TMPDIR}/bin"
   BREW_BIN="${TEST_TMPDIR}/homebrew/bin"
   FORMULAE="${TEST_TMPDIR}/formulae"
   CALLS="${TEST_TMPDIR}/calls.log"
-  mkdir -p "${FRESH_HOME}" "${FRESH_BIN}"
+  mkdir -p "${CHEZMOI%/*}" "${FRESH_BIN}"
+  ln -s "${REAL_CHEZMOI}" "${CHEZMOI}"
   touch "${CALLS}"
 
   local cmd target
@@ -103,6 +106,7 @@ INSTALLER
 case "\$1" in
   bundle)
     if [ -e '${TEST_TMPDIR}/bundle-fails' ]; then exit 1; fi
+    rm -rf '${TEST_TMPDIR}/old-keg'
     cat >'${TEST_TMPDIR}/Brewfile'
     echo "\${XDG_CONFIG_HOME:-unset}" >'${TEST_TMPDIR}/trust-location'
     while read -r kind entry; do
@@ -254,6 +258,44 @@ assert_settled() {
   touch "${FRESH_HOME}/.claude/skills/old-skill/SKILL.md"
   install_fresh linux false
   assert_success
+  assert_output --partial "Found 1 stale root(s)"
+}
+
+@test "an install from a clone outside the default place keeps using that clone" {
+  PERSONAL=false
+  git clone --quiet "${BATS_FILE_TMPDIR}/dotfiles.git" "${FRESH_HOME}/dotfiles"
+  # As install.sh runs it
+  fresh_chezmoi linux init --apply --source="${FRESH_HOME}/dotfiles" --promptDefaults \
+    --promptBool "Is this a personal machine=false"
+  assert_success
+  refute_output --partial "stale root"
+  assert_installed
+  assert_settled linux
+}
+
+@test "applying another source once doesn't call its files stale" {
+  install_fresh linux false
+  assert_success
+  git clone --quiet "${BATS_FILE_TMPDIR}/dotfiles.git" "${TEST_TMPDIR}/other"
+  mkdir -p "${TEST_TMPDIR}/other/home/dot_claude/skills/only-here"
+  echo skill >"${TEST_TMPDIR}/other/home/dot_claude/skills/only-here/SKILL.md"
+  fresh_chezmoi linux apply --source="${TEST_TMPDIR}/other"
+  assert_success
+  assert_file_exist "${FRESH_HOME}/.claude/skills/only-here/SKILL.md"
+  refute_output --partial "stale root"
+}
+
+@test "stale files are reported when the packages replace the running chezmoi" {
+  mkdir -p "${FRESH_HOME}/.claude/skills/old-skill" "${TEST_TMPDIR}/old-keg"
+  touch "${FRESH_HOME}/.claude/skills/old-skill/SKILL.md"
+  # A copy, because Linux reports the target of a link as the running executable
+  rm "${CHEZMOI}"
+  CHEZMOI="${TEST_TMPDIR}/old-keg/chezmoi"
+  cp "${REAL_CHEZMOI}" "${CHEZMOI}"
+  fake_formula chezmoi chezmoi "exec '${REAL_CHEZMOI}' \"\$@\""
+  install_fresh linux false
+  assert_success
+  assert_not_exist "${CHEZMOI}"
   assert_output --partial "Found 1 stale root(s)"
 }
 

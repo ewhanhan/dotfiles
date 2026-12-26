@@ -53,8 +53,12 @@ readonly MANAGED_DIRS=(
   "${HOME}/.local/share/zsh/completions"
 )
 
-# A first apply runs chezmoi by its path, from a directory that is not on PATH yet
-readonly CHEZMOI="${CHEZMOI_EXECUTABLE:-chezmoi}"
+# Tools that this same apply installed are not on PATH yet. Not CHEZMOI_EXECUTABLE:
+# on Linux it names a version that this apply may have upgraded and removed.
+export PATH="${PATH}:{{ includeTemplate "tool-dirs" . }}"
+
+# Compare with the source being applied, which `chezmoi --source` can set for one run
+readonly CHEZMOI=(chezmoi --source {{ .chezmoi.sourceDir | quote }})
 
 readonly TRASH_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/chezmoi-stale-trash"
 
@@ -88,7 +92,7 @@ _load_managed() {
   MANAGED_FILE=$(mktemp)
   for dir in "${MANAGED_DIRS[@]}"; do
     if [[ -d "${dir}" ]]; then
-      "${CHEZMOI}" managed --include=dirs,files,symlinks --nul-path-separator \
+      "${CHEZMOI[@]}" managed --include=dirs,files,symlinks --nul-path-separator \
         --path-style=absolute "${dir}" >>"${MANAGED_FILE}"
     fi
   done
@@ -150,7 +154,7 @@ _collect_roots() {
 
     # Written to a file, not read through process substitution, so a chezmoi
     # failure aborts under set -e instead of looking like an empty list.
-    "${CHEZMOI}" unmanaged --include=dirs,files,symlinks --nul-path-separator \
+    "${CHEZMOI[@]}" unmanaged --include=dirs,files,symlinks --nul-path-separator \
       --path-style=absolute "${dir}" >"${LIST_FILE}"
 
     while IFS= read -r -d '' path; do
@@ -337,7 +341,8 @@ main() {
     esac
   done
 
-  if ! command -v "${CHEZMOI}" &>/dev/null; then
+  if ! command -v chezmoi &>/dev/null; then
+    echo "WARNING: chezmoi not found; skipping the stale-file check." >&2
     return 0
   fi
 

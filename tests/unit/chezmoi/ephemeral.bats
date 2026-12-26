@@ -136,6 +136,7 @@ run_render() {
   assert_line --partial 'email = "t@example.com"'
   assert_line --partial 'langs = ["go"]'
   assert_line --partial 'pager = "delta"'
+  assert_line --regexp '^sourceDir = "/'
 }
 
 # === Tests: What Each Machine Gets ===

@@ -37,11 +37,9 @@
 # Progress bars leave the terminal in raw mode when the HTTP cache revalidates
 # an external (twpayne/chezmoi#5338). Drop this once a release fixes it.
 progress = false
-{{- if $ephemeral }}
 
-# The clone is wherever the platform put it, not in the default place.
+# install.sh runs from wherever the clone is, which may not be the default place.
 sourceDir = {{ .chezmoi.config.sourceDir | quote }}
-{{- end }}
 
 [data]
     ephemeral = {{ $ephemeral }}
