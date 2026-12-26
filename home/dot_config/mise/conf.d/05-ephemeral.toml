@@ -13,6 +13,7 @@ jq = "latest"
 lazygit = "latest"
 "aqua:neovim/neovim" = "latest"  # the default backend calls GitHub's rate-limited API
 ripgrep = "latest"
+starship = "latest"
 uv = "latest"
 worktrunk = "latest"  # the Claude Code worktrunk plugin calls `wt`
 yazi = "latest"

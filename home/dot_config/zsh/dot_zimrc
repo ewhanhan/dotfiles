@@ -20,9 +20,6 @@ zmodule archive
 
 zmodule kiesman99/zim-zoxide
 zmodule jeffreytse/zsh-vi-mode
-# degit is faster but calls GitHub's API, whose anonymous rate limit is per IP. One
-# failed module stops them all, so use git where the IP may be shared (no Homebrew).
-zmodule romkatv/powerlevel10k --use ${${HOMEBREW_PREFIX:+degit}:-git}
 
 #
 # Completion
@@ -30,8 +27,8 @@ zmodule romkatv/powerlevel10k --use ${${HOMEBREW_PREFIX:+degit}:-git}
 
 # User completions (includes init.zsh module)
 zmodule ${XDG_DATA_HOME}/zsh/completions --fpath . --source init.zsh
-# Auto-generated completions cache. Named: zimfw rejects a second module called
-# `completions`, and then loads none at all.
+# Auto-generated completions cache. Named because both paths end in
+# "completions", and zimfw 1.21+ rejects two modules with the same name.
 zmodule ${XDG_CACHE_HOME}/zsh/completions --name completions-cache --fpath .
 
 zmodule zsh-users/zsh-completions --fpath src

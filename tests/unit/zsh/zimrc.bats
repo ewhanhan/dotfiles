@@ -28,16 +28,8 @@ run_zimrc() {
 @test "every module has its own name" {
   run_zimrc
   assert_success
-  assert_line --partial 'powerlevel10k'
+  assert_line --partial 'completions-cache'
 
   run bash -c 'cut -d" " -f1 | sort | uniq -d' <<<"${output}"
   assert_output ""
-}
-
-@test "powerlevel10k avoids the GitHub API without Homebrew" {
-  run_zimrc
-  assert_line --regexp '^powerlevel10k .* git$'
-
-  run_zimrc HOMEBREW_PREFIX=/opt/homebrew
-  assert_line --regexp '^powerlevel10k .* degit$'
 }

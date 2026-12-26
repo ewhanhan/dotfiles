@@ -48,6 +48,6 @@ run_zsh() {
   # ZPROFILE_LOADED keeps .zprofile from finding this machine's Homebrew
   run env -i HOME="${HOME}" ZDOTDIR="${ZDOTDIR}" PATH=/usr/bin:/bin TERM=dumb ZPROFILE_LOADED=1 \
     "$(command -v zsh)" -i -c 'print done' </dev/null
-  assert_line 'zimfw init -q'
+  assert_line 'zimfw init'
   assert_line 'done'
 }

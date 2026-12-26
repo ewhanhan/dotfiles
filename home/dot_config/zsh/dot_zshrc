@@ -1,9 +1,3 @@
-# === POWERLEVEL10K INSTANT PROMPT ===
-# Must be at the top, before anything that produces output
-if [[ -r "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-${HOME}/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
-
 # === PATH ===
 # Only a login shell reads .zprofile, and nested shells inherit its PATH. A plain `zsh`
 # started from another shell has neither, and what follows checks for tools on PATH.
@@ -27,13 +21,12 @@ for func in "${XDG_DATA_HOME:-${HOME}/.local/share}"/zsh/functions/*.zsh(N-.); s
 
 # === ZIM FRAMEWORK ===
 # Install missing modules and update ${ZIM_HOME}/init.zsh if missing or outdated.
-# -q: errors only; install progress would trip the p10k instant prompt warning.
 ZIM_HOME="${ZDOTDIR:-${HOME}/.config/zsh}/.zim"
 if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}/.config/zsh}/.zimrc}" ]]; then
   # Homebrew's copy, or the one chezmoi downloads where there is no Homebrew.
   for zimfw in "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" "${XDG_DATA_HOME:-${HOME}/.local/share}/zimfw/zimfw.zsh"; do
     if [[ -r "${zimfw}" ]]; then
-      source "${zimfw}" init -q
+      source "${zimfw}" init
       break
     fi
   done
@@ -43,11 +36,6 @@ source "${ZIM_HOME}/init.zsh"
 # === CONF.D ===
 # Post-init configuration (uses loaded modules)
 for conf in "${ZDOTDIR:-${HOME}/.config/zsh}"/conf.d/*.zsh(N-.); source "${conf}"
-
-# === POWERLEVEL10K CONFIGURATION ===
-if [[ -r "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh" ]]; then
-  source "${ZDOTDIR:-${HOME}/.config/zsh}/.p10k.zsh"
-fi
 
 # === LOCAL OVERRIDES ===
 if [[ -r "${ZDOTDIR:-${HOME}/.config/zsh}/.zshrc.local" ]]; then

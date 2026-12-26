@@ -1,0 +1,5 @@
+# === TUICR CONFIGURATION ===
+# https://github.com/agavra/tuicr/blob/main/docs/CONFIG.md
+
+# SYNC(theme) — keep in sync with terminal theme
+theme = "gruvbox-dark"
