@@ -27,7 +27,7 @@
 
 [settings]
 alwaysThinkingEnabled = true
-attribution = { commit = "", pr = "" }
+attribution = { commit = "", pr = "", sessionUrl = false }
 autoCompactEnabled = true
 claudeInChromeDefaultEnabled = false
 cleanupPeriodDays = 360
