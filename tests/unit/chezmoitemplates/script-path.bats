@@ -8,7 +8,7 @@ bats_load_library common
 setup() {
   require_commands chezmoi
 
-  export HOME="${TEST_TMPDIR}/home"
+  use_throwaway_home
   SCRIPT="${TEST_TMPDIR}/script.sh"
   mkdir -p "${HOME}/.local/bin"
   # Stands in for a tool that an earlier script of the same apply installed

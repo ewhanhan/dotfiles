@@ -10,7 +10,7 @@ bats_load_library common
 setup() {
   require_commands chezmoi
 
-  export HOME="${TEST_TMPDIR}/home"
+  use_throwaway_home
   CONFIG="${HOME}/.config/chezmoi/chezmoi.toml"
   mkdir -p "${CONFIG%/*}"
 }

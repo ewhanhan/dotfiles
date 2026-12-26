@@ -8,7 +8,7 @@ bats_load_library common
 setup() {
   require_commands chezmoi git
 
-  export HOME="${TEST_TMPDIR}/home"
+  use_throwaway_home
   mkdir -p "${HOME}/.local/share/mise/shims"
 }
 
