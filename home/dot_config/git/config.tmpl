@@ -83,6 +83,20 @@
 [rerere]
     enabled = true
 
+[maintenance]
+    # Geometric repack + reflog expiry + worktree pruning. Also stops
+    # `git maintenance register` from defaulting repos to `incremental`.
+    strategy = geometric
+
+[gc]
+    # Scheduled worktree-prune would otherwise keep missing worktrees 3 months.
+    worktreePruneExpire = now
+
+# Repos registered with `git maintenance register --config-file`. Unmanaged,
+# so `chezmoi apply` can't drop them; Git skips it if missing.
+[include]
+    path = maintenance
+
 [include]
     path = gitalias.txt
 
@@ -116,6 +130,12 @@ may have signed git in with one, and gh may not be signed in. */}}
 {{- end }}
     helper = !{{ $ghPath | quote }} auth git-credential
 {{- end }}
+
+# Push to personal repos over SSH (key is on ewhanhan); HTTPS through gh is left to
+# the active gh account, which is the work one on work machines. Only pushes: a new
+# machine clones the nvim config before it has an SSH key.
+[url "git@github.com:ewhanhan/"]
+    pushInsteadOf = https://github.com/ewhanhan/
 
 [filter "lfs"]
     clean = git-lfs clean -- %f
