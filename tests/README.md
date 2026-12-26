@@ -144,7 +144,7 @@ tests/
 └── integration/     # Tests of this machine's deployed state (run with --integration)
 ```
 
-Bats and its libraries (bats-support, bats-assert, bats-file) come from Homebrew; the runner puts them on `BATS_LIB_PATH`.
+Bats and its libraries (bats-support, bats-assert, bats-file) come from Homebrew, or from `/usr/lib/bats`, where Linux packages install; the runner puts both on `BATS_LIB_PATH`. The tests need bats-assert 2.2.0 or later. Ubuntu 24.04 packages an older one without `assert_stderr`, so link npm's there instead.
 
 ## Resources
 

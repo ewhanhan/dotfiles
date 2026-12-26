@@ -6,8 +6,7 @@
 #   bats_load_library common
 #
 # Run tests through ./tests/run_tests.bash, which puts this directory and the
-# Homebrew bats libraries (bats-support, bats-assert, bats-file) on
-# BATS_LIB_PATH.
+# bats libraries (bats-support, bats-assert, bats-file) on BATS_LIB_PATH.
 #
 # Every helper has a Usage line. The docs list helpers by grepping for those
 # lines instead of copying them, so give new helpers one too.

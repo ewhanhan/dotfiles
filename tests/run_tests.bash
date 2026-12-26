@@ -15,6 +15,8 @@
 #   brew tap bats-core/bats-core
 #   brew install bats-support bats-assert bats-file
 #   brew install parallel               # only for -j/--jobs
+#   Without Homebrew: the same, with the libraries in /usr/lib/bats and
+#   bats-assert 2.2.0 or later (Ubuntu 24.04's is older)
 #
 
 set -euo pipefail
@@ -22,8 +24,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOMEBREW_PREFIX="$(brew --prefix 2>/dev/null || echo /opt/homebrew)"
 
-# Set library path for bats_load_library (Homebrew + local test_helper)
-export BATS_LIB_PATH="${HOMEBREW_PREFIX}/lib${BATS_LIB_PATH:+:$BATS_LIB_PATH}"
+# Set library path for bats_load_library: local test_helper, Homebrew, then the
+# caller's BATS_LIB_PATH or Bats' own default, where Linux packages install
+export BATS_LIB_PATH="${HOMEBREW_PREFIX}/lib:${BATS_LIB_PATH:-/usr/lib/bats}"
 export BATS_LIB_PATH="${SCRIPT_DIR}/test_helper:${BATS_LIB_PATH}"
 
 # Verify bats is available via Homebrew
