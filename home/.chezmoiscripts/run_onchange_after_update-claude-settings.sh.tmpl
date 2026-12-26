@@ -12,6 +12,8 @@
 
 set -euo pipefail
 
+{{ includeTemplate "script-path.sh" (list "claude" "jq") | trim }}
+
 readonly SETTINGS_FILE="${HOME}/.claude/settings.json"
 readonly STATE_FILE="${XDG_STATE_HOME:-${HOME}/.local/state}/chezmoi/claude-settings.last-applied.json"
 readonly TMP_FILE="${SETTINGS_FILE}.tmp.$$"

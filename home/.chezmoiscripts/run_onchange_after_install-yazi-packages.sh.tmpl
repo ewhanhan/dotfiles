@@ -6,6 +6,8 @@
 
 set -euo pipefail
 
+{{ includeTemplate "script-path.sh" (list "ya") | trim }}
+
 readonly YAZI_CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}/yazi"
 
 main() {

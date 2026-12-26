@@ -7,6 +7,8 @@
 
 set -euo pipefail
 
+{{ includeTemplate "script-path.sh" (list "tmux") | trim }}
+
 readonly TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/plugins"
 readonly TPM_DIR="${TMUX_PLUGIN_MANAGER_PATH}/tpm"
 readonly TPM_BIN="${TPM_DIR}/bin/install_plugins"
