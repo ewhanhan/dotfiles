@@ -33,9 +33,9 @@ git:
     - wip
   diffRenderers:
     - colorArg: always
-      command: delta --dark --paging=never --line-numbers --hyperlinks --navigate
+      command: delta --dark --paging=never --line-numbers --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}" --navigate
     - colorArg: always
-      command: delta --dark --paging=never --line-numbers --hyperlinks --navigate --side-by-side
+      command: delta --dark --paging=never --line-numbers --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}" --navigate --side-by-side
 # === KEYBINDINGS ===
 keybinding:
   universal:
