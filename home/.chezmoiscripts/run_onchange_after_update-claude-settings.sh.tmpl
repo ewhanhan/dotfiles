@@ -12,6 +12,8 @@
 
 set -euo pipefail
 
+{{ includeTemplate "script-path.sh" (list "claude" "jq") | trim }}
+
 readonly SETTINGS_FILE="${HOME}/.claude/settings.json"
 readonly STATE_FILE="${XDG_STATE_HOME:-${HOME}/.local/state}/chezmoi/claude-settings.last-applied.json"
 readonly TMP_FILE="${SETTINGS_FILE}.tmp.$$"
@@ -77,9 +79,12 @@ read_json_object() {
 }
 
 main() {
+{{- if not .ephemeral }}
+{{- /* An ephemeral machine gets them anyway: Claude Code may come later, when chezmoi is gone. */}}
   if ! command -v claude &>/dev/null; then
     return 0
   fi
+{{- end }}
 
   if ! command -v jq &>/dev/null; then
     echo "ERROR: jq required but not installed" >&2
@@ -108,9 +113,14 @@ main() {
     last='null'
   fi
 
+{{- $settings := deepCopy .settings }}
+{{- if or .ephemeral (ne .chezmoi.os "darwin") }}
+{{- /* SYNC(claude-shell): claude.toml names Homebrew's bash on macOS. */}}
+{{-   $_ := set $settings.env "CLAUDE_CODE_SHELL" "/bin/bash" }}
+{{- end }}
   # Settings from .chezmoidata/claude.toml, with embedded ' escaped as '\''
   local settings hooks status_line plugins managed
-  settings='{{ .settings | toJson | replace "'" "'\\''" }}'
+  settings='{{ $settings | toJson | replace "'" "'\\''" }}'
   hooks='{{ .hooks | toJson | replace "'" "'\\''" }}'
   status_line='{{ .statusLine | toJson | replace "'" "'\\''" }}'
   plugins='{{ .plugins | toJson | replace "'" "'\\''" }}'

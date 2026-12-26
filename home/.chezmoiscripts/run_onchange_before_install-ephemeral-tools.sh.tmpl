@@ -1,0 +1,56 @@
+#!/bin/bash
+#
+# Install the ephemeral toolset with mise, in place of Homebrew. Runs before the
+# files are written, so templates that look for a tool find it.
+
+# 05-ephemeral.toml: {{ include "dot_config/mise/conf.d/05-ephemeral.toml" | sha256sum }}
+
+set -euo pipefail
+
+readonly MISE="${HOME}/.local/bin/mise"
+
+# Install what mise has no package for: zsh, `file` (for yazi), curl (for mise) and
+# git (for the Zim modules).
+install_system_packages() {
+  local -a apt=(env DEBIAN_FRONTEND=noninteractive apt-get -qq) missing=()
+  local cmd
+
+  for cmd in zsh file curl git; do
+    if ! command -v "${cmd}" &>/dev/null; then
+      missing+=("${cmd}")
+    fi
+  done
+  if ((${#missing[@]} == 0)); then
+    return 0
+  fi
+
+  if ((EUID != 0)); then
+    apt=(sudo -n "${apt[@]}")
+  fi
+  # `update` also fails when only an unrelated repository is broken, so go on.
+  "${apt[@]}" update >/dev/null || true
+  if ! "${apt[@]}" install -y ca-certificates "${missing[@]}" >/dev/null; then
+    echo "WARNING: could not install: ${missing[*]}" >&2
+  fi
+}
+
+main() {
+  install_system_packages
+
+  # The configs are useful without every tool, so a failed download only warns.
+  if [[ ! -x "${MISE}" ]]; then
+    if ! curl -fsSL https://mise.run | sh; then
+      echo "WARNING: could not install mise, so there are no extra tools" >&2
+      return 0
+    fi
+  fi
+
+  # The config is not deployed yet, so read it from the source directory.
+  if ! MISE_GLOBAL_CONFIG_FILE={{ joinPath .chezmoi.sourceDir "dot_config/mise/conf.d/05-ephemeral.toml" | quote }} \
+    "${MISE}" install --yes; then
+    echo "WARNING: some tools failed to install. To retry: ${MISE} install" >&2
+  fi
+  "${MISE}" cache clear || true # the downloads, about a fifth of the disk space
+}
+
+main "$@"

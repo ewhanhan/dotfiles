@@ -1,3 +1,10 @@
+# === PATH ===
+# Only a login shell reads .zprofile, and nested shells inherit its PATH. A plain `zsh`
+# started from another shell has neither, and what follows checks for tools on PATH.
+if [[ -z "${ZPROFILE_LOADED}" ]]; then
+  source "${ZDOTDIR:-${HOME}/.config/zsh}/.zprofile"
+fi
+
 # === FPATH ===
 # `brew shellenv` exports FPATH, so nested shells (tmux panes, `exec zsh`)
 # inherit it and Zim re-prepends its dirs. -U dedupes, keeping the first
@@ -16,7 +23,13 @@ for func in "${XDG_DATA_HOME:-${HOME}/.local/share}"/zsh/functions/*.zsh(N-.); s
 # Install missing modules and update ${ZIM_HOME}/init.zsh if missing or outdated.
 ZIM_HOME="${ZDOTDIR:-${HOME}/.config/zsh}/.zim"
 if [[ ! "${ZIM_HOME}/init.zsh" -nt "${ZIM_CONFIG_FILE:-${ZDOTDIR:-${HOME}/.config/zsh}/.zimrc}" ]]; then
-  source "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" init
+  # Homebrew's copy, or the one chezmoi downloads where there is no Homebrew.
+  for zimfw in "${HOMEBREW_PREFIX}/opt/zimfw/share/zimfw.zsh" "${XDG_DATA_HOME:-${HOME}/.local/share}/zimfw/zimfw.zsh"; do
+    if [[ -r "${zimfw}" ]]; then
+      source "${zimfw}" init
+      break
+    fi
+  done
 fi
 source "${ZIM_HOME}/init.zsh"
 

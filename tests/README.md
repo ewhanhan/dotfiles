@@ -60,7 +60,7 @@ Each folder in `test_helper/` is a library that a test file loads by name. Load 
 
 | Library | For |
 |---|---|
-| `common` | bats-assert and friends, repo paths, `TEST_TMPDIR`, `require_commands`, `create_mock_script` |
+| `common` | bats-assert and friends, repo paths, `TEST_TMPDIR`, `use_throwaway_home`, `require_commands`, `create_mock_script` |
 | `chezmoi` | rendering a `.chezmoiscripts` template into a runnable script |
 | `hooks` | `assert_decision` for PreToolUse hooks |
 | `tty` | running a command on a pseudo-terminal or with default SIGINT |
@@ -118,7 +118,10 @@ tests/
 │   ├── zsh/             # zsh functions and completions
 │   ├── hooks/           # Claude Code hooks
 │   ├── ccstatusline/    # the status line script
+│   ├── chezmoi/         # machine types: the config, ignore and externals templates
 │   ├── chezmoiscripts/  # home/.chezmoiscripts
+│   ├── chezmoitemplates/ # home/.chezmoitemplates
+│   ├── git/             # the git config template
 │   ├── ast-grep/        # the ast-grep rules
 │   └── test_helper/     # the helper libraries themselves
 └── integration/     # Tests of this machine's deployed state (run with --integration)

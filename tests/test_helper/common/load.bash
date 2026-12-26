@@ -45,6 +45,19 @@ if [[ -n "${BATS_TEST_TMPDIR:-}" ]]; then
   export TEST_TMPDIR
 fi
 
+# === THROWAWAY HOME ===
+
+# Point HOME and the XDG directories into TEST_TMPDIR. Setting HOME alone is not
+# enough: the deployed .zshenv exports XDG_CONFIG_HOME and the rest, so code under
+# test that prefers them would read, or delete, this machine's real files.
+# Usage: use_throwaway_home   (call in setup)
+use_throwaway_home() {
+  export HOME="${TEST_TMPDIR}/home"
+  export XDG_CONFIG_HOME="${HOME}/.config" XDG_CACHE_HOME="${HOME}/.cache"
+  export XDG_STATE_HOME="${HOME}/.local/state" XDG_DATA_HOME="${HOME}/.local/share"
+  mkdir -p "${HOME}"
+}
+
 # === DEPENDENCIES ===
 
 # Fail the test when a command it needs is missing. A skipped test counts as a
