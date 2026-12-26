@@ -52,7 +52,7 @@ formulae = [
   "resvg",
   "sevenzip",
   "tlrc",
-  "tree-sitter",
+  "tree-sitter-cli",
   "watchexec",
   "worktrunk",
   "yazi",
