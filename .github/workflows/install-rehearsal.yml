@@ -16,12 +16,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Every run on main gets its own group: a shared one cancels waiting runs too
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
   rehearsal:
-    runs-on: ubuntu-latest
+    # macOS too: its sed, bash and other system tools differ from Linux's
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -29,7 +35,8 @@ jobs:
           persist-credentials: false
       - name: Run the rehearsal and the install script tests
         run: |
-          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          export PATH="${PATH}:/home/linuxbrew/.linuxbrew/bin"
+          eval "$(brew shellenv)"
           brew install --quiet chezmoi bats-core \
             bats-core/bats-core/bats-support \
             bats-core/bats-core/bats-assert \

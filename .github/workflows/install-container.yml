@@ -17,6 +17,7 @@ on:
       - home/dot_config/tmux/tmux.conf
       - home/dot_config/yazi/package.toml
       - home/dot_config/zsh/**
+      - home/dot_local/share/zsh/**
       - home/dot_zshenv
       - home/modify_dot_bashrc
       - install.sh
@@ -33,7 +34,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # Every run on main gets its own group: a shared one cancels waiting runs too
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -49,3 +51,28 @@ jobs:
         with:
           persist-credentials: false
       - run: ./tests/run_container_test.bash ${{ matrix.machine }}
+
+  report:
+    needs: install
+    # Not failure(): GitHub cancels a job that reaches its timeout
+    if: always() && github.event_name == 'schedule' && needs.install.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      TITLE: The nightly container install fails
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open an issue, or add to the open one
+        run: |
+          number="$(gh issue list --state open --search "in:title \"${TITLE}\"" \
+            --json number,title --jq 'map(select(.title == env.TITLE)) | .[0].number // empty')"
+          if [[ -n "${number}" ]]; then
+            gh issue comment "${number}" --body "Failed again: ${RUN_URL}"
+          else
+            gh issue create --title "${TITLE}" --assignee "${OWNER}" --body "First failure: ${RUN_URL}"
+          fi
