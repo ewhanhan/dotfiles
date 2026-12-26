@@ -28,8 +28,9 @@ zmodule romkatv/powerlevel10k --use degit
 
 # User completions (includes init.zsh module)
 zmodule ${XDG_DATA_HOME}/zsh/completions --fpath . --source init.zsh
-# Auto-generated completions cache
-zmodule ${XDG_CACHE_HOME}/zsh/completions --fpath .
+# Auto-generated completions cache. Named because both paths end in
+# "completions", and zimfw 1.21+ rejects two modules with the same name.
+zmodule ${XDG_CACHE_HOME}/zsh/completions --name completions-cache --fpath .
 
 zmodule zsh-users/zsh-completions --fpath src
 zmodule completion
