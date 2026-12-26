@@ -1,0 +1,6 @@
+{{- /*
+Where this same apply may have installed tools, which are not on chezmoi's own PATH yet.
+Colon-separated. Append it to PATH in a script, or look a tool up in a template with:
+  or (lookPath "gh") (findExecutable "gh" (includeTemplate "tool-dirs" . | splitList ":"))
+*/ -}}
+{{ .chezmoi.homeDir }}/.local/bin:{{ .chezmoi.homeDir }}/.local/share/mise/shims:{{ join ":" .homebrew.bins -}}
