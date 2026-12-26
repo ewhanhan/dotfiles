@@ -18,6 +18,9 @@
 
   # === ZSH CONFIGURATION ===
   export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
+  # Ubuntu's /etc/zsh/zshrc runs compinit unless this is set. Zim runs it later, and
+  # warns at every start when it has already run. Read there, so not exported.
+  typeset -g skip_global_compinit=1
 
   # === TMUX ===
   export TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME}/tmux/plugins"
