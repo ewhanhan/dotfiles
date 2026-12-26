@@ -6,6 +6,9 @@
 
 set -euo pipefail
 
+# Tools that this same apply installed are not on PATH yet
+export PATH="${PATH}:{{ includeTemplate "tool-dirs" . }}"
+
 main() {
   if ! pgrep -q tmux; then
     echo "No tmux process is running."

@@ -1,3 +1,5 @@
+{{- /* Empty, so not run, until tmux is installed. Then the next apply runs it. */ -}}
+{{ if or (lookPath "tmux") (findExecutable "tmux" (includeTemplate "tool-dirs" . | splitList ":")) -}}
 #!/bin/bash
 #
 # Install tmux plugins via TPM when tmux.conf changes.
@@ -7,18 +9,14 @@
 
 set -euo pipefail
 
-{{ includeTemplate "script-path.sh" (list "tmux") | trim }}
+# Tools that this same apply installed are not on PATH yet
+export PATH="${PATH}:{{ includeTemplate "tool-dirs" . }}"
 
 readonly TMUX_PLUGIN_MANAGER_PATH="${XDG_CONFIG_HOME:-${HOME}/.config}/tmux/plugins"
 readonly TPM_DIR="${TMUX_PLUGIN_MANAGER_PATH}/tpm"
 readonly TPM_BIN="${TPM_DIR}/bin/install_plugins"
 
 main() {
-  # Skip if tmux not installed (optional dependency)
-  if ! command -v tmux &>/dev/null; then
-    return 0
-  fi
-
   # Install TPM if missing (fallback for chezmoi external failure)
   if [[ ! -d "${TPM_DIR}" ]]; then
     echo "TPM not found. Installing..."
@@ -34,3 +32,4 @@ main() {
 }
 
 main "$@"
+{{ end -}}

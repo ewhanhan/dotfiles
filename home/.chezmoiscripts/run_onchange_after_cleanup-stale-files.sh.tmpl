@@ -53,6 +53,9 @@ readonly MANAGED_DIRS=(
   "${HOME}/.local/share/zsh/completions"
 )
 
+# A first apply runs chezmoi by its path, from a directory that is not on PATH yet
+readonly CHEZMOI="${CHEZMOI_EXECUTABLE:-chezmoi}"
+
 readonly TRASH_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/chezmoi-stale-trash"
 
 DRY_RUN=0
@@ -85,7 +88,7 @@ _load_managed() {
   MANAGED_FILE=$(mktemp)
   for dir in "${MANAGED_DIRS[@]}"; do
     if [[ -d "${dir}" ]]; then
-      chezmoi managed --include=dirs,files,symlinks --nul-path-separator \
+      "${CHEZMOI}" managed --include=dirs,files,symlinks --nul-path-separator \
         --path-style=absolute "${dir}" >>"${MANAGED_FILE}"
     fi
   done
@@ -147,7 +150,7 @@ _collect_roots() {
 
     # Written to a file, not read through process substitution, so a chezmoi
     # failure aborts under set -e instead of looking like an empty list.
-    chezmoi unmanaged --include=dirs,files,symlinks --nul-path-separator \
+    "${CHEZMOI}" unmanaged --include=dirs,files,symlinks --nul-path-separator \
       --path-style=absolute "${dir}" >"${LIST_FILE}"
 
     while IFS= read -r -d '' path; do
@@ -334,7 +337,7 @@ main() {
     esac
   done
 
-  if ! command -v chezmoi &>/dev/null; then
+  if ! command -v "${CHEZMOI}" &>/dev/null; then
     return 0
   fi
 

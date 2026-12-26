@@ -81,6 +81,14 @@ run_render() {
   done
 }
 
+@test "DOTFILES_EPHEMERAL=0 keeps a machine permanent without a terminal" {
+  local value
+  for value in 0 false No; do
+    run_detection linux no-tty CODESPACES=true "DOTFILES_EPHEMERAL=${value}"
+    assert_output "false"
+  done
+}
+
 @test "a machine set up before the flag existed stays permanent" {
   printf '[data]\npersonal = true\n' >"${CONFIG}"
   run_detection linux no-tty CODESPACES=true

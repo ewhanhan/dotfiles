@@ -4,6 +4,8 @@
 {{-   $ephemeral = .ephemeral -}}
 {{- else if hasKey . "personal" -}}
 {{- /* Set up before this flag existed, so it is a permanent machine. */ -}}
+{{- else if has (env "DOTFILES_EPHEMERAL" | lower) (list "0" "false" "no") -}}
+{{- /* Told that it is permanent, for a full setup without a terminal. */ -}}
 {{- else if or (env "CODESPACES") (env "REMOTE_CONTAINERS") (env "DOTFILES_EPHEMERAL") -}}
 {{-   $ephemeral = true -}}
 {{- else if eq .chezmoi.os "linux" -}}

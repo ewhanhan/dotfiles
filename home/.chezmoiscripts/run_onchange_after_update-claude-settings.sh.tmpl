@@ -7,12 +7,16 @@
 # (e.g. rules saved through /permissions). STATE_FILE records what the last run
 # deployed, so entries since removed from claude.toml are removed here unless they
 # were changed locally.
+#
+# Runs whether or not Claude Code is installed yet. chezmoi won't run it again until
+# claude.toml changes, so a skipped run would leave a later install without settings.
 
 # claude.toml hash: {{ include ".chezmoidata/claude.toml" | sha256sum }}
 
 set -euo pipefail
 
-{{ includeTemplate "script-path.sh" (list "claude" "jq") | trim }}
+# Tools that this same apply installed are not on PATH yet
+export PATH="${PATH}:{{ includeTemplate "tool-dirs" . }}"
 
 readonly SETTINGS_FILE="${HOME}/.claude/settings.json"
 readonly STATE_FILE="${XDG_STATE_HOME:-${HOME}/.local/state}/chezmoi/claude-settings.last-applied.json"
@@ -79,13 +83,6 @@ read_json_object() {
 }
 
 main() {
-{{- if not .ephemeral }}
-{{- /* An ephemeral machine gets them anyway: Claude Code may come later, when chezmoi is gone. */}}
-  if ! command -v claude &>/dev/null; then
-    return 0
-  fi
-{{- end }}
-
   if ! command -v jq &>/dev/null; then
     echo "ERROR: jq required but not installed" >&2
     return 1

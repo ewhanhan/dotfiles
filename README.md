@@ -35,6 +35,9 @@ GitHub Codespaces and VS Code dev containers can use this repository as their do
 repository. They clone it themselves and run `install.sh` (made by
 `chezmoi generate install.sh`).
 
+On Linux without a terminal, setup assumes an ephemeral machine. For a permanent one, set
+`DOTFILES_EPHEMERAL=0` and pass the answers as flags, as `tests/container/install.bash` does.
+
 To make such a machine permanent, set `ephemeral = false` in
 `~/.config/chezmoi/chezmoi.toml` and run `chezmoi init --prompt --apply`.
 
