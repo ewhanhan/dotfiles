@@ -2,6 +2,13 @@
 
 add_newline = false
 
+# SYNC(prompt-arrow): zsh/conf.d/60-starship.zsh draws the same arrow, and shows
+# the vim icon in replace mode too.
+[character]
+success_symbol = "[➜](green)"
+error_symbol = "[➜](red)"
+vimcmd_symbol = "[\uE62B](green)"
+
 # Shows when the shell was opened from yazi.
 [env_var.YAZI_LEVEL]
 format = "in [yazi]($style) "

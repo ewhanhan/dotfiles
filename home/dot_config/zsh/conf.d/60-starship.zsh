@@ -4,6 +4,11 @@
 eval "$(starship init zsh)"
 RPROMPT= # right_format is unset; without this, each prompt runs starship twice
 
+# === VI MODE ===
+# Starship shows vimcmd_symbol for the vicmd keymap only, and zsh-vi-mode's
+# replace mode (r) uses an insert keymap. Report it as vicmd.
+PROMPT=${PROMPT/'${KEYMAP:-}'/'${${${(M)ZVM_MODE:#r}:+vicmd}:-${KEYMAP:-}}'}
+
 # === TRANSIENT PROMPT ===
 # Starship has none for zsh yet (starship/starship#7935). _transient_prompt is
 # only ever set as a local, while a finished line is redrawn, so nothing needs
@@ -13,8 +18,8 @@ PROMPT='${_transient_prompt:-'${PROMPT}'}'
 function _transient_draw {
   local color=green
   (( ${STARSHIP_CMD_STATUS:-0} )) && color=red
-  # Same as Starship's default [character]; if starship.toml sets one, match it.
-  local _transient_prompt="%B%F{${color}}❯%f%b "
+  # SYNC(prompt-arrow): same arrow and colors as [character] in starship.toml.
+  local _transient_prompt="%F{${color}}➜%f "
   zle .reset-prompt
 }
 autoload -Uz add-zle-hook-widget
