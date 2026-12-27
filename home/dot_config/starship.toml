@@ -9,6 +9,11 @@ success_symbol = "[➜](green)"
 error_symbol = "[➜](red)"
 vimcmd_symbol = "[\uE62B](green)"
 
+# Shorten every folder but the last to one letter, like fish's prompt_pwd.
+[directory]
+truncation_length = 1
+fish_style_pwd_dir_length = 1
+
 # Shows when the shell was opened from yazi.
 [env_var.YAZI_LEVEL]
 format = "in [yazi]($style) "
