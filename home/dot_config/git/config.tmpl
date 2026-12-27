@@ -18,6 +18,8 @@
 [core]
     precomposeUnicode = true
     ignorecase = false
+    # Faster `git status` in big repos
+    untrackedCache = true
 {{- if $deltaPath }}
     pager = {{ $deltaPath }}
 {{- end }}
@@ -46,6 +48,10 @@
 {{- if $opPath }}
     gpgsign = true
 {{- end }}
+
+[checkout]
+    # Faster clones and big branch switches
+    workers = 4
 
 [fetch]
     prune = true
