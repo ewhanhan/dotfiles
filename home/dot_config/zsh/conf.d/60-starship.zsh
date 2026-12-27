@@ -16,7 +16,7 @@ function _starship_run {
   local color=green
   (( ${STARSHIP_CMD_STATUS:-0} )) && color=red
   _prompt_arrow="%F{${color}}➜%f "
-  _starship_text=${(e)_starship_command}
+  _starship_text=${(e)_starship_command}$'\n'
 }
 add-zsh-hook precmd _starship_run
 
@@ -29,23 +29,26 @@ add-zsh-hook precmd _starship_run
 #
 # SYNC(prompt-arrow): starship.toml turns off [character] and [line_break], which
 # this replaces. The line break can't come from starship: $(...) drops it from the
-# end of the output.
+# end of the output. _starship_run adds it to the text, not to PROMPT, so that
+# _transient_draw can hide both at once.
+#
+# Never put a literal newline inside a ${...} in PROMPT. Ghostty's integration adds
+# a %{...%} mark after it, and the } of that mark ends the ${...} early.
 #
 # The icon is U+E62B, typed as is: zsh rejects \uE62B outside a UTF-8 locale, and
 # then skips the rest of this file.
 _prompt_vi_icon='%F{green}%f '
-PROMPT='${_starship_text}'$'\n''${${${ZVM_MODE:#${ZVM_MODE_INSERT}}:+${_prompt_vi_icon}}:-${_prompt_arrow}}'
+PROMPT='${_starship_text}${${${ZVM_MODE:#${ZVM_MODE_INSERT}}:+${_prompt_vi_icon}}:-${_prompt_arrow}}'
 
 # === TRANSIENT PROMPT ===
-# Starship has none for zsh yet (starship/starship#7935). _transient_prompt is
-# only ever set as a local, while a finished line is redrawn, so nothing needs
-# restoring. Wrapping PROMPT, not replacing it, keeps Ghostty's prompt marks.
-PROMPT='${_transient_prompt:-'${PROMPT}'}'
-
+# Starship has none for zsh yet (starship/starship#7935). A finished line keeps only
+# the arrow, even one entered from normal mode, so the vim icon is replaced too.
+# Both are set as locals, so nothing needs restoring. PROMPT isn't replaced, because
+# it holds Ghostty's prompt marks.
 function _transient_draw {
-  local _transient_prompt=${_prompt_arrow}
+  local _starship_text= _prompt_vi_icon=${_prompt_arrow}
   zle .reset-prompt
-  zle -R # redraw now: after this function returns, the local is gone
+  zle -R # redraw now: after this function returns, the locals are gone
 }
 autoload -Uz add-zle-hook-widget
 add-zle-hook-widget line-finish _transient_draw
