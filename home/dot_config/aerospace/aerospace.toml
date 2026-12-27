@@ -118,27 +118,27 @@ aux = ["built-in.*", "studio.*", "lg.*"]
 # === WINDOW DETECTION RULES ===
 
 [[on-window-detected]]
-if.app-id = "com.apple.finder"
+if = "test %{app-bundle-id} = com.apple.finder"
 check-further-callbacks = true
 run = ["layout floating"]
 
 [[on-window-detected]]
-if.app-id = "com.apple.Preview"
+if = "test %{app-bundle-id} = com.apple.Preview"
 check-further-callbacks = true
 run = ["layout floating"]
 
 [[on-window-detected]]
-if.app-id = "com.apple.reminders"
+if = "test %{app-bundle-id} = com.apple.reminders"
 check-further-callbacks = true
 run = ["layout floating"]
 
 [[on-window-detected]]
-if.app-id = "com.1password.1password"
+if = "test %{app-bundle-id} = com.1password.1password"
 check-further-callbacks = true
 run = ["layout floating"]
 
 [[on-window-detected]]
-if.app-id = "com.microsoft.rdc.macos"
+if = "test %{app-bundle-id} = com.microsoft.rdc.macos"
 check-further-callbacks = true
 run = ["move-node-to-workspace overflow", "layout floating"]
 
@@ -149,22 +149,22 @@ run = ["move-node-to-workspace overflow", "layout floating"]
 # https://ghostty.org/docs/help/macos-tiling-wms
 # https://github.com/nikitabobko/AeroSpace/issues/68
 [[on-window-detected]]
-if.app-id = "com.mitchellh.ghostty"
+if = "test %{app-bundle-id} = com.mitchellh.ghostty"
 check-further-callbacks = true
 run = ["move-node-to-workspace terminal", "layout floating", "fullscreen"]
 
 [[on-window-detected]]
-if.app-id = "com.apple.Safari"
+if = "test %{app-bundle-id} = com.apple.Safari"
 run = ["move-node-to-workspace browser"]
 
 [[on-window-detected]]
-if.app-id = "com.google.Chrome"
+if = "test %{app-bundle-id} = com.google.Chrome"
 run = ["move-node-to-workspace browser"]
 
 [[on-window-detected]]
-if.app-id = "org.mozilla.firefox"
+if = "test %{app-bundle-id} = org.mozilla.firefox"
 run = ["move-node-to-workspace browser"]
 
 [[on-window-detected]]
-if.app-id = "com.microsoft.edgemac"
+if = "test %{app-bundle-id} = com.microsoft.edgemac"
 run = ["move-node-to-workspace browser"]
