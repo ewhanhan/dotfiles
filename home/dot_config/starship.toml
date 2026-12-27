@@ -2,12 +2,15 @@
 
 add_newline = false
 
-# SYNC(prompt-arrow): zsh/conf.d/60-starship.zsh draws the line break and the
-# arrow, so that a vi mode change does not have to run starship.
+# SYNC(prompt-arrow): zsh/conf.d/60-starship.zsh draws these two.
 [line_break]
 disabled = true
 
 [character]
+disabled = true
+
+# Slow in large repos: 300 ms per prompt at 40,000 files.
+[git_status]
 disabled = true
 
 # Shorten every folder but the last to one letter, like fish's prompt_pwd.
