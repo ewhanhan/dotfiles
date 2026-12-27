@@ -23,10 +23,15 @@
   done
 
   # === USER & LANGUAGE PATHS ===
-  # Priority within this block: personal overrides > language ecosystems > Homebrew > system.
+  # Priority within this block: Rex > personal overrides > language ecosystems > Homebrew > system.
   # ${VAR:+...} guards against an unset tool var expanding "${VAR}/bin" to "/bin".
   # (N-/) follows symlinks so symlinked tool dirs aren't silently dropped.
+  # Rex goes ahead of ~/.local/bin, which has a `rex` too, so that the command
+  # matches the server of this terminal. Rex's docs add it at the end of .zshrc.
+  # It is here because mise works out its environment again at the first prompt if
+  # PATH has changed since `mise activate`, which delays that prompt.
   path=(
+    ${REX_BIN_DIR:+$REX_BIN_DIR}(N-/)
     "${HOME}/.local/bin"(N-/)
     ${UV_TOOL_BIN_DIR:+$UV_TOOL_BIN_DIR}(N-/)
     ${BUN_INSTALL:+$BUN_INSTALL/bin}(N-/)

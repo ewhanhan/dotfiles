@@ -117,6 +117,26 @@ setup_file() {
 }
 
 # bats test_tags=integration
+@test "zprofile: Rex's directory appears before ~/.local/bin" {
+  # The real path has spaces too. A folder of our own, so that the test does not
+  # depend on running inside Rex.
+  local rex_dir="${BATS_TEST_TMPDIR}/Rex Server.app"
+  mkdir -p "${rex_dir}"
+
+  run env REX_BIN_DIR="${rex_dir}" zsh -lc 'print -r -- "${PATH}"'
+  assert_success
+  assert_output --regexp "(^|:)${rex_dir}(:.*)?:${HOME}/.local/bin(:|$)"
+}
+
+# bats test_tags=integration
+@test "zprofile: no empty PATH entry outside Rex" {
+  # An empty entry means the current directory, so any folder could supply commands.
+  run env -u REX_BIN_DIR zsh -lc 'print -r -- ":${PATH}:"'
+  assert_success
+  refute_output --partial "::"
+}
+
+# bats test_tags=integration
 @test "zprofile: ~/.local/bin appears before Homebrew" {
   local brew_prefix
   brew_prefix="$(zsh_login_env_var HOMEBREW_PREFIX)"
