@@ -154,6 +154,10 @@ check-further-callbacks = true
 run = ["move-node-to-workspace terminal", "layout floating", "fullscreen"]
 
 [[on-window-detected]]
+if = "test %{app-bundle-id} = com.superlogical.rex"
+run = ["move-node-to-workspace terminal"]
+
+[[on-window-detected]]
 if = "test %{app-bundle-id} = com.apple.Safari"
 run = ["move-node-to-workspace browser"]
 
