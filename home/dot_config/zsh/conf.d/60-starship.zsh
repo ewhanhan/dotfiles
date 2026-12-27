@@ -32,6 +32,7 @@ function _transient_draw {
   # SYNC(prompt-arrow): same arrow and colors as [character] in starship.toml.
   local _transient_prompt="%F{${color}}➜%f "
   zle .reset-prompt
+  zle -R # redraw now: after this function returns, the local is gone
 }
 autoload -Uz add-zle-hook-widget
 add-zle-hook-widget line-finish _transient_draw
