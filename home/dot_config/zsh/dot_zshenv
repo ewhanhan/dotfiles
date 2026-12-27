@@ -75,6 +75,16 @@
   fi
 }
 
+# === ENV.D ===
+# One file per tool. Same rules as this file: runs in every zsh, so exports only,
+# no output, no commands that start a process.
+() {
+  local conf
+  for conf in "${ZDOTDIR}"/env.d/*.zsh(N-.); do
+    source "${conf}"
+  done
+}
+
 # === LOCAL OVERRIDES ===
 # Machine-specific environment. zsh auto-reads only .zshenv, so source it here.
 # Keep it idempotent -- like this file, it runs in every zsh.
