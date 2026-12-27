@@ -5,9 +5,10 @@ eval "$(starship init zsh)"
 RPROMPT= # right_format is unset; without this, each prompt runs starship twice
 
 # === VI MODE ===
-# Starship shows vimcmd_symbol for the vicmd keymap only, and zsh-vi-mode's
-# replace mode (r) uses an insert keymap. Report it as vicmd.
-PROMPT=${PROMPT/'${KEYMAP:-}'/'${${${(M)ZVM_MODE:#r}:+vicmd}:-${KEYMAP:-}}'}
+# Starship shows vimcmd_symbol for the vicmd keymap only. Report every mode of
+# zsh-vi-mode but insert as vicmd: its replace mode uses an insert keymap, and
+# KEYMAP is not set when a resize or a new line draws the prompt.
+PROMPT=${PROMPT/'${KEYMAP:-}'/'${${ZVM_MODE:#i}:+vicmd}'}
 
 # === TRANSIENT PROMPT ===
 # Starship has none for zsh yet (starship/starship#7935). _transient_prompt is
