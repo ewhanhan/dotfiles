@@ -1,6 +1,7 @@
 "$schema" = "https://starship.rs/config-schema.json"
 
 add_newline = false
+command_timeout = 5000  # ms
 
 # SYNC(prompt-arrow): zsh/conf.d/60-starship.zsh draws these two.
 [line_break]
