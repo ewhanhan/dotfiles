@@ -10,6 +10,16 @@ RPROMPT= # right_format is unset; without this, each prompt runs starship twice
 # KEYMAP is not set when a resize or a new line draws the prompt.
 PROMPT=${PROMPT/'${KEYMAP:-}'/'${${ZVM_MODE:#i}:+vicmd}'}
 
+# === ONE RUN PER PROMPT ===
+# zsh expands PROMPT again on every resize. The terminal has already cleared the
+# old prompt by then, so waiting for starship there shows as a flash. Run it only
+# before each prompt and when the vi mode changes, and reuse the text.
+_starship_command=${PROMPT}
+function _starship_run { _starship_text=${(e)_starship_command} }
+add-zsh-hook precmd _starship_run
+zvm_after_select_vi_mode_commands+=(_starship_run)
+PROMPT='${_starship_text}'
+
 # === TRANSIENT PROMPT ===
 # Starship has none for zsh yet (starship/starship#7935). _transient_prompt is
 # only ever set as a local, while a finished line is redrawn, so nothing needs
