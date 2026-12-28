@@ -59,6 +59,9 @@ CLAUDE_CODE_PLUGIN_KEEP_MARKETPLACE_ON_FAILURE = "1"
 CLAUDE_CODE_SHELL = "/opt/homebrew/bin/bash"
 DISABLE_ERROR_REPORTING = "1"
 DISABLE_FEEDBACK_COMMAND = "1"
+# Undo shell opt-outs, which also turn off feature flags. "" because "0" would still opt out.
+DISABLE_TELEMETRY = ""
+DO_NOT_TRACK = "0"
 ENABLE_PROMPT_CACHING_1H = "1"
 SLASH_COMMAND_TOOL_CHAR_BUDGET = "80000"
 
