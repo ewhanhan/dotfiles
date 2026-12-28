@@ -25,7 +25,8 @@
 # a dead symlink is offered, and the link itself is moved, never its target.
 #
 # Trigger: The hash covers file paths under home/ (not content), so the script
-# re-runs when source files are added or removed, not on content edits.
+# re-runs when source files are added or removed, not on content edits. It leaves
+# out what development tools generate, such as .venv.
 #
 # Adding a directory: Only add directories where every file comes from chezmoi
 # or is listed in .chezmoiignore, or each run offers the rest as stale.
@@ -37,7 +38,7 @@
 # onchange mechanism:
 #   chezmoi execute-template < this-file | bash -s -- --dry-run
 
-# source: {{ output "sh" "-c" (printf "find %q/home -type f -not -path '*/.git/*' | sort | sha256sum" .chezmoi.workingTree) }}
+# source: {{ output "sh" "-c" (printf "find %q/home \\( -name .git -o -name .venv -o -name node_modules -o -name __pycache__ -o -name '.*_cache' \\) -prune -o -type f -print | sort | sha256sum" .chezmoi.workingTree) }}
 
 set -euo pipefail
 
