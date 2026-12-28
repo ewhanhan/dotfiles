@@ -14,5 +14,5 @@ uv = [{ version = "latest" }]
   { version = "latest", uvx_args = "--python 3.14 --managed-python" },
 ]
 
-# Interpreter for ~/.claude/hooks/*.ts, deployed regardless of langs.
+# Runs the Claude Code status line, deployed regardless of langs.
 bun = [{ version = "latest" }]

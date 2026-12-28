@@ -34,7 +34,4 @@ __pycache__/
 .coverage
 .coverage.*
 
-# Hook deps are typecheck-only and float; see AGENTS.md
-home/dot_claude/hooks/bun.lock
-
 **/.claude/settings.local.json

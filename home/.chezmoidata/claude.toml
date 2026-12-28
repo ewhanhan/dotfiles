@@ -209,7 +209,7 @@ hooks = [
 [[hooks.PreToolUse]]
 matcher = "Workflow"
 hooks = [
-  { type = "command", command = "bun ~/.claude/hooks/validate-workflow-prompts.ts" },
+  { type = "command", timeout = 10, command = "python3 -I ~/.claude/hooks/validate-workflow-prompts/validate-workflow-prompts.py || exit 1" },
 ]
 
 [[hooks.SessionStart]]

@@ -3,7 +3,7 @@
 
 [tools]
 bat = "latest"
-bun = "latest"  # runs ~/.claude/hooks/*.ts and the status line
+bun = "latest"  # runs the Claude Code status line
 delta = "latest"
 eza = "latest"
 fd = "latest"

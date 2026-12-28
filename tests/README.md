@@ -76,7 +76,6 @@ Each folder in `test_helper/` is a library that a test file loads by name. Load 
 |---|---|
 | `common` | bats-assert and friends, repo paths, `TEST_TMPDIR`, `use_throwaway_home`, `require_commands`, `create_mock_script` |
 | `chezmoi` | rendering a `.chezmoiscripts` template into a runnable script, snapshotting the working tree |
-| `hooks` | `assert_decision` for PreToolUse hooks |
 | `tty` | running a command on a pseudo-terminal or with default SIGINT |
 | `shell-env` | reading the deployed zsh environment (integration tests) |
 
@@ -85,8 +84,6 @@ Every helper has a comment and a `# Usage:` line. This README doesn't copy them,
 ```bash
 grep -n '# Usage' tests/test_helper/*/load.bash
 ```
-
-Hook tests run the hook under `run --separate-stderr` and check the verdict with `assert_decision`, so a hook that crashes can't pass as a decision.
 
 ## Bats Assertions (bats-assert)
 

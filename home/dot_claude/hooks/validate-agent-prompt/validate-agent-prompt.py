@@ -64,10 +64,10 @@ class Problem:
     position: str | None = None
 
 
-# SYNC(subagent-prompt-contract): validate-workflow-prompts.ts enforces the same
+# SYNC(subagent-prompt-contract): validate-workflow-prompts.py enforces the same
 # rules on the agent() prompts of a workflow, in other words. It calls an error
 # "required" and a warning "recommended". Only that copy has the field
-# satisfiedBySchemaOption, because the Agent tool has no schema option.
+# schema_counts, because the Agent tool has no schema option.
 RULES = (
     Rule(("task",), "error", "Give the concrete job and context."),
     Rule(

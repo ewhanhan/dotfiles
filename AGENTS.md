@@ -56,19 +56,19 @@ shfmt -i 2 -ci -bn -w <script>      # Format shell (2-space indent)
 stylua <lua-file>                   # Format Lua
 tombi format <toml-file>            # Format TOML
 
-# Python hooks: <hook> is lint-shell or validate-agent-prompt
+# Python hooks: <hook> is lint-shell, validate-agent-prompt or validate-workflow-prompts
 uv run --directory home/dot_claude/hooks/<hook> --locked ruff check
 uv run --directory home/dot_claude/hooks/<hook> --locked ruff format
 uv run --directory home/dot_claude/hooks/<hook> --locked ty check
 uv run --directory home/dot_claude/hooks/<hook> --locked pytest
 
-# Find changes to the hook format: update the Agent SDK types, then run ty check
-uv lock --directory home/dot_claude/hooks/validate-agent-prompt --upgrade-package claude-agent-sdk
+# Find changes to the hook format: in both validate-* hooks, update the Agent SDK types, then run ty check
+uv lock --directory home/dot_claude/hooks/<hook> --upgrade-package claude-agent-sdk
 ```
 
 ## Testing Patterns
 
-Tests use Bats, except that a Python hook has pytest tests in its own folder (`home/dot_claude/hooks/<hook>/tests/`). Shared helpers live in `tests/test_helper/<library>/load.bash`; a test file loads one by name (`bats_load_library common`, always first). Each helper has a `# Usage:` line — list them with `grep -n '# Usage' tests/test_helper/*/load.bash` rather than keeping a copy here. Tests in `tests/unit/` are hermetic and sit in a folder named after the source they cover; a missing tool fails them (`require_commands`) rather than skipping, because a skipped test counts as a pass. Hook tests run the hook under `run --separate-stderr` and check the verdict with `assert_decision`, so a hook that crashes can't pass as a decision.
+Tests use Bats, except that a Python hook has pytest tests in its own folder (`home/dot_claude/hooks/<hook>/tests/`). Shared helpers live in `tests/test_helper/<library>/load.bash`; a test file loads one by name (`bats_load_library common`, always first). Each helper has a `# Usage:` line — list them with `grep -n '# Usage' tests/test_helper/*/load.bash` rather than keeping a copy here. Tests in `tests/unit/` are hermetic and sit in a folder named after the source they cover; a missing tool fails them (`require_commands`) rather than skipping, because a skipped test counts as a pass.
 
 When you add a zsh function to `home/dot_local/share/zsh/functions/`, add a test for it in `tests/unit/zsh/`, named after the function (`cpwd.zsh` → `cpwd.bats`). Not every existing function has one.
 
@@ -93,6 +93,5 @@ Integration tests live in `tests/integration/` and use the `shell-env` library. 
 
 - This repo does not use git worktrees — chezmoi manages source-to-target mapping directly
 - Chezmoi manages only `frontend-system-design` in `home/dot_claude/skills/`. Edit estack skills in `ewhanhan/estack`, not their installed symlinks. See [Agent skills](README.md#agent-skills) for setup.
-- TypeScript hook deps are typecheck-only and float — run `bun i` in `home/dot_claude/hooks/` when editing hooks; the lockfile is gitignored. Deployed hooks import only Node builtins and need no `node_modules`, so build files are withheld from the target (see `.chezmoiignore.tmpl`) and there is no install script. If a hook ever gains a runtime dependency this inverts: restore the lockfile and an install script.
 - The shell lint hook (`home/dot_claude/hooks/lint-shell/`) checks Bash commands and edited shell scripts in every project. It applies this repo's shell style to those scripts and ignores a project's own `.shellcheckrc`.
 - Project guidance vs. global guidance: `AGENTS.md` (this file) holds project-level guidance about this repo, and `.claude/CLAUDE.md` only imports it so Claude Code loads it. `home/dot_claude/CLAUDE.md` deploys to `~/.claude/CLAUDE.md` and holds global Claude Code agent behavior. Don't confuse them.

@@ -29,13 +29,6 @@
 !.claude/commands/
 !.claude/hooks/
 # Build-time only: hooks run from the deployed scripts alone.
-# bun.lock is gitignored but `bun i` recreates it locally — chezmoi does not
-# read .gitignore, so it needs an entry here too or it gets deployed.
-.claude/hooks/node_modules/
-.claude/hooks/package.json
-.claude/hooks/tsconfig.json
-.claude/hooks/eslint.config.mjs
-.claude/hooks/bun.lock
 .claude/hooks/*/pyproject.toml
 .claude/hooks/*/tests/**
 .claude/hooks/*/uv.lock
