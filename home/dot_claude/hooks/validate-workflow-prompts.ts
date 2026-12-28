@@ -92,7 +92,7 @@ import type {
 // ── Prompt contract ─────────────────────────────────────────────────
 // SYNC(subagent-prompt-contract): keep RULES / MIN_TAG_CONTENT_LENGTH aligned
 // with validate-agent-prompt.py. The canonical contract text is the
-// <subagent_prompting> block in that file's DENY_HEADER.
+// <subagent_prompting> block in that file's PROMPT_GUIDE.
 // The satisfiedBySchemaOption field is workflow-local (the Agent tool has no
 // schema option) and is excluded from the alignment diff.
 

@@ -20,14 +20,17 @@ HOOK_PYTHON = os.environ.get("HOOK_PYTHON", "/usr/bin/python3")
 
 # Every block that the hook looks for, with enough content.
 BLOCKS = {
-    "task": "<task>Review the file for bugs</task>",
-    "output": "<output_contract>Return a JSON array</output_contract>",
-    "grounding": "<grounding_rules>Cite file:line</grounding_rules>",
+    "task": "<task>\nReview the file for bugs\n</task>",
+    "output": "<output_contract>\nReturn a JSON array\n</output_contract>",
+    "grounding": "<grounding_rules>\nCite file:line\n</grounding_rules>",
     "follow_through": (
-        "<default_follow_through_policy>Proceed without asking"
+        "<default_follow_through_policy>\nProceed without asking\n"
         "</default_follow_through_policy>"
     ),
 }
+
+ERROR = "\N{MULTIPLICATION SIGN}"
+WARNING = "\N{WARNING SIGN}"
 
 
 @dataclass(frozen=True)
@@ -74,9 +77,9 @@ class Result:
     def missing(self) -> list[str]:
         """Return the tags of the blocks that a denial asks for."""
         return [
-            line.split(" — ")[0].strip()
+            line.split(": ")[0].strip()
             for line in self.denial().splitlines()
-            if line.startswith(("  ✗", "  ○"))
+            if line.startswith((f" {ERROR} ", f" {WARNING} "))
         ]
 
     def error(self) -> str:

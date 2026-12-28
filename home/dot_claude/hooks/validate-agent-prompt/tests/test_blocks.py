@@ -9,10 +9,13 @@ import pytest
 if TYPE_CHECKING:
     from .conftest import Hook
 
-TASK = "✗ <task>"
-OUTPUT = "✗ <output_contract> or <structured_output_contract>"
-GROUNDING = "✗ <grounding_rules> or <citation_rules>"
-FOLLOW_THROUGH = "○ <default_follow_through_policy>"
+ERROR = "\N{MULTIPLICATION SIGN}"
+WARNING = "\N{WARNING SIGN}"
+
+TASK = f"{ERROR} <task>"
+OUTPUT = f"{ERROR} <output_contract> or <structured_output_contract>"
+GROUNDING = f"{ERROR} <grounding_rules> or <citation_rules>"
+FOLLOW_THROUGH = f"{WARNING} <default_follow_through_policy>"
 
 
 def test_complete_prompt_is_allowed(hook: Hook) -> None:
@@ -45,9 +48,9 @@ def test_missing_recommended_block_is_allowed(hook: Hook) -> None:
 
 def test_other_tag_names_are_allowed(hook: Hook) -> None:
     hook.send_blocks(
-        output="<structured_output_contract>Return JSON"
+        output="<structured_output_contract>\nReturn JSON\n"
         "</structured_output_contract>",
-        grounding="<citation_rules>Cite file:line</citation_rules>",
+        grounding="<citation_rules>\nCite file:line\n</citation_rules>",
     ).assert_allowed()
 
 
@@ -57,11 +60,12 @@ def test_other_tag_names_are_allowed(hook: Hook) -> None:
 @pytest.mark.parametrize(
     "task",
     [
-        pytest.param("<task>abcdefghij</task>", id="10 characters"),
+        pytest.param("<task>\nabcdefghij\n</task>", id="10 characters"),
         pytest.param("<task>\nabcde\nfghi\n</task>", id="several lines"),
-        pytest.param('<task id="1">abcdefghij</task>', id="attribute"),
+        pytest.param('<task id="1">\nabcdefghij\n</task>', id="attribute"),
         pytest.param(
-            "<task>          </task> <task>abcdefghij</task>", id="later block"
+            "<task>\n          \n</task>\n<task>\nabcdefghij\n</task>",
+            id="later block",
         ),
     ],
 )

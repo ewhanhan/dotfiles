@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Claude Code hook: check that an Agent prompt has the required XML blocks.
 
-PreToolUse (Agent)  Deny a prompt without the required blocks. When only
-                    recommended ones are missing, allow it with a note.
+PreToolUse (Agent)  Deny a prompt without the required blocks. Allow one without
+                    the recommended blocks, or with a layout that is hard to
+                    read, and tell Claude about it.
 
-CLAUDE.md asks for these blocks too, but only a hook can enforce them. It checks
-that each block has some content, not that the content is good. Limits on prompt
-length and exceptions for some agent types were removed. Do not add them back.
+The hook checks that each block has some content, not that the content is good.
+Limits on prompt length and exceptions for some agent types were removed. Do not
+add them back.
 
 Usage: validate-agent-prompt.py <hook-input.json
 """
@@ -16,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
@@ -24,54 +26,71 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from claude_agent_sdk.types import SyncHookJSONOutput
 
-Level = Literal["required", "recommended"]
+Severity = Literal["error", "warning", "note"]
 
 MIN_CONTENT_CHARS = 10
 
-SYMBOLS: dict[Level, str] = {
-    "required": "\N{BALLOT X}",
-    "recommended": "\N{WHITE CIRCLE}",
+# Most severe first. lint-shell.py uses the same symbols and message layout.
+SYMBOLS: dict[Severity, str] = {
+    "error": "\N{MULTIPLICATION SIGN}",
+    "warning": "\N{WARNING SIGN}",
+    "note": "\N{INFORMATION SOURCE}",
 }
+
+# Prompts can mention a tag in code without using it.
+CODE = r"```.*?```|`[^`\n]*`"
 
 
 @dataclass(frozen=True)
 class Rule:
-    """A block that a prompt needs, under any of its tag names."""
+    """A block that a prompt needs, under any of its tag names.
+
+    Without the block, a prompt has an error if the block is required, or a
+    warning if it is recommended.
+    """
 
     tags: tuple[str, ...]
-    level: Level
-    description: str
+    severity: Severity
+    instruction: str
+
+
+@dataclass(frozen=True)
+class Problem:
+    """One problem with the blocks that the subject names."""
+
+    severity: Severity
+    subject: str
+    message: str
+    position: str | None = None
 
 
 # SYNC(subagent-prompt-contract): validate-workflow-prompts.ts enforces the same
-# rules on the agent() prompts of a workflow. Only that copy has the field
+# rules on the agent() prompts of a workflow, in other words. It calls an error
+# "required" and a warning "recommended". Only that copy has the field
 # satisfiedBySchemaOption, because the Agent tool has no schema option.
 RULES = (
-    Rule(("task",), "required", "the concrete job and context"),
+    Rule(("task",), "error", "Give the concrete job and context."),
     Rule(
         ("output_contract", "structured_output_contract"),
-        "required",
-        "an exact specification appropriate to the task",
+        "error",
+        "Give an exact specification appropriate to the task.",
     ),
     Rule(
         ("grounding_rules", "citation_rules"),
-        "required",
-        "required for review, research, or anything that could drift into "
-        "unsupported claims",
+        "error",
+        "Say what must support each claim, so that the subagent does not drift "
+        "into unsupported claims.",
     ),
     Rule(
         ("default_follow_through_policy",),
-        "recommended",
-        "what the subagent should do by default instead of asking routine "
-        "questions",
+        "warning",
+        "Say what the subagent should do by default instead of asking routine "
+        "questions.",
     ),
 )
 
-ALLOW_HEADER = "Recommended blocks missing from your Agent prompt:"
-
 # Claude reads this after a denial. It names more blocks than RULES checks.
-DENY_HEADER = """
-<subagent_prompting>
+PROMPT_GUIDE = """<subagent_prompting>
 When you do dispatch, agents inherit nothing from your session — write prompts as if briefing someone who has never seen your conversation. Prompt subagents like an operator, not a collaborator. Keep prompts focused and block-structured with XML tags. State the problem with enough context that the agent can make judgment calls, not just follow instructions: the relevant file paths, what you already know or ruled out, what output you need, what's out of scope, and the level of detail the output should have. Vague delegation produces vague results because the agent has no way to fill in what you left out, but an agent that understands the goal generalizes better than one given a narrow checklist of steps.
 
 <core_rules>
@@ -153,12 +172,9 @@ Rules:
    - For each [verified]: recall the specific tool call and the exact lines that support the claim. If you cannot, downgrade the tag.
    - For each [not-found]: confirm the listed sources cover the full scope needed to make the absence claim meaningful. If they don't, either search more or weaken the claim.
    - For each [inferred]: confirm the chain terminates in [verified], [tool], or [general-knowledge] entries — not in other inferences.
-</evidence_tags>
+</evidence_tags>"""  # ruff: ignore[line-too-long, ambiguous-unicode-character-string]
 
-Required (✗) and recommended (○) blocks missing from your Agent prompt:"""  # ruff: ignore[line-too-long, ambiguous-unicode-character-string]
-
-TASK_SPECIFIC_CUE = """
-Consider adding based on task type:
+TASK_SPECIFIC_CUE = """Consider adding based on task type:
   - Coding or debugging: add <completeness_contract>, <verification_loop>, <missing_context_gating>
   - Review or adversarial review: add <dig_deeper_nudge>
   - Research or recommendation tasks: add <research_mode> and <citation_rules>
@@ -188,34 +204,127 @@ def has_block(prompt: str, tag: str) -> bool:
 
 
 def find_unclosed(prompt: str, tag: str) -> int | None:
-    """Return the line of the first opening tag that is never closed.
-
-    Skip tags in `code`, because a prompt can mention a tag without using it.
-    """
+    """Return the offset of the first opening tag that is never closed."""
     name = re.escape(tag)
     matches = re.finditer(
-        rf"`[^`\n]*`|(?P<tag><{name}(?:\s[^>]*)?>)(?!.*</{name}>)",
+        rf"{CODE}|(?P<tag><{name}(?:\s[^>]*)?>)(?!.*</{name}>)",
         prompt,
         re.DOTALL,
     )
-    for match in matches:
-        if match["tag"]:
-            return prompt.count("\n", 0, match.start()) + 1
+    return next((found.start() for found in matches if found["tag"]), None)
+
+
+def find_crowded(prompt: str, tag: str) -> int | None:
+    """Return the offset of the first tag that shares its line with content.
+
+    An opening tag counts at the start of a line or after another tag, and a
+    closing tag at the end of a line or before another tag. Elsewhere, a
+    sentence may only mention the tag.
+    """
+    name = re.escape(tag)
+    matches = re.finditer(
+        rf"{CODE}"
+        rf"|(?:^|>)[ \t]*(?P<opening><{name}(?:\s[^>]*)?>)[ \t]*\S"
+        rf"|\S[ \t]*(?P<closing></{name}>)[ \t\r]*(?:$|<)",
+        prompt,
+        re.DOTALL | re.MULTILINE,
+    )
+    for found in matches:
+        if found.lastgroup is not None:
+            return found.start(found.lastgroup)
     return None
 
 
-def format_rule(rule: Rule, prompt: str) -> str:
-    """Return the line that tells Claude how to satisfy a rule."""
-    symbol = SYMBOLS[rule.level]
+def format_position(prompt: str, offset: int) -> str:
+    """Return the line and column of an offset, both from 1."""
+    line = prompt.count("\n", 0, offset) + 1
+    column = offset - prompt.rfind("\n", 0, offset)
+    return f"line {line}:{column}"
+
+
+def describe_missing(rule: Rule, prompt: str) -> Problem:
+    """Return the problem of a prompt that does not satisfy a rule."""
     for tag in rule.tags:
-        line = find_unclosed(prompt, tag)
-        if line is not None:
-            return (
-                f"  {symbol} <{tag}> \N{EM DASH} opened on line {line} but "
-                f"never closed. Add </{tag}>."
+        offset = find_unclosed(prompt, tag)
+        if offset is not None:
+            return Problem(
+                rule.severity,
+                f"<{tag}>",
+                f"Never closed. Add </{tag}>.",
+                format_position(prompt, offset),
             )
-    tags = " or ".join(f"<{tag}>" for tag in rule.tags)
-    return f"  {symbol} {tags} \N{EM DASH} {rule.description}"
+    return Problem(
+        rule.severity,
+        " or ".join(f"<{tag}>" for tag in rule.tags),
+        f"Missing or too short. {rule.instruction}",
+    )
+
+
+def check_blocks(prompt: str) -> list[Problem]:
+    """Return a problem for each rule that the prompt does not satisfy."""
+    return [
+        describe_missing(rule, prompt)
+        for rule in RULES
+        if not any(has_block(prompt, tag) for tag in rule.tags)
+    ]
+
+
+def check_layout(prompt: str) -> list[Problem]:
+    """Return a problem for each block that is hard to read in a transcript."""
+    return [
+        Problem(
+            "note",
+            f"<{tag}>",
+            "Put the opening and closing tags on their own lines.",
+            format_position(prompt, offset),
+        )
+        for rule in RULES
+        for tag in rule.tags
+        if has_block(prompt, tag)
+        and (offset := find_crowded(prompt, tag)) is not None
+    ]
+
+
+# === REPLIES ===
+
+
+def format_tally(problems: list[Problem]) -> str:
+    """Return the count of each severity, for example: 2 errors."""
+    counts = Counter(problem.severity for problem in problems)
+    return ", ".join(
+        f"{symbol} {counts[name]} {name}{'' if counts[name] == 1 else 's'}"
+        for name, symbol in SYMBOLS.items()
+        if counts[name]
+    )
+
+
+def format_problem(problem: Problem) -> str:
+    """Return the problem as text, with its position at the end."""
+    text = f" {SYMBOLS[problem.severity]} {problem.subject}: {problem.message}"
+    return text if problem.position is None else f"{text} [{problem.position}]"
+
+
+def build_message(outcome: str, problems: list[Problem], *advice: str) -> str:
+    """Return the title, problems and advice, with blank lines between them."""
+    title = f"Agent prompt check {outcome}: {format_tally(problems)}."
+    lines = "\n".join(format_problem(problem) for problem in problems)
+    return "\n\n".join([title, lines, *advice])
+
+
+def build_hints(missing: list[Problem], crowded: list[Problem]) -> str:
+    """Return what Claude should do now that the call is allowed."""
+    hints: list[str] = []
+    if missing:
+        hints.append(
+            "hint: Do not start the agent again. If it needs what is missing, "
+            "send it a follow-up message."
+        )
+    if crowded:
+        hints.append(
+            "hint: Fix the layout in your next prompt. The agent can read this "
+            "one as it is."
+        )
+    return "\n".join(hints)
 
 
 def allow(context: str | None = None) -> SyncHookJSONOutput:
@@ -247,15 +356,21 @@ def check(event: object) -> SyncHookJSONOutput:
     prompt = get_prompt(event)
     if prompt is None:
         return allow()
-    missing = [
-        rule
-        for rule in RULES
-        if not any(has_block(prompt, tag) for tag in rule.tags)
-    ]
-    lines = [format_rule(rule, prompt) for rule in missing]
-    if any(rule.level == "required" for rule in missing):
-        return deny("\n".join([DENY_HEADER, *lines, TASK_SPECIFIC_CUE]))
-    return allow("\n".join([ALLOW_HEADER, *lines]) if missing else None)
+    missing = check_blocks(prompt)
+    if any(problem.severity == "error" for problem in missing):
+        return deny(
+            build_message(
+                "stopped this call before it ran",
+                missing,
+                TASK_SPECIFIC_CUE,
+                PROMPT_GUIDE,
+            )
+        )
+    crowded = check_layout(prompt)
+    if not missing and not crowded:
+        return allow()
+    hints = build_hints(missing, crowded)
+    return allow(build_message("allowed this call", missing + crowded, hints))
 
 
 def main() -> None:

@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).parents[5]
 
+ERROR = "\N{MULTIPLICATION SIGN}"
+
 
 @pytest.mark.parametrize(
     "text",
@@ -58,7 +60,7 @@ def command() -> str:
 def test_settings_run_the_hook(hook: Hook, command: str) -> None:
     # Stands in for the folder that chezmoi deploys.
     (hook.home / ".claude").symlink_to(ROOT / "home" / "dot_claude")
-    assert "✗ <task>" in hook.send_prompt("", command).missing()
+    assert f"{ERROR} <task>" in hook.send_prompt("", command).missing()
 
 
 def test_missing_hook_does_not_block_claude(hook: Hook, command: str) -> None:
