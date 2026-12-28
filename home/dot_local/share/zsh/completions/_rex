@@ -1,0 +1,6 @@
+#compdef rex
+
+# The installed rex's own script, which redefines _rex.
+local stub=$functions[_rex]
+eval "$(command rex completion zsh 2>/dev/null)"
+[[ $functions[_rex] != "$stub" ]] && _rex "$@"

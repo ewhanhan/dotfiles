@@ -1,0 +1,4 @@
+#compdef hadolint
+
+# The installed hadolint's own script, which completes directly.
+eval "$(command hadolint --zsh-completion-script hadolint 2>/dev/null)"

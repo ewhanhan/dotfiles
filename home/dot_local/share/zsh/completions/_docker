@@ -1,0 +1,7 @@
+#compdef docker
+
+# Docker Desktop's _docker lacks compose; docker's own script has it.
+# https://docs.docker.com/engine/cli/completion/#zsh
+local stub=$functions[_docker]
+eval "$(command docker completion zsh 2>/dev/null)"
+[[ $functions[_docker] != "$stub" ]] && _docker "$@"

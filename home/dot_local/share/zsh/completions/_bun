@@ -1,0 +1,8 @@
+#compdef bun
+
+# mise's [completions] can't load this: bun's script runs compinit itself.
+# It redefines _bun, so call that at the end:
+# https://zsh.sourceforge.io/Doc/Release/Functions.html#Autoloading-Functions
+local stub=$functions[_bun]
+eval "$(SHELL=zsh command bun completions 2>/dev/null)"
+[[ $functions[_bun] != "$stub" ]] && _bun "$@"

@@ -2,3 +2,8 @@
 
 [tools]
 rust = [{ version = "stable" }]
+
+[completions]
+# https://mise.jdx.dev/dev-tools/packslip-resources.html#declared-completions
+cargo = { run = "rustup completions {shell} cargo", shells = ["bash", "zsh"] }
+rustup = "rustup completions {shell}"
