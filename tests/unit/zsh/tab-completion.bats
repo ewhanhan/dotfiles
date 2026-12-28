@@ -73,6 +73,32 @@ mock_generator() {
   create_mock_script "${tool}" "[ \"\$*\" = '${arguments}' ] && echo '_${tool}() { compadd -- $*; }'"
 }
 
+@test "1Password's aliases complete as the command they run" {
+  create_mock_script op ''
+  cat >"${XDG_CONFIG_HOME}/op/plugins.sh" <<'EOF'
+alias gh="op plugin run -- gh"
+alias ghi="gh issue"
+EOF
+  # Like the real _op, registers itself again when it first loads
+  cat >"${MOCK_COMPLETIONS}/_op" <<'EOF'
+#compdef op
+compdef _op op
+_op() { compadd -- item vault; }
+[[ "${funcstack[1]}" != _op ]] || _op
+EOF
+  # Offers the words it was given, joined by commas
+  printf '#compdef gh\ncompadd -- "${(j:,:)words}"\n' >"${MOCK_COMPLETIONS}/_gh"
+
+  press_tab 'gh ' 'op ' 'gh pr ' 'ghi ' 'gh api -- '
+  assert_output - <<'EOF'
+gh => gh,
+op => item vault
+gh pr => gh,pr,
+ghi => gh,issue,
+gh api -- => gh,api,--,
+EOF
+}
+
 @test "npm completes after git's completion leaves a bash function behind" {
   # git-completion.zsh restores "complete" as an empty function
   printf '#compdef git\nfunctions[complete]=\ncompadd -- switch\n' >"${MOCK_COMPLETIONS}/_git"
