@@ -87,6 +87,27 @@ def test_child_script_is_checked(hook: Hook, reference: str) -> None:
     assert TASK in hook.send(script).problems()
 
 
+@pytest.mark.parametrize(
+    "script",
+    [
+        pytest.param("workflow({'scriptPath': 'child.js'})", id="quoted key"),
+        pytest.param(
+            "const scriptPath = 'child.js'\nworkflow({scriptPath})",
+            id="shorthand",
+        ),
+        pytest.param(
+            "const scriptPath = 'child.js'\nworkflow({scriptPath: scriptPath})",
+            id="const named like the key",
+        ),
+    ],
+)
+def test_object_is_not_taken_for_a_saved_workflow(
+    hook: Hook, script: str
+) -> None:
+    hook.write("child.js", BAD)
+    assert TASK in hook.send(script).problems()
+
+
 def test_child_script_with_a_full_path_is_checked(hook: Hook) -> None:
     path = json.dumps(str(hook.write("child.js", BAD)))
     assert TASK in hook.send(f"workflow({{scriptPath: {path}}})").problems()
@@ -119,7 +140,13 @@ def test_workflow_without_a_script_is_allowed(hook: Hook, script: str) -> None:
 
 @pytest.mark.parametrize(
     "reference",
-    ["{scriptPath: pick()}", "pick()", "", "{path: './child.js'}"],
+    [
+        "{scriptPath: pick()}",
+        "pick()",
+        "",
+        "{path: './child.js'}",
+        "{'path': './child.js'}",
+    ],
 )
 def test_child_script_that_is_not_known_is_denied(
     hook: Hook, reference: str

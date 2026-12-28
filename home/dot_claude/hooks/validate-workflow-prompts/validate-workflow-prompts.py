@@ -639,12 +639,13 @@ def check_child(call: Call, consts: Consts, folder: Path) -> Verdict | None:
     Return None for a saved workflow and for a script that cannot be opened.
     """
     reference = call.arguments[0]
-    if evaluate_fully(reference, consts) is not None:
+    entries = read_entries(reference)
+    if entries is None and evaluate_fully(reference, consts) is not None:
         return None
     path = next(
         (
             evaluate_fully(entry[2:] or entry, consts)
-            for entry in read_entries(reference) or []
+            for entry in entries or []
             if get_key(entry) == "scriptPath"
         ),
         None,
