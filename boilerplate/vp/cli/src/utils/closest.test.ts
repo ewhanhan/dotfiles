@@ -33,8 +33,8 @@ describe(closest, () => {
     expect(closest(typed, NAMES)).toBeNull();
   });
 
-  it("returns each candidate for itself", () => {
-    fc.assert(
+  it("returns each candidate for itself", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(fc.string({ minLength: 1 }), { minLength: 1 }),
         fc.nat(),
@@ -47,8 +47,8 @@ describe(closest, () => {
     );
   });
 
-  it("suggests only a candidate it was given", () => {
-    fc.assert(
+  it("suggests only a candidate it was given", async () => {
+    await fc.assert(
       fc.property(fc.string(), fc.array(fc.string()), (typed, candidates) => {
         expect([null, ...candidates]).toContain(closest(typed, candidates));
       })

@@ -6,10 +6,10 @@ import path from "node:path";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import * as z from "zod";
 
-import { layerOverrides } from "../tools/layers.ts";
+import { layerOverrides } from "./layers.ts";
 
 const VP = path.join(import.meta.dirname, "../node_modules/.bin/vp");
-const PLANTED = path.join(import.meta.dirname, "fixture/planted");
+const PLANTED = path.join(import.meta.dirname, "../test/fixture/planted");
 
 const Report = z.object({
   diagnostics: z.array(

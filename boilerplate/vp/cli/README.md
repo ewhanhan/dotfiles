@@ -31,7 +31,7 @@ A command-line program on [Vite+](https://viteplus.dev/guide/). Each layer of `s
 | `src/diagnostics/` | The error catalog and the renderer for errors |
 | `src/utils/` | Helpers that know nothing about this program |
 
-`tools/layers.ts` holds the import rules, and `vp lint` applies them. `test/invariants.test.ts` lints one planted violation for each rule in `test/fixture/planted/` and checks the exact refusal.
+`tools/layers.ts` holds the import rules, and `vp lint` applies them. `tools/layers.test.ts` lints one planted violation for each rule in `test/fixture/planted/` and checks the exact refusal.
 
 stdout holds only the result. Errors go to stderr. Colour follows `NO_COLOR`, `FORCE_COLOR`, and whether the stream is a terminal.
 
@@ -40,7 +40,7 @@ stdout holds only the result. Errors go to stderr. Colour follows `NO_COLOR`, `F
 1. Write its logic in `src/domain/` and its action in `src/actions/`.
 2. In `src/cli/program.ts`, add its request type to `Requests` and its action to `ACTIONS`.
 3. Register it in `createProgram`. Parse each argument into a domain type there, as `greet` does with `parseName`.
-4. Add an e2e test in `test/e2e/` that runs the program and checks its stdout, stderr, and exit status.
+4. Add an e2e test in `test/e2e/` that runs the program and checks its stdout, stderr, and exit status. Each test there starts the program itself, so `vite.config.ts` turns off `landmines/no-cold-start-in-test` for that folder.
 
 ## Add an error
 

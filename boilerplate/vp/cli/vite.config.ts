@@ -41,6 +41,10 @@ export default defineConfig({
         files: ["**/*.test.ts"],
         rules: { "sonarjs/no-empty-test-file": "error" },
       },
+      {
+        files: ["test/e2e/**/*.test.ts"],
+        rules: { "landmines/no-cold-start-in-test": "off" },
+      },
     ],
   },
   fmt: {
@@ -57,7 +61,7 @@ export default defineConfig({
     projects: [
       { test: { name: "unit", include: ["src/**/*.test.ts"] } },
       { test: { name: "e2e", include: ["test/e2e/**/*.test.ts"] } },
-      { test: { name: "invariants", include: ["test/invariants.test.ts"] } },
+      { test: { name: "invariants", include: ["tools/**/*.test.ts"] } },
     ],
   },
 });
