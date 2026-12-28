@@ -203,7 +203,7 @@ repo = "max-sixty/worktrunk"
 [[hooks.PreToolUse]]
 matcher = "Agent"
 hooks = [
-  { type = "command", command = "bun ~/.claude/hooks/validate-agent-prompt.ts" },
+  { type = "command", timeout = 10, command = "python3 -I ~/.claude/hooks/validate-agent-prompt/validate-agent-prompt.py || exit 1" },
 ]
 
 [[hooks.PreToolUse]]

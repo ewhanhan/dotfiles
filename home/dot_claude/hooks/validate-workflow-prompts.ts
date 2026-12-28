@@ -3,17 +3,17 @@
  *
  * Self-contained: when Claude launches a Workflow with an inline `script`,
  * this scans every agent() call in that script and enforces the same required
- * XML structural blocks that validate-agent-prompt.ts enforces on Agent tool
+ * XML structural blocks that validate-agent-prompt.py enforces on Agent tool
  * dispatches — so workflow subagents follow the same prompt contract as
  * regular subagents.
  *
  * The RULES below are intentionally a local copy (this file has no imports of
- * its own logic). They are kept in sync with validate-agent-prompt.ts via the
+ * its own logic). They are kept in sync with validate-agent-prompt.py via the
  * SYNC(subagent-prompt-contract) tag — grep that id before changing either.
  *
  * WHY THIS EXISTS:
  * Workflow agent() spawns are `workflow-subagent` type and never trigger the
- * PreToolUse/Agent hook, so validate-agent-prompt.ts has zero coverage over
+ * PreToolUse/Agent hook, so validate-agent-prompt.py has zero coverage over
  * them (verified empirically: a workflow whose prompts would be DENIED as
  * Agent dispatches ran all agents on attempt 1). The only interception point
  * is the Workflow tool call itself, which carries the full script as
@@ -81,8 +81,9 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-// Hook I/O types come from the SDK (see validate-agent-prompt.ts header for
-// the refresh cadence).
+// Hook I/O types come from the SDK, so a format change fails typecheck. To
+// refresh them after an SDK release: `bun update @anthropic-ai/claude-agent-sdk`
+// then `bun run check`.
 import type {
   PreToolUseHookInput,
   SyncHookJSONOutput,
@@ -90,7 +91,7 @@ import type {
 
 // ── Prompt contract ─────────────────────────────────────────────────
 // SYNC(subagent-prompt-contract): keep RULES / MIN_TAG_CONTENT_LENGTH aligned
-// with validate-agent-prompt.ts. The canonical contract text is the
+// with validate-agent-prompt.py. The canonical contract text is the
 // <subagent_prompting> block in that file's DENY_HEADER.
 // The satisfiedBySchemaOption field is workflow-local (the Agent tool has no
 // schema option) and is excluded from the alignment diff.

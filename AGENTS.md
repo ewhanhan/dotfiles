@@ -55,6 +55,15 @@ shellcheck --shell=bash <script>    # Lint shell scripts
 shfmt -i 2 -ci -bn -w <script>      # Format shell (2-space indent)
 stylua <lua-file>                   # Format Lua
 tombi format <toml-file>            # Format TOML
+
+# Python hooks: <hook> is lint-shell or validate-agent-prompt
+uv run --directory home/dot_claude/hooks/<hook> --locked ruff check
+uv run --directory home/dot_claude/hooks/<hook> --locked ruff format
+uv run --directory home/dot_claude/hooks/<hook> --locked ty check
+uv run --directory home/dot_claude/hooks/<hook> --locked pytest
+
+# Find changes to the hook format: update the Agent SDK types, then run ty check
+uv lock --directory home/dot_claude/hooks/validate-agent-prompt --upgrade-package claude-agent-sdk
 ```
 
 ## Testing Patterns
