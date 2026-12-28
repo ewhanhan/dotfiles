@@ -25,6 +25,15 @@ export default defineConfig({
     env: { browser: false, node: true },
     ignorePatterns: [...core.ignorePatterns, "test/fixture/planted/**"],
     options: { typeAware: true, typeCheck: true },
+    categories: {
+      correctness: "error",
+      nursery: "error",
+      pedantic: "error",
+      perf: "error",
+      restriction: "error",
+      style: "error",
+      suspicious: "error",
+    },
     rules: { "sonarjs/no-empty-test-file": "off" },
     overrides: [
       ...layerOverrides,
