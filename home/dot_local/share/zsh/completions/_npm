@@ -1,0 +1,6 @@
+#compdef npm
+
+# Ask npm directly: its script takes the "complete" that git's leaves behind for bash.
+# https://docs.npmjs.com/cli/v11/commands/npm-completion
+compadd -- ${(f)"$(COMP_CWORD=$((CURRENT - 1)) COMP_LINE=$BUFFER COMP_POINT=0 \
+  NPM_CONFIG_UPDATE_NOTIFIER=false npm completion -- "${words[@]}" 2>/dev/null)"}

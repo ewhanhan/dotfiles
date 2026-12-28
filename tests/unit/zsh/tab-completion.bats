@@ -73,6 +73,29 @@ mock_generator() {
   create_mock_script "${tool}" "[ \"\$*\" = '${arguments}' ] && echo '_${tool}() { compadd -- $*; }'"
 }
 
+@test "npm completes after git's completion leaves a bash function behind" {
+  # git-completion.zsh restores "complete" as an empty function
+  printf '#compdef git\nfunctions[complete]=\ncompadd -- switch\n' >"${MOCK_COMPLETIONS}/_git"
+  # npm prints matches when COMP_CWORD is set, and otherwise its shell script
+  create_mock_script npm '
+if [ -z "${COMP_CWORD}" ]; then
+  echo "if type complete &>/dev/null; then
+    _npm_completion() { COMPREPLY=(); }
+    complete -F _npm_completion npm
+  else
+    _npm_completion() { compadd -- from-script; }
+  fi"
+elif [ "${COMP_CWORD} $*" = "2 completion -- npm run " ]; then
+  printf "build\ntest\n"
+fi'
+
+  press_tab 'git ' 'npm run '
+  assert_output - <<'EOF'
+git => switch
+npm run => build test
+EOF
+}
+
 @test "docker, bun, rex and hadolint complete with the installed tool's own script" {
   mock_generator docker 'completion zsh' compose run
   mock_generator bun completions run test
