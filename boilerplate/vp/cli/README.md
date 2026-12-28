@@ -19,6 +19,14 @@ A command-line program on [Vite+](https://viteplus.dev/guide/). Each layer of `s
 | `vp run coverage` | Runs the tests with coverage |
 | `vp run mutation` | Runs Stryker on `src/domain/`, `src/utils/`, and `terminal.ts` |
 
+## Dependencies
+
+Every version is in the `catalog` in `pnpm-workspace.yaml`, and `package.json` refers to it with `catalog:`.
+
+- `vp add <name>` puts a new dependency's version in the catalog.
+- `vp update --latest` upgrades the whole catalog. Keep `vite` in `devDependencies`: no code imports it, but without it this command leaves Vite+'s core behind.
+- To add a workspace, list its folder under `packages` in `pnpm-workspace.yaml` and use `catalog:` in its `package.json`.
+
 ## Layers
 
 | Path | Holds |
