@@ -1,0 +1,9 @@
+#!/bin/bash
+#
+# Stands in for every tool that sup runs: logs the call to CALLS, then fails if the
+# call matches the regex in FAIL_ON.
+#
+
+call="${0##*/} $*"
+printf '%s\n' "${call}" >>"${CALLS}"
+[[ -z "${FAIL_ON:-}" || ! "${call}" =~ ${FAIL_ON} ]]

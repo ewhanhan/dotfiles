@@ -1,0 +1,6 @@
+#!/bin/bash
+#
+# Runs the real Neovim (REAL_NVIM) with the plugins in nvim/ instead of the user's.
+#
+
+exec "${REAL_NVIM}" --clean --cmd "set runtimepath^=${SUP_FIXTURES}/nvim" "$@"
