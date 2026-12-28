@@ -82,12 +82,12 @@ seed_previous_run() {
 
 @test "drops rules and hook groups that claude.toml removed since the last run" {
   seed_previous_run '.permissions.allow += ["Bash(fixture-retired *)"]
-    | .hooks.SessionStart = [{"hooks": [{"type": "command", "command": "retired.sh"}]}]'
+    | .hooks.FixtureEvent = [{"hooks": [{"type": "command", "command": "retired.sh"}]}]'
 
   run_merge
   assert_success
   assert_json "${SETTINGS}" '.permissions.allow | index("Bash(fixture-retired *)") == null'
-  assert_json "${SETTINGS}" '.hooks.SessionStart == null'
+  assert_json "${SETTINGS}" '.hooks.FixtureEvent == null'
 }
 
 @test "replaces a hook group that claude.toml changed instead of keeping both" {

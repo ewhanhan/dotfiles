@@ -10,12 +10,13 @@ set -euo pipefail
 readonly MISE="${HOME}/.local/bin/mise"
 
 # Install what mise has no package for: zsh, `file` (for yazi), curl (for mise) and
-# git (for the Zim modules).
+# git (for the Zim modules). Also python3 (for a Claude Code hook), because the one
+# from mise would hide a project's own.
 install_system_packages() {
   local -a apt=(env DEBIAN_FRONTEND=noninteractive apt-get -qq) missing=()
   local cmd
 
-  for cmd in zsh file curl git; do
+  for cmd in zsh file curl git python3; do
     if ! command -v "${cmd}" &>/dev/null; then
       missing+=("${cmd}")
     fi

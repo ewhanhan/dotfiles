@@ -1,0 +1,94 @@
+# Development tools only. The hook runs with python3 and the standard library,
+# so it works where uv is not installed.
+#
+#   uv run --locked ruff check
+#   uv run --locked ruff format
+#   uv run --locked ty check
+#   uv run --locked pytest       Add -n 0 to debug, because workers hide output.
+#
+# The tests run the hook with /usr/bin/python3. Set HOOK_PYTHON to the path of
+# another Python to test that one. Coverage needs a Python that has the coverage
+# package:
+#
+#   HOOK_PYTHON="$PWD/.venv/bin/python" uv run --locked pytest --cov
+
+[project]
+name = "lint-shell"
+version = "0.0.0"
+# /usr/bin/python3 on macOS. Ruff and ty target this too.
+requires-python = ">=3.9"
+dependencies = [] # Keep this empty: the hook does not run through uv.
+
+[dependency-groups]
+dev = ["pytest", "pytest-cov", "pytest-xdist", "ruff", "ty"]
+
+[tool.uv]
+package = false
+
+[tool.uv.dependency-groups]
+dev = { requires-python = ">=3.12" } # Only the hook has to support 3.9.
+
+[tool.pytest]
+minversion = "9.0"
+addopts = ["-ra", "--import-mode=importlib", "--numprocesses=auto"]
+testpaths = ["tests"]
+strict = true # Safe to use because uv.lock pins pytest.
+filterwarnings = ["error"] # For example, a test that returns its result.
+
+[tool.coverage.run]
+branch = true
+source = ["."] # Without it, a hook that was not measured is not listed.
+patch = ["subprocess"] # The tests run the hook in its own process.
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ['pytest\.skip\('] # Runs only where the tools are different.
+partial_also = ['if __name__ == "__main__":'] # The hook is never imported.
+
+[tool.ruff]
+line-length = 80 # Google Python Style Guide.
+preview = true
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "missing-trailing-comma", # COM812, conflicts with the formatter.
+
+  # These do not fit a hook that runs ShellCheck and replies on stdout.
+  "missing-copyright-notice",             # CPY001
+  "suspicious-subprocess-import",         # S404
+  "subprocess-without-shell-equals-true", # S603
+  "start-process-with-partial-path",      # S607
+  "print",                                # T201
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = [
+  "assert",                       # S101, how pytest checks results.
+  "implicit-namespace-package",   # INP001, importlib mode needs no __init__.py.
+  "undocumented-public-function", # D103, the name of a test says it.
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 5
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+preview = true
+
+[tool.ty.environment]
+python-platform = "all" # The hook runs on macOS and Linux.
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false # Only `ty: ignore[rule]` counts.
+# Report code that is only safe if no subclass changes how `==` works, or if an
+# unspecified generic type is assumed to match.
+strict-equality-semantics = true
+strict-generic-narrowing = true
+
+[tool.ty.rules]
+all = "error"
+missing-override-decorator = "ignore" # typing.override needs Python 3.12.

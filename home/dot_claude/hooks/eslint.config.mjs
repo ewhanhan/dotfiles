@@ -8,6 +8,7 @@ import regexp from 'eslint-plugin-regexp';
 import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
+  { ignores: ['lint-shell/', 'validate-agent-prompt/'] }, // Python, with their own linters
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

@@ -198,6 +198,7 @@ source = "github"
 repo = "max-sixty/worktrunk"
 
 # === HOOKS ===
+# Python exits 2 for a missing script, which would block every call. Hence `|| exit 1`.
 
 [[hooks.PreToolUse]]
 matcher = "Agent"
@@ -209,6 +210,23 @@ hooks = [
 matcher = "Workflow"
 hooks = [
   { type = "command", command = "bun ~/.claude/hooks/validate-workflow-prompts.ts" },
+]
+
+[[hooks.SessionStart]]
+matcher = "startup|clear"
+hooks = [
+  { type = "command", timeout = 5, command = '''if ! { python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' && shellcheck --version; } >/dev/null 2>&1; then printf '%s\n' 'Shell lint is off for this session: it needs Python 3.9 or later and ShellCheck.' 'hint: Run `python3 --version` and `shellcheck --version` to see which one fails.'; fi''' },
+]
+
+[[hooks.PreToolUse]]
+matcher = "Bash"
+hooks = [
+  { type = "command", timeout = 10, command = "python3 -I ~/.claude/hooks/lint-shell/lint-shell.py || exit 1" },
+]
+
+[[hooks.PostToolBatch]]
+hooks = [
+  { type = "command", timeout = 30, command = "python3 -I ~/.claude/hooks/lint-shell/lint-shell.py || exit 1" },
 ]
 
 # === STATUS LINE ===

@@ -30,7 +30,7 @@ echo "mise $* config=${MISE_GLOBAL_CONFIG_FILE}" >>"${LOG}"
   mv "${TEST_TMPDIR}/bin/mise" "${HOME}/.local/bin/mise"
 }
 
-# Run the script where only the mocks exist, so zsh, file, curl and git are missing
+# Run the script where only the mocks exist, so every system package is missing
 # Usage: run_install
 run_install() {
   run /usr/bin/env PATH="${TEST_TMPDIR}/bin" /bin/bash "${SCRIPT}"
@@ -52,7 +52,7 @@ run_install() {
   run_install
   assert_success
   run grep 'apt-get .*install' "${LOG}"
-  assert_output --regexp 'zsh file curl git$'
+  assert_output --regexp 'zsh file curl git python3$'
 }
 
 @test "a tool that fails to install only warns" {
@@ -66,5 +66,5 @@ run_install() {
   create_mock_script apt-get 'exit 127'
   run_install
   assert_success
-  assert_output --partial 'WARNING: could not install: zsh file curl git'
+  assert_output --partial 'WARNING: could not install: zsh file curl git python3'
 }
