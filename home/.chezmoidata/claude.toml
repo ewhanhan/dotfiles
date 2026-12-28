@@ -193,6 +193,10 @@ allow = [
 
 # Claude Code fetches the plugin from here on a machine that lacks it. Its hooks run
 # `wt`, from .chezmoidata/packages.toml.
+# Claude Code only updates third-party marketplaces that ask for it.
+[settings.extraKnownMarketplaces.worktrunk]
+autoUpdate = true
+
 [settings.extraKnownMarketplaces.worktrunk.source]
 source = "github"
 repo = "max-sixty/worktrunk"
