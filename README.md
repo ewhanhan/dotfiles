@@ -60,7 +60,7 @@ After setup, install the skills written in [estack](https://github.com/ewhanhan/
 Run the same command again to pick up new skills.
 
 ```shell
-npx skills@1.10.1 add ewhanhan/estack -g --skill '*' -a universal claude-code -y
+npx skills@latest add ewhanhan/estack -g --skill '*' -a universal claude-code -y
 ```
 
 The CLI stores each skill in `~/.agents/skills/` and links it into `~/.claude/skills/`.
@@ -73,7 +73,7 @@ before you run it.
 To update just the installed estack skills:
 
 ```shell
-npx skills@1.10.1 update -g --source ewhanhan/estack
+npx skills@latest update -g --source ewhanhan/estack
 ```
 
 ### Git worktrees
