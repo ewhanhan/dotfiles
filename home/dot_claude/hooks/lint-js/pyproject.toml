@@ -1,0 +1,40 @@
+# Development tools only. The hook lists its own packages at the top of
+# lint-js.py, and lint-js.py.lock pins them.
+#
+#   uv run --locked ruff check   The rules are those of ../lint-python/ruff.toml.
+#   uv run --locked ruff format
+#   uv run --locked ty check --config-file ../lint-python/ty.toml
+#   uv run --locked pytest       Add -n 0 to debug, because workers hide output.
+#
+# After changing the packages of the hook:
+#
+#   uv lock --script lint-js.py
+
+[project]
+name = "lint-js"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = [] # Keep this empty: the hook does not read this file.
+
+[dependency-groups]
+dev = [
+  "claude-agent-sdk", # Types only: ty checks the reply against them.
+  "pytest",
+  "pytest-xdist",
+  "ruff",
+  "ty",
+]
+
+[tool.uv]
+package = false
+no-binary-package = ["claude-agent-sdk"] # The wheel bundles Claude Code.
+
+[tool.ruff]
+extend = "../lint-python/ruff.toml"
+
+[tool.pytest]
+minversion = "9.0"
+addopts = ["-ra", "--import-mode=importlib", "--numprocesses=auto"]
+testpaths = ["tests"]
+strict = true # Safe to use because uv.lock pins pytest.
+filterwarnings = ["error"] # For example, a test that returns its result.

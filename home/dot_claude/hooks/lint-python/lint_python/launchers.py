@@ -1,4 +1,7 @@
-"""Find out how a command starts Python, as in: uv run python -c 'print()'."""
+"""Find out how a command starts Python, as in: uv run python -c 'print()'.
+
+SYNC(launchers): lint_js/launchers.py in ../lint-js does this for node.
+"""
 
 from __future__ import annotations
 

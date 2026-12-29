@@ -83,6 +83,8 @@ class Snippet:
 
 
 # === WORDS ===
+# SYNC(shell-words): lint_js/shell.py in ../lint-js has these too, but without
+# variables.
 
 
 def unescape(text: str, escape: re.Pattern[str]) -> str:

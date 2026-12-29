@@ -265,6 +265,19 @@ hooks = [
   { type = "command", timeout = 60, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py || exit 1" },
 ]
 
+# Installs the tools of the lint-js hook, so that its first check isn't slow.
+[[hooks.SessionStart]]
+matcher = "startup|clear"
+hooks = [
+  { type = "command", timeout = 60, command = '''if ! uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py >/dev/null 2>&1; then printf '%s\n' 'JavaScript lint is off for this session: uv could not install its tools.' "hint: Run \`uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py\` to see why."; fi''' },
+]
+
+[[hooks.PreToolUse]]
+matcher = "Bash"
+hooks = [
+  { type = "command", timeout = 30, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1" },
+]
+
 # === STATUS LINE ===
 # ccstatusline updates itself within version 2: once a day, bunx looks for a release that
 # is at least 7 days old, so one that npm pulls within a week is never installed. Keep the

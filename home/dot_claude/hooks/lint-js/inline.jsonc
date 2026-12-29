@@ -1,0 +1,77 @@
+// The rules for JavaScript inside commands. A finding stops the command, so
+// these are only about likely bugs. After a change, run replay.py.
+{
+  "plugins": ["eslint", "import", "node", "oxc", "promise", "typescript", "unicorn"],
+  "categories": { "correctness": "warn" },
+  "rules": {
+    "no-undef": "error",
+
+    // Harmless in code that runs once.
+    "no-control-regex": "off", // For example, to remove colors from output.
+    "no-eval": "off",
+    "no-unused-expressions": "off", // For example, a function for a browser tool.
+    "no-unused-vars": "off",
+    "no-useless-escape": "off",
+    "promise/no-callback-in-promise": "off",
+    "unicorn/no-new-array": "off",
+    "unicorn/no-unnecessary-await": "off",
+    "unicorn/no-useless-fallback-in-spread": "off",
+    "unicorn/no-useless-spread": "off",
+    "unicorn/prefer-set-size": "off",
+    "unicorn/prefer-string-starts-ends-with": "off",
+  },
+  "env": { "browser": true, "es2026": true, "node": true },
+  "overrides": [
+    {
+      // For -e and -p, node has its modules as global variables.
+      // https://nodejs.org/api/cli.html#-e---eval-script
+      "files": ["**/eval.ts"],
+      "globals": {
+        "assert": "readonly",
+        "async_hooks": "readonly",
+        "buffer": "readonly",
+        "child_process": "readonly",
+        "cluster": "readonly",
+        "constants": "readonly",
+        "dgram": "readonly",
+        "diagnostics_channel": "readonly",
+        "dns": "readonly",
+        "domain": "readonly",
+        "events": "readonly",
+        "fs": "readonly",
+        "http": "readonly",
+        "http2": "readonly",
+        "https": "readonly",
+        "inspector": "readonly",
+        "module": "readonly",
+        "net": "readonly",
+        "os": "readonly",
+        "path": "readonly",
+        "perf_hooks": "readonly",
+        "punycode": "readonly",
+        "querystring": "readonly",
+        "readline": "readonly",
+        "repl": "readonly",
+        "stream": "readonly",
+        "string_decoder": "readonly",
+        "sys": "readonly",
+        "timers": "readonly",
+        "tls": "readonly",
+        "trace_events": "readonly",
+        "tty": "readonly",
+        "url": "readonly",
+        "util": "readonly",
+        "v8": "readonly",
+        "vm": "readonly",
+        "wasi": "readonly",
+        "worker_threads": "readonly",
+        "zlib": "readonly",
+      },
+    },
+    {
+      // Code that a command writes to a file can be a test.
+      "files": ["**/file.*"],
+      "env": { "vitest": true },
+    },
+  ],
+}

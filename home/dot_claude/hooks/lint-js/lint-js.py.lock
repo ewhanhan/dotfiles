@@ -1,0 +1,36 @@
+version = 1
+revision = 5
+requires-python = ">=3.12"
+
+[manifest]
+requirements = [
+    { name = "oxlint" },
+    { name = "shfmt-py" },
+]
+
+[[package]]
+name = "oxlint"
+version = "1.99.0"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4b/f6/fb0f81db8c18a8c946daeabbeb4197bd2043d0e55b3c40f5ed0a8dbef890/oxlint-1.99.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:82ec2f6b1eb83a075d123bc2658a51927f46464b795e1b60f1a5d4fb1eee0d48", size = 6987631, upload-time = "2026-12-22T13:23:44.666Z" },
+    { url = "https://files.pythonhosted.org/packages/60/f7/b2bff67105548791000c8ad7cccf7e11c64c6a054b773b3fec613484828c/oxlint-1.99.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:8ca5bcebb3f816c009429d149f561956b19fe6781c91e318cfa6ab7e077b527a", size = 6342906, upload-time = "2026-12-22T13:23:46.692Z" },
+    { url = "https://files.pythonhosted.org/packages/48/5c/0ba8fe3617715301f1e8b72d8f2b949c40f51144d3ffe051d1fc30d22827/oxlint-1.99.0-py3-none-manylinux_2_18_aarch64.whl", hash = "sha256:664e9211e096db4bbfeb6cad99c65e66a0b3be4e5a6665711ccb02a29d2689ce", size = 6736611, upload-time = "2026-12-22T13:23:48.161Z" },
+    { url = "https://files.pythonhosted.org/packages/32/66/37b41369d239dc2c1ca30c50857004440d9eade0e689eb4eafba0e37a17d/oxlint-1.99.0-py3-none-manylinux_2_18_x86_64.whl", hash = "sha256:6b1c1fa9bae7974a6f9d49d1e332768aa3608d494d090a6ca1848f7d470d80a8", size = 7271330, upload-time = "2026-12-22T13:23:49.721Z" },
+    { url = "https://files.pythonhosted.org/packages/65/70/3c3ea2eb675f1ec03dd480cd169caf55760ae385bbaa74a9862f930364c7/oxlint-1.99.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:0fe52d93fea68fcc0cc5261a690b890f233220c30400a50fc6ef1043b0bacc27", size = 6747402, upload-time = "2026-12-22T13:23:51.426Z" },
+    { url = "https://files.pythonhosted.org/packages/86/54/8b31d85fa8600ccdacd54f7aeabf4c55068b3e0fb38d642b5d5052d6d781/oxlint-1.99.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:4eaf671c613fe9e94b1a3048613e2dfdfbb0d9b993f9a63da888ca7a9b43620b", size = 7334866, upload-time = "2026-12-22T13:23:53.443Z" },
+    { url = "https://files.pythonhosted.org/packages/b7/56/54b9ec613f3f94d1c03a9840d03697143afc267a2cf490b279d09ab06116/oxlint-1.99.0-py3-none-win_amd64.whl", hash = "sha256:bd355bdb489923fa118eb105c78111d9ddafc371e1c78063a77c55686f543a58", size = 6837537, upload-time = "2026-12-22T13:23:55.042Z" },
+]
+
+[[package]]
+name = "shfmt-py"
+version = "4.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/91/5e/3121a3f4232a7d1177a844395d28b3ad63a2f96261141da37ed17b2e4f8e/shfmt_py-4.3.0.tar.gz", hash = "sha256:a4b8d7f7deed0e20d06307662152a870334233fbcbe34c7886cc8ec99e98964d", size = 32498, upload-time = "2026-12-08T11:23:04.949Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1e/37/6dff07812b64d9b7e4dea498bda0e5db34e40fb345fbcee4c3bf4129389e/shfmt_py-4.3.0-py2.py3-none-macosx_10_9_x86_64.whl", hash = "sha256:7766b7e9dae52e535430d3a2fdd8ed2dbf396a780b3d7b180dbdbf9c9e83bbf8", size = 1605035, upload-time = "2026-12-08T11:22:57.877Z" },
+    { url = "https://files.pythonhosted.org/packages/05/d4/3bb1165de812360d1a428a7cc21379c89433c2287a103d496f02ea71163d/shfmt_py-4.3.0-py2.py3-none-macosx_11_0_arm64.whl", hash = "sha256:eb113259137200951451be2cb09fb1d637f9c8dbfcb4465f685a608eefbab805", size = 1470130, upload-time = "2026-12-08T11:22:59.313Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/c6/76cba5a77f6179fdfc9ff4e98737e0ef5442a08d19b9a809601f88e78847/shfmt_py-4.3.0-py2.py3-none-manylinux2014_aarch64.whl", hash = "sha256:bba8946c770183492c994a5264d4f514e02b1d37b0d2e80fceb53341ac0e0813", size = 1444145, upload-time = "2026-12-08T11:23:00.616Z" },
+    { url = "https://files.pythonhosted.org/packages/71/b6/8ecf663425172f937011719209fa91416e9d7a3c3fa05698e8e39a83f42b/shfmt_py-4.3.0-py2.py3-none-manylinux2014_x86_64.whl", hash = "sha256:030c3cb46b7ed3a03245b926d39b1bd481ae47e88596619c60708c0cf4fdcda8", size = 1609769, upload-time = "2026-12-08T11:23:01.857Z" },
+    { url = "https://files.pythonhosted.org/packages/7e/99/663cb9a1d114b0ab787350adddd397708a161a24c59f545fa0c2878b9586/shfmt_py-4.3.0-py2.py3-none-win_amd64.whl", hash = "sha256:0063a02b1ed5f1cc895a1409d23dc868739fbd10446ed14525a16ffca450f58f", size = 1716814, upload-time = "2026-12-08T11:23:03.516Z" },
+]
