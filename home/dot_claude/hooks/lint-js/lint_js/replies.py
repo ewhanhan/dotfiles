@@ -43,27 +43,23 @@ def format_tally(findings: list[Finding]) -> str:
     )
 
 
-def format_position(finding: Finding, lines: list[str]) -> str:
-    """Return where a problem is, with a column that counts characters."""
-    # The shell joins continued lines, so a line number can be too high.
-    line = min(finding.line, len(lines))
-    before = lines[line - 1].encode()[: finding.column - 1]
-    return f"{line}:{len(before.decode(errors='ignore')) + 1}"
+def format_position(offset: int, command: str) -> str:
+    """Return the line and column of an offset in the command."""
+    before = command.encode()[:offset].decode()
+    return f"{before.count('\n') + 1}:{len(before) - before.rfind('\n')}"
 
 
-def rank(finding: Finding) -> tuple[int, int, int]:
+def rank(finding: Finding) -> tuple[int, int]:
     """Return a sort key that puts the most important findings first."""
-    severity = SEVERITIES.index(finding.severity)
-    return severity, finding.line, finding.column
+    return SEVERITIES.index(finding.severity), finding.offset
 
 
 def build_denial(findings: list[Finding], command: str) -> SyncHookJSONOutput:
     """Return the reply that stops a command."""
-    source = command.split("\n")
     shown: list[str] = []
     room = MAX_FINDINGS_CHARS
     for found in sorted(findings, key=rank):
-        position = format_position(found, source)
+        position = format_position(found.offset, command)
         text = (
             f" {SYMBOLS[found.severity]} oxlint({found.rule}): "
             f"{found.message} [line {position}]"

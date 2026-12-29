@@ -123,12 +123,11 @@ def print_examples(results: list[Result], rule: str) -> None:
     """Print each problem of a rule with the code around it."""
     print(f"\n=== {rule} ===")
     for command, findings in results:
-        lines = command.encode().split(b"\n")
+        source = command.encode()
         for found in findings:
             if found.rule == rule:
-                start = max(found.column - EXAMPLE_BYTES // 2, 0)
-                line = lines[min(found.line, len(lines)) - 1]
-                code = line[start : start + EXAMPLE_BYTES]
+                start = max(found.offset - EXAMPLE_BYTES // 2, 0)
+                code = source[start : start + EXAMPLE_BYTES]
                 print(f"{found.message}\n    {code.decode(errors='ignore')}")
 
 

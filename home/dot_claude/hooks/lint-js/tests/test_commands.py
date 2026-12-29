@@ -43,6 +43,18 @@ WRITE = "cat >{} <<'EOF'\n{}\nEOF"
             id="path in variable",
         ),
         pytest.param("cat <<'EOF' >a.js\nnowhere()\nEOF", id="heredoc first"),
+        pytest.param(r'node -e "f(\"é\"); nowhere()"', id="escaped quotes"),
+        pytest.param('node -e "f(1); \\\n  nowhere()"', id="joined line"),
+        pytest.param(
+            r"node -e 'f('\''a'\''); nowhere()'", id="quotes in quotes"
+        ),
+        pytest.param("node <<-EOF\n\t\tf(1);\n\t\tnowhere()\n\tEOF", id="tabs"),
+        pytest.param(
+            "node <<EOF\nf(\\`x\\`); nowhere()\nEOF", id="open heredoc"
+        ),
+        pytest.param(
+            "node <<EOF\nf(1, \\\n  nowhere())\nEOF", id="joined heredoc"
+        ),
     ],
 )
 def test_finds_the_code(hook: Hook, command: str) -> None:
@@ -50,11 +62,6 @@ def test_finds_the_code(hook: Hook, command: str) -> None:
     position = f"{len(before)}:{len(before[-1]) + 1}"
     denial = hook.send_command(command).denial()
     assert f"{UNDEFINED} [line {position}]" in denial
-
-
-def test_finds_the_code_in_a_heredoc_with_tabs(hook: Hook) -> None:
-    command = "node <<-EOF\n\tnowhere()\n\tEOF"
-    assert f"{UNDEFINED} [line 2:" in hook.send_command(command).denial()
 
 
 @pytest.mark.parametrize(
@@ -120,3 +127,8 @@ def test_reports_every_snippet_of_a_command(hook: Hook) -> None:
     denial = hook.send_command(f"{first}\nnode -e 'two()'").denial()
     assert "'one' is not defined. [line 2:1]" in denial
     assert "'two' is not defined. [line 4:10]" in denial
+
+
+def test_half_of_an_emoji_does_not_stop_the_check(hook: Hook) -> None:
+    denial = hook.send_command("node -e 'f(\"\ud83d\"); nowhere()'").denial()
+    assert f"{UNDEFINED} [line 1:18]" in denial

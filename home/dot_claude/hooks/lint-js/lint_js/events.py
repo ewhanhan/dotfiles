@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 
 from .processes import HookError
+from .shell import replace_surrogates
 
 
 def get_field[T](parent: object, name: str, kind: type[T]) -> T:
@@ -41,4 +42,5 @@ def read_command(text: bytes) -> str:
     if name != "PreToolUse":
         message = f"the hook does not handle the event: {name}"
         raise HookError(message)
-    return get_field(get_field(event, "tool_input", dict), "command", str)
+    command = get_field(get_field(event, "tool_input", dict), "command", str)
+    return replace_surrogates(command)

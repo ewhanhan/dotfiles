@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from .processes import HookError, run
+from .shell import find_offset
 
 if TYPE_CHECKING:
     from .commands import Snippet
@@ -24,9 +25,8 @@ SYNTAX_ERROR = "syntax"
 class Finding:
     """One problem that oxlint found."""
 
-    # Where the problem is in the command. The column counts bytes from 1.
-    line: int
-    column: int
+    # Where the problem is in the command, in bytes.
+    offset: int
     severity: Severity
     message: str
     # The name that also works in inline.jsonc and in a disable comment.
@@ -72,11 +72,10 @@ def read_rule(code: str | None) -> str:
 
 def make_finding(item: dict[str, Any], snippet: Snippet) -> Finding:
     """Return a problem with its place in the command."""
-    span = item["labels"][0]["span"]
-    is_first_line = span["line"] == 1
+    start = item["labels"][0]["span"]["offset"]
+    before = snippet.code.encode()[:start].decode()
     return Finding(
-        line=span["line"] + snippet.line - 1,
-        column=span["column"] + (snippet.column if is_first_line else 0),
+        offset=find_offset(snippet.characters, len(before)),
         severity=item["severity"],
         message=item["message"],
         rule=read_rule(item.get("code")),
@@ -92,7 +91,7 @@ def lint(snippets: list[Snippet]) -> list[Finding]:
         for index, snippet in enumerate(snippets):
             path = root / str(index) / snippet.name
             path.parent.mkdir()
-            path.write_text(snippet.code, encoding="utf-8", errors="replace")
+            path.write_text(snippet.code, encoding="utf-8")
         return [
             make_finding(item, snippets[int(Path(item["filename"]).parts[0])])
             for item in run_oxlint(root, len(snippets))

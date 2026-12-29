@@ -8,10 +8,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .launchers import find_program, names
-from .shell import parse, read_heredoc, read_word
+from .shell import join, parse, read_characters, read_heredoc, read_word
 
 if TYPE_CHECKING:
-    from .shell import Node
+    from .shell import Characters, Node
 
 # Most commands have no JavaScript, so do not parse them. When code goes to a
 # file, its name and the start of the heredoc are in the same line.
@@ -31,40 +31,30 @@ JS_SUFFIX = re.compile(r"\.[cm]?js$")
 class Snippet:
     """JavaScript inside a shell command."""
 
-    code: str
+    characters: Characters
     # The file name that oxlint gets. inline.jsonc has settings for some names.
     name: str
-    # Where the code starts in the command. The column counts bytes from 0.
-    line: int
-    column: int
+
+    @property
+    def code(self) -> str:
+        """The JavaScript itself."""
+        return join(self.characters)
 
 
-def make_snippets(
-    code: str | None, name: str, line: int, column: int
-) -> list[Snippet]:
+def make_snippets(characters: Characters | None, name: str) -> list[Snippet]:
     """Return the code, unless it is empty or the shell sets a part of it."""
-    if code is None or not code.strip():
+    if characters is None or not join(characters).strip():
         return []
-    return [Snippet(code, name, line, column)]
-
-
-def read_argument(arg: Node, name: str) -> list[Snippet]:
-    """Return the code in a word."""
-    first = arg["Parts"][0]
-    # The code starts after the opening quote, which can be $'
-    quote = first["Type"] in {"SglQuoted", "DblQuoted"}
-    column = first["Pos"]["Col"] - 1 + quote + bool(first.get("Dollar"))
-    return make_snippets(read_word(arg), name, first["Pos"]["Line"], column)
+    return [Snippet(characters, name)]
 
 
 def read_input(redirects: list[Node], name: str) -> list[Snippet]:
     """Return the code in a heredoc or a here-string."""
     for redirect in redirects:
         if "Hdoc" in redirect:
-            line = redirect["Hdoc"]["Pos"]["Line"]
-            return make_snippets(read_heredoc(redirect), name, line, 0)
+            return make_snippets(read_heredoc(redirect), name)
         if redirect["Op"] == "<<<":
-            return read_argument(redirect["Word"], name)
+            return make_snippets(read_characters(redirect["Word"]), name)
     return []
 
 
@@ -102,7 +92,8 @@ def read_node_code(args: list[Node], redirects: list[Node]) -> list[Snippet]:
     name, index = found
     if index is None:
         return read_input(redirects, name)
-    return read_argument(args[-len(program) :][index + 1], name)
+    code = args[-len(program) :][index + 1]
+    return make_snippets(read_characters(code), name)
 
 
 # === CODE FOR A FILE ===
