@@ -78,18 +78,19 @@ jobs:
       OWNER: ${{ github.repository_owner }}
       TITLE: The nightly install test fails
       CONTAINERS: ${{ needs.install.result }}
-      MACOS: ${{ needs.macos.result }}
       RESULTS: "containers: ${{ needs.install.result }}, macOS: ${{ needs.macos.result }}"
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Open an issue, or add to the open one
         run: |
           # A macOS job that got no runner tested nothing, so it is no reason for an issue.
-          # Its runner_id is 0; a job that reached its timeout has a real one. If the lookup
-          # fails, the comparison does too, and the issue is opened.
-          if [[ "${CONTAINERS}" == "success" && "${MACOS}" == "cancelled" ]] \
+          # Its runner_id is 0, or null as the API documents it; a job that reached its timeout
+          # has a real one. Don't check for the result "cancelled": here GitHub can also call it
+          # "abandoned", which is not documented. If the lookup fails, the comparison does too,
+          # and the issue is opened.
+          if [[ "${CONTAINERS}" == "success" ]] \
             && [[ "$(gh api "repos/${GH_REPO}/actions/runs/${GITHUB_RUN_ID}/jobs" \
-              --jq '.jobs[] | select(.name | startswith("macos / ")) | .runner_id')" == "0" ]]; then
+              --jq '.jobs[] | select(.name | startswith("macos / ")) | .runner_id // 0')" == "0" ]]; then
             echo "::warning::GitHub had no macOS runner, so the install was not tested on macOS."
             exit 0
           fi
