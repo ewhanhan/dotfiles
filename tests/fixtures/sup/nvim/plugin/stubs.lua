@@ -6,15 +6,37 @@ local function works(name)
 end
 
 -- === LAZY.NVIM ===
--- Never exits with an error; it records them on each plugin.
+-- Never exits with an error; it records them on the tasks of each plugin. With
+-- PLUGIN_DIR set, it updates the plugin in that git repo to the tag "latest".
 
-local plugin = { name = "some.nvim" }
-
-package.loaded["lazy"] = { sync = function() end }
-package.loaded["lazy.core.config"] = { plugins = { [plugin.name] = plugin } }
-package.loaded["lazy.core.plugin"] = {
+local task = {
   has_errors = function()
     return not works("lazy")
+  end,
+  output = function()
+    return "You have local changes\n"
+  end,
+}
+local plugin = { name = "some.nvim", dir = vim.env.PLUGIN_DIR, _ = { tasks = { task } } }
+local config = {
+  plugins = { [plugin.name] = plugin },
+  to_clean = {},
+  options = { headless = { process = true, log = true, task = true, colors = true } },
+}
+
+local function commit(rev)
+  return vim.fn.systemlist({ "git", "-C", plugin.dir, "rev-parse", rev })[1]
+end
+
+package.loaded["lazy.core.config"] = config
+package.loaded["lazy"] = {
+  sync = function()
+    if config.options.headless.task then
+      io.stdout:write("[some.nvim]      checkout | Running task checkout\n")
+    end
+    if plugin.dir then
+      plugin._.updated = { from = commit("HEAD"), to = commit("latest") }
+    end
   end,
 }
 
@@ -23,8 +45,9 @@ package.loaded["lazy.core.plugin"] = {
 
 local function update_parsers()
   local done = false
+  vim.api.nvim_echo({ { "[nvim-treesitter/install/lua]: Compiling parser" } }, true, {})
   vim.defer_fn(function()
-    io.stderr:write("parsers compiled\n")
+    vim.api.nvim_echo({ { "[nvim-treesitter/install/lua]: Language installed" } }, true, {})
     done = true
   end, 200)
   return {
@@ -52,9 +75,11 @@ local function package_stub(name, installed, latest)
       return latest
     end,
     install = function(_, _, callback)
-      io.stderr:write("installing " .. name .. "\n")
       vim.schedule(function()
-        callback(works("mason-package"), "download failed")
+        callback(
+          works("mason-package"),
+          'spawn: wget failed. Could not find executable "wget" in PATH.\n\ndownload failed'
+        )
       end)
     end,
   }
