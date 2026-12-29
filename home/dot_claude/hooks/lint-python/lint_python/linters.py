@@ -186,7 +186,8 @@ def lint_code(snippet: Snippet) -> list[Finding]:
         name = f"--stdin-filename={target.root / path.name}"
         found = run_ruff(target, name, "-", code=snippet.code)
         findings = [replace(item, path=path) for item in found]
-        if snippet.has_extra_packages:
+        # ty would report the modules that it cannot find.
+        if snippet.folder is None or snippet.has_extra_packages:
             return findings
         return findings + check_types(target, path, known=findings)
 

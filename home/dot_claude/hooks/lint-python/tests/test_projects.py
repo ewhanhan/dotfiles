@@ -122,6 +122,17 @@ def test_command_uses_the_version_that_runs_it(
     hook.send_command(f"{launcher} - {heredoc}").assert_silent()
 
 
+def test_command_in_an_unknown_folder_does_not_get_the_version_of_the_project(
+    hook: Hook,
+) -> None:
+    hook.write(".venv/pyvenv.cfg", "home = /usr/bin\nversion = 3.7.1\n")
+    hook.write(".venv/lib/python3.7/site-packages/thing.py", "")
+    command = "python3 -c 'print(n := 1)'"
+    assert "ruff(invalid-syntax)" in hook.send_command(command).denial()
+    denial = hook.send_command(f'cd "$(echo /)"; {command}').denial()
+    assert "invalid-syntax" not in denial
+
+
 # === PACKAGES ===
 
 
@@ -212,11 +223,23 @@ def test_ignores_an_incomplete_environment(hook: Hook) -> None:
     assert "ruff(unused-import)" in hook.send_command(BAD_COMMAND).denial()
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param("tools/python", id="path"),
+        pytest.param("P=tools/python; $P", id="variable"),
+        pytest.param('cd "$(pwd)"; {}/tools/python', id="unknown folder"),
+    ],
+)
 def test_does_not_run_an_interpreter_that_the_project_contains(
-    hook: Hook,
+    hook: Hook, command: str
 ) -> None:
     proof = add_program(hook, "tools/python")
-    denial = hook.send_command("tools/python -c 'import os'").denial()
+    # The project is in the folder for temporary files, and the hook runs no
+    # program from there anyway. So give the hook another one.
+    hook.env["TMPDIR"] = str(hook.session)
+    command = command.replace("{}", str(hook.project))
+    denial = hook.send_command(f"{command} -c 'import os'").denial()
     assert "ruff(unused-import)" in denial
     assert not proof.exists()
 

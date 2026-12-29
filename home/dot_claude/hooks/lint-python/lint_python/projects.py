@@ -6,6 +6,7 @@ import functools
 import re
 import shutil
 import sys
+import tempfile
 import tomllib
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -221,13 +222,16 @@ def find_snippet_target(snippet: Snippet) -> Target:
     Only one Python runs this code, so the other versions that the project
     supports do not matter.
     """
-    script = find_script_target(snippet.folder / "snippet.py", snippet.code)
+    # Without a known folder, use the Python that the user gets elsewhere.
+    folder = snippet.folder or Path(tempfile.gettempdir()).resolve()
+    script = find_script_target(folder / "snippet.py", snippet.code)
     if script is not None:
         return script
-    root = find_root(snippet.folder)
-    path = snippet.python
+    root = find_root(folder)
+    # An unknown project can contain the interpreter, so do not run it.
+    path = snippet.python if snippet.folder else None
     named = None if path is None else read_python(path, root)
     python = named or find_python(root)
     version = snippet.version or python.version
     # Python imports from the folder that it runs in.
-    return Target(root, version, python.prefix, imports=snippet.folder)
+    return Target(root, version, python.prefix, imports=folder)

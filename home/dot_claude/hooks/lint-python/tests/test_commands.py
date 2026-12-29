@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import subprocess
 from typing import TYPE_CHECKING
 
 import pytest
@@ -54,6 +56,7 @@ UNUSED = "ruff(unused-import): `os` imported but unused"
             "1:41", "poetry -C sub run -- python3 -c 'import os'", id="poetry"
         ),
         pytest.param("3:20", "ls\n\npython3 -c 'import os'", id="third line"),
+        pytest.param("1:28", "P=python3; \"$P\" -c 'import os'", id="program"),
     ],
 )
 def test_finds_the_code(hook: Hook, position: str, command: str) -> None:
@@ -159,6 +162,105 @@ def test_imports_from_the_folder_of_the_command(
     denial = hook.send_command(command).denial()
     assert "ruff(unused-import)" in denial
     assert "ty(" not in denial
+
+
+def find_missing_modules(hook: Hook, command: str) -> set[str]:
+    """Return the modules that the hook reports as missing in a command.
+
+    RUN stands for Python code that imports `near` and `nowhere`. Only the
+    folder `sub` has `near`, and a real shell first shows that RUN is there.
+    """
+    hook.write("sub/near.py", CLEAN)
+    hook.write("other/far.py", CLEAN)
+    shell = subprocess.run(
+        ["/bin/bash", "-c", command.replace("RUN", "test -f near.py")],
+        cwd=hook.project,
+        env=hook.env,
+        capture_output=True,
+        check=False,
+    )
+    assert shell.returncode == 0, shell.stderr
+    code = "python3 -c 'import near, nowhere'"
+    denial = hook.send_command(command.replace("RUN", code)).denial()
+    assert "ruff(unused-import)" in denial
+    return set(re.findall(r"ty\(import-not-found\): .*`(\w+)`", denial))
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param('D=sub; cd "$D"; RUN', id="variable"),
+        pytest.param("D='sub' && cd ${D} && RUN", id="braces"),
+        pytest.param('export D=sub; cd "$D"; RUN', id="export"),
+        pytest.param('D=sub; export D; cd "$D"; RUN', id="export later"),
+        pytest.param('D=.; cd "$D/sub"; RUN', id="part of a path"),
+        pytest.param('A=.; D="$A/sub"; cd "$D"; RUN', id="nested"),
+        pytest.param('(D=sub; cd "$D"; RUN)', id="subshell"),
+        pytest.param('if true; then D=sub; cd "$D"; RUN; fi', id="if"),
+        pytest.param('D=sub; (cd "$(pwd)"); cd "$D"; RUN', id="after unknown"),
+        pytest.param(
+            'D=sub; uv run --no-project --directory "$D" RUN', id="uv option"
+        ),
+    ],
+)
+def test_follows_a_variable_to_its_folder(hook: Hook, command: str) -> None:
+    assert find_missing_modules(hook, command) == {"nowhere"}
+
+
+def test_knows_the_folder_again_after_an_absolute_path(hook: Hook) -> None:
+    command = f'cd "$(echo other)"; cd {hook.project}/sub; RUN'
+    assert find_missing_modules(hook, command) == {"nowhere"}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # The hook cannot know these folders without running the command.
+        pytest.param('cd "$(echo sub)"; RUN', id="command"),
+        pytest.param('D=$(echo sub); cd "$D"; RUN', id="computed"),
+        pytest.param('cd "$(echo other)"; cd ../sub; RUN', id="relative"),
+        pytest.param("HOME=$PWD/sub; cd && RUN", id="home"),
+        pytest.param("cd sub; cd ../other; cd - && RUN", id="cd -"),
+        pytest.param("pushd sub && RUN", id="pushd"),
+        pytest.param("cd sub; pushd /; cd /usr; popd && RUN", id="popd"),
+        pytest.param(
+            'uv run --no-project --directory "$(echo sub)" RUN', id="uv option"
+        ),
+        # These name `other`, but do not end up there.
+        pytest.param('D=other; D=sub; cd "$D"; RUN', id="set twice"),
+        pytest.param('D=other; D+=/../sub; cd "$D"; RUN', id="append"),
+        pytest.param('D=other; cd "${D/other/sub}"; RUN', id="modifier"),
+        pytest.param('D=other; read -r D <<<sub; cd "$D"; RUN', id="read"),
+        pytest.param(
+            'D=other; for D in sub; do cd "$D"; RUN; done', id="loop variable"
+        ),
+        pytest.param('cd sub; D=../other true; cd "$D"; RUN', id="one command"),
+        pytest.param('cd sub; cd "$D"; D=../other; RUN', id="set later"),
+        pytest.param('cd sub; D=../other; unset D; cd "$D"; RUN', id="unset"),
+        pytest.param('cd sub; D[1]=../other; cd "$D"; RUN', id="array"),
+        pytest.param('declare -i D=other; cd "$D" || cd sub; RUN', id="number"),
+        pytest.param('cd sub; (D=../other); cd "$D"; RUN', id="subshell"),
+        pytest.param(
+            'cd sub; f() { D=../other; }; cd "$D"; RUN', id="function"
+        ),
+        pytest.param(
+            'cd sub; if false; then D=../other; fi; cd "$D"; RUN', id="if"
+        ),
+        pytest.param(
+            'cd sub; case a in b) D=../other;; esac; cd "$D"; RUN', id="case"
+        ),
+        pytest.param(
+            'cd sub; while false; do D=../other; done; cd "$D"; RUN', id="while"
+        ),
+        pytest.param(
+            'cd sub; for a in; do D=../other; done; cd "$D"; RUN', id="for"
+        ),
+    ],
+)
+def test_never_blames_code_for_a_folder_that_it_does_not_know(
+    hook: Hook, command: str
+) -> None:
+    assert "near" not in find_missing_modules(hook, command)
 
 
 def test_checks_code_in_a_folder_behind_a_link(hook: Hook) -> None:

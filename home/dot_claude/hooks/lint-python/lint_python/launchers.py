@@ -21,8 +21,8 @@ class Launch:
 
     # The program and its arguments.
     program: list[str]
-    # The folder that the launcher changes to.
-    folder: str = ""
+    # The folder that the launcher changes to. It is empty if it is not known.
+    folder: str = "."
     # The Python version or interpreter that the launcher picks.
     python: str = ""
     # Whether the launcher adds packages that the project does not have.
@@ -46,9 +46,9 @@ def split_options(
     return options, rest
 
 
-def pick_option(options: Options, names: set[str]) -> str:
-    """Return the value of the first of these options that is there."""
-    return next((options[name] for name in options if name in names), "")
+def pick_option(options: Options, names: set[str], default: str) -> str:
+    """Return the value of the first of these options, or else the default."""
+    return next((options[name] for name in options if name in names), default)
 
 
 @dataclass(frozen=True)
@@ -83,8 +83,8 @@ class Launcher:
             rest = rest[rest.index("--") :]
         return Launch(
             program=list(dropwhile(PREFIX.fullmatch, rest[self.operands :])),
-            folder=pick_option(options, {*self.folder}) or launch.folder,
-            python=pick_option(options, {*self.python}) or launch.python,
+            folder=pick_option(options, {*self.folder}, launch.folder),
+            python=pick_option(options, {*self.python}, launch.python),
             has_extra_packages=launch.has_extra_packages
             or not self.packages.isdisjoint(options),
         )

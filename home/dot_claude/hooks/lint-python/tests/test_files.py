@@ -296,6 +296,13 @@ def test_finds_the_changes_of_a_failed_command(
     [
         pytest.param("echo 'import os' >app.py", id="redirect"),
         pytest.param("cd sub && echo 'import os' >app.py", id="cd"),
+        pytest.param(
+            "D=sub; cd \"$D\" && echo 'import os' >app.py",
+            id="cd to a variable",
+        ),
+        pytest.param(
+            "D=sub; echo 'import os' >\"$D/app.py\"", id="variable in a path"
+        ),
         pytest.param("cat >sub/app.py <<'EOF'\nimport os\nEOF", id="heredoc"),
     ],
 )
