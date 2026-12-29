@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import re
 from collections import defaultdict
-from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -46,12 +45,10 @@ def handle_request(event: CommandRequest) -> SyncHookJSONOutput | None:
     # Most commands have no Python, so do not parse them.
     if not re.search(r"python|\buv\b", event.command.text):
         return None
-    # The shell joins continued lines, so a line number can be too high.
-    last_line = event.command.text.count("\n") + 1
     findings = [
-        replace(found, line=min(found.line, last_line))
+        found
         for snippet in CommandReader(event.command).snippets
-        for found in lint_snippet(snippet)
+        for found in lint_snippet(snippet, event.command.text)
     ]
     return build_denial(findings) if findings else None
 

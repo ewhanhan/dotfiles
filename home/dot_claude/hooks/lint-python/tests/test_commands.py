@@ -22,7 +22,7 @@ UNUSED = "ruff(unused-import): `os` imported but unused"
         pytest.param("2:8", "python3 <<'EOF'\nimport os\nEOF", id="heredoc"),
         pytest.param("2:8", "python3 - a <<EOF\nimport os\nEOF", id="dash"),
         pytest.param("2:8", "python3 <<\\EOF\nimport os\nEOF", id="backslash"),
-        pytest.param("2:8", "python3 <<-EOF\n\timport os\n\tEOF", id="tabs"),
+        pytest.param("2:9", "python3 <<-EOF\n\timport os\n\tEOF", id="tabs"),
         pytest.param("1:20", "python3 <<<'import os'", id="here-string"),
         pytest.param("1:20", "python3 -c 'import os'", id="-c"),
         pytest.param("1:20", 'python3 -c "import os"', id="double quotes"),
@@ -61,6 +61,34 @@ UNUSED = "ruff(unused-import): `os` imported but unused"
 )
 def test_finds_the_code(hook: Hook, position: str, command: str) -> None:
     assert f"{UNUSED} [line {position}]" in hook.send_command(command).denial()
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param(r'python3 -c "f(\"é\"); nowhere()"', id="escaped quotes"),
+        pytest.param('python3 -c "f(1); \\\n  nowhere()"', id="joined line"),
+        pytest.param(
+            r"python3 -c 'f('\''a'\''); nowhere()'", id="quotes in quotes"
+        ),
+        pytest.param("python3 <<-EOF\n\tf(1)\n\tnowhere()\n\tEOF", id="tabs"),
+        pytest.param(
+            "python3 <<EOF\nf('\\$a'); nowhere()\nEOF", id="open heredoc"
+        ),
+        pytest.param(
+            "python3 <<EOF\nf(1, \\\n  nowhere())\nEOF", id="joined heredoc"
+        ),
+        pytest.param(
+            "python3 -c 'f(\"\ud83d\"); nowhere()'", id="half an emoji"
+        ),
+    ],
+)
+def test_gives_the_place_in_the_command(hook: Hook, command: str) -> None:
+    """The shell removes some characters before Python gets the code."""
+    before = command.partition("nowhere")[0].split("\n")
+    place = f"[line {len(before)}:{len(before[-1]) + 1}]"
+    denial = hook.send_command(command).denial()
+    assert f"Undefined name `nowhere` {place}" in denial
 
 
 @pytest.mark.parametrize(

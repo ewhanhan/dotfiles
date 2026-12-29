@@ -7,7 +7,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass
-from itertools import chain
+from itertools import accumulate, chain
 from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
@@ -21,13 +21,18 @@ if TYPE_CHECKING:
 # A part of shfmt's syntax tree.
 type Node = dict[str, Any]
 
+# Each character of a text, with its offset in the command, in bytes. The shell
+# removes characters, so the text alone does not tell where they come from.
+type Characters = list[tuple[str, int]]
+
 # -c and -m end the options of Python, so here they take no value.
 PYTHON_OPTIONS = "?bBcdEhiImOPqRsSuvVxW:X:"
 
-# What a backslash escapes in each kind of shell text.
-UNQUOTED_ESCAPE = re.compile(r"\\(.)", re.DOTALL)
-QUOTED_ESCAPE = re.compile(r'\\([$`"\\\n])')
-HEREDOC_ESCAPE = re.compile(r"\\([$`\\\n])")
+# What a backslash escapes in each kind of shell text. shfmt has already joined
+# continued lines.
+UNQUOTED_ESCAPE = re.compile(r"\\.", re.DOTALL)
+QUOTED_ESCAPE = re.compile(r'\\[$`"\\]')
+HEREDOC_ESCAPE = re.compile(r"\\[$`\\]")
 NO_ESCAPE = re.compile(r"(?!)")
 
 # shfmt leaves out empty fields. So with any other field, the shell changes the
@@ -69,9 +74,8 @@ class Snippet:
     """Python code inside a shell command."""
 
     code: str
-    # Where the code starts in the command. The column counts from 0.
-    line: int
-    column: int
+    # The code, with its place in the command.
+    characters: Characters
     # None if only running the command would tell.
     folder: Path | None
     # The interpreter, if the command gives its path.
@@ -87,58 +91,111 @@ class Snippet:
 # variables.
 
 
-def unescape(text: str, escape: re.Pattern[str]) -> str:
-    """Return shell text without its backslashes and continued lines."""
-    return escape.sub(lambda found: found[1].replace("\n", ""), text)
+def locate(text: str, start: int) -> Characters:
+    """Return text that is at this offset of the command."""
+    sizes = (len(character.encode()) for character in text)
+    return list(zip(text, accumulate(sizes, initial=start), strict=False))
+
+
+def join(characters: Characters) -> str:
+    """Return the text alone."""
+    return "".join(character for character, _ in characters)
+
+
+def remove(characters: Characters, removed: set[int]) -> Characters:
+    """Return the text without the characters at these indexes."""
+    return [
+        character
+        for index, character in enumerate(characters)
+        if index not in removed
+    ]
+
+
+def find_offset(characters: Characters, index: int) -> int:
+    """Return where a character is in the command, or where the text ends."""
+    if index < len(characters):
+        return characters[index][1]
+    last, offset = characters[-1]
+    return offset + len(last.encode())
+
+
+def replace_surrogates(text: str) -> str:
+    """Return valid text. JSON and $'' can hold half of an emoji.
+
+    When Node starts a program, it replaces such a character in the same way.
+    """
+    return re.sub(r"[\ud800-\udfff]", "\N{REPLACEMENT CHARACTER}", text)
 
 
 def decode_ansi_c(text: str) -> str:
     """Return the text of $'' without its escapes."""
     encoded = text.encode("latin-1", "backslashreplace")
-    return encoded.decode("unicode_escape", "replace")
+    return replace_surrogates(encoded.decode("unicode_escape", "replace"))
+
+
+def read_quotes(part: Node) -> Characters:
+    """Return the text in '' or $''."""
+    value, start = str(part.get("Value", "")), part["Pos"]["Offset"]
+    if part.get("Dollar"):
+        # An escape changes the length, so give all of the text the same place.
+        return [(character, start) for character in decode_ansi_c(value)]
+    return locate(value, start + 1)
 
 
 def read_part(
     part: Node, escape: re.Pattern[str], variables: Mapping[str, str]
-) -> str | None:
+) -> Characters | None:
     """Return the text of one part of a word.
 
     Return None if the shell sets it, unless it is one of the variables.
     """
     # shfmt leaves out empty values.
     value = str(part.get("Value", ""))
+    start = part["Pos"]["Offset"]
     match part["Type"]:
         case "Lit":
-            return unescape(value, escape)
+            escapes = {found.start() for found in escape.finditer(value)}
+            return remove(locate(value, start), escapes)
         case "SglQuoted":
-            return decode_ansi_c(value) if part.get("Dollar") else value
+            return read_quotes(part)
         case "DblQuoted":
-            return read_word(part, QUOTED_ESCAPE, variables)
+            return read_characters(part, QUOTED_ESCAPE, variables)
         case "ParamExp" if part.keys() <= VARIABLE_FIELDS:
-            return variables.get(part["Param"]["Value"])
+            value = variables.get(part["Param"]["Value"])
         case _:
-            return None
+            value = None
+    return (
+        None if value is None else [(character, start) for character in value]
+    )
 
 
-def read_word(
+def read_characters(
     word: Node,
     escape: re.Pattern[str] = UNQUOTED_ESCAPE,
     variables: Mapping[str, str] = NO_VARIABLES,
-) -> str | None:
+) -> Characters | None:
     """Return the text of a word.
 
     Return None if the shell sets a part of it, other than the variables.
     """
-    texts: list[str] = []
+    characters: Characters = []
     for part in word.get("Parts", []):
-        text = read_part(part, escape, variables)
-        if text is None:
+        found = read_part(part, escape, variables)
+        if found is None:
             return None
-        texts.append(text)
-    return "".join(texts)
+        characters += found
+    return characters
 
 
-def read_heredoc(redirect: Node) -> str | None:
+def read_word(
+    word: Node, variables: Mapping[str, str] = NO_VARIABLES
+) -> str | None:
+    """Return only the text of a word."""
+    characters = read_characters(word, variables=variables)
+    return None if characters is None else join(characters)
+
+
+def read_heredoc(redirect: Node) -> Characters | None:
     """Return the text of a heredoc, or None if the shell sets a part of it."""
     # A quoted delimiter turns off escapes and variables.
     is_quoted = any(
@@ -146,10 +203,11 @@ def read_heredoc(redirect: Node) -> str | None:
         for part in redirect["Word"]["Parts"]
     )
     escape = NO_ESCAPE if is_quoted else HEREDOC_ESCAPE
-    text = read_word(redirect["Hdoc"], escape)
-    if text is not None and redirect["Op"] == "<<-":
-        return re.sub(r"^\t+", "", text, flags=re.MULTILINE)
-    return text
+    characters = read_characters(redirect["Hdoc"], escape)
+    if characters is None or redirect["Op"] != "<<-":
+        return characters
+    tabs = re.finditer(r"^\t+", join(characters), re.MULTILINE)
+    return remove(characters, {i for tab in tabs for i in range(*tab.span())})
 
 
 # === COMMANDS THAT RUN PYTHON ===
@@ -322,31 +380,21 @@ class CommandReader:
         elif code is not None:
             # The code can be missing, and then Python fails.
             for arg in args[code + 1 :][:1]:
-                self.read_argument(arg, launch)
+                self.add_snippet(read_characters(arg), launch)
 
     def read_stdin(self, redirects: list[Node], launch: Launch) -> None:
         """Keep the code in a heredoc or a here-string."""
         for redirect in redirects:
             if "Hdoc" in redirect:
-                line = redirect["Hdoc"]["Pos"]["Line"]
-                self.add_snippet(read_heredoc(redirect), line, 0, launch)
+                self.add_snippet(read_heredoc(redirect), launch)
             elif redirect.get("Op") == "<<<":
-                self.read_argument(redirect["Word"], launch)
-
-    def read_argument(self, arg: Node, launch: Launch) -> None:
-        """Keep the code in a word."""
-        first = arg["Parts"][0]
-        # The code starts after the opening quote, which can be $'
-        quote = first["Type"] in {"SglQuoted", "DblQuoted"}
-        column = first["Pos"]["Col"] - 1 + quote + bool(first.get("Dollar"))
-        line = first["Pos"]["Line"]
-        self.add_snippet(read_word(arg), line, column, launch)
+                self.add_snippet(read_characters(redirect["Word"]), launch)
 
     def add_snippet(
-        self, code: str | None, line: int, column: int, launch: Launch
+        self, characters: Characters | None, launch: Launch
     ) -> None:
         """Keep code, unless it is empty or the shell sets a part of it."""
-        if code is None or not code.strip():
+        if characters is None or not join(characters).strip():
             return
         names = (launch.program[0], launch.python)
         paths = [self.resolve(name) for name in names if "/" in name]
@@ -354,9 +402,8 @@ class CommandReader:
         self.snippets.append(
             Snippet(
                 # Without the line break, ruff reports that it is missing.
-                code=code.rstrip("\n") + "\n",
-                line=line,
-                column=column,
+                code=join(characters).rstrip("\n") + "\n",
+                characters=characters,
                 folder=self.find_folder(launch.folder),
                 python=next(filter(None, paths), None),
                 version=next((found[0] for found in versions if found), None),

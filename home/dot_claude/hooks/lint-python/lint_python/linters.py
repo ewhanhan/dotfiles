@@ -6,9 +6,11 @@ import json
 import tempfile
 from dataclasses import dataclass, replace
 from importlib import resources
+from io import StringIO
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from .commands import find_offset
 from .processes import TOOLS, HookError, run
 from .projects import Target, find_snippet_target
 
@@ -181,7 +183,7 @@ def lint_code(snippet: Snippet) -> list[Finding]:
     with tempfile.TemporaryDirectory() as folder:
         # ty cannot read code from its standard input.
         path = Path(folder).resolve() / "snippet.py"
-        path.write_text(snippet.code, encoding="utf-8", errors="replace")
+        path.write_text(snippet.code, encoding="utf-8")
         # ruff has rules about the folder of a file, so give it the real one.
         name = f"--stdin-filename={target.root / path.name}"
         found = run_ruff(target, name, "-", code=snippet.code)
@@ -192,13 +194,16 @@ def lint_code(snippet: Snippet) -> list[Finding]:
         return findings + check_types(target, path, known=findings)
 
 
-def lint_snippet(snippet: Snippet) -> list[Finding]:
-    """Return the findings for code, with the lines of its command."""
-    return [
-        replace(
-            found,
-            line=found.line + snippet.line - 1,
-            column=found.column + (snippet.column if found.line == 1 else 0),
-        )
-        for found in lint_code(snippet)
-    ]
+def lint_snippet(snippet: Snippet, command: str) -> list[Finding]:
+    """Return the findings for code, with their places in its command."""
+    # Splits lines like the linters do, and keeps the line breaks.
+    lines = StringIO(snippet.code, newline="").readlines()
+    findings: list[Finding] = []
+    for found in lint_code(snippet):
+        index = sum(map(len, lines[: found.line - 1])) + found.column - 1
+        offset = find_offset(snippet.characters, index)
+        before = command.encode()[:offset].decode()
+        line = before.count("\n") + 1
+        column = len(before) - before.rfind("\n")
+        findings.append(replace(found, line=line, column=column))
+    return findings

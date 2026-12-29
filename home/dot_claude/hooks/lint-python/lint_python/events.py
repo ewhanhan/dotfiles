@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .commands import Command
+from .commands import Command, replace_surrogates
 from .notes import Notes
 from .processes import HookError
 
@@ -98,7 +98,7 @@ def parse_command(event: dict[str, Any]) -> Command:
     """Return the command of a tool call."""
     tool_input = get_field(event, "tool_input", dict)
     return Command(
-        text=get_field(tool_input, "command", str),
+        text=replace_surrogates(get_field(tool_input, "command", str)),
         folder=Path(get_field(event, "cwd", str)),
     )
 
