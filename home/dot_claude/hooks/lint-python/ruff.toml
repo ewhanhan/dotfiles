@@ -1,0 +1,35 @@
+# The rules for all Python that Claude writes, and for this hook itself.
+# Keep them the same as in ../lint-shell/pyproject.toml.
+
+line-length = 80 # Google Python Style Guide.
+preview = true
+
+[lint]
+select = ["ALL"]
+ignore = [
+  "missing-trailing-comma", # COM812, conflicts with the formatter.
+
+  # These do not fit scripts that run commands and print results.
+  "missing-copyright-notice",             # CPY001
+  "suspicious-subprocess-import",         # S404
+  "subprocess-without-shell-equals-true", # S603
+  "start-process-with-partial-path",      # S607
+  "print",                                # T201
+]
+
+[lint.per-file-ignores]
+# Projects keep tests in many places, so this matches more than `tests/*.py`.
+"**/{tests/**/*,test_*,conftest}.py" = [
+  "assert",                       # S101, how pytest checks results.
+  "implicit-namespace-package",   # INP001, importlib mode needs no __init__.py.
+  "undocumented-public-function", # D103, the name of a test says it.
+]
+
+[lint.mccabe]
+max-complexity = 5
+
+[lint.pydocstyle]
+convention = "google"
+
+[format]
+preview = true

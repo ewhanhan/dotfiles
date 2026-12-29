@@ -36,7 +36,7 @@ Boilerplate templates live in `boilerplate/bash-boilerplate/`. New scripts shoul
 
 **Shebang:** Use `#!/bin/bash` for all scripts (per Google Shell Style Guide). The boilerplate uses `#!/usr/bin/env bash` — change it when copying. This ensures scripts run against the system bash for POSIX compatibility rather than silently depending on Homebrew's bash 5.x.
 
-**Python hooks:** A Claude Code hook that mostly processes JSON may use `#!/usr/bin/env python3` instead, as the ones in `home/dot_claude/hooks/*/` do. Use only the standard library and support Python 3.9, the `/usr/bin/python3` on macOS. uv runs the linters and tests, never the hook. Each hook has its own `pyproject.toml` and `uv.lock`; keep the lint rules the same in all of them.
+**Python hooks:** A Claude Code hook that mostly processes JSON may use `#!/usr/bin/env python3` instead, as the ones in `home/dot_claude/hooks/*/` do. Use only the standard library and support Python 3.9, the `/usr/bin/python3` on macOS. uv runs the linters and tests, never the hook. The exception is `lint-python`, which needs ruff, ty and shfmt: it is a uv script that needs Python 3.12, and `lint-python.py.lock` pins its packages. Each hook has its own `pyproject.toml` and `uv.lock`; keep the lint rules the same in all of them. Those of `lint-python` are in its `ruff.toml` and `ty.toml`, because it applies them to every project.
 
 **Workflow:** Copy the chosen boilerplate file to the target location with the correct name, then adapt it — strip verbose inline comments and ASCII art, keep the structural patterns (strict mode, `_main()`, `###` section headers), and fill in the actual logic.
 
@@ -56,13 +56,16 @@ shfmt -i 2 -ci -bn -w <script>      # Format shell (2-space indent)
 stylua <lua-file>                   # Format Lua
 tombi format <toml-file>            # Format TOML
 
-# Python hooks: <hook> is lint-shell, validate-agent-prompt or validate-workflow-prompts
+# Python hooks: <hook> is lint-python, lint-shell, validate-agent-prompt or validate-workflow-prompts
 uv run --directory home/dot_claude/hooks/<hook> --locked ruff check
 uv run --directory home/dot_claude/hooks/<hook> --locked ruff format
-uv run --directory home/dot_claude/hooks/<hook> --locked ty check
+uv run --directory home/dot_claude/hooks/<hook> --locked ty check   # lint-python: add --extra-search-path .
 uv run --directory home/dot_claude/hooks/<hook> --locked pytest
 
-# Find changes to the hook format: in both validate-* hooks, update the Agent SDK types, then run ty check
+# After changing the packages at the top of lint-python.py
+uv lock --script home/dot_claude/hooks/lint-python/lint-python.py
+
+# Find changes to the hook format: in lint-python and both validate-* hooks, update the Agent SDK types, then run ty check
 uv lock --directory home/dot_claude/hooks/<hook> --upgrade-package claude-agent-sdk
 ```
 
@@ -94,4 +97,5 @@ Integration tests live in `tests/integration/` and use the `shell-env` library. 
 - This repo does not use git worktrees — chezmoi manages source-to-target mapping directly
 - Chezmoi manages only `frontend-system-design` in `home/dot_claude/skills/`. Edit estack skills in `ewhanhan/estack`, not their installed symlinks. See [Agent skills](README.md#agent-skills) for setup.
 - The shell lint hook (`home/dot_claude/hooks/lint-shell/`) checks Bash commands and edited shell scripts in every project. It applies this repo's shell style to those scripts and ignores a project's own `.shellcheckrc`.
+- The Python lint hook (`home/dot_claude/hooks/lint-python/`) does the same for Python with ruff and ty: it denies a Bash command whose inline Python has findings, and reports those in changed files. It ignores a project's own ruff and ty settings, but uses that project's packages and Python version. It works before the user can refuse a command, so it must never run a project's programs or build its packages. It learns which files a command changed from `bashEditDiffEnabled` in `claude.toml`.
 - Project guidance vs. global guidance: `AGENTS.md` (this file) holds project-level guidance about this repo, and `.claude/CLAUDE.md` only imports it so Claude Code loads it. `home/dot_claude/CLAUDE.md` deploys to `~/.claude/CLAUDE.md` and holds global Claude Code agent behavior. Don't confuse them.

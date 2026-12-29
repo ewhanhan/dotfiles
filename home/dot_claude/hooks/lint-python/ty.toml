@@ -1,0 +1,19 @@
+# The rules for all Python that Claude writes, and for this hook itself.
+# Keep them the same as in ../lint-shell/pyproject.toml.
+
+[project-manager]
+script = "uv" # Installs what a script lists in its `# /// script` block.
+
+[environment]
+python-platform = "all" # The code may run on macOS and Linux.
+
+[analysis]
+respect-type-ignore-comments = false # Only `ty: ignore[rule]` counts.
+# Report code that is only safe if no subclass changes how `==` works, or if an
+# unspecified generic type is assumed to match.
+strict-equality-semantics = true
+strict-generic-narrowing = true
+
+[rules]
+all = "error"
+missing-override-decorator = "ignore" # typing.override needs Python 3.12.
