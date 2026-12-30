@@ -203,7 +203,31 @@ autoUpdate = true
 source = "github"
 repo = "max-sixty/worktrunk"
 
-# No autoUpdate: review releases first.
+# Has rex-pane.
+[settings.extraKnownMarketplaces.ewhanhan]
+autoUpdate = true
+
+[settings.extraKnownMarketplaces.ewhanhan.source]
+source = "github"
+repo = "ewhanhan/claude-rex-pane"
+
+[settings.extraKnownMarketplaces.ewhanhan-code-card]
+autoUpdate = true
+
+[settings.extraKnownMarketplaces.ewhanhan-code-card.source]
+source = "github"
+repo = "ewhanhan/claude-code-card"
+
+[settings.extraKnownMarketplaces.ewhanhan-whats-next]
+autoUpdate = true
+
+[settings.extraKnownMarketplaces.ewhanhan-whats-next.source]
+source = "github"
+repo = "ewhanhan/claude-whats-next"
+
+[settings.extraKnownMarketplaces.typescript-native-lsp]
+autoUpdate = true
+
 [settings.extraKnownMarketplaces.typescript-native-lsp.source]
 source = "github"
 repo = "rubberduck-studio/typescript-native-lsp"
@@ -318,10 +342,12 @@ refreshInterval = 10
 
 [plugins]
 "claude-md-management@claude-plugins-official" = true
+"code-card@ewhanhan-code-card" = true
 "pr-review-toolkit@claude-plugins-official" = true
 "pyright-lsp@claude-plugins-official" = true
 "skill-creator@claude-plugins-official" = true
 # Can't run TypeScript 7; keep off while typescript-native-lsp is on.
 "typescript-lsp@claude-plugins-official" = false
 "typescript-native-lsp@typescript-native-lsp" = true
+"whats-next@ewhanhan-whats-next" = true
 "worktrunk@worktrunk" = true
