@@ -110,7 +110,23 @@ def home(hook: Hook) -> Path:
     return home
 
 
-@pytest.mark.parametrize(
+@pytest.fixture
+def no_uv(hook: Hook) -> None:
+    """Hide uv, as when Claude Code starts outside a login shell."""
+    hook.env["PATH"] = "/usr/bin:/bin"
+
+
+@pytest.fixture
+def broken_uv(hook: Hook, tmp_path: Path) -> None:
+    """Put a uv on PATH that always fails."""
+    uv = tmp_path / "bin" / "uv"
+    uv.parent.mkdir()
+    uv.write_text("#!/bin/sh\nprintf 'boom\\n' >&2\nexit 2\n", encoding="utf-8")
+    uv.chmod(0o755)
+    hook.env["PATH"] = f"{uv.parent}:/usr/bin:/bin"
+
+
+EVENTS = pytest.mark.parametrize(
     ("event", "matcher"),
     [
         ("PreToolUse", "Bash"),
@@ -119,6 +135,9 @@ def home(hook: Hook) -> Path:
         ("PostToolBatch", ""),
     ],
 )
+
+
+@EVENTS
 @pytest.mark.usefixtures("home")
 def test_settings_run_the_hook(
     hook: Hook, settings: dict[str, Any], event: str, matcher: str
@@ -129,14 +148,24 @@ def test_settings_run_the_hook(
     assert "lint-python.py: the hook does not handle" in result.error()
 
 
-@pytest.mark.usefixtures("home")
-def test_missing_uv_does_not_block_claude(
-    hook: Hook, settings: dict[str, Any]
+@EVENTS
+@pytest.mark.usefixtures("home", "no_uv")
+def test_missing_uv_turns_the_hook_off(
+    hook: Hook, settings: dict[str, Any], event: str, matcher: str
 ) -> None:
-    """Exit 2 would block every command."""
-    command = find_commands(settings, "PreToolUse")["Bash"]
-    hook.env["PATH"] = "/usr/bin:/bin"
-    assert "uv" in hook.run("{}", command).error()
+    """An error would come back after every batch."""
+    command = find_commands(settings, event)[matcher]
+    hook.run("{}", command).assert_silent()
+
+
+@EVENTS
+@pytest.mark.usefixtures("home", "broken_uv")
+def test_broken_uv_does_not_block_claude(
+    hook: Hook, settings: dict[str, Any], event: str, matcher: str
+) -> None:
+    """Exit 2 would block every command, or stop Claude after every batch."""
+    command = find_commands(settings, event)[matcher]
+    assert "boom" in hook.run("{}", command).error()
 
 
 def test_missing_script_does_not_block_claude(
@@ -156,19 +185,61 @@ def test_session_start_is_silent_when_the_tools_work(
     hook.run("", command).assert_silent()
 
 
-@pytest.mark.usefixtures("home")
+@pytest.mark.usefixtures("home", "broken_uv")
 def test_session_start_warns_about_missing_tools(
     hook: Hook, settings: dict[str, Any]
 ) -> None:
     command = find_commands(settings, "SessionStart")["startup|clear"]
-    hook.env["PATH"] = "/usr/bin:/bin"
     result = hook.run("", command)
     assert (result.exit_code, result.stderr) == (0, "")
     warning, hint = result.stdout.splitlines()
     assert "Python lint is off for this session" in warning
     # The same command, so that it fails for the same reason.
-    install = command.removeprefix("if ! ").partition(" >/dev/null")[0]
+    install = command.partition(" ! ")[2].partition(" >/dev/null")[0]
     assert hint == f"hint: Run `{install}` to see why."
+
+
+def find_uv_starts(settings: dict[str, Any], source: str) -> list[str]:
+    """Return the commands about uv that run when a session starts."""
+    return [
+        entry["command"]
+        for group in settings["hooks"]["SessionStart"]
+        for entry in group["hooks"]
+        if source in group["matcher"].split("|") and "uv" in entry["command"]
+    ]
+
+
+@pytest.mark.parametrize("source", ["startup", "resume", "clear", "fork"])
+@pytest.mark.usefixtures("home", "no_uv")
+def test_session_start_says_once_that_uv_is_missing(
+    hook: Hook, settings: dict[str, Any], source: str
+) -> None:
+    """Nothing else says that both hooks are off."""
+    commands = find_uv_starts(settings, source)
+    results = [hook.run("", command) for command in commands]
+    [result] = [result for result in results if result.stdout]
+    reply = result.reply()
+    warning = reply["systemMessage"]
+    assert "Python and JavaScript lint are off" in warning
+    assert "uv is not on PATH" in warning
+    # The user sees the first one, and Claude the second.
+    assert reply["hookSpecificOutput"] == {
+        "hookEventName": "SessionStart",
+        "additionalContext": warning,
+    }
+    assert {(done.exit_code, done.stderr) for done in results} == {(0, "")}
+
+
+@pytest.mark.parametrize("source", ["startup", "resume", "clear", "fork"])
+def test_session_start_is_silent_when_uv_works(
+    hook: Hook, settings: dict[str, Any], source: str
+) -> None:
+    [command] = [
+        command
+        for command in find_uv_starts(settings, source)
+        if "uv sync" not in command
+    ]
+    hook.run("", command).assert_silent()
 
 
 def test_claude_code_records_the_changes_of_commands(

@@ -264,58 +264,67 @@ hooks = [
   { type = "command", timeout = 30, command = "python3 -I ~/.claude/hooks/lint-shell/lint-shell.py || exit 1" },
 ]
 
+# lint-python and lint-js do nothing without uv, so this says it once instead of an error
+# after every batch. A resumed session needs it too. `systemMessage` is what the user sees,
+# and `additionalContext` is what Claude sees.
+[[hooks.SessionStart]]
+matcher = "startup|resume|clear|fork"
+hooks = [
+  { type = "command", timeout = 5, command = '''if ! command -v uv >/dev/null; then warning='Python and JavaScript lint are off for this session: uv is not on PATH. Install uv, or start Claude Code from a login shell.'; printf '{"systemMessage":"%s","hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$warning" "$warning"; fi''' },
+]
+
 # Installs the tools of the lint-python hook, so that its first check isn't slow.
 [[hooks.SessionStart]]
 matcher = "startup|clear"
 hooks = [
-  { type = "command", timeout = 60, command = '''if ! uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py >/dev/null 2>&1; then printf '%s\n' 'Python lint is off for this session: uv could not install its tools.' "hint: Run \`uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py\` to see why."; fi''' },
+  { type = "command", timeout = 60, command = '''if command -v uv >/dev/null && ! uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py >/dev/null 2>&1; then printf '%s\n' 'Python lint is off for this session: uv could not install its tools.' "hint: Run \`uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py\` to see why."; fi''' },
 ]
 
 [[hooks.PreToolUse]]
 matcher = "Bash"
 hooks = [
-  { type = "command", timeout = 30, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py || exit 1" },
+  { type = "command", timeout = 30, command = "if command -v uv >/dev/null; then uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py || exit 1; fi" },
 ]
 
 [[hooks.PostToolUse]]
 matcher = "Bash|Edit|Write"
 hooks = [
-  { type = "command", timeout = 10, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py || exit 1" },
+  { type = "command", timeout = 10, command = "if command -v uv >/dev/null; then uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py || exit 1; fi" },
 ]
 
 [[hooks.PostToolUseFailure]]
 matcher = "Bash"
 hooks = [
-  { type = "command", timeout = 10, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py || exit 1" },
+  { type = "command", timeout = 10, command = "if command -v uv >/dev/null; then uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py || exit 1; fi" },
 ]
 
 [[hooks.PostToolBatch]]
 hooks = [
-  { type = "command", timeout = 60, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py || exit 1" },
+  { type = "command", timeout = 60, command = "if command -v uv >/dev/null; then uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-python/lint-python.py || exit 1; fi" },
 ]
 
 # Installs the tools of the lint-js hook, so that its first check isn't slow.
 [[hooks.SessionStart]]
 matcher = "startup|clear"
 hooks = [
-  { type = "command", timeout = 60, command = '''if ! uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py >/dev/null 2>&1; then printf '%s\n' 'JavaScript lint is off for this session: uv could not install its tools.' "hint: Run \`uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py\` to see why."; fi''' },
+  { type = "command", timeout = 60, command = '''if command -v uv >/dev/null && ! uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py >/dev/null 2>&1; then printf '%s\n' 'JavaScript lint is off for this session: uv could not install its tools.' "hint: Run \`uv sync -q --no-config --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py\` to see why."; fi''' },
 ]
 
 [[hooks.PreToolUse]]
 matcher = "Bash"
 hooks = [
-  { type = "command", timeout = 30, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1" },
+  { type = "command", timeout = 30, command = "if command -v uv >/dev/null; then uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1; fi" },
 ]
 
 [[hooks.PostToolUse]]
 matcher = "Edit|Write"
 hooks = [
-  { type = "command", timeout = 10, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1" },
+  { type = "command", timeout = 10, command = "if command -v uv >/dev/null; then uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1; fi" },
 ]
 
 [[hooks.PostToolBatch]]
 hooks = [
-  { type = "command", timeout = 30, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1" },
+  { type = "command", timeout = 30, command = "if command -v uv >/dev/null; then uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1; fi" },
 ]
 
 # === STATUS LINE ===

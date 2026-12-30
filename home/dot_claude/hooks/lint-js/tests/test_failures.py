@@ -125,6 +125,22 @@ def home(hook: Hook) -> Path:
     return home
 
 
+@pytest.fixture
+def no_uv(hook: Hook) -> None:
+    """Hide uv, as when Claude Code starts outside a login shell."""
+    hook.env["PATH"] = "/usr/bin:/bin"
+
+
+@pytest.fixture
+def broken_uv(hook: Hook, tmp_path: Path) -> None:
+    """Put a uv on PATH that always fails."""
+    uv = tmp_path / "bin" / "uv"
+    uv.parent.mkdir()
+    uv.write_text("#!/bin/sh\nprintf 'boom\\n' >&2\nexit 2\n", encoding="utf-8")
+    uv.chmod(0o755)
+    hook.env["PATH"] = f"{uv.parent}:/usr/bin:/bin"
+
+
 EVENTS = pytest.mark.parametrize(
     ("event", "matcher"),
     [
@@ -147,14 +163,23 @@ def test_settings_run_the_hook(
 
 
 @EVENTS
-@pytest.mark.usefixtures("home")
-def test_missing_uv_does_not_block_claude(
+@pytest.mark.usefixtures("home", "no_uv")
+def test_missing_uv_turns_the_hook_off(
+    hook: Hook, settings: dict[str, Any], event: str, matcher: str | None
+) -> None:
+    """An error would come back after every batch."""
+    command = find_command(settings, event, matcher)
+    hook.run("{}", command).assert_silent()
+
+
+@EVENTS
+@pytest.mark.usefixtures("home", "broken_uv")
+def test_broken_uv_does_not_block_claude(
     hook: Hook, settings: dict[str, Any], event: str, matcher: str | None
 ) -> None:
     """Exit 2 would block every command, or stop Claude after every batch."""
     command = find_command(settings, event, matcher)
-    hook.env["PATH"] = "/usr/bin:/bin"
-    assert "uv" in hook.run("{}", command).error()
+    assert "boom" in hook.run("{}", command).error()
 
 
 @EVENTS
@@ -175,16 +200,15 @@ def test_session_start_is_silent_when_the_tools_work(
     hook.run("", command).assert_silent()
 
 
-@pytest.mark.usefixtures("home")
+@pytest.mark.usefixtures("home", "broken_uv")
 def test_session_start_warns_about_missing_tools(
     hook: Hook, settings: dict[str, Any]
 ) -> None:
     command = find_command(settings, "SessionStart", "startup|clear")
-    hook.env["PATH"] = "/usr/bin:/bin"
     result = hook.run("", command)
     assert (result.exit_code, result.stderr) == (0, "")
     warning, hint = result.stdout.splitlines()
     assert "JavaScript lint is off for this session" in warning
     # The same command, so that it fails for the same reason.
-    install = command.removeprefix("if ! ").partition(" >/dev/null")[0]
+    install = command.partition(" ! ")[2].partition(" >/dev/null")[0]
     assert hint == f"hint: Run `{install}` to see why."
