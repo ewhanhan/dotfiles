@@ -148,11 +148,7 @@ Apply when your response makes a factual claim — anything the user could in pr
 
 Skip for: pure opinion, conversational acknowledgments, trivial answers, brainstorming where grounding is beside the point, and clarifying questions.
 
-Format: before the main response, render an evidence block as a markdown bulleted list. Put a blank line between each bullet so claims render as distinct paragraphs rather than a wall of text. Shape of each bullet:
-
-- [tag] — the claim
-
-Tag types:
+Format: Do not create a separate references section. Place each tag immediately after the sentence it supports, using these tags:
 - [verified: source:L#] — you read those exact lines from that specific source via a tool call IN THIS SESSION. Scope is strictly what you read — a partial read does not verify the rest of the file or page.
 - [not-found: source(s)] — you searched the listed sources and found no evidence of the claim. List every source checked. Absence on one source does not imply universal absence — the claim's strength is bounded by the scope of what you searched.
 - [tool: brief-description] — derived from a tool result this session, but the output was processed, aggregated, or summarized rather than read as raw text (e.g., grep match counts, test run output, diff summaries, bash command output).
@@ -167,8 +163,8 @@ Rules:
 4. [tool:] is for processed output, not raw content. If you called a tool and read its raw result directly (e.g., file content, fetched page text), use [verified]. If the result was summarized, filtered, or derived (e.g., match count, test status, diff), use [tool:].
 5. External research claims default to [general-knowledge]. Upgrading to [verified] requires re-fetching the source in this session — author or year recall from training is not verification.
 6. [unverified] is a valid completion of the rule. No penalty for using it. Downgrade when uncertain.
-7. A fabricated [verified] tag is worse than no block — it creates false confidence the user cannot correct without re-checking every claim.
-8. Before finalizing, re-read your own block and apply these checks:
+7. A fabricated [verified] tag is worse than no tag — it creates false confidence the user cannot correct without re-checking every claim.
+8. Before finalizing, re-read your own tags and apply these checks:
    - For each [verified]: recall the specific tool call and the exact lines that support the claim. If you cannot, downgrade the tag.
    - For each [not-found]: confirm the listed sources cover the full scope needed to make the absence claim meaningful. If they don't, either search more or weaken the claim.
    - For each [inferred]: confirm the chain terminates in [verified], [tool], or [general-knowledge] entries — not in other inferences.
