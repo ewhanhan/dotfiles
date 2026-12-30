@@ -55,10 +55,9 @@ def format_finding(finding: Finding, source: str) -> str:
     return f" {symbol} {finding.rule}: {finding.message} [{source}{position}]"
 
 
-def rank(finding: Finding) -> tuple[int, Path, int, int]:
+def rank(finding: Finding) -> tuple[int, int, int]:
     """Return a sort key that puts the most important findings first."""
-    severity = SEVERITIES.index(finding.severity)
-    return severity, finding.path, finding.line, finding.column
+    return SEVERITIES.index(finding.severity), finding.line, finding.column
 
 
 def build_message(sections: dict[str, list[str]], hint: str = "") -> str:
@@ -92,6 +91,7 @@ def build_denial(findings: list[Finding]) -> SyncHookJSONOutput:
         "Python lint stopped this command before it ran: "
         f"{format_tally(findings)}."
     )
+    # Not by path, because each snippet is in a folder with a random name.
     lines = [
         format_finding(found, "line ") for found in sorted(findings, key=rank)
     ]
@@ -113,7 +113,15 @@ def build_report(findings: list[Finding], project: Path) -> SyncHookJSONOutput:
 
     Paths in the project are relative to it.
     """
-    findings = sorted(findings, key=rank)
+    findings = sorted(
+        findings,
+        key=lambda found: (
+            SEVERITIES.index(found.severity),
+            found.path,
+            found.line,
+            found.column,
+        ),
+    )
     new = [found for found in findings if found.is_new]
     older = [found for found in findings if not found.is_new]
 

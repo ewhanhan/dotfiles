@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -87,3 +88,18 @@ def test_long_denial_keeps_its_hint(hook: Hook) -> None:
     count, ignore = denial.splitlines()[-2:]
     assert count.endswith(" more problems not shown.")
     assert "# ty: ignore[RULE]" in ignore
+
+
+def test_denial_follows_the_order_of_the_command(hook: Hook) -> None:
+    # With only two snippets, a random order would often be right.
+    command = "\n".join(["python3 -c 'import os'"] * 6)
+    denial = hook.send_command(command).denial()
+    lines = re.findall(r"`os` imported but unused \[line (\d+):", denial)
+    assert lines == ["1", "2", "3", "4", "5", "6"]
+
+
+def test_report_keeps_the_problems_of_a_file_together(hook: Hook) -> None:
+    code = f"{DOC}import os\nimport sys\n"
+    calls = [hook.edit(hook.project / name, code) for name in ("b.py", "a.py")]
+    places = re.findall(r"unused \[(\S+)\]", hook.finish(*calls).report())
+    assert places == ["a.py:3:8", "a.py:4:8", "b.py:3:8", "b.py:4:8"]
