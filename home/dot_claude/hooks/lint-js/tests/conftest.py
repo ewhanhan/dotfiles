@@ -9,7 +9,8 @@ import json
 import os
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from itertools import count
 from pathlib import Path
 from typing import Any
 
@@ -58,6 +59,14 @@ class Result:
         assert isinstance(reason, str)
         return reason
 
+    def report(self) -> str:
+        """Return the text that Claude gets about changed files."""
+        output = self.reply()["hookSpecificOutput"]
+        assert output["hookEventName"] == "PostToolBatch"
+        context = output["additionalContext"]
+        assert isinstance(context, str)
+        return context
+
     def error(self) -> str:
         """Return the error of a hook that failed without blocking Claude."""
         # Exit 2 would block Claude.
@@ -67,11 +76,13 @@ class Result:
 
 @dataclass(frozen=True)
 class Hook:
-    """Runs the hook in its own project and environment."""
+    """Runs the hook in its own project, session and environment."""
 
     project: Path
+    session: Path
     env: dict[str, str]
     script: Path
+    calls: count[int] = field(default_factory=count)
 
     def run(self, text: str, command: str | None = None) -> Result:
         """Return the result of the hook, or of a command from settings.json."""
@@ -89,15 +100,47 @@ class Hook:
         )
         return Result(done.returncode, done.stdout, done.stderr)
 
-    def send_command(self, command: str) -> Result:
-        """Return the result for a command that Claude wants to run."""
-        event = {
-            "hook_event_name": "PreToolUse",
-            "tool_name": "Bash",
-            "tool_input": {"command": command},
+    def send(self, event: str, **fields: object) -> Result:
+        """Return the result for an event."""
+        common = {
+            "hook_event_name": event,
+            "session_id": "session",
+            "scratchpad_dir": str(self.session),
             "cwd": str(self.project),
         }
-        return self.run(json.dumps(event))
+        return self.run(json.dumps(common | fields))
+
+    def send_command(self, command: str) -> Result:
+        """Return the result for a command that Claude wants to run."""
+        tool_input = {"command": command}
+        return self.send("PreToolUse", tool_name="Bash", tool_input=tool_input)
+
+    def edit(self, path: Path, text: str, **fields: object) -> str:
+        """Return the ID of a tool call that changes a file."""
+        before = path.read_text(encoding="utf-8") if path.exists() else None
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        call = f"call-{next(self.calls)}"
+        event = {
+            "tool_use_id": call,
+            "tool_name": "Edit",
+            "tool_input": {"file_path": str(path)},
+            "tool_response": {"originalFile": before},
+        }
+        self.send("PostToolUse", **event | fields).assert_silent()
+        return call
+
+    def finish(self, *calls: str, **fields: object) -> Result:
+        """Return the result for tool calls that finished together."""
+        tool_calls = [{"tool_use_id": call} for call in calls]
+        return self.send("PostToolBatch", tool_calls=tool_calls, **fields)
+
+    def write(self, name: str, text: str) -> Path:
+        """Return the path of a new file in the project."""
+        path = self.project / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
 
 
 @pytest.fixture(scope="session")
@@ -116,7 +159,11 @@ def script() -> Path:
 @pytest.fixture
 def hook(tmp_path: Path, script: Path) -> Hook:
     """Return a hook that shares nothing with other tests."""
-    env = dict(os.environ)
+    project = tmp_path / "project"
+    session = tmp_path / "session"
+    project.mkdir()
+    session.mkdir()
+    env = os.environ | {"CLAUDE_PROJECT_DIR": str(project)}
     # uv sets it for the tests, and the hook must not depend on it.
     env.pop("VIRTUAL_ENV", None)
-    return Hook(tmp_path, env, script)
+    return Hook(project, session, env, script)

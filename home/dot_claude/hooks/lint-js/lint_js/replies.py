@@ -1,14 +1,18 @@
-"""Write the reply for Claude."""
+"""Write the replies for Claude and the user."""
 
 from __future__ import annotations
 
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from .linter import SYNTAX_ERROR, Finding, Severity
+from .linter import Finding, Severity, has_syntax_error
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from claude_agent_sdk.types import SyncHookJSONOutput
+
+    from .files import ChangedFile
 
 # Claude Code replaces hook text over 10,000 characters with a short preview.
 # The gap leaves room for the title and hints.
@@ -43,10 +47,20 @@ def format_tally(findings: list[Finding]) -> str:
     )
 
 
-def format_position(offset: int, command: str) -> str:
-    """Return the line and column of an offset in the command."""
-    before = command.encode()[:offset].decode()
-    return f"{before.count('\n') + 1}:{len(before) - before.rfind('\n')}"
+def format_position(offset: int, source: bytes) -> str:
+    """Return the line and column of an offset in a command or a file."""
+    line = source.count(b"\n", 0, offset) + 1
+    start = source.rfind(b"\n", 0, offset) + 1
+    return f"{line}:{len(source[start:offset].decode()) + 1}"
+
+
+def format_finding(finding: Finding, source: bytes, place: str) -> str:
+    """Return a finding as text, with its place and position at the end."""
+    position = format_position(finding.offset, source)
+    return (
+        f" {SYMBOLS[finding.severity]} oxlint({finding.rule}): "
+        f"{finding.message} [{place}{position}]"
+    )
 
 
 def rank(finding: Finding) -> tuple[int, int]:
@@ -54,35 +68,74 @@ def rank(finding: Finding) -> tuple[int, int]:
     return SEVERITIES.index(finding.severity), finding.offset
 
 
-def build_denial(findings: list[Finding], command: str) -> SyncHookJSONOutput:
-    """Return the reply that stops a command."""
+def build_message(title: str, lines: list[str], hint: str = "") -> str:
+    """Return the title, findings and hints, with blank lines between them.
+
+    Findings past the length limit are left out whole, because part of a finding
+    is misleading.
+    """
     shown: list[str] = []
     room = MAX_FINDINGS_CHARS
-    for found in sorted(findings, key=rank):
-        position = format_position(found.offset, command)
-        text = (
-            f" {SYMBOLS[found.severity]} oxlint({found.rule}): "
-            f"{found.message} [line {position}]"
-        )
-        room -= len(text) + 1
+    for line in lines:
+        # Each finding also takes a line break.
+        room -= len(line) + 1
         if room >= 0:
-            shown.append(text)
-    hints: list[str] = []
-    if len(shown) < len(findings):
-        count = format_count(len(findings) - len(shown), "more problem")
-        hints.append(f"hint: {count} not shown.")
-    # Node cannot run code with a syntax error, so ignoring one does not help.
-    if all(found.rule != SYNTAX_ERROR for found in findings):
-        hints.append(IGNORE_HINT)
+            shown.append(line)
+    if len(shown) < len(lines):
+        count = format_count(len(lines) - len(shown), "more problem")
+        hint = f"hint: {count} not shown.\n{hint}".rstrip()
+    return "\n\n".join(filter(None, [title, "\n".join(shown), hint]))
+
+
+def build_denial(findings: list[Finding], command: str) -> SyncHookJSONOutput:
+    """Return the reply that stops a command."""
     title = (
         "JavaScript lint stopped this command before it ran: "
         f"{format_tally(findings)}."
     )
-    parts = [title, "\n".join(shown), "\n".join(hints)]
+    source = command.encode()
+    lines = [
+        format_finding(found, source, "line ")
+        for found in sorted(findings, key=rank)
+    ]
+    # Node cannot run code with a syntax error, so ignoring one does not help.
+    hint = "" if has_syntax_error(findings) else IGNORE_HINT
     return {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
-            "permissionDecisionReason": "\n\n".join(filter(None, parts)),
+            "permissionDecisionReason": build_message(title, lines, hint),
         }
+    }
+
+
+def build_report(files: list[ChangedFile], project: Path) -> SyncHookJSONOutput:
+    """Return the full text for Claude and a count for the user.
+
+    Paths in the project are relative to it.
+    """
+    ranked = sorted(
+        ((found, file) for file in files for found in file.findings),
+        key=lambda item: (
+            SEVERITIES.index(item[0].severity),
+            item[1].path,
+            item[0].offset,
+        ),
+    )
+    lines = [
+        format_finding(
+            found, file.source, f"{str(file.path).removeprefix(f'{project}/')}:"
+        )
+        for found, file in ranked
+    ]
+    counts = format_tally([found for found, _ in ranked])
+    changed = format_count(len(files), "changed file")
+    problems = format_count(len(lines), "new problem")
+    title = f"JavaScript lint found {problems} in {changed}: {counts}."
+    return {
+        "systemMessage": f"JavaScript lint: {counts} in {changed}",
+        "hookSpecificOutput": {
+            "hookEventName": "PostToolBatch",
+            "additionalContext": build_message(title, lines),
+        },
     }

@@ -5,15 +5,22 @@
 #   "shfmt-py",
 # ]
 # ///
-"""Claude Code hook: lint the JavaScript inside the commands that Claude runs.
+"""Claude Code hook: lint the JavaScript that Claude runs and writes.
 
-PreToolUse (Bash)  Check the code that a command gives to node, and the code
-                   that it writes to a .js, .mjs or .cjs file from a heredoc.
-                   Deny the command when the code has findings.
+PreToolUse (Bash)          Check the code that a command gives to node, and the
+                           code that it writes to a .js, .mjs or .cjs file from
+                           a heredoc. Deny the command when the code has
+                           findings.
+PostToolUse (Edit, Write)  Note which JavaScript and TypeScript files changed,
+                           and their text before the change.
+PostToolBatch              Report the problems that the changes added. Waiting
+                           for the whole batch avoids most reports about work
+                           that is half done.
 
-The rules are the same everywhere: inline.jsonc next to this file. A command
-that is denied costs Claude another try, so they are only about likely bugs.
-replay.py shows how many past commands they would deny.
+The rules are the same everywhere, and are next to this file. A command that is
+denied costs Claude another try, so inline.jsonc is only about likely bugs.
+files.jsonc has the rules for files. replay.py shows what both would have found
+in the past.
 
 Linting is a help, not a guard, so a failure exits 1. Exit 2 from a hook blocks
 Claude.
@@ -26,19 +33,16 @@ from __future__ import annotations
 import json
 import sys
 
-from lint_js.commands import find_snippets
-from lint_js.events import read_command
-from lint_js.linter import lint
+from lint_js.events import parse_event
+from lint_js.handlers import handle
 from lint_js.processes import HookError
-from lint_js.replies import build_denial
 
 
 def main() -> None:
     """Read the hook input and print the reply, if there is one."""
-    command = read_command(sys.stdin.buffer.read())
-    findings = lint(find_snippets(command))
-    if findings:
-        print(json.dumps(build_denial(findings, command)))
+    reply = handle(parse_event(sys.stdin.buffer.read()))
+    if reply is not None:
+        print(json.dumps(reply))
 
 
 if __name__ == "__main__":

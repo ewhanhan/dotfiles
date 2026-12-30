@@ -283,6 +283,17 @@ hooks = [
   { type = "command", timeout = 30, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1" },
 ]
 
+[[hooks.PostToolUse]]
+matcher = "Edit|Write"
+hooks = [
+  { type = "command", timeout = 10, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1" },
+]
+
+[[hooks.PostToolBatch]]
+hooks = [
+  { type = "command", timeout = 30, command = "uv run -q --no-config --no-env-file --python '>=3.12' --locked --script ~/.claude/hooks/lint-js/lint-js.py || exit 1" },
+]
+
 # === STATUS LINE ===
 # ccstatusline updates itself within version 2: once a day, bunx looks for a release that
 # is at least 7 days old, so one that npm pulls within a week is never installed. Keep the

@@ -99,6 +99,9 @@ def mark_older(
 
     A finding is older if the file had the same one before. When there are more
     of them now, those on unchanged lines are the older ones.
+
+    SYNC(older-problems): lint_js/files.py in ../lint-js does the same, but it
+    leaves out the older ones.
     """
     remaining = Counter((found.rule, found.message) for found in old)
     places = {

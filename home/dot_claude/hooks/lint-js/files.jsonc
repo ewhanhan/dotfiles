@@ -1,0 +1,50 @@
+// The rules for files that Claude changes. A finding is only a report, so these
+// can also be about leftovers, such as an unused import. oxlint gets a copy of
+// one file, so rules that need other files, such as those of the import plugin,
+// do not work. After a change, run replay.py --files.
+{
+  "plugins": ["eslint", "node", "oxc", "promise", "typescript", "unicorn"],
+  "categories": { "correctness": "warn" },
+  "rules": {
+    "no-undef": "error",
+
+    // In past files, these were never about a bug.
+    "no-unused-expressions": "off", // For example, a function for a browser tool.
+    "unicorn/no-useless-spread": "off", // For example, to group arguments.
+    "unicorn/prefer-string-starts-ends-with": "off",
+  },
+  "env": { "browser": true, "es2026": true, "node": true },
+  "globals": { "Bun": "readonly" },
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.*",
+        "**/*.spec.*",
+        "**/__tests__/**",
+        "**/test/**",
+        "**/tests/**",
+      ],
+      "env": { "jest": true, "vitest": true },
+    },
+    {
+      // Workflows of Claude Code: saved ones, and its copy for each run.
+      // https://code.claude.com/docs/en/workflows
+      "files": ["**/.claude/workflows/*.js", "**/*-wf_*.js"],
+      "globals": {
+        "agent": "readonly",
+        "args": "readonly",
+        "budget": "readonly",
+        "log": "readonly",
+        "parallel": "readonly",
+        "phase": "readonly",
+        "pipeline": "readonly",
+        "workflow": "readonly",
+      },
+    },
+    {
+      // Firefox settings.
+      "files": ["**/user.js"],
+      "globals": { "user_pref": "readonly" },
+    },
+  ],
+}
