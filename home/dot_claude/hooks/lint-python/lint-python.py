@@ -8,18 +8,24 @@
 #   "ty",
 # ]
 # ///
-"""Claude Code hook: lint and type check the Python that Claude runs and writes.
+"""Claude Code hook: lint the Python that Claude runs and writes.
 
 PreToolUse (Bash)         Check the Python code inside the command. Deny the
                           command when the code has findings.
 PostToolUse (Bash, Edit,  Note which files changed, and their text before
 Write) and                Claude's first change.
 PostToolUseFailure (Bash)
-PostToolBatch             Check the files that changed. Report only: blocking
-                          here would stop Claude before it could fix them.
+PostToolBatch             Lint and type check the files that changed. Report
+                          only: blocking here would stop Claude before it could
+                          fix them.
 
-The rules are the same everywhere: ruff.toml and ty.toml next to this file. The
-packages and the Python version are those of the project that the code is in.
+The rules are the same everywhere, and are next to this file. A command that is
+denied costs Claude another try, so inline.toml is only about likely bugs, and
+the code in commands gets no type checks. ruff.toml and ty.toml have the rules
+for files.
+
+The Python version is that of the project that the code is in. Files also get
+its packages.
 
 Linting is a help, not a guard, so a failure exits 1. Exit 2 from a hook blocks
 Claude.

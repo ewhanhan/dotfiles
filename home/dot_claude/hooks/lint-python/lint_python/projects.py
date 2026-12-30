@@ -62,8 +62,9 @@ class Target:
 
     root: Path
     version: str
-    # None for a script that lists its own packages. ty then installs them.
-    python: Path | None
+    # None for a script that lists its own packages, because ty installs them,
+    # and for code in a command, because ty does not check it.
+    python: Path | None = None
     # Where Python looks for modules first, if that is not the root.
     imports: Path | None = None
     # The Python versions that such a script supports.
@@ -199,7 +200,6 @@ def find_script_target(path: Path, code: str) -> Target | None:
     return Target(
         root=find_root(path.parent),
         version=find_oldest(versions) or OWN_VERSION,
-        python=None,
         imports=path.parent,
         script_versions=versions,
     )
@@ -228,10 +228,9 @@ def find_snippet_target(snippet: Snippet) -> Target:
     if script is not None:
         return script
     root = find_root(folder)
+    if snippet.version is not None:
+        return Target(root, snippet.version)
     # An unknown project can contain the interpreter, so do not run it.
     path = snippet.python if snippet.folder else None
     named = None if path is None else read_python(path, root)
-    python = named or find_python(root)
-    version = snippet.version or python.version
-    # Python imports from the folder that it runs in.
-    return Target(root, version, python.prefix, imports=folder)
+    return Target(root, (named or find_python(root)).version)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from .linters import RUFF_SYNTAX_ERROR, TY_SYNTAX_ERROR, Finding, Severity
+from .linters import RUFF_SYNTAX_ERROR, Finding, Severity
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -25,8 +25,7 @@ SYMBOLS: dict[Severity, str] = {
 SEVERITIES = tuple(SYMBOLS)
 
 IGNORE_HINT = (
-    "hint: If a check is wrong here, end the line with "
-    "`# ruff: ignore[RULE]` or `# ty: ignore[RULE]`."
+    "hint: If a check is wrong here, end the line with `# ruff: ignore[RULE]`."
 )
 
 
@@ -91,13 +90,13 @@ def build_denial(findings: list[Finding]) -> SyncHookJSONOutput:
         "Python lint stopped this command before it ran: "
         f"{format_tally(findings)}."
     )
-    # Not by path, because each snippet is in a folder with a random name.
     lines = [
         format_finding(found, "line ") for found in sorted(findings, key=rank)
     ]
     # Python cannot run code with a syntax error, so ignoring one does not help.
-    rules = {found.rule for found in findings}
-    has_syntax_error = bool(rules & {RUFF_SYNTAX_ERROR, TY_SYNTAX_ERROR})
+    has_syntax_error = any(
+        found.rule == RUFF_SYNTAX_ERROR for found in findings
+    )
     hint = "" if has_syntax_error else IGNORE_HINT
     return {
         "hookSpecificOutput": {

@@ -32,7 +32,7 @@ UV_OPTIONS = ("--python", ">=3.12", "--locked", "--script")
 # Has no findings.
 CLEAN = '"""A module."""\n\nprint(1)\n'
 
-BAD_COMMAND = "python3 -c 'import os'"
+BAD_COMMAND = "python3 -c 'nowhere()'"
 
 
 @dataclass(frozen=True)
@@ -196,6 +196,14 @@ class Hook:
             f'requires-python = "{versions}"\n',
         )
 
+    def add_python(self, folder: str, version: str) -> None:
+        """Make a folder a project with its own Python version."""
+        self.write(f"{folder}/pyproject.toml", "")
+        venv = f"{folder}/.venv"
+        config = f"home = /usr/bin\nversion = {version}.1\n"
+        self.write(f"{venv}/pyvenv.cfg", config)
+        self.write(f"{venv}/lib/python{version}/site-packages/thing.py", "")
+
     def commit(self) -> None:
         """Commit all files of the project."""
         for args in (("init", "-q"), ("add", "-A"), ("commit", "-qm", "x")):
@@ -216,6 +224,18 @@ def script() -> Path:
         ["uv", "sync", "-q", "--no-config", *UV_OPTIONS, HOOK], check=True
     )
     return HOOK
+
+
+@pytest.fixture(scope="session")
+def tools(script: Path) -> Path:
+    """Return the folder with the Python and the linters of the hook."""
+    done = subprocess.run(
+        ["uv", "python", "find", "--no-config", "--script", script],
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+    )
+    return Path(done.stdout.strip()).parent
 
 
 @pytest.fixture

@@ -80,14 +80,11 @@ class Snippet:
     python: Path | None
     # The Python version, if the command names one.
     version: str | None
-    # Whether the command adds packages that the project does not have.
-    has_extra_packages: bool
 
     @property
     def code(self) -> str:
         """The Python itself."""
-        # Without the line break, ruff reports that it is missing.
-        return join(self.characters).rstrip("\n") + "\n"
+        return join(self.characters)
 
 
 # === WORDS ===
@@ -409,6 +406,5 @@ class CommandReader:
                 folder=self.find_folder(launch.folder),
                 python=next(filter(None, paths), None),
                 version=next((found[0] for found in versions if found), None),
-                has_extra_packages=launch.has_extra_packages,
             )
         )

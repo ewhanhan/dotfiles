@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from .conftest import BAD_COMMAND, HOOK, NOT_DEPLOYED
+from .conftest import BAD_COMMAND, CLEAN, HOOK, NOT_DEPLOYED
 
 if TYPE_CHECKING:
     from .conftest import Hook
@@ -66,15 +66,23 @@ def test_missing_project_folder_is_an_error(hook: Hook) -> None:
     assert "CLAUDE_PROJECT_DIR is not set" in hook.finish(call).error()
 
 
-@pytest.mark.parametrize("tool", ["ruff", "ty"])
-def test_broken_tool_is_an_error(hook: Hook, tmp_path: Path, tool: str) -> None:
+@pytest.mark.parametrize(
+    ("rules", "tool"),
+    [("inline.toml", "ruff"), ("ruff.toml", "ruff"), ("ty.toml", "ty")],
+)
+def test_broken_rules_are_an_error(
+    hook: Hook, tmp_path: Path, rules: str, tool: str
+) -> None:
     """Silence would look like clean code."""
     folder = tmp_path / "hook"
     shutil.copytree(HOOK.parent, folder, ignore=NOT_DEPLOYED)
-    (folder / f"{tool}.toml").write_text("[broken", encoding="utf-8")
+    (folder / rules).write_text("[broken", encoding="utf-8")
     broken = replace(hook, script=folder / HOOK.name)
-    error = broken.send_command(BAD_COMMAND).error()
-    assert f"lint-python.py: {tool} failed with status 2: " in error
+    call = broken.edit(hook.project / "app.py", CLEAN)
+    results = [broken.send_command(BAD_COMMAND), broken.finish(call)]
+    # Commands and files each have their own rules, so the other one works.
+    [failed] = [result for result in results if result.exit_code]
+    assert f"lint-python.py: {tool} failed with status 2: " in failed.error()
 
 
 # === SETTINGS ===

@@ -1,4 +1,5 @@
-# The rules for all Python that Claude writes, and for this hook itself.
+# The rules for the Python files that Claude writes, and for this hook itself.
+# Python inside commands gets no type checks.
 # Keep them the same as in ../lint-shell/pyproject.toml.
 
 [project-manager]

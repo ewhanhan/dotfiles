@@ -122,15 +122,12 @@ def test_command_uses_the_version_that_runs_it(
     hook.send_command(f"{launcher} - {heredoc}").assert_silent()
 
 
-def test_command_in_an_unknown_folder_does_not_get_the_version_of_the_project(
-    hook: Hook,
-) -> None:
-    hook.write(".venv/pyvenv.cfg", "home = /usr/bin\nversion = 3.7.1\n")
-    hook.write(".venv/lib/python3.7/site-packages/thing.py", "")
-    command = "python3 -c 'print(n := 1)'"
-    assert "ruff(invalid-syntax)" in hook.send_command(command).denial()
-    denial = hook.send_command(f'cd "$(echo /)"; {command}').denial()
-    assert "invalid-syntax" not in denial
+def test_command_can_name_its_interpreter(hook: Hook) -> None:
+    hook.add_python("other", "3.9")
+    code = "-c 'type A = int'"
+    hook.send_command(f"python3 {code}").assert_silent()
+    denial = hook.send_command(f"other/.venv/bin/python {code}").denial()
+    assert "on Python 3.9" in denial
 
 
 # === PACKAGES ===
@@ -159,25 +156,7 @@ def test_does_not_offer_the_packages_of_the_hook(
     assert "ty(import-not-found)" in report
 
 
-def test_command_can_name_its_interpreter(hook: Hook) -> None:
-    subprocess.run(
-        ["uv", "venv", "-q", "--no-config", hook.project / "other"],
-        env=hook.env,
-        check=True,
-    )
-    packages = next((hook.project / "other").glob("lib/python*/site-packages"))
-    (packages / "thing.py").write_text('NAME = "a"\n', encoding="utf-8")
-    code = '"""Doc."""\n\nimport thing\n\nprint(thing.NAME)\n'
-    heredoc = f"<<'EOF'\n{code}EOF"
-    hook.send_command(f"other/bin/python - {heredoc}").assert_silent()
-    denial = hook.send_command(f"python3 - {heredoc}").denial()
-    assert "ty(import-not-found)" in denial
-
-
-@pytest.mark.parametrize("command", ["python3", "python"])
-def test_uses_the_active_environment(
-    hook: Hook, tmp_path: Path, command: str
-) -> None:
+def test_uses_the_active_environment(hook: Hook, tmp_path: Path) -> None:
     """Only PATH tells which one, because uv replaces VIRTUAL_ENV."""
     folder = tmp_path / "active"
     subprocess.run(
@@ -188,7 +167,6 @@ def test_uses_the_active_environment(
     hook.env["VIRTUAL_ENV"] = str(folder)
     hook.env["PATH"] = f"{folder / 'bin'}:{hook.env['PATH']}"
     code = '"""Doc."""\n\nimport thing\n\nprint(thing.NAME)\n'
-    hook.send_command(f"{command} - <<'EOF'\n{code}EOF").assert_silent()
     hook.finish(hook.edit(hook.project / "app.py", code)).assert_silent()
 
 
@@ -220,7 +198,7 @@ def test_does_not_run_the_python_of_the_project(
 
 def test_ignores_an_incomplete_environment(hook: Hook) -> None:
     hook.write(".venv/pyvenv.cfg", "home = /usr/bin\nversion = 3.12.1\n")
-    assert "ruff(unused-import)" in hook.send_command(BAD_COMMAND).denial()
+    assert "ruff(undefined-name)" in hook.send_command(BAD_COMMAND).denial()
 
 
 @pytest.mark.parametrize(
@@ -239,8 +217,8 @@ def test_does_not_run_an_interpreter_that_the_project_contains(
     # program from there anyway. So give the hook another one.
     hook.env["TMPDIR"] = str(hook.session)
     command = command.replace("{}", str(hook.project))
-    denial = hook.send_command(f"{command} -c 'import os'").denial()
-    assert "ruff(unused-import)" in denial
+    denial = hook.send_command(f"{command} -c 'nowhere()'").denial()
+    assert "ruff(undefined-name)" in denial
     assert not proof.exists()
 
 
@@ -296,13 +274,12 @@ def test_ignores_personal_and_project_settings(hook: Hook) -> None:
 )
 def test_works_in_a_broken_project(hook: Hook, text: str) -> None:
     hook.write("pyproject.toml", text)
-    denial = hook.send_command("python3 -c 'import os'").denial()
-    assert "ruff(unused-import)" in denial
+    assert "ruff(undefined-name)" in hook.send_command(BAD_COMMAND).denial()
 
 
 def test_works_in_a_project_with_another_text_encoding(hook: Hook) -> None:
     (hook.project / "pyproject.toml").write_bytes(b"# caf\xe9\n")
-    assert "ruff(unused-import)" in hook.send_command(BAD_COMMAND).denial()
+    assert "ruff(undefined-name)" in hook.send_command(BAD_COMMAND).denial()
 
 
 def test_assert_is_fine_in_tests(hook: Hook) -> None:

@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+from .conftest import BAD_COMMAND
+
 if TYPE_CHECKING:
     from .conftest import Hook
 
@@ -23,21 +25,21 @@ def imports(prefix: str, count: int) -> str:
 
 
 def test_full_reply_to_a_denied_command(hook: Hook) -> None:
-    code = f"{DOC}import os\n\nn: int = [1]\n"
-    result = hook.send_command(f"python3 - <<'EOF'\n{code}EOF")
+    code = "nowhere()\nprint(zip('a', 'b'))\n"
+    result = hook.send_command(f"ls\npython3 - <<'EOF'\n{code}EOF")
     assert result.reply() == {
         "hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
             "permissionDecisionReason": (
                 "Python lint stopped this command before it ran: "
-                f"{ERROR} 1 error, {WARNING} 1 warning.\n\n"
-                f" {ERROR} ty(invalid-assignment): Object of type `list[int]` "
-                "is not assignable to `int` [line 6:10]\n"
-                f" {WARNING} ruff(unused-import): `os` imported but unused "
-                "[line 4:8]\n\n"
+                f"{WARNING} 2 warnings.\n\n"
+                f" {WARNING} ruff(undefined-name): Undefined name `nowhere` "
+                "[line 3:1]\n"
+                f" {WARNING} ruff(zip-without-explicit-strict): `zip()` "
+                "without an explicit `strict=` parameter [line 4:7]\n\n"
                 "hint: If a check is wrong here, end the line with "
-                "`# ruff: ignore[RULE]` or `# ty: ignore[RULE]`."
+                "`# ruff: ignore[RULE]`."
             ),
         }
     }
@@ -82,20 +84,30 @@ def test_long_report_drops_older_problems_first(hook: Hook) -> None:
 
 
 def test_long_denial_keeps_its_hint(hook: Hook) -> None:
-    code = DOC + imports("new", 150)
+    code = "".join(f"nowhere{n}()\n" for n in range(300))
     denial = hook.send_command(f"python3 - <<'EOF'\n{code}EOF").denial()
     assert len(denial) < MAX_HOOK_TEXT
     count, ignore = denial.splitlines()[-2:]
     assert count.endswith(" more problems not shown.")
-    assert "# ty: ignore[RULE]" in ignore
+    assert "# ruff: ignore[RULE]" in ignore
 
 
 def test_denial_follows_the_order_of_the_command(hook: Hook) -> None:
     # With only two snippets, a random order would often be right.
-    command = "\n".join(["python3 -c 'import os'"] * 6)
+    command = "\n".join([BAD_COMMAND] * 6)
     denial = hook.send_command(command).denial()
-    lines = re.findall(r"`os` imported but unused \[line (\d+):", denial)
+    lines = re.findall(r"`nowhere` \[line (\d+):", denial)
     assert lines == ["1", "2", "3", "4", "5", "6"]
+
+
+def test_syntax_error_comes_first(hook: Hook) -> None:
+    hook.add_python(".", "3.9")
+    command = "python3 -c 'nowhere(); type A = int'"
+    denial = hook.send_command(command).denial()
+    assert re.findall(r"ruff\((\S+)\)", denial) == [
+        "invalid-syntax",
+        "undefined-name",
+    ]
 
 
 def test_report_keeps_the_problems_of_a_file_together(hook: Hook) -> None:

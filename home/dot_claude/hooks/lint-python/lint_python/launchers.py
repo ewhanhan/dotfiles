@@ -28,8 +28,6 @@ class Launch:
     folder: str = "."
     # The Python version or interpreter that the launcher picks.
     python: str = ""
-    # Whether the launcher adds packages that the project does not have.
-    has_extra_packages: bool = False
 
 
 def split_options(
@@ -70,12 +68,11 @@ class Launcher:
     # The options with a value, by what they change.
     folder: frozenset[str] = frozenset()
     python: frozenset[str] = frozenset()
-    packages: frozenset[str] = frozenset()
     other: frozenset[str] = frozenset()
 
     def read(self, launch: Launch) -> Launch:
         """Return what this launcher starts."""
-        valued = {*self.folder, *self.python, *self.packages, *self.other}
+        valued = {*self.folder, *self.python, *self.other}
         options, rest = split_options(launch.program[1:], valued)
         if self.subcommands:
             if not self.subcommands.intersection(rest[:1]):
@@ -88,8 +85,6 @@ class Launcher:
             program=list(dropwhile(PREFIX.fullmatch, rest[self.operands :])),
             folder=pick_option(options, {*self.folder}, launch.folder),
             python=pick_option(options, {*self.python}, launch.python),
-            has_extra_packages=launch.has_extra_packages
-            or not self.packages.isdisjoint(options),
         )
 
 
@@ -137,7 +132,6 @@ LAUNCHERS = {
         RUN,
         folder=names("--directory --project"),
         python=names("-p --python"),
-        packages=names("-w --with --with-editable --with-requirements"),
         other=names("""
             --allow-insecure-host --cache-dir --color --config-file
             --config-setting --config-settings-package --default-index
@@ -149,7 +143,8 @@ LAUNCHERS = {
             --no-sources-package --only-group --package --prerelease
             --prerelease-package --python-platform --refresh-package
             --reinstall-package --resolution --tls-ca-store --upgrade-group
-            --upgrade-package -C -P -f -i
+            --upgrade-package --with --with-editable
+            --with-requirements -C -P -f -i -w
         """),
     ),
     "xargs": Launcher(

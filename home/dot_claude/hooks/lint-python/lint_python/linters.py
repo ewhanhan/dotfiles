@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import tempfile
 from dataclasses import dataclass, replace
 from importlib import resources
 from io import StringIO
@@ -19,8 +18,11 @@ if TYPE_CHECKING:
 
 type Severity = Literal["error", "warning"]
 
-# The folder with the rules.
 HOOK_FOLDER = Path(__file__).resolve().parents[1]
+# A finding in a command stops it, so it has fewer rules than a file.
+INLINE_RULES = HOOK_FOLDER / "inline.toml"
+FILE_RULES = HOOK_FOLDER / "ruff.toml"
+TYPE_RULES = HOOK_FOLDER / "ty.toml"
 
 RUFF_SYNTAX_ERROR = "ruff(invalid-syntax)"
 TY_SYNTAX_ERROR = "ty(invalid-syntax)"
@@ -82,7 +84,7 @@ def run_linter(
 
 
 def run_ruff(
-    target: Target, *args: str | Path, code: str = ""
+    target: Target, rules: Path, *args: str | Path, code: str = ""
 ) -> list[Finding]:
     """Return what ruff finds in files, or in the code."""
     found = run_linter(
@@ -90,7 +92,7 @@ def run_ruff(
         target,
         "--no-cache",
         "--output-format=json",
-        f"--config={HOOK_FOLDER / 'ruff.toml'}",
+        f"--config={rules}",
         f"--target-version=py{target.version.replace('.', '')}",
         *args,
         code=code,
@@ -120,7 +122,7 @@ def run_ty(target: Target, *args: str | Path) -> list[Finding]:
         target,
         # The only format that is JSON.
         "--output-format=gitlab",
-        f"--config-file={HOOK_FOLDER / 'ty.toml'}",
+        f"--config-file={TYPE_RULES}",
         f"--project={target.root}",
         f"--python-version={target.version}",
         *args,
@@ -173,25 +175,8 @@ def check_types(
 
 def lint_files(target: Target, paths: list[Path]) -> list[Finding]:
     """Return the findings for files of one project."""
-    findings = run_ruff(target, *paths)
+    findings = run_ruff(target, FILE_RULES, *paths)
     return findings + check_types(target, *paths, known=findings)
-
-
-def lint_code(snippet: Snippet) -> list[Finding]:
-    """Return the findings for code, with the lines of the code."""
-    target = find_snippet_target(snippet)
-    with tempfile.TemporaryDirectory() as folder:
-        # ty cannot read code from its standard input.
-        path = Path(folder).resolve() / "snippet.py"
-        path.write_text(snippet.code, encoding="utf-8")
-        # ruff has rules about the folder of a file, so give it the real one.
-        name = f"--stdin-filename={target.root / path.name}"
-        found = run_ruff(target, name, "-", code=snippet.code)
-        findings = [replace(item, path=path) for item in found]
-        # ty would report the modules that it cannot find.
-        if snippet.folder is None or snippet.has_extra_packages:
-            return findings
-        return findings + check_types(target, path, known=findings)
 
 
 def lint_snippet(snippet: Snippet, command: str) -> list[Finding]:
@@ -199,7 +184,9 @@ def lint_snippet(snippet: Snippet, command: str) -> list[Finding]:
     # Splits lines like the linters do, and keeps the line breaks.
     lines = StringIO(snippet.code, newline="").readlines()
     findings: list[Finding] = []
-    for found in lint_code(snippet):
+    for found in run_ruff(
+        find_snippet_target(snippet), INLINE_RULES, "-", code=snippet.code
+    ):
         index = sum(map(len, lines[: found.line - 1])) + found.column - 1
         offset = find_offset(snippet.characters, index)
         before = command.encode()[:offset].decode()

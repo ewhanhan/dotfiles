@@ -1,4 +1,5 @@
-# The rules for all Python that Claude writes, and for this hook itself.
+# The rules for the Python files that Claude writes, and for this hook itself.
+# inline.toml has the rules for Python inside commands.
 # Keep them the same as in ../lint-shell/pyproject.toml.
 
 line-length = 80 # Google Python Style Guide.

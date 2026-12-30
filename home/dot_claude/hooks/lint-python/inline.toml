@@ -1,0 +1,38 @@
+# The rules for Python inside commands. A finding stops the command, so these
+# are only about likely bugs and hidden failures. ruff.toml has the rules for
+# files.
+
+preview = true # For categories, and for the names of rules.
+
+[lint]
+explicit-preview-rules = true # Unstable rules count only if named here.
+select = [
+  "correctness", # Code that is wrong.
+  "suspicious",  # Code that is probably wrong.
+
+  # Unstable rules of those categories.
+  "loop-iterator-mutation",
+  "modified-iterating-set",
+
+  # Rules of other categories that find a wrong result without an error.
+  "asyncio-dangling-task",
+  "batched-without-explicit-strict",
+  "float-equality-comparison", # Unstable.
+  "map-without-explicit-strict",
+  "unclear-boolean-precedence",
+  "zip-without-explicit-strict",
+]
+ignore = [
+  # Harmless in code that runs once.
+  "catch-exception-or-base-exception", # The next line often prints it.
+  "open-file-without-context-manager",
+  "unused-import",
+  "unused-suppression-comment",
+  "unused-variable",
+
+  # Outdated, but it works.
+  "logging-warn",
+  "numpy-legacy-random",
+  "sys-exit-alias",
+  "UP",
+]
