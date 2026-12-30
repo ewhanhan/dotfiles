@@ -9,7 +9,8 @@
         "meta+o": null,
         "meta+t": null,
         "ctrl+p": "history:previous",
-        "ctrl+n": "history:next"
+        "ctrl+n": "history:next",
+        "meta+c": "command:copy"
       }
     },
     {
