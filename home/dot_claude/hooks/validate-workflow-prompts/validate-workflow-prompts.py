@@ -140,8 +140,12 @@ class Token:
     """A piece of the source: punctuation, a number or a regular expression."""
 
     start: int
-    end: int
     text: str
+
+    @property
+    def end(self) -> int:
+        """The offset after the text."""
+        return self.start + len(self.text)
 
 
 @dataclass(frozen=True)
@@ -174,9 +178,10 @@ class Template(Token):
     parts: tuple[str | Interpolation, ...]
 
 
+Quoted = Union[String, Template]
 LITERALS = (String, Template)
 TOKEN_TYPES = {"word": Word, "string": String}
-NO_TOKEN = Token(0, 0, "")
+NO_TOKEN = Token(0, "")
 
 
 def read_tokens(
@@ -224,7 +229,7 @@ def read_token(source: str, found: re.Match[str], before: list[Token]) -> Token:
         regex = REGEX.match(source, start)
         end = end if regex is None else regex.end()
     token_type = TOKEN_TYPES.get(found.lastgroup or "", Token)
-    return token_type(start, end, source[start:end])
+    return token_type(start, source[start:end])
 
 
 def read_template(source: str, start: int) -> Template:
@@ -239,7 +244,7 @@ def read_template(source: str, start: int) -> Template:
         parts.append(found["text"])
         offset = found.end()
         if found["end"] == "`":
-            return Template(start, offset, source[start:offset], tuple(parts))
+            return Template(start, source[start:offset], tuple(parts))
         tokens, end = read_tokens(source, offset, in_template=True)
         parts.append(Interpolation(source[offset : end - 1], tokens))
         offset = end
@@ -345,7 +350,7 @@ class TextConst:
     something else comes after them.
     """
 
-    operands: list[String | Template]
+    operands: list[Quoted]
     is_partial: bool
 
 
@@ -364,16 +369,15 @@ class Text:
     is_partial: bool
 
 
-Consts = dict[str, Union[TextConst, ObjectConst]]
+Const = Union[TextConst, ObjectConst]
+Consts = dict[str, Const]
 
 
-def read_value(
-    tokens: list[Token], start: int
-) -> TextConst | ObjectConst | None:
+def read_value(tokens: list[Token], start: int) -> Const | None:
     """Return the value of a const, or None if it is neither text nor object."""
     if peek(tokens, start).text == "{":
         return ObjectConst(tokens[start : find_closing(tokens, start) + 1])
-    operands: list[String | Template] = []
+    operands: list[Quoted] = []
     index = start
     while isinstance(operand := peek(tokens, index), LITERALS):
         operands.append(operand)
@@ -421,7 +425,7 @@ def read_expression(
 
 
 def read_literal(
-    literal: String | Template, consts: Consts, seen: frozenset[str]
+    literal: Quoted, consts: Consts, seen: frozenset[str]
 ) -> Iterator[str | None]:
     """Read a string or a template.
 

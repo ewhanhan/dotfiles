@@ -69,7 +69,7 @@ uv lock --script home/dot_claude/hooks/<hook>/<hook>.py
 # Before and after changing the rules of lint-js: what would it have found in the past? For files.jsonc, add --files
 (cd home/dot_claude/hooks/lint-js && "$(uv python find --script lint-js.py)" replay.py --show no-undef)
 
-# Find changes to the hook format: in lint-js, lint-python and both validate-* hooks, update the Agent SDK types, then run ty check
+# Find changes to the hook format: in every hook, update the Agent SDK types, then run ty check
 uv lock --directory home/dot_claude/hooks/<hook> --upgrade-package claude-agent-sdk
 ```
 

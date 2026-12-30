@@ -73,8 +73,6 @@ class Command:
 class Snippet:
     """Python code inside a shell command."""
 
-    code: str
-    # The code, with its place in the command.
     characters: Characters
     # None if only running the command would tell.
     folder: Path | None
@@ -84,6 +82,12 @@ class Snippet:
     version: str | None
     # Whether the command adds packages that the project does not have.
     has_extra_packages: bool
+
+    @property
+    def code(self) -> str:
+        """The Python itself."""
+        # Without the line break, ruff reports that it is missing.
+        return join(self.characters).rstrip("\n") + "\n"
 
 
 # === WORDS ===
@@ -401,8 +405,6 @@ class CommandReader:
         versions = [VERSION.search(Path(name).name) for name in names]
         self.snippets.append(
             Snippet(
-                # Without the line break, ruff reports that it is missing.
-                code=join(characters).rstrip("\n") + "\n",
                 characters=characters,
                 folder=self.find_folder(launch.folder),
                 python=next(filter(None, paths), None),

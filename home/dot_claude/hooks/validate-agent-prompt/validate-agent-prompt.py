@@ -26,7 +26,8 @@ from typing import TYPE_CHECKING, Literal
 if TYPE_CHECKING:
     from claude_agent_sdk.types import SyncHookJSONOutput
 
-Severity = Literal["error", "warning", "note"]
+RuleSeverity = Literal["error", "warning"]
+Severity = Literal[RuleSeverity, "note"]
 
 MIN_CONTENT_CHARS = 10
 
@@ -50,7 +51,7 @@ class Rule:
     """
 
     tags: tuple[str, ...]
-    severity: Severity
+    severity: RuleSeverity
     instruction: str
 
 

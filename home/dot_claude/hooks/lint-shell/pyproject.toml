@@ -20,10 +20,18 @@ requires-python = ">=3.9"
 dependencies = [] # Keep this empty: the hook does not run through uv.
 
 [dependency-groups]
-dev = ["pytest", "pytest-cov", "pytest-xdist", "ruff", "ty"]
+dev = [
+  "claude-agent-sdk", # Types only: ty checks the replies against them.
+  "pytest",
+  "pytest-cov",
+  "pytest-xdist",
+  "ruff",
+  "ty",
+]
 
 [tool.uv]
 package = false
+no-binary-package = ["claude-agent-sdk"] # The wheel bundles Claude Code.
 
 [tool.uv.dependency-groups]
 dev = { requires-python = ">=3.12" } # Only the hook has to support 3.9.

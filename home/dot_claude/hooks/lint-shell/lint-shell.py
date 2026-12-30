@@ -26,7 +26,12 @@ from collections import Counter
 from dataclasses import dataclass
 from itertools import accumulate
 from pathlib import Path
-from typing import Any, Literal, TypedDict, TypeVar
+from typing import TYPE_CHECKING, Any, Literal, TypeVar
+
+# Only for ty, which then reports when Claude Code changes the reply format. The
+# deployed hook has no packages.
+if TYPE_CHECKING:
+    from claude_agent_sdk.types import SyncHookJSONOutput
 
 T = TypeVar("T")
 
@@ -38,13 +43,13 @@ Shell = Literal["bash", "zsh"]
 MAX_FINDINGS_CHARS = 8000
 
 # Most severe first.
-SEVERITIES: tuple[Severity, ...] = ("error", "warning", "note")
-
 SYMBOLS: dict[Severity, str] = {
     "error": "\N{MULTIPLICATION SIGN}",
     "warning": "\N{WARNING SIGN}",
     "note": "\N{INFORMATION SOURCE}",
 }
+
+SEVERITIES = tuple(SYMBOLS)
 
 # The levels of ShellCheck.
 SEVERITY_OF_LEVEL: dict[str, Severity] = {
@@ -139,38 +144,6 @@ class Finding:
     severity: Severity
     message: str
     rule: str
-
-
-# Claude Code defines the keys of the replies:
-# https://code.claude.com/docs/en/hooks#json-output
-
-
-class DenialOutput(TypedDict):
-    """The part of a denial that Claude Code acts on."""
-
-    hookEventName: Literal["PreToolUse"]
-    permissionDecision: Literal["deny"]
-    permissionDecisionReason: str
-
-
-class Denial(TypedDict):
-    """The reply that stops a command."""
-
-    hookSpecificOutput: DenialOutput
-
-
-class ReportOutput(TypedDict):
-    """The part of a report that Claude reads."""
-
-    hookEventName: Literal["PostToolBatch"]
-    additionalContext: str
-
-
-class Report(TypedDict):
-    """The reply that lists the problems in edited scripts."""
-
-    systemMessage: str
-    hookSpecificOutput: ReportOutput
 
 
 @dataclass(frozen=True)
@@ -542,7 +515,7 @@ def build_message(title: str, lines: list[str], hint: str | None) -> str:
     return "\n\n".join(section for section in sections if section)
 
 
-def build_denial(findings: list[Finding]) -> Denial:
+def build_denial(findings: list[Finding]) -> SyncHookJSONOutput:
     """Return the reply that stops a command."""
     # The SC1000 checks report syntax errors. Disabling one would let a broken
     # command run.
@@ -569,7 +542,7 @@ def build_denial(findings: list[Finding]) -> Denial:
     }
 
 
-def build_report(findings: list[Finding], project: Path) -> Report:
+def build_report(findings: list[Finding], project: Path) -> SyncHookJSONOutput:
     """Return the full text for Claude and a count for the user."""
     # The length limit then drops the least important findings.
     findings = sorted(
@@ -616,7 +589,7 @@ def project_dir() -> Path:
     return Path(path)
 
 
-def handle_command(event: CommandRequest) -> Denial | None:
+def handle_command(event: CommandRequest) -> SyncHookJSONOutput | None:
     """Return the reply to PreToolUse.
 
     None lets the normal permissions apply.
@@ -627,7 +600,7 @@ def handle_command(event: CommandRequest) -> Denial | None:
     return build_denial(findings) if findings else None
 
 
-def handle_edits(event: EditBatch, project: Path) -> Report | None:
+def handle_edits(event: EditBatch, project: Path) -> SyncHookJSONOutput | None:
     """Return the reply to PostToolBatch, or None when there are no findings.
 
     Files outside the project, such as temporary scripts, are skipped.
