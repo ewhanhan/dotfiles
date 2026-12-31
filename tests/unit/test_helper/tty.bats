@@ -2,10 +2,10 @@
 #
 # tty.bats - Tests for the run_with_tty helper (tests/test_helper/tty/pty_answer.py)
 
-bats_load_library common
-bats_load_library tty
-
 setup() {
+  bats_load_library common
+  bats_load_library tty
+
   require_commands python3
 }
 

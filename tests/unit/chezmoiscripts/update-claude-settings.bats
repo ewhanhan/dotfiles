@@ -5,15 +5,14 @@
 # Black-box: render the script and run it against fixture settings and state files.
 # --override-data merges into the real claude.toml data, so fixtures use fixture-only names.
 
-bats_load_library common
-bats_load_library chezmoi
-
-TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_update-claude-settings.sh.tmpl"
-
 # Managed fixture values. The single quote checks that rendered values stay quoted.
 OVERRIDE_DATA='{"settings": {"env": {"FIXTURE_QUOTED": "it'"'"'s managed"}}}'
 
 setup() {
+  bats_load_library common
+  bats_load_library chezmoi
+  TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_update-claude-settings.sh.tmpl"
+
   require_commands chezmoi jq
 
   export HOME="${TEST_TMPDIR}/home"

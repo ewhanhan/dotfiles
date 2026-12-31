@@ -3,9 +3,9 @@
 # tool-dirs.bats - Tests for the folders searched for tools during a first apply
 #
 
-bats_load_library common
-
 setup() {
+  bats_load_library common
+
   require_commands chezmoi
   use_throwaway_home
 }

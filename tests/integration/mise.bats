@@ -4,15 +4,17 @@
 #
 # Requires: mise and chezmoi installed and configured
 
-bats_load_library common
-bats_load_library shell-env
-
 # === SETUP ===
 
 setup_file() {
   if ! command -v mise &>/dev/null; then
     skip "mise is not installed"
   fi
+}
+
+setup() {
+  bats_load_library common
+  bats_load_library shell-env
 }
 
 # === TOOL INSTALL ===

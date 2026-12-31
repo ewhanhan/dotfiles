@@ -17,13 +17,12 @@
 #   - Paths ignored by .chezmoiignore are never offered.
 #   - Without a terminal it lists the roots, moves nothing and exits 0.
 
-bats_load_library common
-bats_load_library tty
-bats_load_library chezmoi
-
-TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_cleanup-stale-files.sh.tmpl"
-
 setup() {
+  bats_load_library common
+  bats_load_library tty
+  bats_load_library chezmoi
+  TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_cleanup-stale-files.sh.tmpl"
+
   require_commands chezmoi python3
 
   export HOME="${TEST_TMPDIR}/home"

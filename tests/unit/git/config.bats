@@ -3,9 +3,9 @@
 # config.bats - Tests for the tools that the git config template looks for
 #
 
-bats_load_library common
-
 setup() {
+  bats_load_library common
+
   require_commands chezmoi git
 
   use_throwaway_home

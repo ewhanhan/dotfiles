@@ -4,7 +4,9 @@
 #
 # Requires: dotfiles applied
 
-bats_load_library common
+setup() {
+  bats_load_library common
+}
 
 # bats test_tags=integration
 @test "obsidian: the CLI link works where Obsidian is installed" {

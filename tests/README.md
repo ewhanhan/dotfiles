@@ -33,9 +33,9 @@ Both install this repository from a local copy, not from GitHub. Neither install
 ```bash
 #!/usr/bin/env bats
 
-bats_load_library common
-
 setup() {
+  bats_load_library common
+
   require_commands jq
   create_mock_script pbcopy 'cat >/dev/null'
 }
@@ -46,6 +46,8 @@ setup() {
   assert_output "expected output"
 }
 ```
+
+Load libraries in `setup`, not at the top of the file. When a library then fails to load, Bats names the test file and line, and the other files still run. A `setup_file` that uses a library has to load it too.
 
 `common` sets `TEST_TMPDIR` to the test's own directory, which Bats creates and removes, so a test needs no teardown for files it writes there. Each test runs in its own process, so a changed `PATH` or variable ends with the test.
 

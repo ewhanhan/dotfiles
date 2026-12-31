@@ -5,10 +5,10 @@
 # Every render uses env -i and a throwaway HOME, so neither this machine's chezmoi
 # config nor variables such as CODESPACES reach it. --override-data picks the OS.
 
-bats_load_library common
-bats_load_library tty
-
 setup() {
+  bats_load_library common
+  bats_load_library tty
+
   require_commands chezmoi python3
 
   use_throwaway_home

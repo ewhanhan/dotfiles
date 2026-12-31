@@ -3,9 +3,9 @@
 # t.bats - Bats tests for t zsh function
 #
 
-bats_load_library common
-
 setup() {
+  bats_load_library common
+
   mkdir -p "${TEST_TMPDIR}/code/foo"
   mkdir -p "${TEST_TMPDIR}/code/dot.config"
   mkdir -p "${TEST_TMPDIR}/code/-prefix"

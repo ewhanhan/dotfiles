@@ -4,9 +4,9 @@
 # bare-layout repo: worktree paths, copied files, and the `mv` alias.
 #
 
-bats_load_library common
-
 setup() {
+  bats_load_library common
+
   require_commands git wt
 
   export HOME="${TEST_TMPDIR}/home"

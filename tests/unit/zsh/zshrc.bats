@@ -3,9 +3,9 @@
 # zshrc.bats - Tests for .zshrc in a throwaway home, with an empty Zim
 #
 
-bats_load_library common
-
 setup() {
+  bats_load_library common
+
   require_commands zsh
 
   use_throwaway_home

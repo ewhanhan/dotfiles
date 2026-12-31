@@ -10,9 +10,6 @@
 #
 # Requires: zsh installed and dotfiles applied
 
-bats_load_library common
-bats_load_library shell-env
-
 # === SETUP ===
 
 setup_file() {
@@ -20,7 +17,15 @@ setup_file() {
     skip "zsh is not installed"
   fi
 
+  bats_load_library common
+  bats_load_library shell-env
+
   cache_login_shell_path
+}
+
+setup() {
+  bats_load_library common
+  bats_load_library shell-env
 }
 
 # === CORE PATH SEGMENTS ===

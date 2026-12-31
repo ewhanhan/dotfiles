@@ -3,12 +3,12 @@
 # cpwd.bats - Bats tests for cpwd zsh function
 #
 
-bats_load_library common
-
 # Mock clipboard file path (set in setup)
 MOCK_CLIPBOARD=""
 
 setup() {
+  bats_load_library common
+
   MOCK_CLIPBOARD="${TEST_TMPDIR}/clipboard"
 
   # Create test fixtures

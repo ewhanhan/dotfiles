@@ -11,9 +11,6 @@
 # Externals are left out because they need the network. tests/container/ covers
 # them, along with the real Homebrew and mise, and ephemeral machines.
 
-bats_load_library common
-bats_load_library chezmoi
-
 # What a new machine has before any package is installed, taken from the system
 # directories rather than this machine's PATH. A script that needs anything else
 # must get it from Homebrew, or it fails here as it would there.
@@ -24,6 +21,9 @@ BASE_COMMANDS=(
 )
 
 setup_file() {
+  bats_load_library common
+  bats_load_library chezmoi
+
   assert_no_real_homebrew
   snapshot_source "${BATS_FILE_TMPDIR}/dotfiles.git"
 }
@@ -52,6 +52,9 @@ override_data() {
 }
 
 setup() {
+  bats_load_library common
+  bats_load_library chezmoi
+
   require_commands chezmoi jq
 
   REAL_CHEZMOI="$(command -v chezmoi)"

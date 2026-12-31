@@ -75,7 +75,7 @@ uv lock --directory home/dot_claude/hooks/<hook> --upgrade-package claude-agent-
 
 ## Testing Patterns
 
-Tests use Bats, except that a Python hook has pytest tests in its own folder (`home/dot_claude/hooks/<hook>/tests/`). Shared helpers live in `tests/test_helper/<library>/load.bash`; a test file loads one by name (`bats_load_library common`, always first). Each helper has a `# Usage:` line — list them with `grep -n '# Usage' tests/test_helper/*/load.bash` rather than keeping a copy here. Tests in `tests/unit/` are hermetic and sit in a folder named after the source they cover; a missing tool fails them (`require_commands`) rather than skipping, because a skipped test counts as a pass. Files a test needs, such as mock tools, go in `tests/fixtures/<test>/`.
+Tests use Bats, except that a Python hook has pytest tests in its own folder (`home/dot_claude/hooks/<hook>/tests/`). Shared helpers live in `tests/test_helper/<library>/load.bash`; a test file loads one by name in `setup` (`bats_load_library common`, always first). Each helper has a `# Usage:` line — list them with `grep -n '# Usage' tests/test_helper/*/load.bash` rather than keeping a copy here. Tests in `tests/unit/` are hermetic and sit in a folder named after the source they cover; a missing tool fails them (`require_commands`) rather than skipping, because a skipped test counts as a pass. Files a test needs, such as mock tools, go in `tests/fixtures/<test>/`.
 
 When you add a zsh function to `home/dot_local/share/zsh/functions/`, add a test for it in `tests/unit/zsh/`, named after the function (`cpwd.zsh` → `cpwd.bats`). Not every existing function has one.
 

@@ -9,15 +9,17 @@
 #
 # Requires: zsh installed and dotfiles applied
 
-bats_load_library common
-bats_load_library shell-env
-
 # === SETUP ===
 
 setup_file() {
   if ! command -v zsh &>/dev/null; then
     skip "zsh is not installed"
   fi
+}
+
+setup() {
+  bats_load_library common
+  bats_load_library shell-env
 }
 
 # === XDG BASE DIRECTORIES ===

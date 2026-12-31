@@ -4,11 +4,11 @@
 # Each test presses Tab in an interactive zsh that has only mock tools on PATH.
 #
 
-bats_load_library common
-bats_load_library chezmoi
-bats_load_library tty
-
 setup() {
+  bats_load_library common
+  bats_load_library chezmoi
+  bats_load_library tty
+
   require_commands chezmoi python3 zsh
   use_throwaway_home
   MOCK_COMPLETIONS="${TEST_TMPDIR}/completions"

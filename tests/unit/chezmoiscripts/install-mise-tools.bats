@@ -4,12 +4,11 @@
 #
 # Black-box: render the script and run it against a mocked mise and fake venvs.
 
-bats_load_library common
-bats_load_library chezmoi
-
-TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_10-install-mise-tools.sh.tmpl"
-
 setup() {
+  bats_load_library common
+  bats_load_library chezmoi
+  TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_10-install-mise-tools.sh.tmpl"
+
   require_commands chezmoi jq
 
   export HOME="${TEST_TMPDIR}/home"

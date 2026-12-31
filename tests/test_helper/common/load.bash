@@ -2,7 +2,7 @@
 #
 # common - Helpers every test file needs
 #
-# Usage: load it by name at the top of a .bats file, before any other library:
+# Usage: load it by name in setup, before any other library:
 #   bats_load_library common
 #
 # Run tests through ./tests/run_tests.bash, which puts this directory and the

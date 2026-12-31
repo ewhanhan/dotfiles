@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 
-bats_load_library common
-
 setup() {
+  bats_load_library common
+
   require_commands ast-grep
   config="${DOTFILES_DIR}/home/dot_config/ast-grep/sgconfig.yml"
 }

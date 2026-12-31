@@ -6,10 +6,10 @@
 # names a fixture app. tests/integration/obsidian.bats checks the real path.
 #
 
-bats_load_library common
-bats_load_library chezmoi
-
 setup() {
+  bats_load_library common
+  bats_load_library chezmoi
+
   require_commands chezmoi
   use_throwaway_home
   APP="${TEST_TMPDIR}/Obsidian.app"

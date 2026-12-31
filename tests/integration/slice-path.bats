@@ -6,8 +6,6 @@
 # the script only through sp(), so a command-line change touches one helper.
 #
 
-bats_load_library common
-
 SKILL_DIR="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}/skills/atomic-commits"
 SLICE_PATH="${SKILL_DIR}/scripts/slice-path.py"
 
@@ -15,6 +13,9 @@ setup_file() {
   if [[ ! -e "${SKILL_DIR}" && ! -L "${SKILL_DIR}" ]]; then
     skip "estack's atomic-commits skill is not installed"
   fi
+
+  bats_load_library common
+
   assert_file_exists "${SLICE_PATH}"
 
   # Ignore the developer's global and system git config (hooks, signing,
@@ -24,6 +25,8 @@ setup_file() {
 }
 
 setup() {
+  bats_load_library common
+
   REPO="${BATS_TEST_TMPDIR}/repo"
   git init -q -b main "${REPO}"
   cd "${REPO}" || return

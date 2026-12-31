@@ -3,12 +3,11 @@
 # install-yazi-packages.bats - Tests for a failed yazi package download
 #
 
-bats_load_library common
-bats_load_library chezmoi
-
-TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_install-yazi-packages.sh.tmpl"
-
 setup() {
+  bats_load_library common
+  bats_load_library chezmoi
+  TEMPLATE="${DOTFILES_DIR}/home/.chezmoiscripts/run_onchange_after_install-yazi-packages.sh.tmpl"
+
   require_commands chezmoi
   use_throwaway_home
   SCRIPT="${TEST_TMPDIR}/install-yazi-packages.sh"

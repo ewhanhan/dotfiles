@@ -6,11 +6,10 @@
 # Locks the prompt/compaction counting rules, the incremental transcript cache, and
 # which layout each pane width gets.
 
-bats_load_library common
-
-HEALTH="${DOTFILES_DIR}/home/dot_config/ccstatusline/health.ts"
-
 setup() {
+  bats_load_library common
+  HEALTH="${DOTFILES_DIR}/home/dot_config/ccstatusline/health.ts"
+
   require_commands bun jq
   export HOME="${TEST_TMPDIR}/home"
   mkdir -p "${HOME}"

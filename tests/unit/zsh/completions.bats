@@ -3,12 +3,11 @@
 # completions.bats - Bats tests for completions auto-generation
 #
 
-bats_load_library common
-
-COMPLETIONS_INIT="${DOTFILES_DIR}/home/dot_local/share/zsh/completions/init.zsh"
 LOCAL_TOOLS="zstyle ':user:completions' tools localtool 'localtool completion zsh'"
 
 setup() {
+  bats_load_library common
+  COMPLETIONS_INIT="${DOTFILES_DIR}/home/dot_local/share/zsh/completions/init.zsh"
 
   MOCK_BIN="${TEST_TMPDIR}/bin"
   COMP_DIR="${TEST_TMPDIR}/cache/zsh/completions"

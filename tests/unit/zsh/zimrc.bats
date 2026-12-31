@@ -3,9 +3,9 @@
 # zimrc.bats - Tests for .zimrc, sourced with a stand-in for zimfw's `zmodule`
 #
 
-bats_load_library common
-
 setup() {
+  bats_load_library common
+
   require_commands zsh
 }
 
