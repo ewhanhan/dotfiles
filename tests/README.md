@@ -129,9 +129,7 @@ tests/
 ├── README.md        # This file
 ├── test_helper/     # Helper libraries, one folder each, loaded with bats_load_library
 ├── unit/            # Hermetic tests; each folder is named after the source it covers
-│   ├── bin/             # home/dot_local/bin scripts
 │   ├── zsh/             # zsh functions and completions
-│   ├── hooks/           # Claude Code hooks
 │   ├── ccstatusline/    # the status line script
 │   ├── chezmoi/         # machine types: the config, ignore and externals templates
 │   ├── chezmoiscripts/  # home/.chezmoiscripts
@@ -139,6 +137,7 @@ tests/
 │   ├── git/             # the git config template
 │   ├── home/            # a first install of all of home/
 │   ├── ast-grep/        # the ast-grep rules
+│   ├── worktrunk/       # the worktrunk config
 │   ├── run_tests.bats   # the test runner
 │   └── test_helper/     # the helper libraries themselves
 └── integration/     # Tests of this machine's deployed state (run with --integration)
