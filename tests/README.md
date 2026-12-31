@@ -139,6 +139,7 @@ tests/
 │   ├── git/             # the git config template
 │   ├── home/            # a first install of all of home/
 │   ├── ast-grep/        # the ast-grep rules
+│   ├── run_tests.bats   # the test runner
 │   └── test_helper/     # the helper libraries themselves
 └── integration/     # Tests of this machine's deployed state (run with --integration)
 ```

@@ -10,6 +10,8 @@
 #   ./tests/run_tests.bash -j 4         # Run with 4 parallel jobs (needs GNU parallel)
 #   ./tests/run_tests.bash --help       # Show bats help
 #
+# Every bats option works, alone or with any of these.
+#
 # Requirements:
 #   brew install bats-core
 #   brew tap bats-core/bats-core
@@ -38,21 +40,65 @@ if ! command -v bats &>/dev/null; then
   exit 1
 fi
 
+# === ARGUMENTS ===
+
+# Turn the arguments into those for bats: a test path is relative to this directory,
+# and anything else passes through. An option's value must not be taken for a path,
+# so this has to know which bats options take a value (see `bats --help`).
+args=(--recursive)
+has_path=0
+wants_jobs=0
+parallel_bin=parallel
+while (($# > 0)); do
+  case "$1" in
+    --integration)
+      args+=("${SCRIPT_DIR}/integration")
+      has_path=1
+      ;;
+    --all)
+      args+=("${SCRIPT_DIR}/unit" "${SCRIPT_DIR}/integration")
+      has_path=1
+      ;;
+    # Short options can be bundled, and only the last one can take a value: -rf <regex>
+    -[fFoj] | -[!-]*[fFoj] | --filter | --negative-filter | --filter-status | --filter-tags | \
+      --formatter | --report-formatter | --output | --gather-test-outputs-in | \
+      --jobs | --parallel-binary-name | --setup-suite-file | \
+      --code-quote-style | --line-reference-format)
+      args+=("$1")
+      if [[ "$1" == --jobs || "$1" == -*j ]]; then
+        wants_jobs=1
+      fi
+      if (($# > 1)); then
+        if [[ "$1" == --parallel-binary-name ]]; then
+          parallel_bin="$2"
+        fi
+        args+=("$2")
+        shift
+      fi
+      ;;
+    -*)
+      args+=("$1")
+      ;;
+    *)
+      if [[ -e "${SCRIPT_DIR}/$1" ]]; then
+        args+=("${SCRIPT_DIR}/$1")
+      else
+        args+=("$1")
+      fi
+      has_path=1
+      ;;
+  esac
+  shift
+done
+
+# Default: unit tests only. integration/ reads this machine's deployed state.
+if ((! has_path)); then
+  args+=("${SCRIPT_DIR}/unit")
+fi
+
 # bats --jobs hands tests to GNU parallel (or rush, named with
 # --parallel-binary-name) and can't run any without it; check up front so a
 # missing binary fails with an install hint.
-parallel_bin=parallel
-wants_jobs=0
-prev_arg=""
-for arg in "$@"; do
-  case "${arg}" in
-    -j* | --jobs | --jobs=*) wants_jobs=1 ;;
-  esac
-  if [[ "${prev_arg}" == --parallel-binary-name ]]; then
-    parallel_bin="${arg}"
-  fi
-  prev_arg="${arg}"
-done
 if ((wants_jobs)) && ! command -v "${parallel_bin}" &>/dev/null; then
   printf 'Error: --jobs needs %s, which is not installed.\n' "${parallel_bin}" >&2
   if [[ "${parallel_bin}" == parallel ]]; then
@@ -61,32 +107,4 @@ if ((wants_jobs)) && ! command -v "${parallel_bin}" &>/dev/null; then
   exit 1
 fi
 
-# Handle named flags
-case "${1:-}" in
-  --integration)
-    shift
-    exec bats --recursive "${SCRIPT_DIR}/integration" "$@"
-    ;;
-  --all)
-    shift
-    exec bats --recursive "${SCRIPT_DIR}/unit" "${SCRIPT_DIR}/integration" "$@"
-    ;;
-esac
-
-# Default: unit tests only. integration/ reads this machine's deployed state.
-if [[ $# -eq 0 ]]; then
-  exec bats --recursive "${SCRIPT_DIR}/unit"
-fi
-
-# Pass arguments through to bats
-# Handle relative paths by prepending SCRIPT_DIR
-args=()
-for arg in "$@"; do
-  if [[ "${arg}" != -* && -e "${SCRIPT_DIR}/${arg}" ]]; then
-    args+=("${SCRIPT_DIR}/${arg}")
-  else
-    args+=("${arg}")
-  fi
-done
-
-exec bats --recursive "${args[@]}"
+exec bats "${args[@]}"
