@@ -37,16 +37,12 @@ setup_file() {
 
 # bats test_tags=integration
 @test "zprofile: Homebrew is in PATH" {
-  local path
-  path="$(login_shell_path)"
+  skip_if_ephemeral
+  local brew_prefix
+  brew_prefix="$(zsh_login_env_var HOMEBREW_PREFIX)"
+  [[ -n "${brew_prefix}" ]] || fail "HOMEBREW_PREFIX is not set"
 
-  if [[ ":${path}:" == *":/opt/homebrew/"* ]] \
-    || [[ ":${path}:" == *":/usr/local/"* ]] \
-    || [[ ":${path}:" == *":/home/linuxbrew/"* ]]; then
-    return 0
-  fi
-
-  fail "Homebrew not found in PATH"
+  assert_core_segment "${brew_prefix}/bin"
 }
 
 # === OPTIONAL PATH SEGMENTS ===
@@ -56,7 +52,7 @@ setup_file() {
   local uv_bin
   uv_bin="$(zsh_env_var UV_TOOL_BIN_DIR)"
   [[ -d "${uv_bin}" ]] || skip "UV_TOOL_BIN_DIR directory does not exist"
-  assert_optional_segment "uv/bin"
+  assert_core_segment "${uv_bin}"
 }
 
 # bats test_tags=integration
@@ -64,15 +60,15 @@ setup_file() {
   local bun_bin
   bun_bin="$(zsh_env_var BUN_INSTALL)/bin"
   [[ -d "${bun_bin}" ]] || skip "BUN_INSTALL/bin directory does not exist"
-  assert_optional_segment "bun/bin"
+  assert_core_segment "${bun_bin}"
 }
 
 # bats test_tags=integration
 @test "zprofile: PNPM in PATH if directory exists" {
-  local pnpm_home
-  pnpm_home="$(zsh_env_var PNPM_HOME)"
-  [[ -d "${pnpm_home}" ]] || skip "PNPM_HOME directory does not exist"
-  assert_optional_segment "pnpm"
+  local pnpm_bin
+  pnpm_bin="$(zsh_env_var PNPM_HOME)/bin"
+  [[ -d "${pnpm_bin}" ]] || skip "PNPM_HOME/bin directory does not exist"
+  assert_core_segment "${pnpm_bin}"
 }
 
 # bats test_tags=integration
@@ -80,7 +76,7 @@ setup_file() {
   local cargo_bin
   cargo_bin="$(zsh_env_var CARGO_HOME)/bin"
   [[ -d "${cargo_bin}" ]] || skip "CARGO_HOME/bin directory does not exist"
-  assert_optional_segment "cargo/bin"
+  assert_core_segment "${cargo_bin}"
 }
 
 # bats test_tags=integration
@@ -88,14 +84,14 @@ setup_file() {
   local go_bin
   go_bin="$(zsh_env_var GOPATH)/bin"
   [[ -d "${go_bin}" ]] || skip "GOPATH/bin directory does not exist"
-  assert_optional_segment "go/bin"
+  assert_core_segment "${go_bin}"
 }
 
 # bats test_tags=integration
 @test "zprofile: Mason bin in PATH if directory exists" {
   local mason_bin="${HOME}/.local/share/nvim/mason/bin"
   [[ -d "${mason_bin}" ]] || skip "Mason bin directory does not exist"
-  assert_optional_segment "nvim/mason/bin"
+  assert_core_segment "${mason_bin}"
 }
 
 # bats test_tags=integration

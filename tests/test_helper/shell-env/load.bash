@@ -23,17 +23,24 @@ fi
 
 # === SHELL ENVIRONMENT CAPTURE ===
 
+# Run zsh without the caller's environment, as a new terminal does. An inherited
+# PATH or HOMEBREW_PREFIX would hide a startup file that fails to set its own.
+# Usage: clean_zsh <zsh args...>
+clean_zsh() {
+  env -i HOME="${HOME}" PATH=/usr/bin:/bin:/usr/sbin:/sbin "$(command -v zsh)" "$@"
+}
+
 # Capture env var from non-login, non-interactive zsh (sources .zshenv only)
 # Usage: local value; value="$(zsh_env_var "VAR_NAME")"
 zsh_env_var() {
-  zsh -c "echo \"\${${1}}\"" 2>/dev/null
+  clean_zsh -c "echo \"\${${1}}\"" 2>/dev/null
 }
 
 # Capture env var from login, non-interactive shell (sources .zshenv + .zprofile)
 # Uses zsh -lc (not -lic) to avoid .zshrc side effects like mise activate.
 # Usage: local value; value="$(zsh_login_env_var "VAR_NAME")"
 zsh_login_env_var() {
-  zsh -lc "echo \"\${${1}}\"" 2>/dev/null
+  clean_zsh -lc "echo \"\${${1}}\"" 2>/dev/null
 }
 
 # Return cached login shell PATH (call cache_login_shell_path first)
@@ -47,8 +54,7 @@ login_shell_path() {
 # setup_file() and individual test functions.
 # Usage: setup_file() { cache_login_shell_path; }
 cache_login_shell_path() {
-  zsh -lc 'echo "${PATH}"' 2>/dev/null \
-    >"${BATS_FILE_TMPDIR}/${_CACHED_LOGIN_PATH_FILENAME}"
+  zsh_login_env_var PATH >"${BATS_FILE_TMPDIR}/${_CACHED_LOGIN_PATH_FILENAME}"
 }
 
 # === PLATFORM DETECTION ===
@@ -97,8 +103,9 @@ skip_unless_mise_lang() {
 
 # === PATH ANALYSIS ===
 
-# Find 1-based index of a segment in a colon-separated PATH string.
-# Returns 0 if not found. Uses grep -n for pattern matching (not exact).
+# Find 1-based index of the first entry that contains a segment in a
+# colon-separated PATH string. Prints nothing if not found. The match is literal:
+# as a regex, ".local/bin" would also match /usr/local/bin.
 # Usage: local idx; idx="$(path_index "mise/shims")"
 #        local idx; idx="$(path_index "mise/shims" "${custom_path}")"
 path_index() {
@@ -107,12 +114,12 @@ path_index() {
 
   echo "${path_string}" \
     | tr ':' '\n' \
-    | grep -n "${segment}" \
+    | grep -nF -- "${segment}" \
     | head -1 \
     | cut -d: -f1
 }
 
-# Check if PATH contains a segment (pattern match)
+# Check if an entry in PATH contains a segment (literal match)
 # Usage: if path_contains "mise/shims"; then ...; fi
 path_contains() {
   local segment="$1"
@@ -132,17 +139,6 @@ assert_core_segment() {
 
   if ! path_contains "${segment}" "${path_string}"; then
     fail "core segment missing from PATH: ${segment}"
-  fi
-}
-
-# Assert an optional PATH segment exists (skips test if absent)
-# Usage: assert_optional_segment "cargo/bin"
-assert_optional_segment() {
-  local segment="$1"
-  local path_string="${2-$(login_shell_path)}"
-
-  if ! path_contains "${segment}" "${path_string}"; then
-    skip "optional segment not in PATH: ${segment}"
   fi
 }
 

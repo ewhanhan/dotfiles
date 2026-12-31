@@ -213,7 +213,8 @@ setup_file() {
 
 # bats test_tags=integration
 @test "zshenv: nvim binary is available in PATH" {
-  run zsh -c 'command -v nvim' 2>/dev/null
+  # A login shell, because .zprofile sets PATH
+  run clean_zsh -lc 'command -v nvim'
   assert_success
 }
 
@@ -228,9 +229,9 @@ setup_file() {
 
 # === 1PASSWORD SSH AGENT ===
 
-# The helper zsh_env_var does not reliably re-source ~/.zshenv when ZDOTDIR is
-# inherited from the parent shell, so these tests explicitly source ~/.zshenv
-# to exercise the conditional 1Password gating logic.
+# These tests choose SSH_AUTH_SOCK themselves, so they call zsh directly instead
+# of zsh_env_var. They source ~/.zshenv because zsh skips it when ZDOTDIR is
+# inherited from the parent shell.
 
 # bats test_tags=integration
 @test "zshenv: SSH_AUTH_SOCK points to 1Password when socket exists and unset" {
