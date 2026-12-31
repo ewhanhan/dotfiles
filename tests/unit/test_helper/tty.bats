@@ -63,9 +63,9 @@ write_script() {
 }
 
 @test "a missing command reports 127 and names it" {
-  run_with_tty -- "${BATS_TEST_TMPDIR}/does-not-exist"
+  # Not run_with_tty: only -127 tells Bats that a missing command is expected
+  run -127 python3 -I "${PTY_ANSWER_PY}" -- "${BATS_TEST_TMPDIR}/does-not-exist"
 
-  assert_failure 127
   assert_output --partial 'does-not-exist'
 }
 
