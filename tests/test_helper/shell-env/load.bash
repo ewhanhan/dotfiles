@@ -25,9 +25,14 @@ fi
 
 # Run zsh without the caller's environment, as a new terminal does. An inherited
 # PATH or HOMEBREW_PREFIX would hide a startup file that fails to set its own.
-# Usage: clean_zsh <zsh args...>
+# Usage: clean_zsh [VAR=value...] <zsh args...>
 clean_zsh() {
-  env -i HOME="${HOME}" PATH=/usr/bin:/bin:/usr/sbin:/sbin "$(command -v zsh)" "$@"
+  local -a vars=(HOME="${HOME}" PATH=/usr/bin:/bin:/usr/sbin:/sbin)
+  while [[ "${1:-}" == [A-Z]*=* ]]; do
+    vars+=("$1")
+    shift
+  done
+  env -i "${vars[@]}" "$(command -v zsh)" "$@"
 }
 
 # Capture env var from non-login, non-interactive zsh (sources .zshenv only)

@@ -119,7 +119,7 @@ setup_file() {
   local rex_dir="${BATS_TEST_TMPDIR}/Rex Server.app"
   mkdir -p "${rex_dir}"
 
-  run env REX_BIN_DIR="${rex_dir}" zsh -lc 'print -r -- "${PATH}"'
+  run clean_zsh REX_BIN_DIR="${rex_dir}" -lc 'print -r -- "${PATH}"'
   assert_success
   assert_output --regexp "(^|:)${rex_dir}(:.*)?:${HOME}/.local/bin(:|$)"
 }
@@ -127,7 +127,7 @@ setup_file() {
 # bats test_tags=integration
 @test "zprofile: no empty PATH entry outside Rex" {
   # An empty entry means the current directory, so any folder could supply commands.
-  run env -u REX_BIN_DIR zsh -lc 'print -r -- ":${PATH}:"'
+  run clean_zsh -lc 'print -r -- ":${PATH}:"'
   assert_success
   refute_output --partial "::"
 }
@@ -199,8 +199,10 @@ setup_file() {
 # bats test_tags=integration
 @test "zprofile: brew --prefix succeeds in login shell" {
   skip_if_ephemeral
-  run zsh -lc 'brew --prefix' 2>/dev/null
+  run clean_zsh -lc 'brew --prefix'
   assert_success
+  # On macOS, /etc/paths.d can put brew in PATH even when .zprofile does not
+  assert_output "$(zsh_login_env_var HOMEBREW_PREFIX)"
 }
 
 # === PATH DEDUPLICATION ===

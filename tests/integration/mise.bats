@@ -17,83 +17,65 @@ setup_file() {
 
 # === TOOL INSTALL ===
 
+# `mise where` fails for a missing tool. `mise list` succeeds and prints its name.
+
 # bats test_tags=integration
 @test "mise has node installed" {
   skip_unless_mise_lang "node"
-  run mise list node
-  assert_success
-  assert_output --partial "node"
+  mise where node
 }
 
 # bats test_tags=integration
 @test "mise has bun installed" {
-  run mise list bun
-  assert_success
-  assert_output --partial "bun"
+  mise where bun
 }
 
 # bats test_tags=integration
 @test "mise has uv installed" {
   skip_if_mise_disabled "uv"
-  run mise list uv
-  assert_success
-  assert_output --regexp '^uv '
+  mise where uv
 }
 
 # bats test_tags=integration
 @test "mise has npm:eslint installed" {
   skip_unless_mise_lang "node"
-  run mise list npm:eslint
-  assert_success
-  assert_output --partial "eslint"
+  mise where npm:eslint
 }
 
 # bats test_tags=integration
 @test "mise has npm:typescript installed" {
   skip_unless_mise_lang "node"
-  run mise list npm:typescript
-  assert_success
-  assert_output --partial "typescript"
+  mise where npm:typescript
 }
 
 # bats test_tags=integration
 @test "mise has go:gopls installed" {
   skip_unless_mise_lang "go"
-  run mise list go:golang.org/x/tools/gopls
-  assert_success
-  assert_output --partial "gopls"
+  mise where go:golang.org/x/tools/gopls
 }
 
 # bats test_tags=integration
 @test "mise has pipx:pyright installed" {
   skip_unless_mise_lang "python"
-  run mise list pipx:pyright
-  assert_success
-  assert_output --partial "pyright"
+  mise where pipx:pyright
 }
 
 # bats test_tags=integration
 @test "mise has rust installed" {
   skip_unless_mise_lang "rust"
-  run mise list rust
-  assert_success
-  assert_output --partial "rust"
+  mise where rust
 }
 
 # bats test_tags=integration
 @test "mise has npm:typescript-language-server installed" {
   skip_unless_mise_lang "node"
-  run mise list npm:typescript-language-server
-  assert_success
-  assert_output --partial "typescript-language-server"
+  mise where npm:typescript-language-server
 }
 
 # bats test_tags=integration
 @test "mise has npm:vite-plus installed" {
   skip_unless_mise_lang "node"
-  run mise list npm:vite-plus
-  assert_success
-  assert_output --partial "vite-plus"
+  mise where npm:vite-plus
 }
 
 # === TOOL EXEC ===
@@ -175,7 +157,7 @@ setup_file() {
   skip_unless_mise_lang "node"
   # Use zsh -lc (non-interactive) to avoid .zshrc loading mise activate,
   # which replaces shims with real tool paths.
-  run zsh -lc 'which node'
+  run clean_zsh -lc 'which node'
   assert_success
   assert_output --partial "mise/shims"
 }

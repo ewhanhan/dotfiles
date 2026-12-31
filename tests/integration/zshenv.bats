@@ -229,10 +229,6 @@ setup_file() {
 
 # === 1PASSWORD SSH AGENT ===
 
-# These tests choose SSH_AUTH_SOCK themselves, so they call zsh directly instead
-# of zsh_env_var. They source ~/.zshenv because zsh skips it when ZDOTDIR is
-# inherited from the parent shell.
-
 # bats test_tags=integration
 @test "zshenv: SSH_AUTH_SOCK points to 1Password when socket exists and unset" {
   if [[ ! -S "${OP_SSH_SOCK}" ]]; then
@@ -240,7 +236,7 @@ setup_file() {
   fi
 
   local value
-  value="$(env -u SSH_AUTH_SOCK zsh -c 'source ~/.zshenv; echo "${SSH_AUTH_SOCK}"' 2>/dev/null)"
+  value="$(zsh_env_var SSH_AUTH_SOCK)"
   assert_equal "${value}" "${OP_SSH_SOCK}"
 }
 
@@ -248,7 +244,7 @@ setup_file() {
 @test "zshenv: SSH_AUTH_SOCK is preserved when already set" {
   local existing="/tmp/zshenv-test-existing.sock"
   local value
-  value="$(SSH_AUTH_SOCK="${existing}" zsh -c 'source ~/.zshenv; echo "${SSH_AUTH_SOCK}"' 2>/dev/null)"
+  value="$(clean_zsh SSH_AUTH_SOCK="${existing}" -c 'echo "${SSH_AUTH_SOCK}"')"
   assert_equal "${value}" "${existing}"
 }
 
@@ -259,6 +255,6 @@ setup_file() {
   fi
 
   local value
-  value="$(env -u SSH_AUTH_SOCK zsh -c 'source ~/.zshenv; echo "${SSH_AUTH_SOCK}"' 2>/dev/null)"
+  value="$(zsh_env_var SSH_AUTH_SOCK)"
   assert_not_equal "${value}" "${OP_SSH_SOCK}"
 }
