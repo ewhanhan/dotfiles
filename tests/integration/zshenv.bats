@@ -259,6 +259,5 @@ setup_file() {
 
   local value
   value="$(env -u SSH_AUTH_SOCK zsh -c 'source ~/.zshenv; echo "${SSH_AUTH_SOCK}"' 2>/dev/null)"
-  [[ "${value}" != "${OP_SSH_SOCK}" ]] \
-    || fail "SSH_AUTH_SOCK should not be 1Password path when socket absent"
+  assert_not_equal "${value}" "${OP_SSH_SOCK}"
 }

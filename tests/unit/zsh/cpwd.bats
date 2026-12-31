@@ -98,13 +98,9 @@ run_cpwd() {
 @test "cpwd: path with spaces is handled" {
   run_cpwd "${TEST_TMPDIR}/file with spaces.txt"
   assert_success
-  # Clipboard will have shell-quoted version
-  local clipboard
-  clipboard="$(get_clipboard)"
   assert_output --partial "Copied path:"
-  # The path should contain the filename (possibly quoted)
-  [[ "${clipboard}" == *"file"* ]] || fail "clipboard should contain 'file'"
-  [[ "${clipboard}" == *"spaces.txt"* ]] || fail "clipboard should contain 'spaces.txt'"
+  # Shell-quoted, so the path can be pasted into a terminal
+  assert_equal "$(get_clipboard)" "${TEST_TMPDIR}/file\\ with\\ spaces.txt"
 }
 
 @test "cpwd: directory path is copied" {

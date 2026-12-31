@@ -105,7 +105,7 @@ assert_line -n 0 "first"    # Specific line (0-indexed)
 refute_line "content"       # No line matches
 
 # Equality
-assert_equal "expected" "$actual"
+assert_equal "$actual" "expected"
 ```
 
 ## Bats File Assertions (bats-file)

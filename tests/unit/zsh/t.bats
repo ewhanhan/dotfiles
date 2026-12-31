@@ -136,5 +136,5 @@ run_t() {
 @test "t: nonexistent dir does not invoke tmux" {
   run_t /nope/does/not/exist/12345
   assert_failure
-  [[ -z "$(get_tmux_log)" ]] || fail "tmux should not be called; got: $(get_tmux_log)"
+  assert_equal "$(get_tmux_log)" ""
 }

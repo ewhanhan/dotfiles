@@ -68,11 +68,7 @@ three_hunks() {
 
 # Compare bytes, so CRLF and missing newlines count.
 assert_blob() {
-  local expected actual
-  expected="$(printf '%b' "$2" | od -c)"
-  actual="$(git cat-file blob "$1" | od -c)"
-  [[ "${actual}" == "${expected}" ]] \
-    || fail "$(printf '%s differs\nexpected:\n%s\nactual:\n%s' "$1" "${expected}" "${actual}")"
+  assert_equal "$(git cat-file blob "$1" | od -c)" "$(printf '%b' "$2" | od -c)"
 }
 
 assert_staged() {

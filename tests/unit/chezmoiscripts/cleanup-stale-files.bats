@@ -241,7 +241,7 @@ fs_is_case_insensitive() {
   assert_success
   assert_output --partial "${TEST_TMPDIR}/gone/skill"
   assert_link_not_exists "${HOME}/.claude/skills/dead"
-  [[ -L "$(trashed_path .claude/skills/dead)" ]] || fail "the link was not moved as a link"
+  assert_link_exists "$(trashed_path .claude/skills/dead)"
 }
 
 @test "a symlink inside a stale directory is moved with it, never followed" {
