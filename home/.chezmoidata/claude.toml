@@ -211,19 +211,13 @@ autoUpdate = true
 source = "github"
 repo = "ewhanhan/claude-rex-pane"
 
-[settings.extraKnownMarketplaces.ewhanhan-code-card]
+# Has call-timeline, code-card and whats-next.
+[settings.extraKnownMarketplaces.estack-plugins]
 autoUpdate = true
 
-[settings.extraKnownMarketplaces.ewhanhan-code-card.source]
+[settings.extraKnownMarketplaces.estack-plugins.source]
 source = "github"
-repo = "ewhanhan/claude-code-card"
-
-[settings.extraKnownMarketplaces.ewhanhan-whats-next]
-autoUpdate = true
-
-[settings.extraKnownMarketplaces.ewhanhan-whats-next.source]
-source = "github"
-repo = "ewhanhan/claude-whats-next"
+repo = "ewhanhan/estack-plugins"
 
 [settings.extraKnownMarketplaces.typescript-native-lsp]
 autoUpdate = true
@@ -350,13 +344,14 @@ refreshInterval = 10
 # === PLUGINS ===
 
 [plugins]
+"call-timeline@estack-plugins" = true
 "claude-md-management@claude-plugins-official" = true
-"code-card@ewhanhan-code-card" = true
+"code-card@estack-plugins" = true
 "pr-review-toolkit@claude-plugins-official" = true
 "pyright-lsp@claude-plugins-official" = true
 "skill-creator@claude-plugins-official" = true
 # Can't run TypeScript 7; keep off while typescript-native-lsp is on.
 "typescript-lsp@claude-plugins-official" = false
 "typescript-native-lsp@typescript-native-lsp" = true
-"whats-next@ewhanhan-whats-next" = true
+"whats-next@estack-plugins" = true
 "worktrunk@worktrunk" = true
