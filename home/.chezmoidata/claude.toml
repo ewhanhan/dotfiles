@@ -211,7 +211,7 @@ autoUpdate = true
 source = "github"
 repo = "ewhanhan/claude-rex-pane"
 
-# Has call-timeline, code-card and whats-next.
+# Has call-timeline, code-card, mermaid-card and whats-next.
 [settings.extraKnownMarketplaces.estack-plugins]
 autoUpdate = true
 
@@ -347,6 +347,7 @@ refreshInterval = 10
 "call-timeline@estack-plugins" = true
 "claude-md-management@claude-plugins-official" = true
 "code-card@estack-plugins" = true
+"mermaid-card@estack-plugins" = true
 "pr-review-toolkit@claude-plugins-official" = true
 "pyright-lsp@claude-plugins-official" = true
 "skill-creator@claude-plugins-official" = true
