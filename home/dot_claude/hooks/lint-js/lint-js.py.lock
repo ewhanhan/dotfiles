@@ -10,16 +10,16 @@ requirements = [
 
 [[package]]
 name = "oxlint"
-version = "1.99.0"
+version = "1.100.0"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4b/f6/fb0f81db8c18a8c946daeabbeb4197bd2043d0e55b3c40f5ed0a8dbef890/oxlint-1.99.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:82ec2f6b1eb83a075d123bc2658a51927f46464b795e1b60f1a5d4fb1eee0d48", size = 6987631, upload-time = "2026-12-22T13:23:44.666Z" },
-    { url = "https://files.pythonhosted.org/packages/60/f7/b2bff67105548791000c8ad7cccf7e11c64c6a054b773b3fec613484828c/oxlint-1.99.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:8ca5bcebb3f816c009429d149f561956b19fe6781c91e318cfa6ab7e077b527a", size = 6342906, upload-time = "2026-12-22T13:23:46.692Z" },
-    { url = "https://files.pythonhosted.org/packages/48/5c/0ba8fe3617715301f1e8b72d8f2b949c40f51144d3ffe051d1fc30d22827/oxlint-1.99.0-py3-none-manylinux_2_18_aarch64.whl", hash = "sha256:664e9211e096db4bbfeb6cad99c65e66a0b3be4e5a6665711ccb02a29d2689ce", size = 6736611, upload-time = "2026-12-22T13:23:48.161Z" },
-    { url = "https://files.pythonhosted.org/packages/32/66/37b41369d239dc2c1ca30c50857004440d9eade0e689eb4eafba0e37a17d/oxlint-1.99.0-py3-none-manylinux_2_18_x86_64.whl", hash = "sha256:6b1c1fa9bae7974a6f9d49d1e332768aa3608d494d090a6ca1848f7d470d80a8", size = 7271330, upload-time = "2026-12-22T13:23:49.721Z" },
-    { url = "https://files.pythonhosted.org/packages/65/70/3c3ea2eb675f1ec03dd480cd169caf55760ae385bbaa74a9862f930364c7/oxlint-1.99.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:0fe52d93fea68fcc0cc5261a690b890f233220c30400a50fc6ef1043b0bacc27", size = 6747402, upload-time = "2026-12-22T13:23:51.426Z" },
-    { url = "https://files.pythonhosted.org/packages/86/54/8b31d85fa8600ccdacd54f7aeabf4c55068b3e0fb38d642b5d5052d6d781/oxlint-1.99.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:4eaf671c613fe9e94b1a3048613e2dfdfbb0d9b993f9a63da888ca7a9b43620b", size = 7334866, upload-time = "2026-12-22T13:23:53.443Z" },
-    { url = "https://files.pythonhosted.org/packages/b7/56/54b9ec613f3f94d1c03a9840d03697143afc267a2cf490b279d09ab06116/oxlint-1.99.0-py3-none-win_amd64.whl", hash = "sha256:bd355bdb489923fa118eb105c78111d9ddafc371e1c78063a77c55686f543a58", size = 6837537, upload-time = "2026-12-22T13:23:55.042Z" },
+    { url = "https://files.pythonhosted.org/packages/6f/48/3d2f88444624de33665c9d6b123544e7beba6caa398c0b1b3a89f544b735/oxlint-1.100.0-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:75da8130af6988f8909900974f9620e852cb50289130ea0d2397098c8d013afb", size = 7015583, upload-time = "2026-12-28T15:27:09.84Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/2d/113c2f202c4e483941f64f7c27c2327a089d7bae4d0a9291b19e3f4c7827/oxlint-1.100.0-py3-none-macosx_11_0_arm64.whl", hash = "sha256:7a9422dfeb573629352c021676bab933a86cbf3dfc5c59b61faa6aae25ffccd1", size = 6423884, upload-time = "2026-12-28T15:27:11.427Z" },
+    { url = "https://files.pythonhosted.org/packages/ab/a7/17cac4680ea9048c29879367aeebd44fdc8637f26978d0b352f4801480a0/oxlint-1.100.0-py3-none-manylinux_2_18_aarch64.whl", hash = "sha256:020fe736e94e7a8b45b88f348bb009a6393359704af47abd08b3f6dee7aec3fb", size = 6820053, upload-time = "2026-12-28T15:27:13.194Z" },
+    { url = "https://files.pythonhosted.org/packages/7f/6b/555c4a5bfbd674e82c56e0766ca959c05b8b14a433a8f4c114e3aba94cce/oxlint-1.100.0-py3-none-manylinux_2_18_x86_64.whl", hash = "sha256:e2e6972ebbf5174a06518ea46534fa0f5f1b247b77aee06de71b94e5c50dc63f", size = 7294734, upload-time = "2026-12-28T15:27:14.719Z" },
+    { url = "https://files.pythonhosted.org/packages/61/c0/d16324ae4215442cbc263aef4a7958631dbfbaefc9e99f430897feff07cf/oxlint-1.100.0-py3-none-musllinux_1_2_aarch64.whl", hash = "sha256:d297cf870be5f469e286564966319d6ca8c9e445a2071795d0353a4f17f47f06", size = 6830788, upload-time = "2026-12-28T15:27:16.884Z" },
+    { url = "https://files.pythonhosted.org/packages/a4/3f/06e99cb0c2be80021828f30a0267f06684fe570dd12cd3ad72e81d403109/oxlint-1.100.0-py3-none-musllinux_1_2_x86_64.whl", hash = "sha256:15f8601e6e54b5a7de34590968102144990abd3568a4bd33b9250f6dd1762a65", size = 7357638, upload-time = "2026-12-28T15:27:18.809Z" },
+    { url = "https://files.pythonhosted.org/packages/fb/eb/94abbac30a6d31d9b3aa11a2aaa9df87f62fb713072433ad96cc6c4f287f/oxlint-1.100.0-py3-none-win_amd64.whl", hash = "sha256:3471208dac5c79bd86680ba39b0890018140884b69d0823789dda52c819d78b6", size = 6864425, upload-time = "2026-12-28T15:27:20.515Z" },
 ]
 
 [[package]]
